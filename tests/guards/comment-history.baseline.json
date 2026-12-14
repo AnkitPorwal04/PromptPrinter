@@ -124,7 +124,6 @@
   "src/shared/lib/third-party-paths.ts": 2,
   "src/shared/lib/zod.ts": 2,
   "src/shared/providers/motion-shell.tsx": 4,
-  "src/shared/providers/theme-provider.tsx": 2,
   "src/shared/ui/api-key-field.tsx": 3,
   "src/shared/ui/github-icon.tsx": 1,
   "src/shared/ui/hover-prefetch-link.tsx": 2,
