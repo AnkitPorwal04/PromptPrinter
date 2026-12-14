@@ -11,6 +11,26 @@ verschobene Datei zeigt auf ihren neuen Ort (`src/server/llm.ts` → `src/server
 
 ---
 
+## 2026-12-14: Fehlerfenster von Next 16.5 über den App-Seiten, E2E auf `main` rot (Branch `fix/next-16-5-theme-script-v2`)
+
+- **Befund:** seit dem Merge von PR #524 (Next 16.4.6 → 16.5.0) scheiterte im E2E-Lauf "Registrieren, Abmelden und
+  wieder Anmelden": der Klick aufs Kontomenü lief ins Leere. Der PR selbst war dort schon rot, E2E ist keine
+  Pflichtprüfung. Auch `npm run dev` zeigte nach dem ersten Seitenwechsel in die App ein Fenster "Console Error".
+- **Ursache:** React meldet jedes `<script>`, das es im Browser rendert, per `console.error`; next-themes tut das beim
+  Seitenwechsel in die App mit seinem Anti-Flash-Script. Seit Next 16.5.0 (vercel/next.js#100629) rendert das
+  Fehlerfenster unabhängig von der Dev-Anzeige: `devIndicators: false` im Testserver reicht nicht mehr.
+- **Behebung (`shared/providers/theme-provider.tsx`):** nur im Browser bekommt das Script `type="application/json"`,
+  einen Datentyp, den React nicht meldet. Im HTML des Servers bleibt es ohne Typ und mit Nonce, läuft also wie bisher.
+  Den Unterschied beim Hydrieren meldet React nicht, next-themes setzt auf dem Script `suppressHydrationWarning`
+  (in jsdom nachgestellt: keine Meldung, die Gegenprobe mit einem anderen abweichenden Attribut meldet eine).
+- **Nachgeprüft** (Chromium ohne Fenster gegen `next dev` 16.5.0 mit einer Testseite): vorher Fenster offen und Klick
+  nach 5 s ohne Treffer, nachher kein Fenster, keine Konsolenfehler, nach vollem Laden weiterhin die Klasse `dark`.
+  Tests `theme-provider.test.tsx` und `theme-provider.server.test.ts`, zwei Mutationen erkannt.
+- **Dazu, für framer-motion 15 (PR #527):** die Tests der Linie in `how-it-works.test.tsx` leerten vor jedem Test die
+  Liste ihrer Beobachter. framer-motion 15 legt je Einstellung nur einen `IntersectionObserver` an und teilt ihn, sie
+  fanden ihn nicht mehr. Die Liste bleibt jetzt stehen, gesucht ist der jüngste Beobachter samt letztem Ziel. Unter
+  14.14.0 und 15.0.2 erkennen die Tests vier Mutationen an `how-it-works.tsx`.
+
 ## 2026-12-04: DOMPurify 3.5.1 gegen GHSA-hrxw-jjj6-2g2j (#519, Branch `fix/dompurify-519`)
 
 - **Befund:** der tägliche Audit meldete DOMPurify unter 3.5.0 (high, Umgehung von `SAFE_FOR_TEMPLATES` durch
