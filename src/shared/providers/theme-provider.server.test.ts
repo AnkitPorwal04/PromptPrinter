@@ -15,8 +15,9 @@ describe("ThemeProvider auf dem Server", () => {
       )
     );
 
-    const script = html.match(/<script[^>]*>/)?.[0];
-    expect(script).toContain('nonce="abc123"');
-    expect(script).not.toContain("type=");
+    // Alles zwischen "<script" und dem ersten ">": die Attribute des Start-Tags.
+    const attributes = html.split("<script")[1]?.split(">")[0];
+    expect(attributes).toContain('nonce="abc123"');
+    expect(attributes).not.toContain("type=");
   });
 });
