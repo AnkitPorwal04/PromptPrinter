@@ -45,8 +45,9 @@ class FakeObserver {
   }
 }
 
+// FakeObserver.all wird nicht zwischen den Tests geleert: framer-motion darf einen Beobachter je Einstellung über alle
+// Renderings teilen, auch über Tests hinweg, und legt ihn dann nur beim ersten Mal an.
 beforeEach(() => {
-  FakeObserver.all = [];
   motion.reduce = false;
   vi.stubGlobal("IntersectionObserver", FakeObserver);
 });
@@ -125,15 +126,18 @@ describe("HowItWorks, Server und Browser", () => {
 });
 
 describe("HowItWorks, GSAP-Linie", () => {
+  // Der jüngste Beobachter mit dem Rand der Leiste; sein zuletzt beobachtetes Ziel gehört zum laufenden Rendern.
+  const newestSpineObserver = () => FakeObserver.all.findLast((o) => o.options.rootMargin === SPINE_MARGIN);
+
   it("lädt die Linie erst, wenn die Schrittleiste auf 600 px herankommt", () => {
     render(<HowItWorks />);
     expect(screen.queryByTestId("spine")).toBeNull();
 
-    const spineObserver = FakeObserver.all.find((o) => o.options.rootMargin === SPINE_MARGIN);
+    const spineObserver = newestSpineObserver();
     expect(spineObserver, `kein IntersectionObserver mit rootMargin ${SPINE_MARGIN}`).toBeDefined();
     expect(SPINE_MARGIN).toBe("600px 0px");
 
-    const target = spineObserver!.targets[0];
+    const target = spineObserver!.targets.at(-1)!;
     act(() => {
       spineObserver!.callback([{ isIntersecting: true, target, intersectionRatio: 1 }], spineObserver);
     });
@@ -142,8 +146,8 @@ describe("HowItWorks, GSAP-Linie", () => {
 
   it("behält die Linie, wenn die Leiste den Bereich wieder verlässt", () => {
     render(<HowItWorks />);
-    const spineObserver = FakeObserver.all.find((o) => o.options.rootMargin === SPINE_MARGIN)!;
-    const target = spineObserver.targets[0];
+    const spineObserver = newestSpineObserver()!;
+    const target = spineObserver.targets.at(-1)!;
     act(() => {
       spineObserver.callback([{ isIntersecting: true, target, intersectionRatio: 1 }], spineObserver);
     });
