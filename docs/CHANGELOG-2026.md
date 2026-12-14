@@ -21,6 +21,8 @@ verschobene Datei zeigt auf ihren neuen Ort (`src/server/llm.ts` → `src/server
   Fehlerfenster unabhängig von der Dev-Anzeige: `devIndicators: false` im Testserver reicht nicht mehr.
 - **Behebung (`shared/providers/theme-provider.tsx`):** nur im Browser bekommt das Script `type="application/json"`,
   einen Datentyp, den React nicht meldet. Im HTML des Servers bleibt es ohne Typ und mit Nonce, läuft also wie bisher.
+  Den Unterschied beim Hydrieren meldet React nicht, next-themes setzt auf dem Script `suppressHydrationWarning`
+  (in jsdom nachgestellt: keine Meldung, die Gegenprobe mit einem anderen abweichenden Attribut meldet eine).
 - **Nachgeprüft** (Chromium ohne Fenster gegen `next dev` 16.5.0 mit einer Testseite): vorher Fenster offen und Klick
   nach 5 s ohne Treffer, nachher kein Fenster, keine Konsolenfehler, nach vollem Laden weiterhin die Klasse `dark`.
   Tests `theme-provider.test.tsx` und `theme-provider.server.test.ts`, zwei Mutationen erkannt.
