@@ -24,6 +24,10 @@ verschobene Datei zeigt auf ihren neuen Ort (`src/server/llm.ts` → `src/server
 - **Nachgeprüft** (Chromium ohne Fenster gegen `next dev` 16.5.0 mit einer Testseite): vorher Fenster offen und Klick
   nach 5 s ohne Treffer, nachher kein Fenster, keine Konsolenfehler, nach vollem Laden weiterhin die Klasse `dark`.
   Tests `theme-provider.test.tsx` und `theme-provider.server.test.ts`, zwei Mutationen erkannt.
+- **Dazu, für framer-motion 15 (PR #527):** die Tests der Linie in `how-it-works.test.tsx` leerten vor jedem Test die
+  Liste ihrer Beobachter. framer-motion 15 legt je Einstellung nur einen `IntersectionObserver` an und teilt ihn, sie
+  fanden ihn nicht mehr. Die Liste bleibt jetzt stehen, gesucht ist der jüngste Beobachter samt letztem Ziel. Unter
+  14.14.0 und 15.0.2 erkennen die Tests vier Mutationen an `how-it-works.tsx`.
 
 ## 2026-12-04: DOMPurify 3.5.1 gegen GHSA-hrxw-jjj6-2g2j (#519, Branch `fix/dompurify-519`)
 
