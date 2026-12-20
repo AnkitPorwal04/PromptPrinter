@@ -11,6 +11,24 @@ verschobene Datei zeigt auf ihren neuen Ort (`src/server/llm.ts` → `src/server
 
 ---
 
+## 2026-12-20: Verschlüsselte Sicherung von Datenbank und Dateien (Branch `ci/nightly-backup`)
+
+Kasums Entscheid: die kostenlose Variante statt Supabase Pro. Pro kostet hier rund 35 USD im Monat, und seine
+Sicherungen lassen die Storage-Dateien aus.
+
+- `scripts/backup/`: `backup.mjs` (Datendump von `public` und den Anmelde-Tabellen, alle Storage-Dateien, RSA-OAEP
+  mit AES-256-GCM), `restore.mjs` (nur in ein leeres, migriertes Projekt, eine Transaktion, Zeilenzahlen und
+  Prüfsummen), `keygen.mjs`, `workflow.yml`. Nur Node-Bordmittel: in dem Lauf, der die Schlüssel der Datenbank hält,
+  wird kein Paket installiert.
+- Der Lauf gehört in ein **privates** Repository: hier wären Artefakt und Protokoll für jeden lesbar. Die Vorlage
+  holt die Skripte auf einen festen Commit.
+- Das Schema kommt beim Einspielen aus `supabase/migrations/`, nicht aus der Sicherung. So fällt eine Abweichung
+  zwischen Produktion und Migrationen beim ersten echten Test auf.
+- Geprüft am lokalen Stack (sichern, Stack samt Volumes verwerfen, einspielen): Anmeldung mit altem Passwort, zweiter
+  Faktor, RLS, Dateien byteweise gleich, zweites Einspielen abgelehnt. **Noch offen:** privates Repository,
+  Schlüssel, erster echter Lauf und dessen Wiederherstellung.
+- Anleitung: `docs/SETUP.md`, "Backups".
+
 ## 2026-12-20: Health-Check mit Datenbank und Redis, Repo-Import, `semver` (Branch `fix/health-check-and-import`)
 
 - **Health-Check:** `/api/health` prüft wie bisher nur Prozess und Konfiguration, denn der Healthcheck des Containers,
