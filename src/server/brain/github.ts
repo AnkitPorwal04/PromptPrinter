@@ -260,6 +260,7 @@ async function githubJson<T>(url: string, signal?: AbortSignal): Promise<T> {
 }
 
 type RepoMeta = {
+  private?: boolean;
   default_branch?: string;
   description?: string | null;
   language?: string | null;
@@ -291,6 +292,9 @@ export async function fetchRepoSnapshot(
   const slug = `${encodeURIComponent(ref.owner)}/${encodeURIComponent(ref.repo)}`;
 
   const meta = await githubJson<RepoMeta>(`${API_HOST}/repos/${slug}`, signal);
+  // Mit GITHUB_TOKEN antwortet GitHub auch für private Repos, die der Token sieht. Für die Person zählt ein solches wie
+  // eines, das es nicht gibt, und nach den Metadaten ist Schluss.
+  if (meta.private === true) throw new GithubImportError("repo_not_found");
   const defaultBranch = typeof meta.default_branch === "string" ? meta.default_branch : "main";
 
   const tree = await githubJson<TreeResponse>(

@@ -450,6 +450,12 @@ describe("fetchRepoSnapshot", () => {
     await expect(fetchRepoSnapshot(ref)).rejects.toMatchObject({ code: "repo_not_found" });
   });
 
+  it("refuses a private repo after the metadata, before reading anything from it", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ default_branch: "main", private: true }));
+    await expect(fetchRepoSnapshot(ref)).rejects.toMatchObject({ code: "repo_not_found" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("tells an exhausted rate limit apart from a private repo", async () => {
     fetchMock.mockResolvedValueOnce(
       jsonResponse({}, { status: 403, headers: { "x-ratelimit-remaining": "0" } })
