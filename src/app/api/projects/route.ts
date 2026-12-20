@@ -10,6 +10,7 @@ import { denied } from "@/server/security/security-log";
 import { requestT } from "@/server/i18n";
 import { fmt } from "@/shared/i18n/format";
 import type { Messages } from "@/shared/i18n/messages/de";
+import { secondFactorRefusal } from "@/server/supabase/second-factor-refusal";
 
 export const runtime = "nodejs";
 
@@ -33,6 +34,8 @@ export async function POST(req: Request) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return denied("projects", problem(401, m.signInRequired));
+  const unproven = await secondFactorRefusal("projects", supabase, user, m.secondFactorRequired);
+  if (unproven) return unproven;
 
   const input = await readValidatedBody(req, createProjectSchema, m);
   if (input instanceof Response) return input;

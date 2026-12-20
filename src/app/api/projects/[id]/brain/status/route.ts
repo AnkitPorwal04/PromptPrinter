@@ -7,6 +7,7 @@ import { isRepoStale } from "@/server/brain/repo-status";
 import { rateLimit, rateLimitKey } from "@/server/security/rate-limit";
 import { requestT } from "@/server/i18n";
 import { isUuid } from "@/shared/lib/uuid";
+import { secondFactorRefusal } from "@/server/supabase/second-factor-refusal";
 
 export const runtime = "nodejs";
 
@@ -37,6 +38,8 @@ export async function GET(req: Request, { params }: Params) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return denied("brain-status", problem(401, m.signInRequired));
+  const unproven = await secondFactorRefusal("brain-status", supabase, user, m.secondFactorRequired);
+  if (unproven) return unproven;
 
   // Die Karte fragt höchstens einmal je Öffnen; mehr ist kein Mensch. Über der Grenze "unbekannt", also kein Hinweis
   // und keine Anfrage an GitHub: fehlt der Hinweis, geht nichts kaputt.

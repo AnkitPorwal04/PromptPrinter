@@ -115,7 +115,7 @@ export const DOCS_GROUPS: DocGroup[] = [
         title: "Account and data",
         summary:
           "Changing your password or email address, the second factor, ways to sign in, what is stored, how to download your data and how to delete your account completely.",
-        updated: "2026-11-30",
+        updated: "2026-12-20",
       },
       {
         slug: "terminal-and-mcp",

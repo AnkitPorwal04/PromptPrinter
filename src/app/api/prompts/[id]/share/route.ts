@@ -9,6 +9,7 @@ import { createShare, revokeShare, shareTokenFor } from "@/server/prompt-share";
 import { requestT } from "@/server/i18n";
 import { captureError } from "@/shared/lib/observability";
 import type { Messages } from "@/shared/i18n/messages/de";
+import { secondFactorRefusal } from "@/server/supabase/second-factor-refusal";
 
 type ShareMessages = Messages["share"];
 
@@ -34,19 +35,28 @@ const LIMITS: Record<"GET" | "POST" | "DELETE", Limit> = {
   DELETE: (req, userId) => rateLimit(rateLimitKey(req, "prompt-share-revoke", userId), { limit: 60, windowMs: WINDOW_MS }),
 };
 
+/** Die Meldungen der Anmeldung, die nicht unter share stehen. */
+const pickApi = ({ signInRequired, tooManyRequests, secondFactorRequired }: Messages["api"]) => ({
+  signInRequired,
+  tooManyRequests,
+  secondFactorRequired,
+});
+
 type Context = { params: Promise<{ id: string }> };
 
 async function authorize(
   req: Request,
   ctx: Context,
   method: keyof typeof LIMITS,
-  m: ShareMessages & { signInRequired: string; tooManyRequests: string }
+  m: ShareMessages & { signInRequired: string; tooManyRequests: string; secondFactorRequired: string }
 ): Promise<{ userId: string; promptId: string } | Response> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return denied("prompt-share", problem(401, m.signInRequired));
+  const unproven = await secondFactorRefusal("prompt-share", supabase, user, m.secondFactorRequired);
+  if (unproven) return unproven;
 
   const parsed = idSchema.safeParse((await ctx.params).id);
   if (!parsed.success) return denied("prompt-share", problem(404, m.notFound), { userId: user.id });
@@ -71,7 +81,7 @@ async function authorize(
 
 export async function GET(req: Request, ctx: Context) {
   const { t } = requestT(req);
-  const m = { ...t.share, signInRequired: t.api.signInRequired, tooManyRequests: t.api.tooManyRequests };
+  const m = { ...t.share, ...pickApi(t.api) };
   const auth = await authorize(req, ctx, "GET", m);
   if (auth instanceof Response) return auth;
   try {
@@ -84,7 +94,7 @@ export async function GET(req: Request, ctx: Context) {
 
 export async function POST(req: Request, ctx: Context) {
   const { t } = requestT(req);
-  const m = { ...t.share, signInRequired: t.api.signInRequired, tooManyRequests: t.api.tooManyRequests };
+  const m = { ...t.share, ...pickApi(t.api) };
   const auth = await authorize(req, ctx, "POST", m);
   if (auth instanceof Response) return auth;
   let share: { token: string; created: boolean };
@@ -100,7 +110,7 @@ export async function POST(req: Request, ctx: Context) {
 
 export async function DELETE(req: Request, ctx: Context) {
   const { t } = requestT(req);
-  const m = { ...t.share, signInRequired: t.api.signInRequired, tooManyRequests: t.api.tooManyRequests };
+  const m = { ...t.share, ...pickApi(t.api) };
   const auth = await authorize(req, ctx, "DELETE", m);
   if (auth instanceof Response) return auth;
   let revoked: boolean;
