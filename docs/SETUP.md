@@ -1455,6 +1455,87 @@ point to production, it runs against production.
 - Checked against a mock of the client (`tests/scripts/reconcile-project-files-storage.test.ts`), not against a
   real bucket.
 
+## Backups
+
+`scripts/backup/` writes one encrypted file with the database and the storage files, and restores it into an empty
+Supabase project. It runs every night from a **private** GitHub repository: in a public one, anybody could download the
+artifact and read the logs.
+
+**In a backup:** every table in `public`, the accounts (`auth.users`, `auth.identities`, `auth.mfa_factors`, so
+passwords and the second factor keep working) and all storage files. The schema is not restored from the backup but
+from `supabase/migrations/`.
+
+**Not in a backup**, keep these somewhere else:
+
+- The environment variables in Vercel, above all `API_KEY_ENCRYPTION_SECRET`: without the same value the stored API
+  keys cannot be read.
+- Dashboard settings in Supabase: auth settings, SMTP, mail templates, providers.
+- Sessions (everybody signs in again, the terminal app too).
+
+The file is encrypted with a public key. Only the private key opens it, and it is stored neither in a repository nor at
+GitHub. **Losing the private key means losing every backup.**
+
+A backup holds personal data. What somebody deletes stays in the copies until the last one holding it expires, at most
+30 days.
+
+### Setting it up
+
+1. Create the key pair. Put the private key into a password manager, then delete that file.
+   `BACKUP_KEY_PASSPHRASE` adds a passphrase to it.
+
+   ```
+   node scripts/backup/keygen.mjs
+   ```
+
+2. Create a private repository and copy `scripts/backup/workflow.yml` into it as `.github/workflows/backup.yml`.
+   Replace `REPLACE_WITH_COMMIT_SHA` with the full SHA of a commit on `main` of this repository. A newer version of
+   the scripts runs only after you change that line.
+3. In that repository, under Settings, Secrets and variables, Actions:
+
+   | Name | Kind | Value |
+   | --- | --- | --- |
+   | `BACKUP_DATABASE_URL` | variable | The **session pooler** connection string (port 5432), with `[YOUR-PASSWORD]` left in |
+   | `BACKUP_SUPABASE_URL` | variable | `https://<ref>.supabase.co` |
+   | `BACKUP_PUBLIC_KEY` | variable | The content of the public key file |
+   | `BACKUP_DATABASE_PASSWORD` | secret | The database password |
+   | `BACKUP_SUPABASE_SECRET_KEY` | secret | A secret (service role) key |
+
+   The direct database host is IPv6 only on the free plan and GitHub runners cannot reach it, hence the pooler.
+4. Start the workflow once by hand and restore its artifact locally (below). A backup nobody has restored is not
+   proven.
+
+The run prints counts only, no names and no content. It fails without accounts in the dump, and it ends red (with the
+backup still uploaded) when the database lists a file that storage no longer has. GitHub keeps each artifact for 30
+days. A private repository on the free plan includes a limited number of Actions minutes and 500 MB of artifact
+storage, enough for 30 nights of up to about 16 MB each.
+
+### Restoring
+
+Needs Docker (`pg_dump` and `psql` run from a pinned `postgres` image) and Node.
+
+1. Download the artifact of a run and unzip it.
+2. Create a new Supabase project (Postgres 17) and apply the schema: `supabase link --project-ref <ref>`, then
+   `supabase db push`.
+3. Set `RESTORE_DATABASE_URL`, `RESTORE_DATABASE_PASSWORD`, `RESTORE_SUPABASE_URL` and
+   `RESTORE_SUPABASE_SECRET_KEY` for the **new** project (and `RESTORE_KEY_PASSPHRASE` if the key has one), then run:
+
+   ```
+   node scripts/backup/restore.mjs <file.ppbak> --key <private.pem>
+   ```
+
+   It refuses a target that already holds data, writes the database in one transaction, compares the row counts and
+   checks every uploaded file against its checksum.
+4. Point Vercel at the new project (URL and keys), keep `API_KEY_ENCRYPTION_SECRET`, and redo the dashboard settings
+   ("Auth emails", "Deploy checklist").
+
+To try a restore without touching anything hosted, start the local stack ("End-to-end tests") and add `--local`.
+Without an installed Supabase CLI, set `RESTORE_SUPABASE_CLI="npx --yes supabase@2.119.0"`. To only look inside, add
+`--extract <folder>` and delete that folder afterwards: it is readable personal data.
+
+Checked on 2026-12-20 from a local stack into a freshly recreated one: sign-in with the old password, the second
+factor, row level security, identical files, and the refusal to restore twice. Not checked: a restore into a hosted
+project.
+
 ## Speed measurement (Vercel Speed Insights)
 
 `<SiteSpeedInsights />` in the root layout

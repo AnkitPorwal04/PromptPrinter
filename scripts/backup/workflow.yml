@@ -1,0 +1,53 @@
+# Vorlage für das PRIVATE Sicherungs-Repository, dort als backup.yml im Workflow-Ordner. In diesem öffentlichen
+# Repository läuft sie nicht: Protokolle und Artefakte wären für jeden lesbar. Einrichtung: docs/SETUP.md,
+# "Backups".
+name: Backup
+
+on:
+  schedule:
+    - cron: "23 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout the backup scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: BajKasum/PromptPrinter
+          # Fest auf einen Commit: was mit den Schlüsseln läuft, ändert sich nur, wenn man ihn hier hochsetzt.
+          ref: REPLACE_WITH_COMMIT_SHA
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Back up database and files
+        env:
+          BACKUP_DATABASE_URL: ${{ vars.BACKUP_DATABASE_URL }}
+          BACKUP_DATABASE_PASSWORD: ${{ secrets.BACKUP_DATABASE_PASSWORD }}
+          BACKUP_SUPABASE_URL: ${{ vars.BACKUP_SUPABASE_URL }}
+          BACKUP_SUPABASE_SECRET_KEY: ${{ secrets.BACKUP_SUPABASE_SECRET_KEY }}
+          BACKUP_PUBLIC_KEY: ${{ vars.BACKUP_PUBLIC_KEY }}
+        run: node scripts/backup/backup.mjs
+
+      # Auch nach Exit 2 (eine Datei fehlt im Storage): die Sicherung ist geschrieben, der Lauf bleibt rot.
+      - name: Keep the encrypted backup for 30 days
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: backup
+          path: backup-out/*.ppbak
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: ignore

@@ -64,3 +64,8 @@ test-results/
 playwright-report/
 blob-report/
 playwright/.cache/
+
+# Sicherungen (scripts/backup/): Ergebnisse und Schluessel nie ins Repository.
+backup-out/
+*.ppbak
+promptprinter-backup-*.pem
