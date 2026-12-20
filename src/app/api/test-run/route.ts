@@ -18,11 +18,27 @@ import {
   TEST_RUN_SYSTEM,
   testRunRequestSchema,
 } from "@/shared/lib/test-run";
+import { secondFactorRefusal } from "@/server/supabase/second-factor-refusal";
+import type { Messages } from "@/shared/i18n/messages/de";
 
 export const runtime = "nodejs";
 // Wie der Chat: die Fristen des Stroms (server/llm/http.ts) reichen über 120 s hinaus, und erst wenn sie greifen, gibt der
 // catch-Zweig unten die Reservierungen zurück. Bräche Vercel vorher ab, liefe er nie.
 export const maxDuration = 300;
+
+/** Die Sitzung des Browsers samt zweitem Faktor, sonst die Absage. */
+async function openSession(m: Messages["api"]) {
+  let supabase: Awaited<ReturnType<typeof createClient>>;
+  try {
+    supabase = await createClient();
+  } catch {
+    return problem(503, m.chatUnavailable);
+  }
+  const { data } = await supabase.auth.getUser();
+  const user = data.user;
+  if (!user) return denied("test-run", problem(401, m.signInToChat));
+  return (await secondFactorRefusal("test-run", supabase, user, m.secondFactorRequired)) ?? { supabase, user };
+}
 
 /**
  * Probelauf: schickt einen fertigen Prompt einmal unverändert an das Modell der Person und gibt die Antwort zurück,
@@ -37,15 +53,9 @@ export async function POST(req: Request): Promise<Response> {
   // Für die Gesamtfrist des Zugs (server/llm/http.ts, turnDeadline).
   const requestStartedAt = Date.now();
   const m = requestT(req).t.api;
-  let supabase: Awaited<ReturnType<typeof createClient>>;
-  try {
-    supabase = await createClient();
-  } catch {
-    return problem(503, m.chatUnavailable);
-  }
-  const { data } = await supabase.auth.getUser();
-  const user = data.user;
-  if (!user) return denied("test-run", problem(401, m.signInToChat));
+  const session = await openSession(m);
+  if (session instanceof Response) return session;
+  const { supabase, user } = session;
 
   const texts = { tooLarge: m.testRunTooLong, unreadable: m.unreadableReload };
   const read = await readBody(req, texts, TEST_RUN_MAX_BODY_BYTES);

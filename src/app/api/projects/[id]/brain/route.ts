@@ -19,6 +19,7 @@ import { requestT } from "@/server/i18n";
 import type { Messages } from "@/shared/i18n/messages/de";
 import { LOCALE_ENGLISH_NAMES } from "@/shared/i18n/locales";
 import { rememberRepoHead } from "@/server/brain/repo-status";
+import { secondFactorRefusal } from "@/server/supabase/second-factor-refusal";
 
 /** Das Modell hat geliefert, nur das Speichern scheiterte: die Kosten sind entstanden. */
 class BrainSaveError extends Error {}
@@ -165,6 +166,8 @@ export async function DELETE(req: Request, { params }: Params) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return denied("brain", problem(401, m.signInRequired));
+  const unproven = await secondFactorRefusal("brain", supabase, user, m.secondFactorRequired);
+  if (unproven) return unproven;
 
   // Auch hier zuerst die Eigentümerschaft über den RLS-gebundenen Client, weil
   // das Löschen darunter am Service-Role-Client hängt.
@@ -208,6 +211,8 @@ async function authorizeBrainRequest(req: Request, m: Messages["api"], projectId
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return denied("brain", problem(401, m.signInRequired));
+  const unproven = await secondFactorRefusal("brain", supabase, user, m.secondFactorRequired);
+  if (unproven) return unproven;
   const userId = user.id;
 
   const read = await readBody(req, m);

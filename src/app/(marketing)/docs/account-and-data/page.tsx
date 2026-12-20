@@ -49,8 +49,8 @@ export default function Page() {
         that use Google or GitHub.
       </p>
       <p>
-        The second factor protects signing in and these three actions. Someone who has your password
-        can&apos;t get into the app without the code, but with the password alone they can still read what
+        The second factor protects signing in and everything the app does with your account. Someone who has
+        your password can&apos;t get into the app without the code, but with the password alone they can still read what
         belongs to your account directly from the database service. So a good password that you don&apos;t
         use anywhere else still matters.
       </p>

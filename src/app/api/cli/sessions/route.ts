@@ -7,6 +7,7 @@ import { denied } from "@/server/security/security-log";
 import { requestT } from "@/server/i18n";
 import { endCliSession, listCliSessions } from "@/server/cli-login/sessions";
 import { captureError } from "@/shared/lib/observability";
+import { secondFactorRefusal } from "@/server/supabase/second-factor-refusal";
 
 export const runtime = "nodejs";
 
@@ -27,6 +28,8 @@ export async function GET(req: Request) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return denied("cli-sessions", problem(401, t.api.signInRequired));
+  const unproven = await secondFactorRefusal("cli-sessions", supabase, user, t.api.secondFactorRequired);
+  if (unproven) return unproven;
 
   const rl = await rateLimit(rateLimitKey(req, "cli-sessions", user.id), LIST_LIMIT);
   if (!rl.allowed) return rateLimitedProblem(t.api.tooManyRequests, rl);
@@ -46,6 +49,8 @@ export async function DELETE(req: Request) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return denied("cli-sessions", problem(401, t.api.signInRequired));
+  const unproven = await secondFactorRefusal("cli-sessions", supabase, user, t.api.secondFactorRequired);
+  if (unproven) return unproven;
 
   const rl = await rateLimit(rateLimitKey(req, "cli-session-revoke", user.id), REVOKE_LIMIT);
   if (!rl.allowed) return rateLimitedProblem(t.api.tooManyRequests, rl);
