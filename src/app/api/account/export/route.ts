@@ -11,6 +11,7 @@ import {
 import { requestT } from "@/server/i18n";
 import { listCliSessions, type CliSessionRow } from "@/server/cli-login/sessions";
 import { captureError, logEvent } from "@/shared/lib/observability";
+import { secondFactorRefusal } from "@/server/supabase/second-factor-refusal";
 
 export const runtime = "nodejs";
 // Ein gestreamter Export grosser Konten darf länger laufen als eine
@@ -45,6 +46,8 @@ export async function GET(req: Request) {
   } = await supabase.auth.getUser();
   // Die Kennung kommt aus der geprüften Sitzung, nie aus der Anfrage.
   if (!user) return denied("account-export", problem(401, m.accountNotSignedIn));
+  const unproven = await secondFactorRefusal("account-export", supabase, user, m.secondFactorRequired);
+  if (unproven) return unproven;
 
   const { data: profile, error: profileError } = await supabase
     .from("profiles")

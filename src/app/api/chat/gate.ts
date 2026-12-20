@@ -27,6 +27,7 @@ import type { Messages } from "@/shared/i18n/messages/de";
 import { fmt } from "@/shared/i18n/format";
 import { LOCALE_TAGS, type Locale } from "@/shared/i18n/locales";
 import { responseIssues } from "@/shared/lib/zod";
+import { secondFactorRefusal } from "@/server/supabase/second-factor-refusal";
 
 // Die Schritte 1 bis 2b von POST /api/chat: Sitzung, Body, Anhaenge. Jeder Schritt gibt ENTWEDER eine
 // Response zurueck (die Route antwortet damit sofort, Statuszeile und Text unveraendert gegenueber vor
@@ -74,8 +75,10 @@ export async function authenticate(
   // Aus derselben Abfrage: die Einwilligung in die Übermittlung an Z.ai liegt in app_metadata
   // (server/consent.ts), ein zweiter Auth-Aufruf pro Zug wäre vermeidbar.
   let appMetadata: unknown = null;
+  let sessionUser: Parameters<typeof secondFactorRefusal>[2] | null = null;
   try {
     const { data } = await supabase.auth.getUser();
+    sessionUser = data.user ?? null;
     sessionUserId = data.user?.id ?? null;
     appMetadata = data.user?.app_metadata ?? null;
   } catch {
@@ -96,6 +99,12 @@ export async function authenticate(
       captureError("chat.cli_session_check_failed", err, { userId: sessionUserId });
       return problem(503, m.chatUnavailable);
     }
+  }
+
+  // Die Sitzung des Browsers braucht den zweiten Faktor, wenn das Konto einen hat. Ein Terminal ist oben geprüft.
+  if (token === null && sessionUser) {
+    const unproven = await secondFactorRefusal("chat", supabase, sessionUser, m.secondFactorRequired);
+    if (unproven) return unproven;
   }
 
   // Re-bound as a const so the narrowing survives into the stream closure below

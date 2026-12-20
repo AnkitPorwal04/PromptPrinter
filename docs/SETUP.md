@@ -847,18 +847,19 @@ settings guide through the setup, sign-in asks for it (`/login/second-factor`), 
 |---|---|---|
 | Delete account | requires AAL2, in addition to the fresh sign-in | `api/account` |
 | Save, switch, remove own keys | requires AAL2 | `api/settings/api-key` |
+| Chat, export, projects and memory, sharing, test run, consent, terminal list | require AAL2 with the cookie; a registered terminal may chat at AAL1 | the routes, `server/supabase/second-factor-refusal.ts` |
 | Approve a terminal | requires AAL2. Looking up and denying do not, they give nothing away | `api/cli/approve` |
 | App pages | redirect to the verification, the target is kept | `server/supabase/middleware.ts` |
 | Change password | Supabase Auth requires AAL2, `/reset-password/update` sends to the verification first | `app/(auth)/reset-password/update` |
 | Set up a factor | **in the app** requires a fresh sign-in (ten minutes): a stolen cookie must not lock the owner out with someone else's factor. Applies only to this route, see below | `api/auth/mfa` |
 | Turn the factor off, new recovery codes | **in the app** requires a code from the authenticator, not just an AAL2 session: the cookie is readable by scripts. Turning off applies only to this route, see below | `api/auth/mfa` |
 
-**What this does not do.** Without the second verification a session still has AAL1, and everything except the rows
-above is open to it: chat and data export through their routes, and above all the Data API directly with the anon
-key. RLS requires no AAL2, because terminal sessions always have AAL1 and would be locked out. So the password
-alone still gives read access to one's own data, just not in the app and not to the three actions. The help
-article says so too. To be decided again if the second factor is to protect the whole account: then terminals need
-a path of their own.
+**What this does not do.** Without the second verification a session still has AAL1. The app pages and every
+route that takes the cookie and touches account data refuse it (`secondFactorRefusal`,
+`app/api/second-factor.routes.test.ts` lists every route), but the Data API directly with the anon key does not: RLS
+requires no AAL2, because terminal sessions always have AAL1 and would be locked out. So the password alone still
+gives read access to one's own data, just not through the app. The help article says so too. To be decided again
+if the second factor is to protect the whole account: then terminals need a path of their own.
 
 **Fresh sign-in and code apply only in the app.** Supabase Auth itself accepts setting up, verifying and removing a
 factor with the session alone (removing a verified factor with AAL2), and the session cookie is deliberately not
