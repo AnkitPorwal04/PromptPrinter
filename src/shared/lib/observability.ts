@@ -181,8 +181,9 @@ type Level = "info" | "warn" | "error";
 /** Writes the log line and returns the redacted context, so callers that also
  *  ship the event onward (dispatchAlert) reuse the same sanitized object rather
  *  than redacting twice or, worse, forwarding the raw one. */
-function emit(level: Level, event: string, context: LogContext): LogContext {
-  const safe = redactContext(context);
+function emit(level: Level, event: string, context: LogContext, trusted: LogContext = {}): LogContext {
+  // `trusted` geht an der Kürzung vorbei: nur für Werte, die nachweislich keinen Nutzerinhalt tragen.
+  const safe = { ...redactContext(context), ...trusted };
   const line = JSON.stringify({
     ts: new Date().toISOString(),
     level,
@@ -212,6 +213,39 @@ export function logWarning(event: string, context: LogContext = {}): void {
   alertSink?.("warning", event, safe);
 }
 
+/** Meldung, Art und Code eines Fehlers. */
+type ErrorFacts = { message: string; type: string; code?: string };
+
+/**
+ * Liest auch Fehler, die kein `Error` sind: Supabase liefert Datenbankfehler als einfache Objekte mit `message`, `code`,
+ * `details` und `hint`. `details` und `hint` bleiben weg, weil `details` Werte aus der betroffenen Zeile nennen kann.
+ */
+function errorFacts(error: unknown): ErrorFacts {
+  if (typeof error !== "object" || error === null) return { message: String(error), type: typeof error };
+  const { message, name, code } = error as { message?: unknown; name?: unknown; code?: unknown };
+  return {
+    message: typeof message === "string" ? message : `object with keys: ${Object.keys(error).join(", ")}`,
+    type: typeof name === "string" ? name : typeof error,
+    code: typeof code === "string" || typeof code === "number" ? String(code) || undefined : undefined,
+  };
+}
+
+/**
+ * Nur die Aufrufzeilen eines Stacks: Dateipfade und Funktionsnamen. Die Meldung am Anfang wird vorher entfernt, sie kann
+ * mehrzeilig sein und Nutzerinhalt tragen.
+ */
+function stackFrames(error: unknown): string | undefined {
+  if (!(error instanceof Error) || !error.stack) return undefined;
+  const frames = error.stack
+    .replace(error.message, "")
+    .split("\n")
+    .filter((line) => /^\s+at |^\S*@\S+:\d+:\d+$/.test(line))
+    .slice(0, 5)
+    .map((line) => line.trim())
+    .join(" | ");
+  return frames ? frames.slice(0, 1000) : undefined;
+}
+
 /**
  * The single place an error leaves the application.
  *
@@ -228,13 +262,21 @@ export function logWarning(event: string, context: LogContext = {}): void {
  * third-party service.
  */
 export function captureError(event: string, error: unknown, context: LogContext = {}): void {
-  const safe = emit("error", event, {
-    ...context,
-    error: error instanceof Error ? error.message : String(error),
-    errorType: error instanceof Error ? error.name : typeof error,
-    // Stack frames are file paths and function names, never user data.
-    stack: error instanceof Error ? error.stack?.split("\n").slice(0, 5).join(" | ") : undefined,
-  });
+  const facts = errorFacts(error);
+  const cause = error instanceof Error && error.cause !== undefined ? errorFacts(error.cause) : undefined;
+  const safe = emit(
+    "error",
+    event,
+    {
+      ...context,
+      error: facts.message,
+      errorType: facts.type,
+      errorCode: facts.code,
+      cause: cause?.message,
+      causeCode: cause?.code,
+    },
+    { stack: stackFrames(error) }
+  );
   // Kein await: Aufrufer hängen an Request-Pfaden, Alerting ist best-effort.
   // Im Browser ist der Sink nie registriert, dort endet der Fehler in der
   // strukturierten Konsolenzeile oben — wie vorher, nur ohne den Redis-Client

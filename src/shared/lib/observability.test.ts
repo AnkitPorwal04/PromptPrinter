@@ -156,8 +156,54 @@ describe("captureError", () => {
     captureError("chat.turn_failed", new Error("boom"));
 
     const parsed = JSON.parse(error.mock.calls[0][0] as string);
-    expect(parsed.stack).toContain("Error: boom");
+    expect(parsed.stack).toMatch(/^at .*observability\.test/);
     expect(parsed.stack.split(" | ").length).toBeLessThanOrEqual(5);
+    // Länger als die Kürzungsgrenze für freien Text und trotzdem ganz.
+    expect(parsed.stack).not.toContain("Zeichen)");
+  });
+
+  it("keeps the message out of the stack, even when it spans several lines", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    captureError("chat.turn_failed", new Error("erste Zeile\n    at meine geheime Idee"));
+
+    expect(JSON.parse(error.mock.calls[0][0] as string).stack).not.toContain("geheime");
+  });
+
+  it("reads a database error object, but not the row values in its details", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    captureError("sidebar.chats_read_failed", {
+      message: "permission denied for table conversations",
+      code: "42501",
+      details: "Key (title)=(Geheimplan) already exists.",
+      hint: "",
+    });
+
+    const line = error.mock.calls[0][0] as string;
+    expect(JSON.parse(line)).toMatchObject({
+      error: "permission denied for table conversations",
+      errorType: "object",
+      errorCode: "42501",
+    });
+    expect(line).not.toContain("Geheimplan");
+  });
+
+  it("says why, when an error carries a cause", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const cause = { message: "connection timed out", code: "57014" };
+    captureError("chat.read_failed", new Error("database read failed: projects", { cause }));
+
+    expect(JSON.parse(error.mock.calls[0][0] as string)).toMatchObject({
+      error: "database read failed: projects",
+      cause: "connection timed out",
+      causeCode: "57014",
+    });
+  });
+
+  it("names the keys of an object without a message instead of printing [object Object]", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    captureError("chat.turn_failed", { status: 500, body: "Geheimplan" });
+
+    expect(JSON.parse(error.mock.calls[0][0] as string).error).toBe("object with keys: status, body");
   });
 
   it("survives a non-Error being thrown", () => {
