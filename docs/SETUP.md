@@ -1,101 +1,100 @@
-# Setup, Betrieb und Aufbau
+# Setup, operations and structure
 
-Für den Betrieb von promptprinter.app und für alle, die das Projekt selbst betreiben
-wollen: der Code steht unter der [MIT-Lizenz](../LICENSE), Name, Logo und die Bilder von
-Finn sind ausgenommen (README, "Lizenz"). Was PromptPrinter ist und kann, steht
-im [README](../README.md).
+For running promptprinter.app and for everyone who wants to run the project themselves: the code is under the
+[MIT License](../LICENSE); the name, the logo and the pictures of Finn are excluded (README, "License"). What
+PromptPrinter is and does is described in the [README](../README.md).
 
-## Tech-Stack
+## Tech stack
 
 - **Next.js 16** (App Router) · **React 19** · **TypeScript** (strict)
-- **Supabase**, Auth, Postgres, Row-Level-Security
-- **Z.ai (GLM)** als Standard-Modell, Gemini als Zweit-Provider, dazu eigene
-  Keys der Nutzer (Anthropic, OpenAI, Gemini, OpenAI-kompatible Endpunkte);
-  selbst betrieben ein eigenes Modell über eine OpenAI-kompatible Schnittstelle
-  (Ollama, siehe "Selbst betreiben"); ohne Key läuft der Stub-Modus
-- **Upstash Redis**, Rate-Limiting · **Vercel**, Hosting
-- **Tailwind** mit HSL-Token-System · **Framer Motion** · **next-themes**
-- **Vitest** für Unit-Tests · **Docker** für Dev (Hot-Reload) und Prod (standalone)
+- **Supabase**: auth, Postgres, row-level security
+- **Z.ai (GLM)** as the default model, Gemini as the second provider, plus users' own keys (Anthropic, OpenAI,
+  Gemini, OpenAI-compatible endpoints); self-hosted, your own model through an OpenAI-compatible interface
+  (Ollama, see "Self-hosting"); without a key the stub mode runs
+- **Upstash Redis** for rate limiting · **Vercel** for hosting
+- **Tailwind** with an HSL token system · **Framer Motion** · **next-themes**
+- **Vitest** for unit tests · **Docker** for dev (hot reload) and prod (standalone)
 
-## Schnellstart
+## Quick start
 
 ```bash
-# 1. Abhängigkeiten
+# 1. Dependencies
 npm install
 
-# 2. Env anlegen (siehe „Environment" unten)
+# 2. Create the env file (see "Environment" below)
 cp .env.example .env.local
-#   → NEXT_PUBLIC_SUPABASE_URL / _ANON_KEY und SUPABASE_SERVICE_ROLE_KEY eintragen
+#   → enter NEXT_PUBLIC_SUPABASE_URL / _ANON_KEY and SUPABASE_SERVICE_ROLE_KEY
 
-# 3. Datenbank-Migrationen einspielen
-#    Supabase SQL-Editor oder CLI, ALLE Dateien in supabase/migrations/ der
-#    Reihe nach, von 0001 aufwärts (kein Endpunkt hier genannt, der sonst bei
-#    jeder neuen Migration erneut veraltet, M-23 im Audit vom 06.09.2026).
+# 3. Apply the database migrations
+#    Supabase SQL editor or CLI: ALL files in supabase/migrations/,
+#    in order, from 0001 upwards (no end number is given here because it would
+#    go stale with every new migration, M-23 in the audit of 2026-09-06).
 
-# 4. Dev-Server
+# 4. Dev server
 npm run dev          # http://localhost:3000
 ```
 
-Ohne `ZAI_API_KEY` (bzw. `GEMINI_API_KEY` als Zweit-Provider, oder `LLM_BASE_URL` mit
-`LLM_MODEL` für ein eigenes Modell, siehe "Selbst betreiben") antwortet
-`/api/chat` im **Stub-Modus** (eine Demo-Antwort), der Flow bleibt testbar, ohne
-API-Quota zu verbrauchen. Der Modellzugriff ist in
-[`src/server/llm/`](../src/server/llm/index.ts) gekapselt (Z.ai primär, Gemini
-sekundär).
+Without `ZAI_API_KEY` (or `GEMINI_API_KEY` as the second provider, or `LLM_BASE_URL` with `LLM_MODEL` for your own
+model, see "Self-hosting"), `/api/chat` answers in **stub mode** (a demo reply), so the flow can be tested without
+using API quota. Model access is encapsulated in [`src/server/llm/`](../src/server/llm/index.ts) (Z.ai primary,
+Gemini secondary).
 
-Die Gedächtnis-Analyse hat bewusst **keinen** Stub: eine erfundene Faktenliste
-wäre schlimmer als gar keine, weil sie danach in jeden Prompt dieses Projekts
-wandert. Ohne Provider-Key sagt sie ab, auch lokal.
+The project memory analysis deliberately has **no** stub: an invented list of facts would be worse than none,
+because it would travel into every prompt of the project afterwards. Without a provider key it declines, locally
+too.
 
-## Selbst betreiben
+<a id="selbst-betreiben"></a>
 
-PromptPrinter läuft auch ohne die Dienste von promptprinter.app: ohne Upstash, Turnstile und Resend,
-mit einem eigenen Modell über die Chat-Schnittstelle von OpenAI (`/v1/chat/completions`). Standard ist
-[Ollama](https://ollama.com); jeder andere Server mit dieser Schnittstelle geht auch (LM Studio, llama.cpp, vLLM,
-OpenRouter). Nötig sind Node 24, Docker (für den lokalen Supabase-Stack) und der Modell-Server.
+## Self-hosting
 
-### Der Schalter: `SELF_HOSTED=1`
+PromptPrinter also runs without the services behind promptprinter.app: no Upstash, Turnstile or Resend, with your
+own model through OpenAI's chat interface (`/v1/chat/completions`). The default is [Ollama](https://ollama.com);
+any other server with this interface works too (LM Studio, llama.cpp, vLLM, OpenRouter). You need Node 24, Docker
+(for the local Supabase stack) and the model server.
 
-Der Einzelbetrieb ([`src/server/self-hosted.ts`](../src/server/self-hosted.ts)) ist für eine Installation in
-**einem** Prozess gedacht (`npm run dev`, `npm start`, das Docker-Image). Nur der Wert `1` schaltet ihn ein, und er
-ändert genau drei Dinge:
+### The switch: `SELF_HOSTED=1`
 
-| | Ohne `SELF_HOSTED` (promptprinter.app) | Mit `SELF_HOSTED=1` |
+Self-hosted mode ([`src/server/self-hosted.ts`](../src/server/self-hosted.ts)) is meant for an installation in
+**one** process (`npm run dev`, `npm start`, the Docker image). Only the value `1` turns it on, and it changes
+exactly three things:
+
+| | Without `SELF_HOSTED` (promptprinter.app) | With `SELF_HOSTED=1` |
 |---|---|---|
-| Upstash | in Produktion Pflicht, sonst bricht der Start ab | optional, das Ratenlimit zählt im Speicher des Prozesses |
-| `LLM_BASE_URL` | nur eine öffentliche https-Adresse | auch `localhost`, das eigene Netz, der Docker-Host, auch http |
-| Plan | Free chattet nur mit Gratis-Prompts oder eigenem Key | jedes Konto chattet auf `LLM_BASE_URL`, ohne Gratis-Rahmen |
+| Upstash | required in production, otherwise the start aborts | optional, the rate limit counts in the memory of the process |
+| `LLM_BASE_URL` | a public https address only | also `localhost`, your own network, the Docker host, also http |
+| Plan | Free chats only with free prompts or your own key | every account chats on `LLM_BASE_URL`, without a free allowance |
 
-Unverändert auch im Einzelbetrieb:
+Unchanged in self-hosted mode too:
 
-- Endpunkte, die Nutzer unter "Eigene API-Keys" eintragen, dürfen nie lokal sein (SSRF-Sperre,
-  [`url-safety.ts`](../src/server/security/url-safety.ts)): sonst könnte jedes Konto den Server Anfragen in das Netz
-  des Betreibers schicken lassen.
-- Das Stundenlimit je Konto und das Tagesbudget (`LLM_DAILY_CALL_BUDGET`, wirkt nur mit Upstash) gelten weiter.
-- Die Startprüfung verlangt Supabase, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_APP_URL` und
-  `API_KEY_ENCRYPTION_SECRET`, und in Produktion eine https-Adresse (oder `ALLOW_INSECURE_APP_URL=1`).
-- Auf Vercel gilt der Schalter nie: dort laufen viele Instanzen, ein Limiter im Speicher begrenzt nichts. Mit
-  `SELF_HOSTED=1` bricht der Start dort ab, statt den Wert still zu übergehen.
+- Endpoints that users enter under "Your own API keys" can never be local (SSRF block,
+  [`url-safety.ts`](../src/server/security/url-safety.ts)): otherwise any account could make the server send
+  requests into the operator's network.
+- The hourly limit per account and the daily budget (`LLM_DAILY_CALL_BUDGET`, only effective with Upstash) still
+  apply.
+- The startup check requires Supabase, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_APP_URL` and
+  `API_KEY_ENCRYPTION_SECRET`, and in production an https address (or `ALLOW_INSECURE_APP_URL=1`).
+- The switch never applies on Vercel: many instances run there, and a limiter in memory limits nothing. With
+  `SELF_HOSTED=1` the start aborts there instead of silently ignoring the value.
 
-Ein Zug auf dem eigenen Endpunkt braucht keine Einwilligung zu Z.ai (die gilt nur für den Z.ai-Pfad,
-[`consent.ts`](../src/server/consent.ts)). Turnstile ist ohne `NEXT_PUBLIC_TURNSTILE_SITE_KEY` aus (die Formulare
-gehen ohne Mensch-Prüfung), und das Kontaktformular sagt ohne `RESEND_API_KEY` "gerade nicht verfügbar". Nichts
-davon hält den Start auf.
+A turn on your own endpoint needs no consent for Z.ai (that applies only to the Z.ai path,
+[`consent.ts`](../src/server/consent.ts)). Without `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, Turnstile is off (the forms
+work without the human check), and without `RESEND_API_KEY` the contact form says it is currently unavailable.
+None of this stops the start.
 
-### 1. Modell
+### 1. Model
 
 ```bash
 ollama pull qwen3
 ```
 
-Ollama hört danach auf `http://localhost:11434`. Ein anderer Server: `LLM_BASE_URL` auf seine Basis-Adresse setzen
-(`http://localhost:1234/v1` bei LM Studio), `LLM_API_KEY` nur, wenn er einen Key verlangt.
+Ollama then listens on `http://localhost:11434`. For another server, set `LLM_BASE_URL` to its base address
+(`http://localhost:1234/v1` for LM Studio), and `LLM_API_KEY` only if it asks for a key.
 
-### 2. Code und Datenbank
+### 2. Code and database
 
-Die Datenbank ist derselbe lokale Supabase-Stack wie für die [Ende-zu-Ende-Tests](#ende-zu-ende-tests): Postgres,
-Anmeldung, Speicher und ein Postfach (Mailpit), gebaut aus `supabase/migrations/`. Die Bestätigungsmail ist dort
-aus, ein neues Konto kann sofort chatten.
+The database is the same local Supabase stack as for the [end-to-end tests](#end-to-end-tests): Postgres, auth,
+storage and a mail inbox (Mailpit), built from `supabase/migrations/`. The confirmation email is off there, so a
+new account can chat right away.
 
 ```bash
 git clone https://github.com/BajKasum/PromptPrinter.git
@@ -105,68 +104,71 @@ npx --yes supabase@2.119.0 start
 npx --yes supabase@2.119.0 status -o env
 ```
 
-Die Rechte von `anon` und `authenticated` setzen die Migrationen je Tabelle selbst (ab 0065), unabhängig von den
-Standardrechten der Datenbank; eine ältere Installation holt das mit den neuen Migrationen nach.
+The migrations set the privileges of `anon` and `authenticated` per table themselves (from 0065), independent of
+the database's default privileges; an older installation catches up with the new migrations.
 
-`status -o env` zeigt `API_URL` (`http://127.0.0.1:54321`), `ANON_KEY` und `SERVICE_ROLE_KEY`. Das
-Supabase-Studio liegt auf `http://127.0.0.1:54323`, die Mails auf `http://127.0.0.1:54324`.
+`status -o env` shows `API_URL` (`http://127.0.0.1:54321`), `ANON_KEY` and `SERVICE_ROLE_KEY`. The Supabase Studio
+is at `http://127.0.0.1:54323`, the emails at `http://127.0.0.1:54324`.
 
-Die Links in den Mails baut Supabase aus der Site URL, im lokalen Stack `site_url` in `supabase/config.toml`
-(`http://localhost:3000`). Läuft die App unter einer anderen Adresse, dort eintragen, dann `supabase stop` und
-`start`; bei einem gehosteten Supabase-Projekt im Dashboard unter *Authentication → URL Configuration*.
+Supabase builds the links in emails from the Site URL, in the local stack `site_url` in `supabase/config.toml`
+(`http://localhost:3000`). If the app runs under another address, enter it there, then `supabase stop` and
+`start`; for a hosted Supabase project, in the dashboard under *Authentication → URL Configuration*.
 
-### 3. Umgebung
+### 3. Environment
 
 ```bash
 cp .env.example .env.local
 ```
 
-In `.env.local` eintragen (die übrigen Zeilen der Vorlage leer lassen):
+Enter these values in `.env.local` (leave the other lines of the template empty):
 
 ```bash
 SELF_HOSTED=1
 NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
-NEXT_PUBLIC_SUPABASE_ANON_KEY=<ANON_KEY aus supabase status>
-SUPABASE_SERVICE_ROLE_KEY=<SERVICE_ROLE_KEY aus supabase status>
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<ANON_KEY from supabase status>
+SUPABASE_SERVICE_ROLE_KEY=<SERVICE_ROLE_KEY from supabase status>
 NEXT_PUBLIC_APP_URL=http://localhost:3000
-API_KEY_ENCRYPTION_SECRET=<Ausgabe von: node -e "console.log(require('crypto').randomBytes(32).toString('base64'))">
+API_KEY_ENCRYPTION_SECRET=<output of: node -e "console.log(require('crypto').randomBytes(32).toString('base64'))">
 LLM_BASE_URL=http://localhost:11434/v1
 LLM_MODEL=qwen3
 ```
 
-`ZAI_API_KEY` und `GEMINI_API_KEY` bleiben leer: sie kämen vor dem eigenen Endpunkt, der Start warnt dann.
+`ZAI_API_KEY` and `GEMINI_API_KEY` stay empty: they would take precedence over your own endpoint, and the start
+warns about that.
 
-### 4. Starten
+### 4. Start
 
-Entwicklung, mit Hot-Reload:
+Development, with hot reload:
 
 ```bash
 npm run dev
 ```
 
-Gebaut, wie im Betrieb:
+Built, as in operation:
 
 ```bash
 npm run build
 npm start
 ```
 
-`http://localhost:3000` öffnen, ein Konto anlegen, chatten. Für `npm start` gehört in `.env.local` zusätzlich
-`ALLOW_INSECURE_APP_URL=1`, solange die Adresse http ist; mit einem Reverse Proxy, der TLS beendet, stattdessen die
-https-Adresse in `NEXT_PUBLIC_APP_URL` und `TRUSTED_PROXY_HOPS` ([DOCKER.md](DOCKER.md), "Hinter einem Reverse
-Proxy betreiben").
+Open `http://localhost:3000`, create an account and chat. For `npm start`, `.env.local` also needs
+`ALLOW_INSECURE_APP_URL=1` as long as the address is http; with a reverse proxy that terminates TLS, use the https
+address in `NEXT_PUBLIC_APP_URL` and set `TRUSTED_PROXY_HOPS` instead ([DOCKER.md](DOCKER.md), "Running behind a
+reverse proxy").
 
-### Mit Docker
+<a id="mit-docker"></a>
 
-Das Produktions-Image liest Build- und Laufzeitwerte aus `.env`. Aus dem Container heraus ist der eigene Rechner
-`host.docker.internal`; `docker-compose.prod.yml` trägt den Namen über `extra_hosts` ein, damit er auch unter
-Linux gilt:
+### With Docker
+
+The production image reads build and runtime values from `.env`. From inside the container, your own computer is
+`host.docker.internal`; `docker-compose.prod.yml` adds the name through `extra_hosts`, so that it works on Linux
+too:
 
 ```bash
 cp .env.local .env
 ```
 
-In `.env` ändern:
+Change in `.env`:
 
 ```bash
 NEXT_PUBLIC_APP_URL=http://localhost:3001
@@ -179,21 +181,23 @@ NEXT_PUBLIC_SUPABASE_URL=http://host.docker.internal:54321
 docker compose -f docker-compose.prod.yml up --build -d
 ```
 
-Die App läuft dann auf `http://localhost:3001`.
+The app then runs on `http://localhost:3001`.
 
-`NEXT_PUBLIC_SUPABASE_URL` wird beim Bauen eingebacken und gilt für den Browser UND den Server im Container: beide
-müssen Supabase unter derselben Adresse erreichen. `127.0.0.1` zeigt im Container auf den Container selbst, deshalb
-`host.docker.internal`. Der Browser auf dem eigenen Rechner muss diesen Namen ebenfalls auflösen, und zwar auf den
-eigenen Rechner. Docker Desktop schreibt dafür eine Zeile in die hosts-Datei, mit der IP-Adresse von damals: wechselt
-der Rechner das Netz, zeigt sie ins Leere. Dann die Zeile auf `127.0.0.1 host.docker.internal` ändern, oder ein
-gehostetes Supabase-Projekt nehmen (eine Adresse für beide).
+`NEXT_PUBLIC_SUPABASE_URL` is baked in at build time and applies to the browser AND the server in the container:
+both must reach Supabase under the same address. `127.0.0.1` inside the container points to the container itself,
+hence `host.docker.internal`. The browser on your own computer must resolve this name too, to your own computer.
+Docker Desktop writes a line into the hosts file for this, with the IP address of that moment: if the computer
+changes networks, it points nowhere. Then change the line to `127.0.0.1 host.docker.internal`, or use a hosted
+Supabase project (one address for both).
 
-Unter Linux hört Ollama nur auf `127.0.0.1`, ein Container erreicht es über `host-gateway` dann nicht. Docker Desktop
-leitet dorthin weiter, unter Linux braucht Ollama `OLLAMA_HOST=0.0.0.0` (und eine Firewall davor).
+On Linux, Ollama listens only on `127.0.0.1`, so a container cannot reach it through `host-gateway`. Docker
+Desktop forwards there; on Linux, Ollama needs `OLLAMA_HOST=0.0.0.0` (and a firewall in front).
 
-### Aktualisieren
+<a id="aktualisieren"></a>
 
-Auf den gewünschten Stand wechseln (`git pull` oder ein Tag aus den Releases), dann:
+### Updating
+
+Switch to the version you want (`git pull` or a tag from the releases), then:
 
 ```bash
 npm ci
@@ -202,477 +206,417 @@ npx --yes supabase@2.119.0 start
 npx --yes supabase@2.119.0 migration up
 ```
 
-`stop` und `start` lassen den lokalen Stack `config.toml` und die Mail-Vorlagen neu lesen, die Daten bleiben.
-`migration up` spielt die neuen Migrationen in die vorhandene Datenbank. Danach neu bauen und starten. An einer
-bestehenden Installation ist diese Folge nicht durchgespielt.
+`stop` and `start` make the local stack reread `config.toml` and the mail templates, the data stays. `migration up`
+applies the new migrations to the existing database. Then rebuild and start. This sequence has not been rehearsed
+on an existing installation.
 
-Ein gehostetes Supabase-Projekt bekommt die Migrationen mit `supabase db push`. Seine Auth-Einstellungen und
-Mail-Vorlagen pflegt man im Dashboard: [Auth-Mails](#auth-mails-eigener-versand) und [Passwort ändern](#passwort-ändern).
+A hosted Supabase project gets the migrations with `supabase db push`. Its auth settings and mail templates are
+maintained in the dashboard: [Auth emails](#auth-emails-own-sending) and
+[Changing the password](#changing-the-password).
 
-### Was im Einzelbetrieb anders bleibt
+### What stays different in self-hosted mode
 
-- **Ein Prozess.** Mehrere Instanzen hinter einem Lastverteiler bräuchten Upstash, sonst zählt jede für sich.
-  Dann `SELF_HOSTED` weglassen und Upstash setzen.
-- **Wer sich registriert, chattet auf dem eigenen Modell.** Eine Installation, die im Internet steht, ist damit
-  offen für jeden, der ein Konto anlegt. Das Stundenlimit bremst, die Registrierung schliesst es nicht: dafür in
-  `supabase/config.toml` (`[auth]`, `enable_signup = false`, dann `supabase stop` und `start`) oder im
-  Supabase-Dashboard die Registrierung abschalten, sobald die eigenen Konten angelegt sind.
-- **http.** Die Policy der Seiten trägt `upgrade-insecure-requests`. Auf `http://localhost` stellt der Browser
-  deshalb Weiterleitungen auf https um, die dann ins Leere gehen (eine Fehlermeldung in der Konsole, die Seite
-  lädt trotzdem). Für den Betrieb gehört TLS davor.
-- **Speed Insights** misst nur auf Vercel (`VERCEL` gesetzt) und lädt auf einer eigenen Installation nichts
-  ([Geschwindigkeitsmessung](#geschwindigkeitsmessung-vercel-speed-insights)).
-- **Zeitgrenzen.** Bis zum ersten Textstück hat der Endpunkt 60 Sekunden, danach 45 Sekunden Leerlauf, und 270
-  Sekunden je Zug, Wiederholungen eingeschlossen (`LLM_STREAM_IDLE_TIMEOUT_MS`, `LLM_STREAM_TOTAL_TIMEOUT_MS`, die
-  Gesamtgrenze höchstens 285). Die Analyse des Projekt-Gedächtnisses hat 60 Sekunden. Ein grosses Modell auf einer
-  CPU kann das überschreiten; dann ein kleineres Modell nehmen.
-- **Abschlussgrund.** Meldet der Endpunkt `finish_reason` `length` (auch `max_tokens`, `model_length`,
-  `model_context_window_exceeded`), steht an der Antwort „Gekürzt“, ebenso wenn der Strom ohne `finish_reason` und
-  ohne `data: [DONE]` endet. `[DONE]` ohne Grund gilt als fertig. Ein `error` im Strom und `content_filter` enden
-  wie ein Fehler.
-- **Bilder** gehen als `image_url` an den Endpunkt. Ein Modell ohne Bildverständnis lehnt sie ab oder übergeht
-  sie.
-- **Denkende Modelle** (etwa qwen3): schickt der Server den Denktext als `reasoning_content` oder als
-  `<think>…</think>` im Text, erscheint er im Chat. Wie Ollama das macht, ist nicht geprüft; im Zweifel ein Modell
-  ohne Denkmodus nehmen oder das Denken am Server abschalten.
+- **One process.** Several instances behind a load balancer would need Upstash, otherwise each counts on its own.
+  Then leave out `SELF_HOSTED` and set up Upstash.
+- **Whoever signs up chats on your model.** An installation that is on the internet is therefore open to anyone
+  who creates an account. The hourly limit slows this down but does not close sign-up: for that, turn it off in
+  `supabase/config.toml` (`[auth]`, `enable_signup = false`, then `supabase stop` and `start`) or in the Supabase
+  dashboard once your own accounts exist.
+- **http.** The pages' policy carries `upgrade-insecure-requests`. On `http://localhost` the browser therefore
+  rewrites redirects to https, which then lead nowhere (an error message in the console, the page loads anyway).
+  For real operation, put TLS in front.
+- **Speed Insights** measures only on Vercel (`VERCEL` set) and loads nothing on your own installation
+  ([Speed measurement](#speed-measurement-vercel-speed-insights)).
+- **Time limits.** The endpoint has 60 seconds until the first piece of text, then 45 seconds of idle time, and
+  270 seconds per turn, retries included (`LLM_STREAM_IDLE_TIMEOUT_MS`, `LLM_STREAM_TOTAL_TIMEOUT_MS`, the total
+  limit at most 285). The project memory analysis has 60 seconds. A large model on a CPU can exceed this; then
+  use a smaller model.
+- **Finish reason.** If the endpoint reports `finish_reason` `length` (also `max_tokens`, `model_length`,
+  `model_context_window_exceeded`), the reply is marked "Cut off", and likewise if the stream ends without
+  `finish_reason` and without `data: [DONE]`. `[DONE]` without a reason counts as finished. An `error` in the
+  stream and `content_filter` end like a failure.
+- **Images** go to the endpoint as `image_url`. A model without vision rejects or ignores them.
+- **Thinking models** (such as qwen3): if the server sends the reasoning as `reasoning_content` or as
+  `<think>…</think>` in the text, it appears in the chat. How Ollama does this has not been checked; if in doubt,
+  use a model without a thinking mode or turn thinking off on the server.
 
-### Geprüft und nicht geprüft
+### Checked and not checked
 
-Geprüft am 2026-11-18, mit dem lokalen Supabase-Stack und einem Stub-Server, der die Schnittstelle von Ollama
-nachbildet (`POST /v1/chat/completions`, Strom als SSE), im Browser (Chromium, ohne Fenster): `npm run build` und
-`npm start` mit `SELF_HOSTED=1` und ohne Upstash, sowie das Image aus dem `Dockerfile` (Ziel `runner`), gestartet
-per `docker run` mit denselben Werten wie in `docker-compose.prod.yml` (die Compose-Datei selbst nur mit
-`docker compose config`). Jeweils: Start ohne Abbruch, `/api/health` 200, ein Free-Konto registriert sich, sieht
-keinen Key-Hinweis, bekommt die Antwort über `LLM_BASE_URL` (ohne Authorization-Kopf, mit Finns Systemprompt),
-der Verlauf ist nach dem Neuladen da, ein Projekt lässt sich anlegen. Für den Browser im Docker-Lauf zeigte
-`host.docker.internal` auf `127.0.0.1` (siehe "Mit Docker").
+Checked on 2026-11-18, with the local Supabase stack and a stub server that imitates Ollama's interface
+(`POST /v1/chat/completions`, stream as SSE), in the browser (Chromium, headless): `npm run build` and
+`npm start` with `SELF_HOSTED=1` and without Upstash, as well as the image from the `Dockerfile` (target
+`runner`), started with `docker run` using the same values as in `docker-compose.prod.yml` (the compose file
+itself only with `docker compose config`). In each case: start without abort, `/api/health` 200, a free account
+signs up, sees no key hint, gets the reply through `LLM_BASE_URL` (without an Authorization header, with Finn's
+system prompt), the history is there after a reload, and a project can be created. For the browser in the Docker
+run, `host.docker.internal` pointed to `127.0.0.1` (see "With Docker").
 
-Nicht geprüft: ein echtes Ollama und ein echtes Modell (die Qualität von Finns Prompts mit kleinen lokalen Modellen
-ist nicht gemessen), Linux als Docker-Host, LM Studio und die übrigen Server.
+Not checked: a real Ollama and a real model (the quality of Finn's prompts with small local models has not been
+measured), Linux as a Docker host, LM Studio and the other servers.
 
 ## Releases
 
-- **Web-App:** ein Tag `vX.Y.Z` auf `main` und ein GitHub-Release dazu, Release Notes englisch. Nummer nach SemVer:
-  Fehlerbehebungen heben die letzte Stelle, neue Funktionen die mittlere, ein Bruch die erste (etwa eine Migration,
-  die eine bestehende Installation ohne eigenen Handgriff nicht übersteht). `version` in `package.json` und im
-  Lockfile trägt dieselbe Nummer (`npm version X.Y.Z --no-git-tag-version`).
-- **Release Notes** nennen, was Selbstbetreiber tun müssen (neue Migrationen, geänderte Mail-Vorlagen), und was
-  ungeprüft ist. Keine Angaben zu offenen Sicherheitslücken.
-- **Terminal-App:** auf npm als `promptprinter`, eigene Nummer, eigener Weg
-  ([cli/CLAUDE.md](../cli/CLAUDE.md), "Veröffentlichung"). Dort steht auch der Eintrag im MCP-Register
-  (`cli/server.json`), der erst nach der npm-Fassung folgt.
+- **Web app:** a tag `vX.Y.Z` on `main` and a GitHub release for it, release notes in English. Numbering follows
+  SemVer: bug fixes raise the last digit, new features the middle one, a break the first one (for example a
+  migration that an existing installation does not survive without manual work). `version` in `package.json` and
+  in the lockfile carries the same number (`npm version X.Y.Z --no-git-tag-version`).
+- **Release notes** name what self-hosters have to do (new migrations, changed mail templates) and what is
+  untested. No details about open security holes.
+- **Terminal app:** on npm as `promptprinter`, with its own number and its own path
+  ([cli/CLAUDE.md](../cli/CLAUDE.md), in German). The entry in the MCP Registry (`cli/server.json`) is described
+  there too; it follows only after the npm version.
 
 ## Scripts
 
-| Befehl | Zweck |
+| Command | Purpose |
 |---|---|
-| `npm run dev` | Dev-Server mit Hot-Reload |
-| `npm run build` | Production-Build (standalone) |
-| `npm run start` | Gebauten Build starten |
-| `npm run lint` | ESLint-CLI (`eslint . --max-warnings 0`, jede Warnung stoppt das Gate) |
+| `npm run dev` | Dev server with hot reload |
+| `npm run build` | Production build (standalone) |
+| `npm run start` | Start the built app |
+| `npm run lint` | ESLint CLI (`eslint . --max-warnings 0`, any warning stops the gate) |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm run test` | Vitest (Unit-Tests) |
-| `npm run test:coverage` | Dieselben Tests mit Messung der Abdeckung (V8), schreibt `coverage/` und eine Tabelle je Verzeichnis (siehe „Testabdeckung") |
-| `npm run test:e2e` | Playwright-Smoketests im Browser gegen einen lokalen Supabase-Stack (siehe „Ende-zu-Ende-Tests", braucht Docker) |
-| `npm run test:e2e:prod` | Dieselbe Technik gegen den Produktionsaufbau (`next build`, `next start`), siehe „Browser-Test gegen den Produktionsaufbau" |
-| `node scripts/take-screenshots.mjs` | Screenshots aller Seiten in Light+Dark → `screenshots_Docs/` (braucht laufenden Dev-Server, Chrome und `SCREENSHOT_EMAIL`/`SCREENSHOT_PASSWORD` in `.env.local`) |
-| `node scripts/reconcile-project-files-storage.mjs` | Verwaiste Objekte in `project-files` oder `chat-attachments` finden, mit `--delete` entfernen (siehe „Verwaiste Dateien im Speicher") |
+| `npm run test` | Vitest (unit tests) |
+| `npm run test:coverage` | The same tests with coverage measurement (V8), writes `coverage/` and a table per directory (see "Test coverage") |
+| `npm run test:e2e` | Playwright smoke tests in the browser against a local Supabase stack (see "End-to-end tests", needs Docker) |
+| `npm run test:e2e:prod` | The same technique against the production build (`next build`, `next start`), see "Browser test against the production build" |
+| `node scripts/take-screenshots.mjs` | Screenshots of all pages in light and dark → `screenshots_Docs/` (needs a running dev server, Chrome and `SCREENSHOT_EMAIL`/`SCREENSHOT_PASSWORD` in `.env.local`) |
+| `node scripts/reconcile-project-files-storage.mjs` | Find orphaned objects in `project-files` or `chat-attachments`, remove them with `--delete` (see "Orphaned files in storage") |
 
 ## Environment
 
-Vorlage: [`.env.example`](../.env.example). Welche Datei wo gelesen wird:
+Template: [`.env.example`](../.env.example). Which file is read where:
 
-| Datei | Wird gelesen von |
+| File | Read by |
 |---|---|
-| `.env.local` | `npm run dev`, Dev-Docker (`docker-compose.yml`), Screenshot-Script |
-| `.env` | Prod-Docker (`docker-compose.prod.yml`, via `env_file`) |
-| `.env.example` | nur Vorlage (committed) |
+| `.env.local` | `npm run dev`, dev Docker (`docker-compose.yml`), screenshot script |
+| `.env` | prod Docker (`docker-compose.prod.yml`, via `env_file`) |
+| `.env.example` | template only (committed) |
 
-**Regel:** Secrets niemals mit `NEXT_PUBLIC_*` prefixen, die landen sonst im
-Client-Bundle. Server-seitige Keys (`SUPABASE_SERVICE_ROLE_KEY`, `ZAI_API_KEY`)
-bleiben ohne Prefix.
+**Rule:** never prefix secrets with `NEXT_PUBLIC_*`, otherwise they end up in the client bundle. Server-side keys
+(`SUPABASE_SERVICE_ROLE_KEY`, `ZAI_API_KEY`) stay without a prefix.
 
-### Deploy-Checkliste
+### Deploy checklist
 
-Diese sieben Variablen sind in Produktion **Pflicht**, nicht optional. Fehlt eine,
-bricht der Start mit einer Meldung ab, die sie benennt (`src/server/env.ts`, geprüft
-beim Boot über `src/instrumentation.ts`):
+These seven variables are **mandatory** in production, not optional. If one is missing, the start aborts with a
+message that names it (`src/server/env.ts`, checked at boot through `src/instrumentation.ts`):
 
-| Variable | Warum sie load-bearing ist |
+| Variable | Why it is load-bearing |
 |---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | Ohne Supabase keine Anmeldung, keine Daten |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | dito |
-| `SUPABASE_SERVICE_ROLE_KEY` | Kontolöschung (`/api/account`) braucht Admin-Rechte |
-| `NEXT_PUBLIC_APP_URL` | Sonst verlinken Bestätigungs- und Reset-Mails auf `localhost:3000` |
-| `API_KEY_ENCRYPTION_SECRET` | BYOK wirft beim Speichern eines eigenen Keys. Mindestens 32 Zeichen Zufall: ein kürzerer Wert oder ein Platzhalter bricht den Start ebenfalls ab |
-| `UPSTASH_REDIS_REST_URL` | **Ohne Upstash antworten ALLE API-Routen mit 429** |
-| `UPSTASH_REDIS_REST_TOKEN` | dito |
+| `NEXT_PUBLIC_SUPABASE_URL` | Without Supabase no sign-in, no data |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | ditto |
+| `SUPABASE_SERVICE_ROLE_KEY` | Account deletion (`/api/account`) needs admin rights |
+| `NEXT_PUBLIC_APP_URL` | Otherwise confirmation and reset emails link to `localhost:3000` |
+| `API_KEY_ENCRYPTION_SECRET` | BYOK throws when saving an own key. At least 32 random characters: a shorter value or a placeholder aborts the start too |
+| `UPSTASH_REDIS_REST_URL` | **Without Upstash, ALL API routes answer with 429** |
+| `UPSTASH_REDIS_REST_TOKEN` | ditto |
 
-Im Einzelbetrieb (`SELF_HOSTED=1`, Abschnitt "Selbst betreiben") fallen die beiden
-`UPSTASH_*` weg: ein Prozess, das Ratenlimit zählt im Speicher. Auf Vercel gilt der
-Schalter nie.
+In self-hosted mode (`SELF_HOSTED=1`, section "Self-hosting") the two `UPSTASH_*` are dropped: one process, the
+rate limit counts in memory. The switch never applies on Vercel.
 
-Der Upstash-Punkt ist der unangenehmste: `src/server/security/rate-limit.ts` scheitert in
-Produktion bewusst geschlossen, statt auf einen Limiter zurückzufallen, der über
-mehrere Instanzen hinweg gar nichts mehr begrenzt. Der resultierende 429 sieht
-nach Rate-Limit aus, nicht nach fehlender Konfiguration — deshalb der
-Start-Abbruch statt einer stillen Fehlfunktion.
+The Upstash point is the most unpleasant one: `src/server/security/rate-limit.ts` deliberately fails closed in
+production instead of falling back to a limiter that limits nothing across several instances. The resulting 429
+looks like a rate limit, not like missing configuration — hence the abort at startup instead of a silent
+malfunction.
 
-Ohne `ZAI_API_KEY`/`GEMINI_API_KEY` startet die App, warnt aber: der Chat läuft
-dann im Stub-Modus und liefert eine Demo-Antwort statt einer echten.
+Without `ZAI_API_KEY`/`GEMINI_API_KEY` the app starts but warns: the chat then runs in stub mode and returns a
+demo reply instead of a real one.
 
-Optional, aber für die Suche nützlich: `GOOGLE_SITE_VERIFICATION` und
-`BING_SITE_VERIFICATION` (Inhaber-Nachweis für Search Console und Bing, siehe
-`.env.example`). In Produktion bleiben beide leer: `promptprinter.app` ist in der
-Search Console eine Domain-Property, bestätigt über einen TXT-Eintrag
-`google-site-verification=…` auf der Hauptdomain in Vercel DNS. Diesen Eintrag
-nicht löschen, sonst verliert die Property ihre Bestätigung.
+Optional but useful for search: `GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION` (proof of ownership for
+Search Console and Bing, see `.env.example`). In production both stay empty: `promptprinter.app` is a domain
+property in Search Console, confirmed through a TXT record `google-site-verification=…` on the apex domain in
+Vercel DNS. Do not delete this record, or the property loses its verification.
 
-### BYOK-Secret rotieren
+### Rotating the BYOK secret
 
-`API_KEY_ENCRYPTION_SECRET` verschlüsselt die Keys, die Nutzer in den
-Einstellungen hinterlegen. Ein unlesbarer Key lehnt den Chat dieses Kontos ab
-(`getUserOverride()` meldet `unreadable`), deshalb darf der Wert nie einfach
-wechseln. Eine Rotation geht so:
+`API_KEY_ENCRYPTION_SECRET` encrypts the keys that users store in the settings. An unreadable key makes that
+account's chat fail (`getUserOverride()` reports `unreadable`), so the value must never simply change. A rotation
+goes like this:
 
-1. Neues Secret erzeugen (mindestens 32 Zeichen Zufall, Befehl in `.env.example`).
-2. In Vercel `API_KEY_ENCRYPTION_SECRET_PREVIOUS` = altes Secret,
-   `API_KEY_ENCRYPTION_SECRET` = neues Secret. Deployen. Die App liest ab jetzt
-   Keys unter beiden Secrets und schreibt nur noch unter dem neuen. Beim Start
-   erscheint eine Warnung, solange die Rotation offen ist.
-3. `scripts/rotate-byok-secret.mjs` im Probelauf (ohne `--apply`): zählt die
-   offenen Zeilen. Schreibt nichts.
-4. Dasselbe mit `--apply`: schlüsselt diese Zeilen unter dem neuen Secret neu.
-   Es schreibt nur, solange noch der alte Chiffretext in der Zeile steht (hat
-   ein Nutzer zwischendurch neu gespeichert, gewinnt sein Wert), und gibt nie
-   einen Key oder ein Secret aus.
-5. Probelauf noch einmal: "offen: 0".
-6. `API_KEY_ENCRYPTION_SECRET_PREVIOUS` in Vercel löschen, deployen. **Erst jetzt
-   ist das alte Secret wirklich ungültig**, solange die Variable steht, öffnet
-   es alles, was noch nicht umgeschlüsselt ist.
+1. Generate a new secret (at least 32 random characters, command in `.env.example`).
+2. In Vercel set `API_KEY_ENCRYPTION_SECRET_PREVIOUS` = old secret, `API_KEY_ENCRYPTION_SECRET` = new secret.
+   Deploy. From now on the app reads keys under both secrets and writes only under the new one. A warning appears
+   at startup as long as the rotation is open.
+3. Run `scripts/rotate-byok-secret.mjs` as a dry run (without `--apply`): it counts the open rows. Writes nothing.
+4. The same with `--apply`: re-encrypts these rows under the new secret. It writes only while the old ciphertext
+   is still in the row (if a user saved again in the meantime, their value wins), and never prints a key or a
+   secret.
+5. Dry run again: it reports zero open rows.
+6. Delete `API_KEY_ENCRYPTION_SECRET_PREVIOUS` in Vercel, deploy. **Only now is the old secret really invalid**;
+   as long as the variable is there, it opens everything that has not been re-encrypted.
 
-Zeilen, die weder das alte noch das neue Secret öffnet, meldet das Skript mit
-Exit 3 und Zeilen-ID. Es löscht nie etwas; der Nutzer muss den Key neu eingeben.
-Das Skript liest die Werte bewusst nur aus der Umgebung, nie aus einer
-`.env`-Datei (Aufruf im Kopfkommentar), damit eine Rotation nicht versehentlich
-gegen die falsche Datenbank läuft.
+Rows that neither the old nor the new secret opens are reported by the script with exit 3 and the row ID. It never
+deletes anything; the user has to enter the key again. The script deliberately reads the values only from the
+environment, never from an `.env` file (call shown in the header comment), so that a rotation does not run against
+the wrong database by accident.
 
-**Format.** Ein gespeicherter Wert sieht so aus: `pp2.<kid>.<base64url(iv + tag + chiffretext)>`
-(`src/server/security/crypto.ts`). Der Schlüssel entsteht per HKDF aus dem Secret, `kid` nennt das
-Secret, und `user_id|provider` gehen als zusätzliche authentifizierte Daten ein: ein Wert lässt sich
-nur in seiner eigenen Zeile öffnen. Der Start verlangt deshalb langen Zufall (Länge und Platzhalter in
-`src/server/env.ts`), ein Passwort-KDF steht nicht mehr davor.
+**Format.** A stored value looks like this: `pp2.<kid>.<base64url(iv + tag + ciphertext)>`
+(`src/server/security/crypto.ts`). The key is derived from the secret with HKDF, `kid` names the secret, and
+`user_id|provider` go in as additional authenticated data: a value can only be opened in its own row. That is why
+the start requires long randomness (length and placeholders in `src/server/env.ts`); there is no password KDF in
+front any more.
 
-**Einen Wert ohne `pp2.`** (base64, scrypt mit festem Salz, ohne Bindung an die Zeile, das Format vor
-dem 2. November 2026) öffnen weder die App noch das Skript: die App meldet den Key als unlesbar, das
-Skript nennt die Zeile mit Exit 3, der Nutzer gibt den Key neu ein. In der Produktion lag am 3. November
-2026 keine solche Zeile (`user_api_keys` war leer), und die App schreibt nur `pp2.`. Ein lokaler Stack
-mit älteren Zeilen verhält sich genauso: den Key in den Einstellungen neu speichern.
-Ohne `API_KEY_ENCRYPTION_SECRET_PREVIOUS` ist der Probelauf eine reine Prüfung. Die Probe mit echten
-Zeilen gegen Postgres und PostgREST läuft in `e2e/byok-rotation.spec.ts`.
+**A value without `pp2.`** (base64, scrypt with a fixed salt, not bound to the row, the format before 2 November 2026) is opened by neither the app nor the script: the app reports the key as unreadable, the script names the
+row with exit 3, and the user enters the key again. On 3 November 2026 there was no such row in production
+(`user_api_keys` was empty), and the app writes only `pp2.`. A local stack with older rows behaves the same way:
+save the key again in the settings. Without `API_KEY_ENCRYPTION_SECRET_PREVIOUS` the dry run is a pure check. The
+test with real rows against Postgres and PostgREST is in `e2e/byok-rotation.spec.ts`.
 
 ## Docker
 
-Siehe [`DOCKER.md`](DOCKER.md), Dev (Hot-Reload, Port 3000) und Prod (standalone,
-Port 3001) als jeweils ein Befehl.
+See [`DOCKER.md`](DOCKER.md): dev (hot reload, port 3000) and prod (standalone, port 3001), one command each.
 
 ## Design
 
-Siehe [`DESIGN.md`](DESIGN.md), Token-System, Theme-Regeln, Komponenten-Status.
+See [`DESIGN.md`](DESIGN.md) (in German): token system, theme rules, component status.
 
-## Qualität
+## Quality
 
-Vor jedem Commit muss das volle Gate grün sein:
+The full gate must be green before every commit:
 
 ```bash
 npm run audit:gate && npm run typecheck && npm run lint && npm run test && npm run build
 ```
 
-[CI](../.github/workflows/ci.yml) führt genau dieselbe Kette bei jedem Pull Request (Stand nach dem
-Merge in `main`) und bei jedem Push auf `main` aus, ein Lauf je Commit (#222). Die Schritte stehen dort
-nebeneinander statt nacheinander: Audit mit Typprüfung und Lint, die Tests in vier Teilen (`--shard`), der Build. Der Job
-"Typecheck · Lint · Test · Build" wartet auf alle und ist nur grün, wenn alle grün sind; er ist die Pflichtprüfung für
-`main`, sein Name bleibt deshalb stehen.
-Ein Branch ohne PR hat keinen Lauf; von Hand: Actions, "CI", "Run workflow". Die Smoketests laufen getrennt in
-[`e2e.yml`](../.github/workflows/e2e.yml) (nur wenn etwas Betroffenes geändert wird,
-dazu wöchentlich), `docker.yml` hält den Docker-Pfad am Leben, und `audit.yml`
-prüft täglich die Abhängigkeiten (siehe "Täglicher Audit" unten). `audit:gate` ist
-`npm audit --audit-level=high`, nach Baum getrennt (`scripts/audit-gate.mjs`): ein Fund
-im ausgelieferten Baum blockiert immer, einer nur in einem Entwicklungswerkzeug nur dann, wenn es
-eine gepatchte Version gibt. Es gibt keine Ausnahmeliste.
+[CI](../.github/workflows/ci.yml) runs exactly the same chain on every pull request (the state after merging into
+`main`) and on every push to `main`, one run per commit (#222). There the steps run side by side instead of one
+after another: audit with type check and lint, the tests in four parts (`--shard`), the build. The job
+"Typecheck · Lint · Test · Build" waits for all of them and is green only if all are green; it is the required
+check for `main`, so its name stays. A branch without a PR has no run; to start one by hand: Actions, "CI", "Run
+workflow". The smoke tests run separately in [`e2e.yml`](../.github/workflows/e2e.yml) (only when something
+affected changes, plus weekly), `docker.yml` keeps the Docker path alive, and `audit.yml` checks the dependencies
+daily (see "Daily audit" below). `audit:gate` is `npm audit --audit-level=high`, split by tree
+(`scripts/audit-gate.mjs`): a finding in the shipped tree always blocks, one only in a development tool blocks
+only if a patched version exists. There is no exception list.
 
-`tests/guards/function-limits.test.ts` hält Funktionslänge (100 Zeilen ohne Leer- und Kommentarzeilen), Komplexität
-(15) und Verschachtelung (4) je Funktion in `src/` und `cli/src/` als Ratsche fest: neue Funde und gewachsene Werte
-schlagen fehl. Wer eine Funktion verkleinert, umbenennt oder verschiebt, schreibt den Basiswert neu:
-`FUNCTION_BASELINE_WRITE=1 npx vitest run tests/guards/function-limits.test.ts` (PowerShell: vorher
-`$env:FUNCTION_BASELINE_WRITE=1`, danach `Remove-Item Env:FUNCTION_BASELINE_WRITE`). Der Befehl schreibt auch
-gewachsene Werte, der Diff der Datei zeigt sie.
+`tests/guards/function-limits.test.ts` holds function length (100 lines without blank and comment lines),
+complexity (15) and nesting (4) per function in `src/` and `cli/src/` as a ratchet: new findings and grown values
+fail. Whoever shrinks, renames or moves a function rewrites the baseline:
+`FUNCTION_BASELINE_WRITE=1 npx vitest run tests/guards/function-limits.test.ts` (PowerShell: first
+`$env:FUNCTION_BASELINE_WRITE=1`, afterwards `Remove-Item Env:FUNCTION_BASELINE_WRITE`). The command writes grown
+values too, the diff of the file shows them.
 
-Die Komponententests (`*.test.tsx`) laufen im Pool `vmThreads`. Wer darin `window.location` ersetzt, trägt die Datei in
-`replacesLocation` in `vitest.config.ts` ein, sonst scheitert sie mit "Cannot redefine property: location".
+Component tests (`*.test.tsx`) run in the `vmThreads` pool. Whoever replaces `window.location` in one adds the file
+to `replacesLocation` in `vitest.config.ts`, otherwise it fails with "Cannot redefine property: location".
 
-### Abhängigkeiten (Dependabot)
+### Dependencies (Dependabot)
 
-[`.github/dependabot.yml`](../.github/dependabot.yml) schlägt montags um 5 Uhr
-(Zürich) Updates für npm und GitHub Actions vor: Minor und Patch zusammen in
-**einem** PR je Ökosystem, jeder Major einzeln, höchstens 5 (npm) bzw. 3
-(Actions) offene PRs. Es gibt **keinen Auto-Merge**: jeder Dependabot-PR läuft
-durch dieselbe CI wie jeder andere (CI, bei Änderung an `package*.json` auch
-E2E, dazu eine Vercel-Vorschau) und wartet auf eine Entscheidung. Keiner dieser
-Läufe braucht ein Repository-Secret.
+[`.github/dependabot.yml`](../.github/dependabot.yml) proposes updates for npm and GitHub Actions on Mondays at
+5 a.m. (Zurich): minor and patch together in **one** PR per ecosystem, each major on its own, at most 5 (npm) or
+3 (Actions) open PRs. There is **no auto-merge**: every Dependabot PR goes through the same CI as any other (CI,
+for changes to `package*.json` also E2E, plus a Vercel preview) and waits for a decision. None of these runs needs
+a repository secret.
 
-Zwei Versionen sieht Dependabot **nicht**:
+Dependabot does **not** see two versions:
 
-- **Supabase-CLI** (`2.119.0`): `version:` in `e2e.yml`, dieselbe Zahl in dieser
-  Datei und in `e2e/support/env.ts`. Anheben heißt an allen Stellen.
-  `tests/guards/pinned-versions.test.ts` scheitert, wenn sie auseinanderlaufen.
-- **Playwright-Browser**: folgt dem Lockfile (Cache-Schlüssel in `e2e.yml`), also
-  dem npm-Eintrag von `@playwright/test`.
+- **Supabase CLI** (`2.119.0`): `version:` in `e2e.yml`, the same number in this file and in
+  `e2e/support/env.ts`. Raising it means everywhere. `tests/guards/pinned-versions.test.ts` fails if they drift
+  apart.
+- **Playwright browsers**: follow the lockfile (cache key in `e2e.yml`), so the npm entry of `@playwright/test`.
 
-**In den Repository-Einstellungen** (kein Code), unter *Settings → Code security*, sind die
-Dependabot-Alarme und "Dependabot security updates" eingeschaltet (Stand 28.11.2026). GitHub
-öffnet damit auch außerhalb des Montags einen PR, sobald ein Advisory eine Abhängigkeit trifft.
+**In the repository settings** (not code), under *Settings → Code security*, Dependabot alerts and "Dependabot
+security updates" are turned on (as of 2026-11-28). GitHub therefore also opens a PR outside Monday as soon as an
+advisory affects a dependency.
 
-### Täglicher Audit
+### Daily audit
 
-`npm audit` lief nur bei Pushes, ein neues Advisory färbte deshalb den nächsten,
-unbeteiligten Push rot (23.09., 01.10., 06.10.2026). Der Workflow
-[`audit.yml`](../.github/workflows/audit.yml) führt täglich um 4:37 UTC auf `main`
-dasselbe Gate aus wie die CI (`node scripts/audit-gate.mjs`) und findet ein neues
-Advisory am selben Tag. Ein geplanter Lauf färbt keinen Commit, deshalb meldet
-[`scripts/audit-issue.mjs`](../scripts/audit-issue.mjs) das Ergebnis als
-**GitHub-Issue** (Label `audit`, Titel "Audit: Abhängigkeiten brauchen eine
-Entscheidung"):
+`npm audit` ran only on pushes, so a new advisory turned the next, unrelated push red (23 Sep, 1 Oct, 6 Oct 2026). The workflow [`audit.yml`](../.github/workflows/audit.yml) runs the same gate as CI
+(`node scripts/audit-gate.mjs`) daily at 4:37 UTC on `main` and finds a new advisory the same day. A scheduled run
+colours no commit, so [`scripts/audit-issue.mjs`](../scripts/audit-issue.mjs) reports the result as a
+**GitHub issue** (label `audit`, title "Audit: dependencies need a decision"):
 
-- Audit gescheitert (ein blockierender Fund, Registry nicht erreichbar, oder der
-  Lauf kam gar nicht bis zum Audit): Issue wird **einmal angelegt**, jeder weitere
-  Fehlschlag ergänzt es um einen Kommentar.
-- Wieder sauber: das Issue wird mit einem Kommentar geschlossen.
+- Audit failed (a blocking finding, registry unreachable, or the run never got as far as the audit): the issue is
+  created **once**, every further failure adds a comment.
+- Clean again: the issue is closed with a comment.
 
-Ein Fund **nur in einem Entwicklungswerkzeug, ohne gepatchte Version** (Stand 2026-10-20:
-`braces` über `eslint-config-next`) steht im Protokoll als "gemeldet, blockiert nicht"
-und ist kein Fehlschlag, also auch kein Issue: es gäbe nichts zu entscheiden, und das
-Issue bliebe offen, bis Upstream nachzieht. Er taucht in jedem Lauf des Gates auf, lokal,
-in der CI und im täglichen Audit. Erkannt wird "ohne gepatchte Version" am Bereich des
-Pakets im Bericht (`*`: jede veröffentlichte Version ist betroffen).
+A finding **only in a development tool, without a patched version** (as of 2026-10-20: `braces` through
+`eslint-config-next`) appears in the log as reported but not blocking and is not a failure, so no issue either:
+there would be nothing to decide, and the issue would stay open until upstream catches up. It shows up in every
+run of the gate, locally, in CI and in the daily audit. "Without a patched version" is detected from the
+package's range in the report (`*`: every published version is affected).
 
-Der Lauf selbst wird bei einem Fehlschlag rot (Actions-Übersicht), ohne einen
-Commit zu färben. **Meldeweg prüfen**, ohne dass es einen echten Fund gibt:
-*Actions → Audit → Run workflow* mit `simulate_failure` angehakt (oder
-`gh workflow run audit.yml -f simulate_failure=true`). Es entsteht ein Issue mit
-dem Hinweis "Simulation"; danach von Hand schließen. Den Lauf ohne Haken
-startet man ebenso, um nach einem Fix zu sehen, dass das Issue sich schließt.
-Die Node-Version holt sich der Workflow aus `.nvmrc`.
+On failure the run itself turns red (Actions overview) without colouring a commit. **To test the reporting path**
+without a real finding: *Actions → Audit → Run workflow* with `simulate_failure` ticked (or
+`gh workflow run audit.yml -f simulate_failure=true`). An issue marked as a simulation is created; close it by
+hand afterwards. Start the run without the tick in the same way to see after a fix that the issue closes. The
+workflow takes the Node version from `.nvmrc`.
 
-### Node-Version
+### Node version
 
-Eine Hauptversion für alles, was wir testen und ausliefern: **Node 24**. Bis zum
-06.10.2026 lief Produktion auf 24 (Vercel), während CI, E2E, Docker und `.nvmrc`
-auf 22 standen, getestet war also nie das, was ausgeliefert wurde.
+One major version for everything we test and ship: **Node 24**. Until 2026-10-06 production ran on 24 (Vercel)
+while CI, E2E, Docker and `.nvmrc` were on 22, so what was shipped had never been tested.
 
-Stand laut dem [offiziellen Release-Plan](https://github.com/nodejs/Release)
-(`schedule.json`), geprüft am 06.10.2026: Node 24 ist Active LTS bis zum
-20.10.2026, danach Maintenance, Support bis **30.04.2028**. Node 22 ist seit dem
-21.10.2025 nur noch Maintenance (Support bis 30.04.2027), Node 20 ist seit dem
-30.04.2026 abgekündigt. Node 26 wird am 28.10.2026 LTS, Vercel bietet laut seiner
-API aber nur 24.x, 22.x und 20.x an.
+Status according to the [official release schedule](https://github.com/nodejs/Release) (`schedule.json`), checked
+on 2026-10-06: Node 24 is Active LTS until 2026-10-20, then Maintenance, with support until **2028-04-30**.
+Node 22 has been in Maintenance only since 2025-10-21 (support until 2027-04-30), Node 20 has been end-of-life
+since 2026-04-30. Node 26 becomes LTS on 2026-10-28, but according to its API Vercel only offers 24.x, 22.x and
+20.x.
 
-Wo die Version steht (`tests/guards/node-version.test.ts` scheitert, wenn eine
-Stelle abweicht):
+Where the version is stated (`tests/guards/node-version.test.ts` fails if one place differs):
 
-| Stelle | Inhalt |
+| Place | Content |
 |---|---|
-| `.nvmrc` | `24`, die Quelle der Wahrheit |
-| `ci.yml`, `e2e.yml`, `audit.yml` | `setup-node` liest `.nvmrc` |
-| `Dockerfile` | `node:24-alpine@sha256:…` in allen drei Stufen, derselbe Digest |
-| `package.json` | `engines.node` = `24.x`, und `@types/node` auf `^24` |
-| **Vercel-Projekt** | Einstellung "Node.js Version" = `24.x` (**außerhalb des Repositories, der Test kann sie nicht prüfen**) |
+| `.nvmrc` | `24`, the source of truth |
+| `ci.yml`, `e2e.yml`, `audit.yml` | `setup-node` reads `.nvmrc` |
+| `Dockerfile` | `node:24-alpine@sha256:…` in all three stages, the same digest |
+| `package.json` | `engines.node` = `24.x`, and `@types/node` on `^24` |
+| **Vercel project** | setting "Node.js Version" = `24.x` (**outside the repository, the test cannot check it**) |
 
-Vercel liest `engines.node` aus `package.json`, und das **übersteuert** die
-Projekt-Einstellung. Entscheidend ist also die `engines`-Zeile, die der Test
-prüft. Die Vercel-Einstellung trotzdem auf dieselbe Version zu stellen vermeidet,
-dass sie bei einem späteren Löschen der `engines`-Zeile still etwas anderes
-liefert.
+Vercel reads `engines.node` from `package.json`, and that **overrides** the project setting. So the `engines` line,
+which the test checks, is what counts. Setting the Vercel setting to the same version anyway avoids it silently
+delivering something else if the `engines` line is ever deleted.
 
-**Hauptversion wechseln:** `.nvmrc`, `engines.node`, die drei `FROM` im
-`Dockerfile`, `docs/DOCKER.md` und `@types/node` anheben (der Major ist für
-Dependabot gesperrt, siehe `dependabot.yml`), die Vercel-Einstellung angleichen,
-dann Gate, `npm run test:e2e` und ein Produktions-Deployment mit
-`/api/health` abwarten.
+**Changing the major version:** raise `.nvmrc`, `engines.node`, the three `FROM` in the `Dockerfile`,
+`docs/DOCKER.md` and `@types/node` (its major is blocked for Dependabot, see `dependabot.yml`), align the Vercel
+setting, then run the gate, `npm run test:e2e` and a production deployment, and wait for `/api/health`.
 
-**Basis-Image aktualisieren:** der Digest im `Dockerfile` zieht Sicherheitsupdates von
-Node und Alpine nicht von selbst nach, das geschieht von Hand und bewusst. Neuen Wert lesen
-(`docker buildx imagetools inspect node:24-alpine`, die Zeile `Digest:` des Index, damit
-alle Plattformen gelten), in allen drei `FROM` ersetzen, der Docker-Workflow prüft das Image.
+**Updating the base image:** the digest in the `Dockerfile` does not pull in security updates of Node and Alpine
+by itself; that is done by hand and on purpose. Read the new value
+(`docker buildx imagetools inspect node:24-alpine`, the `Digest:` line of the index so that it applies to all
+platforms), replace it in all three `FROM`, and the Docker workflow checks the image.
 
-## Auth-Mails (eigener Versand)
+## Auth emails (own sending)
 
-**Vergebene Adressen:** Die Registrierung sagt, wenn eine Adresse schon ein Konto hat. Das nehmen wir hin (#230),
-solange "Confirm email" aus ist: GoTrue meldet den Fall dann als Fehler, und eine neue Adresse bekommt sofort eine
-Sitzung, verbergen liesse es sich also nicht. Anmeldung, Passwort-Reset und "erneut senden" verraten es nicht. Wird
-"Confirm email" eingeschaltet, verschwindet auch dieser Unterschied.
+**Taken addresses:** sign-up says when an address already has an account. We accept that (#230) as long as
+"Confirm email" is off: GoTrue then reports the case as an error, and a new address gets a session right away, so
+it could not be hidden anyway. Sign-in, password reset and "resend" do not reveal it. If "Confirm email" is turned
+on, this difference disappears too.
 
-Die App löst zwei Mails aus: die **Bestätigung** bei der Registrierung (samt
-"erneut senden") und den **Passwort-Reset**. Beide laufen über Supabase Auth, und
-ohne eigenen SMTP-Server über dessen Standardversand. Das ist für Produktion
-nicht gedacht ([Supabase-Doku](https://supabase.com/docs/guides/auth/auth-smtp),
-gelesen am 06.10.2026):
+The app triggers two emails: the **confirmation** at sign-up (including "resend") and the **password reset**. Both
+go through Supabase Auth, and without your own SMTP server through its default sending. That is not meant for
+production ([Supabase docs](https://supabase.com/docs/guides/auth/auth-smtp), read on 2026-10-06):
 
-- **Nur Adressen aus dem Team des Projekts.** Ohne eigenen SMTP verweigert
-  Supabase Auth die Zustellung an jede andere Adresse ("Email address not
-  authorized").
-- Ein niedriges Limit, das sich ohne Ankündigung ändern kann.
-- Keine Zusage zu Zustellung oder Verfügbarkeit.
+- **Only addresses of the project's team.** Without your own SMTP, Supabase Auth refuses delivery to any other
+  address ("Email address not authorized").
+- A low limit that can change without notice.
+- No promise about delivery or availability.
 
-### Stand (06.10.2026), und was daran nicht belegt ist
+### Status (2026-10-06), and what of it is not proven
 
-Belegt (Auth-Logs und `auth.users`, nur Zähler gelesen):
+Proven (auth logs and `auth.users`, only counters read):
 
-- **Registrierungen laufen ohne Mail.** Eine Registrierung vom 05.10.2026 wurde
-  sofort eingeloggt (`immediate_login_after_signup`), und bei keinem der 5 Konten
-  wurde je eine Bestätigung ausgelöst. "E-Mail bestätigen" ist in Produktion also
-  aus. Das ist auch eine Lücke: wer sich mit fremder Adresse anmeldet, muss sie
-  nicht besitzen. Einschalten geht erst mit funktionierendem Versand (sonst kommt
-  niemand mehr ins Konto).
-- **Passwort-Reset trifft jeden außer dem Team.** Wer sein Passwort vergisst,
-  bekäme die Mail nicht, solange kein eigener SMTP eingetragen ist.
-- **Die DNS-Zone von `promptprinter.app` liegt bei Vercel** (`ns1/ns2.vercel-dns.com`)
-  und trägt **weder MX noch SPF, DKIM oder DMARC**. Die Kontaktadresse der Seite
-  ist eine Gmail-Adresse (`legal.ts`), es gibt also kein Postfach unter der Domain.
+- **Sign-ups run without email.** A sign-up on 2026-10-05 was logged in immediately
+  (`immediate_login_after_signup`), and for none of the 5 accounts was a confirmation ever triggered. So "Confirm
+  email" is off in production. That is also a gap: whoever signs up with someone else's address does not have to
+  own it. Turning it on only works once sending works (otherwise nobody can get into their account).
+- **Password reset affects everyone outside the team.** Whoever forgets their password would not get the email as
+  long as no own SMTP is configured.
+- **The DNS zone of `promptprinter.app` is at Vercel** (`ns1/ns2.vercel-dns.com`) and carries **no MX, SPF, DKIM
+  or DMARC**. The site's contact address is a Gmail address (`legal.ts`), so there is no mailbox under the domain.
 
-**Nicht belegt, nur das Dashboard zeigt es:** ob ein eigener SMTP eingetragen ist
-(im Repository und in den Logs deutet nichts darauf hin), die Vorlagen, die dort
-heute stehen, und die dort gesetzten Limits. Nachsehen (nur lesen):
+**Not proven, only the dashboard shows it:** whether an own SMTP is configured (nothing in the repository or the
+logs points to it), the templates that are there today, and the limits set there. To look them up (read only):
 
-1. *Authentication → Emails → SMTP Settings*: Schalter "Enable custom SMTP" (aus
-   = Standardversand), Absender, Host.
+1. *Authentication → Emails → SMTP Settings*: the switch "Enable custom SMTP" (off = default sending), sender,
+   host.
 2. *Authentication → Rate Limits*: "Rate limit for sending emails".
 3. *Authentication → Sign In / Providers → Email*: "Confirm email".
-4. *Authentication → Emails → Templates*: Text und Link von "Confirm signup" und
-   "Reset Password".
-5. *Authentication → URL Configuration*: Site URL `https://promptprinter.app` (daraus
-   bauen die Mail-Vorlagen ihre Links), Redirect URLs enthalten
-   `https://promptprinter.app/**` (ohne sie ignoriert Supabase das `redirectTo` der
-   Anmeldung über Google und GitHub und schickt auf die Site URL).
+4. *Authentication → Emails → Templates*: text and link of "Confirm signup" and "Reset Password".
+5. *Authentication → URL Configuration*: Site URL `https://promptprinter.app` (the mail templates build their
+   links from it), the Redirect URLs contain `https://promptprinter.app/**` (without them Supabase ignores the
+   `redirectTo` of the Google and GitHub sign-in and sends to the Site URL).
 
-### Gewählt: Resend (15.10.2026)
+### Chosen: Resend (2026-10-15)
 
-Statt Brevo (der Abschnitt darunter bleibt als Alternative) läuft der Versand über
-**Resend**, weil Kasum dort schon ein Konto hat (Artemis Hebammen, Kazuvate). Stand:
+Instead of Brevo (the section below stays as an alternative), sending runs through **Resend**, because Kasum
+already has an account there (Artemis Hebammen, Kazuvate). Status:
 
-- **Domain** `promptprinter.app` in Resend, Region **Irland (eu-west-1)**, Status "Verified".
-  Resend hat die DNS-Einträge über die Vercel-Anbindung selbst angelegt: TXT
-  `resend._domainkey` (DKIM) und die CNAME `send` und `rsend`. Den `_dmarc`-Eintrag
-  (TXT `v=DMARC1; p=none;`, nur beobachten, nichts abweisen) hat Claude am 15.10.2026 bei
-  Vercel angelegt und gegen `ns1.vercel-dns.com` gelesen.
-- **Supabase** (*Authentication → Emails → SMTP Settings*): Host `smtp.resend.com`, Port
-  `465`, Benutzer `resend`, Passwort = ein Resend-API-Key nur für diese Domain
-  (*Sending access*), Absender `noreply@promptprinter.app`, Name `PromptPrinter`. Das
-  Limit bleibt bei 30 Mails pro Stunde (Resends Gratis-Tarif erlaubt laut Plan 100 am Tag).
-- **Vorlagen** aus `supabase/templates/` im Dashboard eingefügt, auf Kasums Angabe. "Confirm signup" und "Reset
-  Password" stehen dort seit dem 2026-11-29 in der Fassung, die den Link aus der Site URL baut (am Dashboard belegt).
-- **Geprüft (2026-11-29):** ein Passwort-Reset mit Kasums eigener Adresse, Mail, Link und neues Passwort gingen (laut
-  Kasum).
-- **Nicht belegt:** die Zustellung an eine fremde Adresse. Es gab keinen solchen Test
-  (Kasum wollte keinen). "Confirm email" bleibt deshalb **aus**: es einzuschalten, ohne
-  dass der Versand an Fremde je lief, ließe jede neue Registrierung ohne Zugang, sobald
-  er klemmt. Prüfen: Schritt 7 unten (Reset mit einer Adresse außerhalb des Teams),
-  bei Fehlern die SQL aus Schritt 7 und in Resend *Logs*.
-- **Datenschutz:** Resend (Plus Five Five, Inc., USA; Versand aus Irland, Vertrag sieht
-  überwiegend die USA vor, Aufbewahrung der Mailinhalte 30 Tage) steht als Empfänger in
-  Ziffer 2, 4, 5 und 6 der Datenschutzerklärung (Stand 15.10.2026). Ob die Firma zum Data
-  Privacy Framework zertifiziert ist, ist **nicht geprüft** und steht deshalb nicht im Text;
-  die Übermittlung stützt sich auf die Standardvertragsklauseln. Juristisch ansehen lassen.
+- **Domain** `promptprinter.app` in Resend, region **Ireland (eu-west-1)**, status "Verified". Resend created the
+  DNS records itself through the Vercel connection: TXT `resend._domainkey` (DKIM) and the CNAMEs `send` and
+  `rsend`. The `_dmarc` record (TXT `v=DMARC1; p=none;`, observe only, reject nothing) was created at Vercel by
+  Claude on 2026-10-15 and read back against `ns1.vercel-dns.com`.
+- **Supabase** (*Authentication → Emails → SMTP Settings*): host `smtp.resend.com`, port `465`, user `resend`,
+  password = a Resend API key for this domain only (*Sending access*), sender `noreply@promptprinter.app`, name
+  `PromptPrinter`. The limit stays at 30 emails per hour (according to its plan, Resend's free tier allows 100 a
+  day).
+- **Templates** from `supabase/templates/` pasted into the dashboard, as reported by Kasum. "Confirm signup" and
+  "Reset Password" have been there since 2026-11-29 in the version that builds the link from the Site URL
+  (verified in the dashboard).
+- **Checked (2026-11-29):** a password reset with Kasum's own address; email, link and new password worked
+  (according to Kasum).
+- **Not proven:** delivery to an outside address. There was no such test (Kasum did not want one). "Confirm email"
+  therefore stays **off**: turning it on without sending to outsiders ever having run would leave every new
+  sign-up without access as soon as it gets stuck. To check: step 7 below (reset with an address outside the
+  team), on errors the SQL from step 7 and *Logs* in Resend.
+- **Privacy:** Resend (Plus Five Five, Inc., USA; sending from Ireland, the contract mainly provides for the USA,
+  mail content kept for 30 days) is listed as a recipient in sections 2, 4, 5 and 6 of the privacy policy (as of
+  2026-10-15). Whether the company is certified under the Data Privacy Framework is **not checked** and therefore
+  not in the text; the transfer relies on the standard contractual clauses. Should be reviewed by a lawyer.
 
-### Einrichten (Brevo)
+### Setting it up (Brevo)
 
-Brevo ist nur der Vorschlag (französische Firma, EU-Datenhaltung als Standard,
-SMTP-Relay), **gebucht ist nichts**. Die Gratis-Konditionen (laut Drittquellen 300
-Mails pro Tag) vor der Buchung auf brevo.com selbst prüfen. Ein anderer Anbieter
-ändert nur die Werte in den Schritten 2 bis 4.
+Brevo is only the suggestion (French company, EU data storage by default, SMTP relay); **nothing is booked**.
+Check the free-tier terms (300 emails a day according to third-party sources) on brevo.com yourself before
+booking. Another provider only changes the values in steps 2 to 4.
 
-1. **Konto** bei Brevo anlegen. Der Anbieter ist neuer Auftragsverarbeiter:
-   Auftragsverarbeitungsvertrag annehmen, und der Datenschutz-Text muss vor dem
-   ersten Versand stehen (Entwurf im Vault, juristisch ansehen lassen).
-2. **Absender-Domain** `promptprinter.app` in Brevo hinzufügen (*Senders, Domains
-   & Dedicated IPs → Domains*). Brevo zeigt dann **drei DNS-Einträge** an
-   ([Anleitung von Brevo](https://help.brevo.com/hc/en-us/articles/12163873383186-Authenticate-your-domain-with-Brevo-Brevo-code-DKIM-DMARC)):
+1. **Create an account** at Brevo. The provider is a new processor: accept the data processing agreement, and the
+   privacy text must be in place before the first send (draft in the vault, have it reviewed legally).
+2. **Add the sender domain** `promptprinter.app` in Brevo (*Senders, Domains & Dedicated IPs → Domains*). Brevo
+   then shows **three DNS records** ([Brevo's guide](https://help.brevo.com/hc/en-us/articles/12163873383186-Authenticate-your-domain-with-Brevo-Brevo-code-DKIM-DMARC)):
 
-   | Eintrag | Zweck | Wert |
+   | Record | Purpose | Value |
    |---|---|---|
-   | TXT "Brevo code" | beweist, dass die Domain dir gehört | von Brevo angezeigt |
-   | DKIM (1 TXT oder 2 CNAME) | signiert jede Mail | von Brevo angezeigt |
-   | TXT `_dmarc` | sagt Empfängern, was mit unsignierten Mails passiert | Brevo schlägt `v=DMARC1; p=none; rua=mailto:rua@dmarc.brevo.com` vor |
+   | TXT "Brevo code" | proves that the domain is yours | shown by Brevo |
+   | DKIM (1 TXT or 2 CNAME) | signs every email | shown by Brevo |
+   | TXT `_dmarc` | tells recipients what to do with unsigned email | Brevo suggests `v=DMARC1; p=none; rua=mailto:rua@dmarc.brevo.com` |
 
-   Die Werte **nicht raten, nicht abtippen**: von Brevo kopieren. Einen SPF-Eintrag
-   nennt Brevo nicht als Pflicht, die Domain hat heute keinen. DMARC mit `p=none`
-   beobachtet nur; erst wenn die Berichte nach einigen Wochen sauber sind, auf
-   `quarantine` heben.
+   **Do not guess or retype** the values: copy them from Brevo. Brevo does not list an SPF record as mandatory,
+   and the domain has none today. DMARC with `p=none` only observes; move to `quarantine` only once the reports
+   have been clean for a few weeks.
 
-   **Wo eintragen:** Vercel → *Domains* → `promptprinter.app` → *DNS Records* →
-   *Add*, oder `vercel dns add promptprinter.app <Name> TXT "<Wert>"`. Ein TXT-
-   oder CNAME-Eintrag berührt die A-Einträge der Webseite nicht. Danach in Brevo
-   "Authenticate" drücken und auf grünes Häkchen warten. Absender:
-   `noreply@promptprinter.app`, ein Absender in der Domain **ohne Postfach**.
-   Antworten gehen ins Leere, und Supabases SMTP-Maske kennt kein Reply-To. Die
-   Vorlagen bitten deshalb nie um eine Antwort, und der Impressum-Link darin
-   führt zur Kontaktadresse.
-3. **SMTP-Zugang** in Brevo (*SMTP & API → SMTP*): Host `smtp-relay.brevo.com`,
-   Port `587`, Benutzer = der dort angezeigte SMTP-Login, Passwort = ein neu
-   erzeugter **SMTP-Schlüssel**. Der Schlüssel gehört nur in das Supabase-
-   Dashboard, nie in dieses Repository, nie in Vercel, nie in einen Chat.
-4. **Supabase** (*Authentication → Emails → SMTP Settings*): "Enable custom SMTP"
-   einschalten, Host, Port, Benutzer, Passwort aus Schritt 3, Absenderadresse
-   `noreply@promptprinter.app`, Absendername `PromptPrinter`.
-5. **Limit anheben** (*Authentication → Rate Limits → Rate limit for sending
-   emails*): Mit eigenem SMTP gilt laut Supabase zunächst ein niedriges Limit (30
-   Mails pro Stunde). Auf einen Wert stellen, der zu Brevos Tageslimit passt.
-6. **Vorlagen einfügen** (*Authentication → Emails → Templates*). Die Quelle sind
-   die Dateien im Repository, Betreff und Text jeweils kopieren:
+   **Where to enter them:** Vercel → *Domains* → `promptprinter.app` → *DNS Records* → *Add*, or
+   `vercel dns add promptprinter.app <name> TXT "<value>"`. A TXT or CNAME record does not touch the website's A
+   records. Then press "Authenticate" in Brevo and wait for the green tick. Sender:
+   `noreply@promptprinter.app`, a sender in the domain **without a mailbox**. Replies go nowhere, and Supabase's
+   SMTP form has no Reply-To. The templates therefore never ask for a reply, and the legal notice link in them
+   leads to the contact address.
+3. **SMTP access** in Brevo (*SMTP & API → SMTP*): host `smtp-relay.brevo.com`, port `587`, user = the SMTP login
+   shown there, password = a newly generated **SMTP key**. The key belongs only in the Supabase dashboard, never
+   in this repository, never in Vercel, never in a chat.
+4. **Supabase** (*Authentication → Emails → SMTP Settings*): turn on "Enable custom SMTP"; host, port, user and
+   password from step 3, sender address `noreply@promptprinter.app`, sender name `PromptPrinter`.
+5. **Raise the limit** (*Authentication → Rate Limits → Rate limit for sending emails*): with your own SMTP,
+   Supabase says a low limit applies at first (30 emails per hour). Set it to a value that fits Brevo's daily
+   limit.
+6. **Paste the templates** (*Authentication → Emails → Templates*). The source is the files in the repository;
+   copy subject and text for each:
 
-   | Vorlage im Dashboard | Datei | Betreff | Löst die App aus? |
+   | Template in the dashboard | File | Subject | Triggered by the app? |
    |---|---|---|---|
-   | Confirm signup | `supabase/templates/confirmation.html` | Confirm your email address for PromptPrinter | ja |
-   | Reset Password | `supabase/templates/recovery.html` | Reset your PromptPrinter password | ja |
-   | Change Email Address | `supabase/templates/email_change.html` | Confirm your new email address | nein (gibt es nicht, die Route löst den Link nicht ein) |
-   | Invite user | `supabase/templates/invite.html` | You've been invited to PromptPrinter | nein (nur über das Dashboard) |
+   | Confirm signup | `supabase/templates/confirmation.html` | Confirm your email address for PromptPrinter | yes |
+   | Reset Password | `supabase/templates/recovery.html` | Reset your PromptPrinter password | yes |
+   | Change Email Address | `supabase/templates/email_change.html` | Confirm your new email address | no (does not exist, the route does not redeem the link) |
+   | Invite user | `supabase/templates/invite.html` | You've been invited to PromptPrinter | no (only through the dashboard) |
 
-   Die Vorlagen sind englisch wie die Website (seit 2026-11-30); wer sie ändert, fügt sie im Dashboard neu ein.
+   The templates are in English like the website (since 2026-11-30); whoever changes them pastes them into the
+   dashboard again.
 
-   *Magic Link* und *Reauthentication* lösen weder App noch Dashboard aus, ihr
-   englischer Standardtext bleibt, wie er ist. **Jeder Link in den Vorlagen läuft
-   über `/auth/callback`** (`token_hash` + `type`, kein `ConfirmationURL`), weil
-   die Route nur diese Form und den PKCE-`code` kennt.
+   *Magic Link* and *Reauthentication* are triggered by neither app nor dashboard; their English default text
+   stays as it is. **Every link in the templates goes through `/auth/callback`** (`token_hash` + `type`, no
+   `ConfirmationURL`), because the route only knows this form and the PKCE `code`.
 
-   **Jeder Link ist fest aus der Site URL gebaut**
-   (`{{ .SiteURL }}/auth/callback?…&next=…`), nie aus `{{ .RedirectTo }}`: den Wert
-   bestimmt, wer die Mail anfordert, und `/auth/v1/recover` ist mit dem Anon-Key
-   direkt erreichbar. Ein darin mitgegebenes `token_hash` stünde vor dem echten, und
-   wer klickt, wäre in einem fremden Konto angemeldet (#376). Vor dem Einfügen die
-   Site URL prüfen (oben, Punkt 5): zeigt sie woandershin, führen alle Mail-Links
-   dorthin. Die Route löst ausserdem keinen Link mit doppeltem `token_hash` oder
-   `type` ein, nur die Arten der Vorlagen ohne den E-Mail-Wechsel (die App bietet keinen an),
-   und führt einen Reset-Link immer auf
-   "Neues Passwort". Wer einen eigenen Link selbst verschickt, meldet den Klickenden
-   weiter in seinem Konto an; bei einem Reset-Link steht dort die fremde Adresse.
+   **Every link is built firmly from the Site URL**
+   (`{{ .SiteURL }}/auth/callback?…&next=…`), never from `{{ .RedirectTo }}`: whoever requests the email sets that
+   value, and `/auth/v1/recover` is directly reachable with the anon key. A `token_hash` passed in there would
+   stand before the real one, and whoever clicks would be signed in to someone else's account (#376). Check the
+   Site URL before pasting (above, point 5): if it points elsewhere, all mail links lead there. The route also
+   redeems no link with a duplicate `token_hash` or `type`, only the kinds of the templates without the email
+   change (the app offers none), and always sends a reset link to "New password". Whoever sends their own link
+   keeps the person who clicks signed in to the sender's account; with a reset link, the other address is shown
+   there.
 
-   `tests/guards/auth-mail-templates.test.ts` hält die Dateien fest; **er sieht
-   das Dashboard nicht**: wer eine Datei ändert, fügt sie dort neu ein.
+   `tests/guards/auth-mail-templates.test.ts` holds the files; **it does not see the dashboard**: whoever changes a
+   file pastes it there again.
 
-   **Warum `token_hash` und nicht Supabases `ConfirmationURL`:** der Link geht auf
-   jedem Gerät (Mail am Handy öffnen, Reset am Rechner angefordert). Die
-   `ConfirmationURL` ist ein PKCE-Link und geht nur in dem Browser, der den Reset
-   angefordert hat. Der `token_hash`-Weg stellt bei GoTrue immer die
-   Anmeldemethode `otp` aus (nicht `recovery`), und die Seite "Neues Passwort"
-   (`src/features/auth/lib/recovery-session.ts`) lässt eine frische `otp`-Sitzung
-   (höchstens 10 Minuten alt) deshalb durch. Bis zum 06.10.2026 tat sie das nicht:
-   jeder Reset über diese Vorlage endete bei "Link ungültig". Gefunden hat es
-   `e2e/password-reset.spec.ts`. Steht im Dashboard noch die Standardvorlage mit
-   `ConfirmationURL`, funktioniert der Reset weiter (dann nur im selben Browser).
-7. **Mit einer echten Registrierung und einem echten Reset prüfen** (Kasum, mit
-   einem Postfach, das nicht zum Team gehört): Passwort-Reset anfordern, Mail im
-   Postfach (und nicht im Spam?) öffnen, neues Passwort setzen, einloggen. Danach
-   in den Auth-Logs nach Fehlern sehen (nur lesen):
+   **Why `token_hash` and not Supabase's `ConfirmationURL`:** the link works on every device (open the email on
+   the phone, reset requested on the computer). The `ConfirmationURL` is a PKCE link and only works in the browser
+   that requested the reset. The `token_hash` path always issues the sign-in method `otp` at GoTrue (not
+   `recovery`), and the "New password" page (`src/features/auth/lib/recovery-session.ts`) therefore lets a fresh
+   `otp` session (at most 10 minutes old) through. Until 2026-10-06 it did not: every reset through this template
+   ended at an invalid-link message. `e2e/password-reset.spec.ts` found it. If the dashboard still holds the
+   default template with `ConfirmationURL`, the reset keeps working (then only in the same browser).
+7. **Check with a real sign-up and a real reset** (Kasum, with a mailbox that does not belong to the team):
+   request a password reset, open the email in the inbox (not in spam?), set a new password, sign in. Then look
+   for errors in the auth logs (read only):
 
    ```sql
    select timestamp, event_message from logs
@@ -682,299 +626,447 @@ Mails pro Tag) vor der Buchung auf brevo.com selbst prüfen. Ein anderer Anbiete
    order by timestamp desc limit 30
    ```
 
-   Gesucht: `Email address not authorized` (SMTP nicht aktiv), `over_email_send_rate_limit`
-   (Limit aus Schritt 5), SMTP-Verbindungsfehler (falscher Host, Port oder Schlüssel).
-   Die Logs behalten auf dem Gratis-Tarif nur einen Tag.
-8. **Erst danach** (und nur wenn gewollt): "Confirm email" einschalten. Dann
-   bekommt jedes neue Konto die Bestätigungsmail, und der Registrierungs-
-   Bildschirm zeigt "Schau in dein Postfach" statt des Sofort-Logins.
+   Look for: `Email address not authorized` (SMTP not active), `over_email_send_rate_limit` (limit from step 5),
+   SMTP connection errors (wrong host, port or key). On the free tier the logs keep only one day.
+8. **Only then** (and only if wanted): turn on "Confirm email". Then every new account gets the confirmation
+   email, and the sign-up screen asks to check the inbox instead of signing in immediately.
 
-## KI-Kennzeichnung (EU-KI-Verordnung Art. 50)
+## AI labelling (EU AI Act Art. 50)
 
-Stand 2026-10-17, Rechts-Audit R-9. **Keine Rechtsberatung, und aus Sekundärquellen: weder den Verhaltenskodex
-(10.06.2026) noch die Leitlinien der Kommission (C(2026) 5054, 20.07.2026) habe ich im Wortlaut gelesen.**
+As of 2026-10-17, legal audit R-9. **Not legal advice, and from secondary sources: I have read neither the code of
+practice (10 June 2026) nor the Commission's guidelines (C(2026) 5054, 20 July 2026) in their wording.**
 
-- **Abs. 1 (Chatbot sagt, dass er eine KI ist):** erledigt. "Finn ist eine KI und kann Fehler machen." steht
-  dauerhaft unter dem Eingabefeld (seit 2026-09-28).
-- **Abs. 2 (Ausgabe maschinenlesbar kennzeichnen):** gilt seit 2026-08-02; für Systeme, die vor diesem Tag am
-  Markt waren, gilt laut Berichten über den Digital Omnibus **2026-12-02**. Ob PromptPrinter davor am Markt war,
-  weiss Kasum. Ob ein Chat, der Prompts als Text erzeugt, unter die Ausnahme "Unterstützung
-  bei der Standardbearbeitung / keine wesentliche Änderung der Eingabe" fällt, ist **offen**: Finn erzeugt neuen
-  Text aus einer Idee, die Ausnahme dürfte also nicht greifen.
-- **Was umgesetzt ist** (`shared/lib/ai-marker.ts`): eine erste, maschinenlesbare Schicht. Die Antwort von `/api/chat`
-  trägt `x-ai-generated: true`; eine heruntergeladene Markdown-Antwort beginnt mit einem HTML-Kommentar
-  (`<!-- ai-generated: true; … -->`); eine exportierte PDF trägt die Eigenschaften Betreff und Schlüsselwort
-  und unten auf jeder Seite "made with AI".
-- **Was nicht:** das Wasserzeichen (für reinen Text gibt es kein anerkanntes Verfahren; der Kodex verlangt
-  "mindestens zwei Schichten" und nennt keine Einzelmethode), ein Weg, die Herkunft zu prüfen (Erkennungsschnittstelle),
-  und eine Markierung im Text selbst, den man kopiert: ein Zusatz im Prompt würde das Ergebnis in der anderen
-  KI verändern. Ob eine Schicht reicht, ist offen. Hat Z.ai die Ausgabe schon selbst gekennzeichnet, ist die
-  Frage, wer als Anbieter gilt, wenn man ein fremdes Modell einbindet: auch das steht nicht in meinen Quellen.
-- **Beobachten:** Kodex und Leitlinien im Wortlaut lesen (Kommission, digital-strategy.ec.europa.eu), vor dem 2. Dezember.
+- **Para. 1 (a chatbot says that it is an AI):** done. "Finn is an AI and can make mistakes." is permanently shown
+  below the input field (since 2026-09-28).
+- **Para. 2 (mark output machine-readably):** applies since 2026-08-02; for systems that were on the market before
+  that day, reports on the Digital Omnibus say **2026-12-02**. Whether PromptPrinter was on the market before,
+  Kasum knows. Whether a chat that produces prompts as text falls under the exception for assistance with
+  standard editing or no substantial change of the input is **open**: Finn produces new text from an idea, so the
+  exception probably does not apply.
+- **What is implemented** (`shared/lib/ai-marker.ts`): a first, machine-readable layer. The reply of `/api/chat`
+  carries `x-ai-generated: true`; a downloaded Markdown reply starts with an HTML comment
+  (`<!-- ai-generated: true; … -->`); an exported PDF carries the properties subject and keyword and "made with
+  AI" at the bottom of every page.
+- **What is not:** the watermark (there is no recognised method for plain text; the code asks for "at least two
+  layers" and names no single method), a way to verify the origin (detection interface), and a marker in the
+  copied text itself: an addition to the prompt would change the result in the other AI. Whether one layer is
+  enough is open. If Z.ai has already marked the output itself, there is the question of who counts as the
+  provider when a third-party model is integrated: my sources do not say that either.
+- **Watch:** read the code and the guidelines in their wording (Commission, digital-strategy.ec.europa.eu), before
+  2 December.
 
-## Sitzungs-Cookie (Entscheid: bleibt lesbar)
+## Session cookie (decision: stays readable)
 
-Das Sitzungs-Cookie von Supabase ist nicht `HttpOnly` und lebt 400 Tage (Vorgabe von `@supabase/ssr`). Das bleibt so, bewusst:
+Supabase's session cookie is not `HttpOnly` and lives 400 days (default of `@supabase/ssr`). That stays, on
+purpose:
 
-- **HttpOnly bricht die App.** `createBrowserClient` liest die Sitzung aus `document.cookie`, und 18 Browser-Dateien nutzen diesen Client (Anmeldung per OAuth, Passwort ändern, Chats, Projekte, Dateien, Prompts, Einstellungen, Befehlspalette). Ohne lesbares Cookie wären sie alle nicht angemeldet. Vorher müsste jeder dieser Zugriffe hinter eine Server-Route, Datei-Uploads hinter signierte Adressen: ein eigener Umbau.
-- **Ein kürzeres `maxAge` allein schützt kaum.** Ein ausgelesenes Refresh-Token hängt nicht am Cookie im Browser des Angreifers, und eine feste Höchstdauer der Sitzung bräuchte eine eigene Prüfung auf dem Server. Kosten für echte Nutzer: häufigeres Abmelden.
-- **Was den Schaden begrenzt:** CSP mit Nonce auf den App-Routen, kein rohes HTML aus Markdown, frische Anmeldung vor dem Löschen des Kontos (`features/auth/lib/fresh-sign-in.ts`).
+- **HttpOnly breaks the app.** `createBrowserClient` reads the session from `document.cookie`, and 18 browser files
+  use this client (OAuth sign-in, password change, chats, projects, files, prompts, settings, command palette).
+  Without a readable cookie none of them would be signed in. Each of these accesses would first have to move
+  behind a server route, file uploads behind signed URLs: a rebuild of its own.
+- **A shorter `maxAge` alone protects little.** A stolen refresh token does not depend on the cookie in the
+  attacker's browser, and a fixed maximum session length would need its own check on the server. Cost for real
+  users: being signed out more often.
+- **What limits the damage:** a CSP with nonce on the app routes, no raw HTML from Markdown, a fresh sign-in before
+  deleting the account (`features/auth/lib/fresh-sign-in.ts`).
 
-Einstellungen der Produktion, am 2026-11-02 im Dashboard gelesen (Authentication → Sessions), nichts geändert:
+Production settings, read in the dashboard on 2026-11-02 (Authentication → Sessions), nothing changed:
 
-| Einstellung | Wert | Bedeutung |
+| Setting | Value | Meaning |
 |---|---|---|
-| Time-box user sessions | 0 (nie) | Keine Höchstdauer, nur im Pro-Tarif von Supabase änderbar |
-| Inactivity timeout | 0 (nie) | Kein Abmelden nach Inaktivität, nur im Pro-Tarif änderbar |
-| Enforce single session per user | aus | Mehrere Geräte zugleich, nur im Pro-Tarif änderbar |
-| Access token expiry | 3600 Sekunden | Ein ausgelesenes Access-Token gilt höchstens eine Stunde |
-| Detect and revoke compromised refresh tokens | an | Wird ein schon rotiertes Token wiederverwendet, widerruft Supabase die Sitzung |
-| Refresh token reuse interval | 10 Sekunden | Solange gilt ein rotiertes Token noch als derselbe Vorgang (für Tabs, die gleichzeitig erneuern) |
+| Time-box user sessions | 0 (never) | No maximum length, can only be changed on Supabase's Pro plan |
+| Inactivity timeout | 0 (never) | No sign-out after inactivity, only changeable on Pro |
+| Enforce single session per user | off | Several devices at once, only changeable on Pro |
+| Access token expiry | 3600 seconds | A stolen access token is valid for at most one hour |
+| Detect and revoke compromised refresh tokens | on | If an already rotated token is reused, Supabase revokes the session |
+| Refresh token reuse interval | 10 seconds | For that long a rotated token still counts as the same operation (for tabs that refresh at the same time) |
 
-Eine Sitzung läuft also nicht von selbst ab. Was sie beendet: Abmelden, Löschen des Kontos oder die Wiederverwendung eines rotierten Tokens, die bei einem gestohlenen Token auffällt, sobald Angreifer und Nutzer es beide erneuern.
+So a session does not expire by itself. What ends it: signing out, deleting the account, or the reuse of a rotated
+token, which shows up with a stolen token as soon as attacker and user both refresh it.
 
-## Sicherheitsprotokoll
+## Security log
 
-Zwei Stufen, beide nur mit der Kennung des Kontos: nie eine Adresse, ein Key oder Inhalt. `redactContext` schwärzt nach dem Namen des Felds, `safeSecurityContext` (`src/server/security/security-log.ts`) zusätzlich Adressen und Keys in den Werten.
+Two levels, both only with the account's ID: never an address, a key or content. `redactContext` redacts by the
+name of the field, `safeSecurityContext` (`src/server/security/security-log.ts`) additionally redacts addresses
+and keys in the values.
 
-| Vorgang | Ereignis | Wo es steht |
+| Action | Event | Where it is stored |
 |---|---|---|
-| Anmelden | `auth.sign_in_succeeded`, `auth.sign_in_failed` (Grund: `invalid_credentials`, `throttled`, `other`) | Log |
-| Registrieren | `auth.sign_up_succeeded`, `auth.sign_up_failed` (Grund: `rejected`, `weak_password`) | Log |
-| Passwort-Reset, Bestätigung erneut senden | `auth.password_reset_requested`, `auth.confirmation_resent` | Log |
-| Abgelehnter Zugriff (401, 403, 404 auf eine fremde Kennung, 403 an einer Grenze) | `access.denied`, mit Route und Status, an einer Grenze mit `reason` (`attachment_storage`, `project_limit`), jede zehnte Absage | Log |
-| Absage des Ratenlimits | `rate_limit.rejected`, mit Bereich und Konto, jede zehnte, nie die Adresse | Log |
-| Eigener Key gespeichert, ersetzt, aktiviert, entfernt | `api_key.saved`, `api_key.activated`, `api_key.removed` | Log und Tabelle |
-| Einwilligung in Z.ai erteilt, widerrufen | `consent.zai_granted`, `consent.zai_withdrawn` | Log und Tabelle |
-| Konto gelöscht | `account.deleted` | Log und Tabelle |
-| Terminal freigegeben, abgelehnt, angemeldet, abgemeldet | `cli.login_approved`, `cli.login_denied`, `cli.session_issued`, `cli.session_revoked` | Log und Tabelle |
+| Sign-in | `auth.sign_in_succeeded`, `auth.sign_in_failed` (reason: `invalid_credentials`, `throttled`, `other`) | Log |
+| Sign-up | `auth.sign_up_succeeded`, `auth.sign_up_failed` (reason: `rejected`, `weak_password`) | Log |
+| Password reset, resend confirmation | `auth.password_reset_requested`, `auth.confirmation_resent` | Log |
+| Rejected access (401, 403, 404 on someone else's ID, 403 at a limit) | `access.denied`, with route and status, at a limit with `reason` (`attachment_storage`, `project_limit`), every tenth rejection | Log |
+| Rate limit rejection | `rate_limit.rejected`, with scope and account, every tenth, never the address | Log |
+| Own key saved, replaced, activated, removed | `api_key.saved`, `api_key.activated`, `api_key.removed` | Log and table |
+| Consent for Z.ai given, withdrawn | `consent.zai_granted`, `consent.zai_withdrawn` | Log and table |
+| Account deleted | `account.deleted` | Log and table |
+| Terminal approved, denied, signed in, signed out | `cli.login_approved`, `cli.login_denied`, `cli.session_issued`, `cli.session_revoked` | Log and table |
 
-Aufbewahrung:
+Retention:
 
-- **Log:** das Laufzeit-Log von Vercel, auf dem Hobby-Tarif **eine Stunde** ([Vercel, "Runtime Logs"](https://vercel.com/docs/logs/runtime), gelesen am 2026-11-02). Ein Angriffsmuster lässt sich dort live sehen, nach einem Tag ist nichts mehr da. Anmeldungen stehen zusätzlich im eigenen Protokoll von Supabase Auth, ohne Bezug zu diesen Einträgen.
-- **Tabelle `public.security_events`:** **180 Tage.** Der Job `prune-security-events` (pg_cron, täglich 03:17 UTC) ruft `prune_security_events()` auf und löscht nur, was älter ist. Die Tabelle ist nur zum Anhängen: `anon` und `authenticated` haben kein Recht, `service_role` darf lesen und schreiben, aber weder ändern noch löschen. `user_id` hat bewusst keinen Fremdschlüssel: "Konto gelöscht" muss das Konto überleben, nur diese eine Kennung bleibt bis zum Ablauf der Frist.
+- **Log:** Vercel's runtime log, on the Hobby plan **one hour** ([Vercel, "Runtime Logs"](https://vercel.com/docs/logs/runtime), read on 2026-11-02). An attack pattern can be watched live there; after a day nothing is left.
+  Sign-ins are also in Supabase Auth's own log, without any link to these entries.
+- **Table `public.security_events`:** **180 days.** The job `prune-security-events` (pg_cron, daily 03:17 UTC)
+  calls `prune_security_events()` and deletes only what is older. The table is append-only: `anon` and
+  `authenticated` have no privilege, `service_role` may read and write but neither change nor delete. `user_id`
+  deliberately has no foreign key: "account deleted" has to outlive the account; only this one ID remains until
+  the period ends.
 
-Einen Vorfall nachsehen (SQL-Editor im Dashboard):
+Looking into an incident (SQL editor in the dashboard):
 
 ```sql
 select created_at, event, details from public.security_events
-where user_id = '<konto>' order by created_at desc;
+where user_id = '<account>' order by created_at desc;
 ```
 
-Prüfen, ob der Job läuft: `select jobname, schedule, active from cron.job;` und `select status, start_time from cron.job_run_details order by start_time desc limit 5;`.
+To check whether the job runs: `select jobname, schedule, active from cron.job;` and
+`select status, start_time from cron.job_run_details order by start_time desc limit 5;`.
 
-Administrator-Aktionen gibt es in der App keine: `profiles.is_admin` hebt nur Grenzen auf, und Änderungen am Konto laufen im Supabase-Dashboard. Nicht geprüft ist der Betrieb an einem echten Tag: es gibt kein Staging, und die Menge der Logzeilen ist nicht gemessen.
+There are no administrator actions in the app: `profiles.is_admin` only lifts limits, and changes to an account
+happen in the Supabase dashboard. Not checked is operation on a real day: there is no staging, and the volume of
+log lines is not measured.
 
-## Terminal-Anmeldung (Entscheid: absichern, kein eigener Token-Typ)
+## Terminal sign-in (decision: secure it, no token type of its own)
 
-Das Terminal bekommt eine echte Supabase-Sitzung, einen eigenen, eng begrenzten Token-Typ gibt es bewusst nicht (#228). Ein solches Token nähme den Routen die Row Level Security als zweite Linie, und selbst geprägte Tokens brächten ein neues Geheimnis. Der Preis: das Token kann, was der Browser kann. Es gilt auch direkt an der Data API, an Storage und am Auth-Server, nicht nur am Chat; `tests/guards/bearer-routes.test.ts` begrenzt nur, welche Routen der App einen Bearer-Kopf lesen.
+The terminal gets a real Supabase session; there is deliberately no own, narrowly limited token type (#228). Such a
+token would take row-level security away from the routes as a second line, and self-minted tokens would bring a new
+secret. The price: the token can do what the browser can. It is also valid directly at the Data API, at Storage
+and at the auth server, not only at the chat; `tests/guards/bearer-routes.test.ts` only limits which routes of the
+app read a bearer header.
 
-Stattdessen ist die Sitzung beherrschbar:
+Instead, the session is controllable:
 
-| Massnahme | Wo | Was sie leistet |
+| Measure | Where | What it does |
 |---|---|---|
-| Anfrage-Details auf `/cli` | `cli_device_requests`, `server/cli-login/request-context.ts` | Adresse, ungefährer Ort (nur auf Vercel, aus dessen Köpfen), Programm, Hinweis bei anderer Adresse als der Browser. Bleiben höchstens einen Tag über den Ablauf der Anfrage hinaus |
-| Liste und Einzelwiderruf | `cli_sessions`, `/api/cli/sessions`, Einstellungen | Jede ausgestellte Sitzung steht in der Tabelle. Widerrufen löscht die Zeile in `auth.sessions`, damit auch die Refresh-Tokens. Das trifft nur eingetragene Sitzungen, nie einen Browser |
-| Höchstalter 30 Tage | `CLI_SESSION_MAX_AGE_MS`, `cli_sessions.expires_at` | Chat und `/api/cli/refresh` weisen eine ältere Sitzung ab und beenden sie. Der Job `prune-cli-login` (pg_cron, stündlich) beendet abgelaufene Sitzungen auch dann, wenn jemand das Refresh-Token direkt bei Supabase einlöst |
-| Bearer nur für eingetragene Terminals | `api/chat/gate.ts` | Das Access-Token einer Browser-Sitzung gilt am Chat nicht als Terminal |
-| Protokoll | `security_events` | `cli.login_approved`, `cli.login_denied`, `cli.session_issued`, `cli.session_revoked` (`via`: `terminal`, `settings`, `max_age`) |
+| Request details on `/cli` | `cli_device_requests`, `server/cli-login/request-context.ts` | Address, rough location (only on Vercel, from its headers), program, a note if the address differs from the browser's. Kept at most one day beyond the expiry of the request |
+| List and single revocation | `cli_sessions`, `/api/cli/sessions`, settings | Every issued session is in the table. Revoking deletes the row in `auth.sessions`, and with it the refresh tokens. This only hits registered sessions, never a browser |
+| Maximum age 30 days | `CLI_SESSION_MAX_AGE_MS`, `cli_sessions.expires_at` | Chat and `/api/cli/refresh` reject an older session and end it. The job `prune-cli-login` (pg_cron, hourly) ends expired sessions even if someone redeems the refresh token directly at Supabase |
+| Bearer only for registered terminals | `api/chat/gate.ts` | The access token of a browser session does not count as a terminal at the chat |
+| Log | `security_events` | `cli.login_approved`, `cli.login_denied`, `cli.session_issued`, `cli.session_revoked` (`via`: `terminal`, `settings`, `max_age`) |
 
-Das Abmelden (`/api/cli/logout`) prüft das Token zuerst beim Auth-Server und liest `cli_sessions` erst danach; auch eine Sitzung über dem Höchstalter meldet sich so ab.
+Signing out (`/api/cli/logout`) first checks the token with the auth server and only then reads `cli_sessions`; a
+session past its maximum age can sign out this way too.
 
-Was das nicht leistet:
+What this does not do:
 
-- **Ein schon ausgestelltes Access-Token gilt an der Data API bis zu seinem Ablauf weiter, höchstens eine Stunde** (Access token expiry der Produktion, siehe "Sitzungs-Cookie"). Am Chat ist es sofort tot, denn `getUser()` fragt den Auth-Server. Ein signiertes Token lässt sich nicht zurückholen.
-- **Zwischen zwei Läufen des Jobs** lässt sich eine abgelaufene Sitzung direkt bei Supabase noch bis zu einer Stunde erneuern.
-- **Der Umfang des Tokens bleibt der volle.** Wer es stiehlt, hat bis zum Widerruf den Zugriff des Browsers. Das nennt auch der Hilfe-Artikel. Neu zu entscheiden, sobald das Terminal mehr tun soll als chatten oder ein Token auf fremden Rechnern liegen soll.
+- **An access token already issued stays valid at the Data API until it expires, at most one hour** (production's
+  access token expiry, see "Session cookie"). At the chat it is dead immediately, because `getUser()` asks the
+  auth server. A signed token cannot be taken back.
+- **Between two runs of the job**, an expired session can still be refreshed directly at Supabase for up to one
+  hour.
+- **The scope of the token stays the full one.** Whoever steals it has the browser's access until it is revoked.
+  The help article says so too. To be decided again as soon as the terminal is to do more than chat, or a token is
+  to live on other people's computers.
 
-"Abmelden" im Kontomenü ruft `signOut()` mit dem Standard `global` auf und beendet alle Sitzungen des Kontos, auch die Terminals; die Einstellungen und der Hilfe-Artikel sagen das. Eine Sitzung, die vor dieser Tabelle ausgestellt wurde, hat keinen Eintrag und wird am Chat abgewiesen: neu anmelden.
+"Sign out" in the account menu calls `signOut()` with the default `global` and ends all sessions of the account,
+including the terminals; the settings and the help article say so. A session issued before this table has no entry
+and is rejected at the chat: sign in again.
 
-## Anmelden: Sperre je Konto
+## Sign-in: lockout per account
 
-`/api/auth` sperrt eine E-Mail-Adresse, sobald in einem Fenster von 15 Minuten (ab dem ersten Fehlversuch) zehn Fehlversuche gezählt sind, bis das Fenster abläuft (`src/server/security/sign-in-throttle.ts`). Jeder Versuch reserviert seinen Platz vor dem Aufruf bei Supabase, gleichzeitige Versuche kommen deshalb nicht gemeinsam an der Sperre vorbei; ein Versuch, der nicht an falschen Zugangsdaten scheitert, gibt ihn zurück. Dazu kommen Turnstile und das Limit je IP.
+`/api/auth` locks an email address as soon as ten failed attempts are counted within a 15-minute window (from the
+first failed attempt), until the window ends (`src/server/security/sign-in-throttle.ts`). Every attempt reserves
+its slot before calling Supabase, so simultaneous attempts cannot get past the lock together; an attempt that does
+not fail on wrong credentials gives it back. On top of that come Turnstile and the limit per IP.
 
-**Was das nicht leistet.** Die Sperre gilt nur für diese Route. Den Passwort-Grant von Supabase Auth (`/auth/v1/token?grant_type=password`) erreicht jeder mit dem öffentlichen Anon-Key auch direkt. Dort greifen weder Turnstile noch die Sperre, nur die Grenze von Supabase Auth für `/auth/v1/token`: 1800 Anfragen in der Stunde je IP, Spitzen bis 30 ([Supabase, "Production Checklist", Auth rate limits](https://supabase.com/docs/guides/deployment/going-into-prod)). Schon eine einzige Adresse kommt dort also auf weit mehr Versuche als die zehn je Viertelstunde über `/api/auth`. Im Code lässt sich das nicht schliessen:
+**What this does not do.** The lock applies only to this route. Anyone can also reach Supabase Auth's password
+grant (`/auth/v1/token?grant_type=password`) directly with the public anon key. Neither Turnstile nor the lock
+applies there, only Supabase Auth's limit for `/auth/v1/token`: 1800 requests per hour per IP, bursts up to 30
+([Supabase, "Production Checklist", Auth rate limits](https://supabase.com/docs/guides/deployment/going-into-prod)).
+Even a single address therefore gets far more attempts there than the ten per quarter hour through `/api/auth`.
+This cannot be closed in code:
 
-| Weg | Was er braucht | Stand |
+| Way | What it needs | Status |
 |---|---|---|
-| CAPTCHA in Supabase Auth einschalten und das Turnstile-Token an Supabase weiterreichen (`options.captchaToken`), statt es in `/api/auth` selbst zu prüfen | Einstellung im Dashboard und der Schalter `AUTH_CAPTCHA_VIA_SUPABASE` (ein Token ist nur einmal einlösbar, es darf also nur einer prüfen) | **gebaut, aus**: Schritte unten, Kasum schaltet um |
-| Password Verification Hook, der die Sperre je Konto auch dort durchsetzt | Tarif Teams oder Enterprise ([Supabase, "Auth Hooks"](https://supabase.com/docs/guides/auth/auth-hooks)) | nicht auf Free |
-| Grenze für `/auth/v1/token` im Dashboard enger stellen | Einstellung im Dashboard | schadet eher: dieselbe Grenze gilt für das Erneuern der Sitzung, und `/api/auth` wie der Proxy (`src/proxy.ts`) sprechen von Vercels Servern aus mit Supabase, teilen sich also deren Adressen |
+| Turn on CAPTCHA in Supabase Auth and pass the Turnstile token on to Supabase (`options.captchaToken`) instead of checking it in `/api/auth` | A dashboard setting and the switch `AUTH_CAPTCHA_VIA_SUPABASE` (a token can be redeemed only once, so only one side may check it) | **built, off**: steps below, Kasum flips it |
+| A Password Verification Hook that enforces the per-account lock there too | Teams or Enterprise plan ([Supabase, "Auth Hooks"](https://supabase.com/docs/guides/auth/auth-hooks)) | not on Free |
+| Tighten the limit for `/auth/v1/token` in the dashboard | A dashboard setting | rather harmful: the same limit applies to refreshing sessions, and `/api/auth` and the proxy (`src/proxy.ts`) talk to Supabase from Vercel's servers, so they share those addresses |
 
-### Umschalten: Supabase prüft das CAPTCHA
+### Switching over: Supabase checks the CAPTCHA
 
-`/api/auth` kann das Turnstile-Token an Supabase Auth weiterreichen, statt es selbst zu prüfen (`src/server/security/auth-captcha.ts`). Dann verlangt Supabase das CAPTCHA auch auf dem direkten Weg mit dem Anon-Key, für Anmelden mit Passwort, Registrieren, Reset und erneutes Senden der Bestätigung. Alle vier laufen in diesem Projekt nur über `/api/auth` und geben das Token mit; OAuth, der zweite Faktor, `/auth/callback` und die Terminal-Anmeldung (Admin-Client) prüft Supabase nicht auf ein CAPTCHA. Der Schalter ist aus, bis Kasum umschaltet:
+`/api/auth` can pass the Turnstile token on to Supabase Auth instead of checking it itself
+(`src/server/security/auth-captcha.ts`). Then Supabase requires the CAPTCHA on the direct path with the anon key
+too, for password sign-in, sign-up, reset and resending the confirmation. All four run in this project only
+through `/api/auth` and pass the token along; Supabase checks no CAPTCHA for OAuth, the second factor,
+`/auth/callback` and the terminal sign-in (admin client). The switch is off until Kasum flips it:
 
-1. **Vercel:** Umgebungswert `AUTH_CAPTCHA_VIA_SUPABASE` = `true` für Production setzen, noch **nicht** neu ausliefern. Ein neuer Wert wirkt erst mit der nächsten Auslieferung. `TURNSTILE_SECRET` bleibt gesetzt (`server/env.ts` verlangt es neben dem Site Key).
-2. **Supabase-Dashboard,** Projekt `ykcdbtmiuvntvysynhkx`: Authentication → Attack Protection → "Enable Captcha protection", Anbieter Turnstile, als Secret derselbe Wert wie `TURNSTILE_SECRET` (Cloudflare → Turnstile → das Widget dieser Seite). Speichern. Ab jetzt scheitern Anmeldungen über die laufende Fassung, weil beide das Token einlösen wollen.
-3. **Sofort neu ausliefern** (Vercel → Deployments → letztes Production-Deployment → Redeploy). Die Lücke aus Schritt 2 dauert so lange wie der Build, rund eine Minute. Diese Reihenfolge, weil die umgekehrte eine Minute ganz ohne Prüfung liesse.
-4. **Prüfen:** im Browser abmelden, anmelden, ein Reset anfordern: beides geht. Dann der direkte Weg ohne Token, er muss abgelehnt werden (400, Meldung mit "captcha"):
+1. **Vercel:** set the environment value `AUTH_CAPTCHA_VIA_SUPABASE` = `true` for Production, do **not** redeploy
+   yet. A new value takes effect only with the next deployment. `TURNSTILE_SECRET` stays set (`server/env.ts`
+   requires it next to the site key).
+2. **Supabase dashboard,** project `ykcdbtmiuvntvysynhkx`: Authentication → Attack Protection → "Enable Captcha
+   protection", provider Turnstile, as secret the same value as `TURNSTILE_SECRET` (Cloudflare → Turnstile → the
+   widget of this site). Save. From now on sign-ins through the running version fail, because both want to redeem
+   the token.
+3. **Redeploy immediately** (Vercel → Deployments → latest production deployment → Redeploy). The gap from step 2
+   lasts as long as the build, about a minute. This order because the reverse would leave a minute with no check
+   at all.
+4. **Check:** sign out in the browser, sign in, request a reset: both work. Then the direct path without a token,
+   which must be rejected (400, message containing "captcha"):
 
    ```bash
    curl -s -X POST "https://ykcdbtmiuvntvysynhkx.supabase.co/auth/v1/token?grant_type=password" -H "apikey: <anon-key>" -H "content-type: application/json" -d '{"email":"test@example.com","password":"falsch-falsch"}'
    ```
 
-   Im Log von Vercel taucht bei abgelehnten Tokens `turnstile.rejected` mit `reason: "supabase"` auf.
-5. **Zurück,** falls etwas klemmt: in Supabase das CAPTCHA aus, in Vercel den Wert löschen, neu ausliefern. Wieder in dieser Reihenfolge.
+   In Vercel's log, rejected tokens show up as `turnstile.rejected` with `reason: "supabase"`.
+5. **Going back,** if something gets stuck: turn CAPTCHA off in Supabase, delete the value in Vercel, redeploy.
+   Again in this order.
 
-Danach CLAUDE.md ("Auth") und diese Tabelle auf "an" setzen. Der Satz "Supabases eigenes CAPTCHA bleibt aus" gilt dann nicht mehr, es prüft dann nur noch Supabase.
+Afterwards set CLAUDE.md ("Auth") and this table to "on". The sentence that Supabase's own CAPTCHA stays off then
+no longer holds; then only Supabase checks.
 
-Bis dahin schützen die Passwortregeln (mindestens zehn Zeichen, keine häufigen Passwörter; serverseitig nur bei der Registrierung über `/api/auth`, beim Ändern prüft sie nur der Browser, ältere Konten sind nicht erfasst) und der optionale zweite Faktor.
+Until then, the password rules (at least ten characters, no common passwords; checked on the server only at
+sign-up through `/api/auth`, on change only the browser checks, older accounts are not covered) and the optional
+second factor protect.
 
-## Passwort ändern
+## Changing the password
 
-Die App ändert Passwörter nur über den Reset (`/reset-password`), und die Seite "Neues Passwort" lässt nur eine
-Sitzung aus einem Reset-Link durch (`features/auth/lib/recovery-session.ts`). Geschrieben wird aber direkt bei
-Supabase Auth (`updateUser`), das jede Sitzung selbst aufrufen kann. Die Schranke dort sind zwei Einstellungen im
-Dashboard unter *Authentication → Sign In / Providers → Email* (#385). **Beide sind seit dem 2026-11-29
-eingeschaltet** (Kasum, am Dashboard belegt):
+The app changes passwords only through the reset (`/reset-password`), and the "New password" page only lets a
+session from a reset link through (`features/auth/lib/recovery-session.ts`). The write goes directly to Supabase
+Auth (`updateUser`), though, which any session can call itself. The barrier there is two settings in the dashboard
+under *Authentication → Sign In / Providers → Email* (#385). **Both have been on since 2026-11-29** (Kasum,
+verified in the dashboard):
 
-| Einstellung | Wirkung |
+| Setting | Effect |
 |---|---|
-| "Secure password change" | Eine Sitzung, die älter als 24 Stunden ist, braucht einen Code aus einer Mail an das Konto |
-| "Require current password when updating" | Wer ein Passwort hat, muss das bisherige mitgeben. Ausgenommen sind Sitzungen aus einem Mail-Link (AMR `otp`, `magiclink`, `recovery`), der Reset geht also weiter |
+| "Secure password change" | A session older than 24 hours needs a code from an email to the account |
+| "Require current password when updating" | Whoever has a password must supply the current one. Sessions from an email link are exempt (AMR `otp`, `magiclink`, `recovery`), so the reset keeps working |
 
-**Was auch dann offen bleibt:** eine Sitzung aus einem Mail-Link oder der Terminal-Anmeldung (beide `otp`) und ein
-Konto ohne Passwort (nur Google oder GitHub), solange die Sitzung jünger als 24 Stunden ist. Mit zweitem Faktor
-braucht der Wechsel ausserdem AAL2. Lokal setzt `supabase/config.toml` `secure_password_change = true`; die zweite
-Einstellung kennt die CLI-Version der Tests (2.119.0) noch nicht.
+**What stays open even then:** a session from an email link or the terminal sign-in (both `otp`) and an account
+without a password (Google or GitHub only), as long as the session is younger than 24 hours. With a second factor,
+the change additionally needs AAL2. Locally `supabase/config.toml` sets `secure_password_change = true`; the CLI
+version of the tests (2.119.0) does not know the second setting yet.
 
-## Zweiter Faktor
+## Second factor
 
-Optional, TOTP über Supabase Auth (#237). TOTP ist auf gehosteten Projekten kostenlos und von sich aus an ([Supabase, "Multi-Factor Authentication (TOTP)"](https://supabase.com/docs/guides/auth/auth-mfa/totp)). Die Einstellungen führen durchs Einrichten, die Anmeldung fragt danach (`/login/second-factor`), alles läuft über `/api/auth/mfa`.
+Optional, TOTP through Supabase Auth (#237). TOTP is free on hosted projects and on by default
+([Supabase, "Multi-Factor Authentication (TOTP)"](https://supabase.com/docs/guides/auth/auth-mfa/totp)). The
+settings guide through the setup, sign-in asks for it (`/login/second-factor`), everything runs through
+`/api/auth/mfa`.
 
-| Was | Verhalten mit eingerichtetem Faktor | Wo |
+| What | Behaviour with a factor set up | Where |
 |---|---|---|
-| Konto löschen | verlangt AAL2, zusätzlich zur frischen Anmeldung | `api/account` |
-| Eigene Keys speichern, umschalten, entfernen | verlangt AAL2 | `api/settings/api-key` |
-| Terminal freigeben | verlangt AAL2. Nachsehen und Ablehnen nicht, sie geben nichts her | `api/cli/approve` |
-| App-Seiten | Weiterleitung zum Nachweis, das Ziel bleibt erhalten | `server/supabase/middleware.ts` |
-| Passwort ändern | Supabase Auth verlangt AAL2, `/reset-password/update` schickt vorher zum Nachweis | `app/(auth)/reset-password/update` |
-| Faktor einrichten | verlangt **in der App** eine frische Anmeldung (zehn Minuten): ein gestohlenes Cookie soll den Besitzer nicht mit einem fremden Faktor aussperren. Gilt nur für diese Route, siehe unten | `api/auth/mfa` |
-| Faktor ausschalten, neue Wiederherstellungscodes | verlangt **in der App** einen Code aus der App, nicht nur eine AAL2-Sitzung: das Cookie ist für Skripte lesbar. Ausschalten gilt nur für diese Route, siehe unten | `api/auth/mfa` |
+| Delete account | requires AAL2, in addition to the fresh sign-in | `api/account` |
+| Save, switch, remove own keys | requires AAL2 | `api/settings/api-key` |
+| Approve a terminal | requires AAL2. Looking up and denying do not, they give nothing away | `api/cli/approve` |
+| App pages | redirect to the verification, the target is kept | `server/supabase/middleware.ts` |
+| Change password | Supabase Auth requires AAL2, `/reset-password/update` sends to the verification first | `app/(auth)/reset-password/update` |
+| Set up a factor | **in the app** requires a fresh sign-in (ten minutes): a stolen cookie must not lock the owner out with someone else's factor. Applies only to this route, see below | `api/auth/mfa` |
+| Turn the factor off, new recovery codes | **in the app** requires a code from the authenticator, not just an AAL2 session: the cookie is readable by scripts. Turning off applies only to this route, see below | `api/auth/mfa` |
 
-**Was das nicht leistet.** Ohne zweiten Nachweis hat eine Sitzung weiter AAL1, und alles ausser den Zeilen oben gilt dafür: Chat und Datenexport über ihre Routen, und vor allem die Data API direkt mit dem Anon-Key. RLS verlangt kein AAL2, denn Terminal-Sitzungen haben immer AAL1 und müssten sonst draussen bleiben. Das Passwort allein gibt also weiter Lesezugriff auf die eigenen Daten, nur eben nicht in der App und nicht auf die drei Aktionen. Das sagt auch der Hilfe-Artikel. Neu zu entscheiden, wenn der zweite Faktor das ganze Konto schützen soll: dann brauchen Terminals einen eigenen Weg.
+**What this does not do.** Without the second verification a session still has AAL1, and everything except the rows
+above is open to it: chat and data export through their routes, and above all the Data API directly with the anon
+key. RLS requires no AAL2, because terminal sessions always have AAL1 and would be locked out. So the password
+alone still gives read access to one's own data, just not in the app and not to the three actions. The help
+article says so too. To be decided again if the second factor is to protect the whole account: then terminals need
+a path of their own.
 
-**Frische Anmeldung und Code gelten nur in der App.** Supabase Auth selbst nimmt Einrichten, Bestätigen und Entfernen eines Faktors mit der Sitzung allein an (das Entfernen eines bestätigten Faktors mit AAL2), und das Sitzungs-Cookie ist bewusst nicht httpOnly. Die beiden letzten Zeilen der Tabelle schützen also den Weg über die App, nicht vor jemandem, der die Sitzung schon hat. Schliessen liesse sich das erst mit dem MFA Verification Hook von Supabase, den es nur ab Tarif Teams gibt; auf Free bleibt es dokumentiert. Die Wiederherstellungscodes liegen in einer eigenen Tabelle, die nur der Server schreibt, neue Codes gibt es nur über die Route.
+**Fresh sign-in and code apply only in the app.** Supabase Auth itself accepts setting up, verifying and removing a
+factor with the session alone (removing a verified factor with AAL2), and the session cookie is deliberately not
+httpOnly. The last two rows of the table therefore protect the path through the app, not against someone who
+already has the session. Closing that would only work with Supabase's MFA Verification Hook, which exists only
+from the Teams plan; on Free it stays documented. The recovery codes are in their own table that only the server
+writes, and new codes are only available through the route.
 
-**Terminals.** Eine Terminal-Sitzung bleibt AAL1, auch wenn der Browser beim Freigeben AAL2 hatte. Das ist gewollt: hat das Konto einen zweiten Faktor, lehnt Supabase Auth mit AAL1 ein neues Passwort ab, ein gestohlenes Terminal-Token kann dieses Konto also nicht übernehmen (ohne Faktor siehe "Passwort ändern"). Die Kehrseite: jede TOTP-Prüfung löscht alle Sitzungen des Kontos unter AAL2 (`InvalidateSessionsWithAALLessThan` in Supabase Auth), also auch die Terminals. Der Hilfe-Artikel und die Einstellungen sagen es.
+**Terminals.** A terminal session stays AAL1 even if the browser had AAL2 when approving. That is intended: if the
+account has a second factor, Supabase Auth refuses a new password with AAL1, so a stolen terminal token cannot
+take over that account (without a factor see "Changing the password"). The flip side: every TOTP verification
+deletes all sessions of the account below AAL2 (`InvalidateSessionsWithAALLessThan` in Supabase Auth), including
+the terminals. The help article and the settings say so.
 
-**Rückweg bei Verlust des Geräts:**
+**Way back if the device is lost:**
 
-1. **Wiederherstellungscode.** Beim Einrichten entstehen zehn, einmal sichtbar, nur als Hash gespeichert (`mfa_recovery_codes`, `server/security/recovery-codes.ts`). Anmelden, "Gerät verloren?", Code eingeben: der Server entfernt den Faktor und die übrigen Codes und hält es im Protokoll fest (`mfa.recovery_used`). Der Code ersetzt das Gerät, nicht die Anmeldung, das Passwort oder der OAuth-Anbieter bleiben nötig. Geprüft in `e2e/mfa.spec.ts`. Supabase Auth bringt eigene Codes erst als abgeschaltete Testfunktion mit, deshalb die eigene Tabelle.
-2. **Betreiber.** Sind auch die Codes weg, bleibt das Kontaktformular. Vorher prüfen, ob das Konto dem Anfragenden gehört: Antwort von der Kontoadresse, dazu ein Reset-Link an diese Adresse, den er einlöst. Dann im SQL-Editor:
+1. **Recovery code.** Setting up creates ten, visible once, stored only as hashes (`mfa_recovery_codes`,
+   `server/security/recovery-codes.ts`). Sign in, choose the lost-device option, enter a code: the server removes
+   the factor and the remaining codes and records it in the log (`mfa.recovery_used`). The code replaces the
+   device, not the sign-in; password or OAuth provider are still needed. Checked in `e2e/mfa.spec.ts`. Supabase
+   Auth ships its own codes only as a disabled experimental feature, hence the own table.
+2. **Operator.** If the codes are gone too, there is the contact form. First check that the account belongs to the
+   person asking: a reply from the account address, plus a reset link to that address that they redeem. Then in
+   the SQL editor:
 
    ```sql
-   delete from auth.mfa_factors where user_id = '<konto>';
-   delete from public.mfa_recovery_codes where user_id = '<konto>';
+   delete from auth.mfa_factors where user_id = '<account>';
+   delete from public.mfa_recovery_codes where user_id = '<account>';
    insert into public.security_events (event, user_id, details)
-     values ('mfa.disabled', '<konto>', '{"via": "operator"}');
+     values ('mfa.disabled', '<account>', '{"via": "operator"}');
    ```
 
-**Grenzen.** `/api/auth/mfa` lässt zehn Versuche in zehn Minuten je Konto und Anschluss zu (IPv6 je /64), für die sechsstelligen Codes und getrennt davon für die Wiederherstellungscodes. Bewusst keine Grenze je Konto über alle Anschlüsse: wer das Passwort kennt, leerte sie von ein paar Adressen aus und sperrte den Besitzer aus der App, bis ihm nur der Rückweg bliebe, der den Faktor abschaltet. Gegen Durchprobieren brächte sie wenig, denn Supabase Auth nimmt Codes auch direkt an und begrenzt `/auth/v1/factors/:id/verify` nur je IP, auf 15 Anfragen in der Minute ([Supabase, "Production Checklist", Auth rate limits](https://supabase.com/docs/guides/deployment/going-into-prod)); die Grenze der Route ist enger. Einen Faktor auf dem Produktionsprojekt hat noch niemand eingerichtet: ob der Schalter dort wirklich an ist, zeigt erst der erste Versuch, das Dashboard (Authentication → Multi-Factor) nennt es.
+**Limits.** `/api/auth/mfa` allows ten attempts in ten minutes per account and connection (IPv6 per /64), for the
+six-digit codes and separately for the recovery codes. Deliberately no limit per account across all connections:
+whoever knows the password would use it up from a few addresses and lock the owner out of the app until only the
+way back that turns off the factor remains. Against guessing it would help little, because Supabase Auth also
+accepts codes directly and limits `/auth/v1/factors/:id/verify` only per IP, to 15 requests per minute
+([Supabase, "Production Checklist", Auth rate limits](https://supabase.com/docs/guides/deployment/going-into-prod));
+the route's limit is tighter. Nobody has set up a factor on the production project yet: whether the switch is
+really on there will only show at the first attempt; the dashboard (Authentication → Multi-Factor) states it.
 
-**Eigene API-Keys.** Die Data API kann `user_api_keys` seit Migration 0060 nur noch lesen (ohne `encrypted_key`). Schreiben, umschalten und entfernen geht nur über `api/settings/api-key`, die über `src/server/byok.ts` mit dem Service-Role-Schlüssel und der `user_id` der geprüften Sitzung schreibt. Die AAL2-Pflicht in der Tabelle oben gilt damit auf jedem Weg.
+**Own API keys.** Since migration 0060 the Data API can only read `user_api_keys` (without `encrypted_key`).
+Writing, switching and removing only works through `api/settings/api-key`, which writes through
+`src/server/byok.ts` with the service-role key and the `user_id` of the verified session. The AAL2 requirement in
+the table above therefore applies on every path.
 
-## Kontaktformular
+## Contact form
 
-`/contact` hat neben der Mailadresse ein Formular (`ContactForm`, Name freiwillig, E-Mail, Thema, Nachricht
-mit 10 bis 4000 Zeichen). Es ist der zweite schnelle Kontaktweg, den das Impressum für Besucher aus
-Deutschland braucht. Es sendet an `POST /api/contact`, die Route schickt die Nachricht per
-`server/mail/resend.ts` an `LEGAL.email` (Antwortadresse = die des Absenders) und **speichert nichts**.
+`/contact` has a form besides the email address (`ContactForm`, name optional, email, topic, message of 10 to 4000
+characters). It is the second quick way of contact that the legal notice needs for visitors from Germany. It sends
+to `POST /api/contact`; the route sends the message through `server/mail/resend.ts` to `LEGAL.email` (reply
+address = the sender's) and **stores nothing**.
 
-- **Einrichten:** in Resend einen API-Key mit *Sending access* für `promptprinter.app` anlegen, in
-  Vercel als `RESEND_API_KEY` (Production) eintragen, neu deployen. Ohne den Wert antwortet die Route
-  mit 503 und der Mailadresse im Text; die Seite bleibt benutzbar.
-- **Schutz:** Ratenlimit 5 Nachrichten je Stunde und IP, **20 je Tag insgesamt** (das Resend-Konto ist
-  dasselbe wie das der Auth-Mails, der Gratis-Tarif erlaubt 100 am Tag: ohne die zweite Grenze könnte ein
-  Schwarm den Reset-Link echter Nutzer verdrängen), Köderfeld `website`, die Mensch-Prüfung von
-  Cloudflare (`/contact` steht in `thirdPartiesFor()`, das Widget liegt jetzt in `shared/ui`).
-- **Meldeweg für rechtswidrige Inhalte (Digital Services Act, Art. 16):** das Thema "Report illegal
-  content" im Formular (`CONTACT_TOPICS`, `report`). Nur dort bestätigt die Route den Eingang per Mail an den
-  Absender (Art. 16 Abs. 4), ohne dessen Nachricht zu wiederholen; bei jedem anderen Thema wäre eine
-  Bestätigung an eine eingetippte Adresse ein Weg, Dritten Mails zuzustellen. Scheitert die Bestätigung, ist
-  die Meldung trotzdem angekommen (Logeintrag `contact.ack_failed`). Die Entscheidung teilt Kasum von Hand mit.
-- **Datenschutz:** Ziffern 2 (Kontaktformular), 3, 4 (Cloudflare, Resend), 6 und `/cookies`. Wer Felder
-  ändert oder die Nachricht irgendwo speichert, zieht die Texte mit.
-- **Nicht belegt:** dass eine Mail im Postfach ankommt. Der Versand lief nie gegen den echten Dienst
-  (kein Schlüssel in der Entwicklung); der erste Test ist eine eigene Nachricht über das Formular.
+- **Setup:** create an API key in Resend with *Sending access* for `promptprinter.app`, enter it in Vercel as
+  `RESEND_API_KEY` (Production), redeploy. Without the value the route answers with 503 and the email address in
+  the text; the page stays usable.
+- **Protection:** rate limit of 5 messages per hour and IP, **20 per day in total** (the Resend account is the same
+  as for the auth emails, the free tier allows 100 a day: without the second limit a swarm could crowd out the
+  reset links of real users), honeypot field `website`, Cloudflare's human check (`/contact` is in
+  `thirdPartiesFor()`, the widget now lives in `shared/ui`).
+- **Reporting path for illegal content (Digital Services Act, Art. 16):** the topic "Report illegal content" in the
+  form (`CONTACT_TOPICS`, `report`). Only there does the route confirm receipt by email to the sender (Art. 16(4)),
+  without repeating their message; for any other topic a confirmation to a typed-in address would be a way to send
+  emails to third parties. If the confirmation fails, the report has arrived anyway (log entry
+  `contact.ack_failed`). Kasum communicates the decision by hand.
+- **Privacy:** sections 2 (contact form), 3, 4 (Cloudflare, Resend), 6 and `/cookies`. Whoever changes fields or
+  stores the message anywhere updates the texts.
+- **Not proven:** that an email arrives in the mailbox. Sending has never run against the real service (no key in
+  development); the first test is a message of your own through the form.
 
-## Grenzen je Anschluss
+## Limits per connection
 
-Was nicht am Konto hängt, zählt je Anschluss: die Ratenlimits ohne angemeldetes Konto (`rateLimitKey` ohne Konto, etwa Anmelden, Kontaktformular, die Anmeldung und die Leserouten der Terminal-App und das Öffnen geteilter Prompts), die Versuche beim zweiten Faktor je Konto und Anschluss (`rateLimitKeyPerAddress`) und die Tagesgrenze des Gratis-Rahmens (`FREE_TRIAL_TURNS_PER_IP_DAY` in `src/server/free-trial.ts`, Züge je Anschluss und UTC-Tag über alle Konten). Die Kennung bildet `clientAddressBucket` in `src/server/security/rate-limit.ts`: die Adresse aus `clientIp` (auf Vercel aus den Köpfen des Rands, sonst nach `TRUSTED_PROXY_HOPS`, siehe [DOCKER.md](DOCKER.md)), IPv6 als ihr /64 (`addressBucket` in `src/server/security/url-safety.ts`), `::ffff:a.b.c.d` wie die IPv4-Adresse. Ein Anschluss bekommt meist ein ganzes /64: mit der einzelnen Adresse finge er mit jeder neuen von vorn an und leerte über neue Konten das Tagesbudget des Gratis-Rahmens für alle anderen. Wer sich ein /64 teilt, teilt sich deshalb auch den Zähler. Turnstile bekommt weiter die genaue Adresse.
+What does not depend on the account is counted per connection: the rate limits without a signed-in account
+(`rateLimitKey` without an account, such as sign-in, contact form, the terminal app's sign-in and read routes, and
+opening shared prompts), the second-factor attempts per account and connection (`rateLimitKeyPerAddress`) and the
+daily limit of the free allowance (`FREE_TRIAL_TURNS_PER_IP_DAY` in `src/server/free-trial.ts`, turns per
+connection and UTC day across all accounts). The identifier is built by `clientAddressBucket` in
+`src/server/security/rate-limit.ts`: the address from `clientIp` (on Vercel from the edge's headers, otherwise
+according to `TRUSTED_PROXY_HOPS`, see [DOCKER.md](DOCKER.md)), IPv6 as its /64 (`addressBucket` in
+`src/server/security/url-safety.ts`), `::ffff:a.b.c.d` like the IPv4 address. A connection usually gets a whole
+/64: with the single address it would start over with every new one and could use up the free allowance's daily
+budget for everyone else through new accounts. Whoever shares a /64 therefore also shares the counter. Turnstile
+still gets the exact address.
 
-**Nicht geprüft:** ob Vercel bei promptprinter.app die IPv6-Adressen der Besucher weiterreicht. Die Tests (`rate-limit.test.ts`, `free-trial.test.ts`) prüfen die Schlüssel, nicht den Rand.
+**Not checked:** whether Vercel passes on visitors' IPv6 addresses for promptprinter.app. The tests
+(`rate-limit.test.ts`, `free-trial.test.ts`) check the keys, not the edge.
 
-## Grenzen je Konto
+## Limits per account
 
-Der Browser schreibt mit dem JWT des Nutzers direkt in die Datenbank, an den API-Routen und ihrem Ratenlimit vorbei. Deshalb stehen die Grenzen in der Datenbank (Migration `*_account_ceilings.sql`, für das Ändern gespeicherter Prompts `*_saved_prompts_ceiling_on_update.sql` mit der Funktion in der Fassung aus `*_saved_prompts_ceiling_execute.sql`, für ihre Versionen `*_saved_prompt_versions.sql`), als Trigger und in der Storage-Policy. Sie gelten über jeden Weg, auch über den Service-Role-Client. Die Zahlen stehen auch in `src/shared/lib/plans.ts`, `tests/guards/account-ceilings.test.ts` hält beide gleich, `e2e/account-limits.spec.ts` prüft die Wirkung gegen den lokalen Stack.
+The browser writes to the database directly with the user's JWT, past the API routes and their rate limit. That is
+why the limits are in the database (migration `*_account_ceilings.sql`, for changing saved prompts
+`*_saved_prompts_ceiling_on_update.sql` with the function in the version from
+`*_saved_prompts_ceiling_execute.sql`, for their versions `*_saved_prompt_versions.sql`), as triggers and in the
+storage policy. They apply on every path, including the service-role client. The numbers are also in
+`src/shared/lib/plans.ts`; `tests/guards/account-ceilings.test.ts` keeps both equal, and
+`e2e/account-limits.spec.ts` checks the effect against the local stack.
 
-| Was | Grenze je Konto | Gilt für |
+| What | Limit per account | Applies to |
 |---|---|---|
-| Projekte | 3 | alle ausser Admins (`effectiveLimits`). Der Trigger nimmt ausserdem eine alte Zeile mit `plan = 'pro'` aus, `/api/projects` nicht |
-| Chats (`conversations`) | 10 000 Zeilen | alle |
-| Nachrichten (`messages`) | 50 000 Zeilen, 50 MiB | alle |
-| Gespeicherte Prompts (`saved_prompts`) | 5 000 Zeilen, 20 MiB | alle |
-| Versionen gespeicherter Prompts (`saved_prompt_versions`) | 20 000 Zeilen, 40 MiB | alle |
-| Dateizeilen (`project_files`) | 500 Zeilen | alle |
-| Objekte im Bucket `project-files` | 500 Objekte, 100 MiB | alle |
+| Projects | 3 | everyone except admins (`effectiveLimits`). The trigger also exempts an old row with `plan = 'pro'`, `/api/projects` does not |
+| Chats (`conversations`) | 10,000 rows | everyone |
+| Messages (`messages`) | 50,000 rows, 50 MiB | everyone |
+| Saved prompts (`saved_prompts`) | 5,000 rows, 20 MiB | everyone |
+| Versions of saved prompts (`saved_prompt_versions`) | 20,000 rows, 40 MiB | everyone |
+| File rows (`project_files`) | 500 rows | everyone |
+| Objects in the bucket `project-files` | 500 objects, 100 MiB | everyone |
 
-Dazu kommen die älteren Grenzen je Projekt (20 Dateien, 25 MiB) und je Konto für Chat-Anhänge (die Route, `chat-limits.ts`).
+On top of that come the older limits per project (20 files, 25 MiB) and per account for chat attachments (the
+route, `chat-limits.ts`).
 
-**Warum diese Zahlen.** Das aktivste Konto der Produktion hatte am 2026-11-02 89 Nachrichten (48 kB), 19 Chats, 3 gespeicherte Prompts und keine Dateien, die Datenbank war 13 MB gross. 50 000 Nachrichten sind 40 am Tag über mehr als drei Jahre. Free erreicht mit 3 Projekten höchstens 75 MiB Dateien. Zeilen allein reichen nicht: 50 000 Nachrichten mit je 40 000 Zeichen wären 2 GB. Die Bytes zählt `pg_column_size`, also den belegten Platz nach der Kompression.
+**Why these numbers.** On 2026-11-02 the most active account in production had 89 messages (48 kB), 19 chats, 3
+saved prompts and no files; the database was 13 MB. 50,000 messages are 40 a day for more than three years. With 3
+projects, Free reaches at most 75 MiB of files. Rows alone are not enough: 50,000 messages of 40,000 characters
+each would be 2 GB. Bytes are counted with `pg_column_size`, so the space used after compression.
 
-Die Versionen zählen nur je Konto, nicht je Prompt, und gelöscht wird keine (Kasums Entscheid, Changelog 2026-11-21): 20 000 sind vier Fassungen jedes der 5 000 möglichen Prompts, 40 MiB das Doppelte der aktuellen Fassungen.
+Versions are counted only per account, not per prompt, and none is deleted (Kasum's decision, changelog
+2026-11-21): 20,000 are four versions of each of the 5,000 possible prompts, 40 MiB twice the current versions.
 
-**Was sie nicht leisten.** Ein Konto belegt höchstens rund 125 MiB Datenbank und 100 MiB Speicher. Bei den Kontingenten des Supabase-Free-Tarifs (500 MB, 1 GB) reichen also ein paar Konten, um sie zu füllen, die Grenzen machen das nur teurer. Davor stehen die Anmeldung mit Turnstile und das Ratenlimit. Die Belegung steht im Supabase-Dashboard unter Organization → Usage, einen Alarm dafür gibt es nicht.
+**What they do not do.** An account uses at most about 125 MiB of database and 100 MiB of storage. With the quotas
+of Supabase's free tier (500 MB, 1 GB), a few accounts are therefore enough to fill them; the limits only make it
+more expensive. Sign-in with Turnstile and the rate limit stand in front. Usage is shown in the Supabase dashboard
+under Organization → Usage; there is no alert for it.
 
-**An der Grenze.** Bestehende Daten bleiben: die Trigger laufen beim Einfügen, bei gespeicherten Prompts zusätzlich, wenn ein Ändern `outputs` eines Kontos ändert (sonst brächten viele kleine Zeilen, die danach wachsen, ein Konto auf rund 1 GB). Auch ein Konto über einer Grenze kann alles lesen und löschen und legt wieder an, sobald es darunter liegt; gespeicherte Prompts ändern kann es erst wieder unter der Byte-Grenze, weil sich alte und neue Grösse in der Datenbank nicht gleich messen lassen (Kommentar in `*_saved_prompts_ceiling_on_update.sql`). An der Grenze der Versionen scheitert jede Änderung des Texts samt ihrer Version, der Text bleibt beim alten; Umbenennen geht weiter, weil es keine Version anlegt. Die Datenbank antwortet mit einem Fehler (`P0001`, "Obergrenze des Kontos erreicht" oder "Projekt-Limit des Plans erreicht"), bei Dateien im Bucket mit einem Policy-Fehler. Die Oberfläche zeigt die allgemeine Fehlermeldung der jeweiligen Stelle, einen eigenen Text gibt es bewusst nicht, weil normale Nutzung nie anstösst. Nur `/api/projects` antwortet vorher freundlich. Im Chat: scheitert die Frage, antwortet die Route mit 503 und gibt die Reservierung zurück; passt nur die Antwort nicht mehr, kommt sie im Browser an, wird aber nicht gespeichert.
+**At the limit.** Existing data stays: the triggers run on insert, and for saved prompts also when a change to
+`outputs` of an account happens (otherwise many small rows that grow afterwards would bring an account to about
+1 GB). Even an account above a limit can read and delete everything, and creates again as soon as it is below; it
+can change saved prompts again only below the byte limit, because old and new size cannot be measured the same way
+in the database (comment in `*_saved_prompts_ceiling_on_update.sql`). At the version limit every change of the
+text fails together with its version, and the text stays as it was; renaming still works because it creates no
+version. The database answers with an error (`P0001`, "Obergrenze des Kontos erreicht" or "Projekt-Limit des
+Plans erreicht", the German messages raised by the triggers), for files in the bucket with a policy error. The
+interface shows the general error message of the respective place; there is deliberately no own text, because
+normal use never hits it. Only `/api/projects` answers kindly beforehand. In the chat: if saving the question
+fails, the route answers with 503 and returns the reservation; if only the reply no longer fits, it arrives in the
+browser but is not saved.
 
-**Grenzfälle.** Parallele Einfügungen eines Kontos reiht eine Sperre (`pg_advisory_xact_lock`) hintereinander, die Grenze hält dabei genau. Im Bucket geht das nicht, weil die Grösse erst nach dem Hochladen feststeht: ein Upload kann die Bytes um höchstens ein Objekt (2 MiB) überschreiten, parallele Uploads um je eines. Die Zählung kostet an der Grenze von 50 000 Nachrichten rund 8 ms je Einfügung (lokal gemessen).
+**Edge cases.** Parallel inserts of one account are serialised by a lock (`pg_advisory_xact_lock`), so the limit
+holds exactly. In the bucket this is not possible, because the size is only known after the upload: an upload can
+exceed the bytes by at most one object (2 MiB), parallel uploads by one each. At the limit of 50,000 messages the
+count costs about 8 ms per insert (measured locally).
 
-**Wer eine Zahl ändert:** neue Migration mit `create or replace` beziehungsweise neuem Trigger, `ACCOUNT_CEILINGS` in `plans.ts`, dieser Abschnitt, und den Guard auf die neue Datei richten. Die Byte-Grenze der gespeicherten Prompts steht in zwei Triggern (Einfügen und Ändern), beide nachziehen. Die Grenze der Versionen steht im Trigger `saved_prompt_versions_account_ceiling`.
+**Whoever changes a number:** a new migration with `create or replace` or a new trigger, `ACCOUNT_CEILINGS` in
+`plans.ts`, this section, and point the guard at the new file. The byte limit of saved prompts is in two triggers
+(insert and update), change both. The version limit is in the trigger `saved_prompt_versions_account_ceiling`.
 
-## Versionen gespeicherter Prompts
+## Versions of saved prompts
 
-Migration `0061_saved_prompt_versions.sql`. `saved_prompts.outputs` bleibt die aktuelle Fassung, alles, was einen gespeicherten Prompt liest (Liste, Teilen, Export für Entwickler, `api/cli/prompts` für CLI und MCP), läuft unverändert. Der Verlauf steht in `saved_prompt_versions`, je Version der ganze Text.
+Migration `0061_saved_prompt_versions.sql`. `saved_prompts.outputs` stays the current version; everything that
+reads a saved prompt (list, sharing, developer export, `api/cli/prompts` for CLI and MCP) is unchanged. The history
+is in `saved_prompt_versions`, the whole text per version.
 
-| Was | Wie |
+| What | How |
 |---|---|
-| Wer schreibt | nur die Datenbank: die Trigger `saved_prompts_version_log_insert` und `_update` (Funktion `log_saved_prompt_versions()`, `security definer`) hängen nach jedem Einfügen und nach jeder Änderung von `outputs->>'prompt'` eine Version an. Umbenennen (`outputs.title`) und ein Update mit demselben Text legen keine an |
-| Rechte | `authenticated` liest die eigenen Zeilen (Policy `saved_prompt_versions_owner_select`), `service_role` liest alles; insert, update und delete hat niemand. Wiederherstellen schreibt den alten Text als aktuelle Fassung zurück, der Trigger legt ihn als neueste Version an |
-| Nummer | höchste Nummer des Prompts plus eins, `unique (prompt_id, version)` |
-| Löschen | nur mit dem Prompt oder dem Konto (Fremdschlüssel `(prompt_id, user_id)` auf `saved_prompts (id, user_id)`) |
-| Bestand | jeder Prompt, der beim Einspielen da ist, bekommt Version 1 mit seinem Text und seinem `created_at` |
-| Grenze | 20 000 Versionen, 40 MiB je Konto ("Grenzen je Konto") |
+| Who writes | only the database: the triggers `saved_prompts_version_log_insert` and `_update` (function `log_saved_prompt_versions()`, `security definer`) add a version after every insert and every change of `outputs->>'prompt'`. Renaming (`outputs.title`) and an update with the same text create none |
+| Privileges | `authenticated` reads its own rows (policy `saved_prompt_versions_owner_select`), `service_role` reads everything; nobody has insert, update or delete. Restoring writes the old text back as the current version, and the trigger adds it as the newest version |
+| Number | the prompt's highest number plus one, `unique (prompt_id, version)` |
+| Deletion | only with the prompt or the account (foreign key `(prompt_id, user_id)` to `saved_prompts (id, user_id)`) |
+| Existing data | every prompt present when the migration was applied gets version 1 with its text and its `created_at` |
+| Limit | 20,000 versions, 40 MiB per account ("Limits per account") |
 
-Dazu zwei Verweise, an denen Speichern eine neue Version erkennt: `saved_prompts.conversation_id` (der Chat, aus dem gespeichert wurde) und `conversations.source_prompt_id` (der Prompt, aus dem ein Chat mit "Als Ausgangspunkt nutzen" entstand). Beide prüfen in der Policy, dass die Elternzeile demselben Konto gehört, und werden beim Löschen der Elternzeile leer (`on delete set null`). Das Leeren von `source_prompt_id` setzt `conversations.updated_at` nicht neu, sonst sprängen die Chats eines gelöschten Prompts an den Anfang der Liste.
+In addition, two references by which saving recognises a new version: `saved_prompts.conversation_id` (the chat it
+was saved from) and `conversations.source_prompt_id` (the prompt a chat was created from with "Use as starting
+point"). Both check in the policy that the parent row belongs to the same account, and both become empty when the
+parent row is deleted (`on delete set null`). Emptying `source_prompt_id` does not reset
+`conversations.updated_at`, otherwise the chats of a deleted prompt would jump to the top of the list.
 
-In der Oberfläche: Speichern im Chat fragt "Als neue Version" oder "Als neuen Prompt", sobald es einen Kandidaten mit anderem Text gibt (`src/server/prompt-version-target.ts`: zuletzt aus diesem Chat gespeichert, sonst der Ursprung, für einen neuen Chat `?from=`); der erste Zug eines Chats aus "Als Ausgangspunkt nutzen" schickt `fromPromptId`, `openTurn` setzt `source_prompt_id` nur für einen eigenen Prompt. An der Karte: Text bearbeiten (`prompt-text-editor.tsx`), Verlauf ab zwei Versionen mit Wort-Diff (`src/shared/lib/word-diff.ts`, Myers ohne Paket, bei sehr vielen Änderungen über Zeilen) und Wiederherstellen (`prompt-history.tsx`). Ob der Prompt geteilt ist, lädt die Karte einmal je Aufklappen (`src/features/prompts/hooks/use-share-status.ts`), für Teilen, Bearbeiten und Verlauf derselbe Stand. Bearbeiten, Wiederherstellen und "Als neue Version" im Chat prüfen einen neuen Text vor dem Schreiben auf Schlüssel und persönliche Angaben, solange der Prompt geteilt sein kann: ein Stand, der noch lädt oder sich nicht lesen liess, zählt als geteilt (`src/shared/lib/prompt-share-status.ts`). Der Export des Kontos enthält den Verlauf.
+In the interface: saving in the chat asks "As a new version" or "As a new prompt" as soon as there is a candidate
+with different text (`src/server/prompt-version-target.ts`: last saved from this chat, otherwise the origin, for a
+new chat `?from=`); the first turn of a chat from "Use as starting point" sends `fromPromptId`, and `openTurn` sets
+`source_prompt_id` only for an own prompt. On the card: edit the text (`prompt-text-editor.tsx`), history from two
+versions on with a word diff (`src/shared/lib/word-diff.ts`, Myers without a package, over lines for very many
+changes) and restore (`prompt-history.tsx`). The card loads once per expansion whether the prompt is shared
+(`src/features/prompts/hooks/use-share-status.ts`), the same state for sharing, editing and history. Editing,
+restoring and "As a new version" in the chat check a new text for keys and personal details before writing, as
+long as the prompt may be shared: a state that is still loading or could not be read counts as shared
+(`src/shared/lib/prompt-share-status.ts`). The account export contains the history.
 
-Der Titel steht unter `/shared/<token>` als Überschrift: Umbenennen an der Karte prüft einen neuen Titel nach derselben Regel (`src/features/prompts/components/prompt-rename-field.tsx`, Enter fragt nur, erst "Trotzdem umbenennen" schreibt), und der Dialog vor dem ersten Teilen prüft Titel und Text zusammen.
+The title appears under `/shared/<token>` as the heading: renaming on the card checks a new title by the same rule
+(`src/features/prompts/components/prompt-rename-field.tsx`, Enter only asks, only "Rename anyway" writes), and the
+dialog before the first share checks title and text together.
 
-Der Verlauf lädt nur, was zu sehen ist: beim Aufklappen der Karte und nach jeder neuen Fassung die Zahl der Versionen (`head: true`, keine Zeilen; scheitert sie, steht eine Zeile mit "Neu laden" da), beim Öffnen Nummern und Zeiten (`VERSIONS_PAGE` je Seite) und den Text nur der beiden verglichenen Fassungen. Ein geladener Text bleibt im Speicher der Karte, denn eine Version ändert sich nie. Wiederherstellen prüft und schreibt genau diesen geladenen Text; solange er fehlt, gibt es nichts wiederherzustellen.
+The history loads only what is visible: when the card is expanded and after every new version the number of
+versions (`head: true`, no rows; if it fails, a line with "Reload" is shown), on opening the numbers and times
+(`VERSIONS_PAGE` per page) and the text of only the two compared versions. A loaded text stays in the card's
+memory, because a version never changes. Restoring checks and writes exactly this loaded text; as long as it is
+missing, there is nothing to restore.
 
-`e2e/prompt-versions-db.spec.ts` prüft die Datenbank gegen den lokalen Stack, `e2e/prompt-versions.spec.ts` die Oberfläche; `tests/guards/migrations.test.ts` und `account-ceilings.test.ts` halten Rechte, Trigger und Zahlen fest.
+`e2e/prompt-versions-db.spec.ts` checks the database against the local stack, `e2e/prompt-versions.spec.ts` the
+interface; `tests/guards/migrations.test.ts` and `account-ceilings.test.ts` hold privileges, triggers and numbers.
 
-## Ende-zu-Ende-Tests
+## End-to-end tests
 
-Die Unit-Tests prüfen Bausteine, nicht, ob ein eingeloggter Nutzer durch das
-Produkt kommt. Die Smoketests in [`e2e/`](../e2e) bedienen die App im echten
-Browser (Playwright, Chromium) gegen einen **lokalen Supabase-Stack**, nie gegen
-ein gehostetes Projekt.
+The unit tests check building blocks, not whether a signed-in user gets through the product. The smoke tests in
+[`e2e/`](../e2e) operate the app in a real browser (Playwright, Chromium) against a **local Supabase stack**, never
+against a hosted project.
 
-### Ablauf
+### How to run them
 
-Voraussetzungen: Docker und die Supabase-CLI (Version wie in
-[`e2e.yml`](../.github/workflows/e2e.yml), derzeit 2.119.0).
+Requirements: Docker and the Supabase CLI (version as in [`e2e.yml`](../.github/workflows/e2e.yml), currently
+2.119.0).
 
 ```bash
-supabase start          # baut die Datenbank aus supabase/migrations/ neu auf
-npm run test:e2e        # startet einen eigenen Dev-Server auf Port 3100
-supabase stop           # danach (optional, --no-backup verwirft die Daten)
+supabase start          # builds the database anew from supabase/migrations/
+npm run test:e2e        # starts its own dev server on port 3100
+supabase stop           # afterwards (optional, --no-backup discards the data)
 ```
 
-Ohne installierte CLI geht es auch so (Windows, Git Bash):
+Without an installed CLI it also works like this (Windows, Git Bash):
 
 ```bash
 export E2E_SUPABASE_CLI="npx --yes supabase@2.119.0"
@@ -982,459 +1074,400 @@ npx --yes supabase@2.119.0 start
 npm run test:e2e
 ```
 
-Einmalig: `npx playwright install chromium`. Ein einzelner Test:
-`npx playwright test e2e/chat.spec.ts --project desktop`; mit Browserfenster
-`--headed`; einen fehlgeschlagenen Lauf sieht man mit
-`npx playwright show-report`.
+Once: `npx playwright install chromium`. A single test:
+`npx playwright test e2e/chat.spec.ts --project desktop`; with a browser window `--headed`; look at a failed run
+with `npx playwright show-report`.
 
-### Was geprüft wird
+### What is checked
 
-| Datei | Prüft |
+| File | Checks |
 |---|---|
-| `smoke.spec.ts` | der Test-Server spricht nur mit dem lokalen Stack (kein Supabase-Projekt, kein Turnstile aus `.env.local`), öffentliche Seiten antworten, Unbekanntes ist 404, die App ist ohne Anmeldung zu |
-| `auth.spec.ts` | Registrieren, Abmelden, Anmelden über die Formulare, falsches Passwort, schwaches Passwort wird im Server abgewiesen |
-| `password-reset.spec.ts` | Passwort-Reset über die **echte Mail** (lokales Postfach, Mailpit): Vorlage aus `supabase/templates/`, Link über `/auth/callback` mit `token_hash`, neues Passwort gilt, altes nicht, der Link ist nur einmal gültig |
-| `chat.spec.ts` | Frage senden und Antwort, nach dem Neuladen noch da; Antwort neu erzeugen (alte Antwort ersetzt, Frage einmal); Textanhang landet in Tabelle UND Speicher, byte-gleich; ein Free-Konto sieht den Key-Hinweis vor dem Tippen |
-| `projects.spec.ts` | Projekt anlegen, Anweisungen speichern, Datei hochladen, Chat im Projekt, Löschen räumt Zeilen und Dateien im Speicher auf |
-| `account.spec.ts` | Datenexport (eigene Daten ja, fremde und Geheimnisse nein), Sprachwechsel, Konto löschen samt Dateien |
-| `mobile.spec.ts` | Telefonmaß (Pixel 7): Menü, Chat, keine Seite läuft über den Rand |
-| `byok-rotation.spec.ts` | `scripts/rotate-byok-secret.mjs` als eigener Prozess gegen echte Zeilen: Rotation, Wert ohne `pp2.` bleibt liegen, getauschte Chiffretexte, keine Ausgabe von Secrets |
-| `account-deletion.spec.ts` | Konto mit aktivem eigenem Key lässt sich löschen, der nächste Key rückt beim Löschen des aktiven nach |
-| `security-events.spec.ts` | Sicherheitsprotokoll: Routen schreiben hinein, Browser kommt nicht heran, der Server kann nichts umschreiben, die 180 Tage greifen |
-| `cli-login.spec.ts` | Anmeldung des Terminals: Code, Freigabe, einmal abholen, Chat per Bearer, Details auf `/cli`, Einzelwiderruf in den Einstellungen, Höchstalter, Job in der Datenbank |
-| `mfa.spec.ts` | Zweiter Faktor mit echten Codes: einrichten, Anmelden mit und ohne, die heiklen Aktionen auf AAL1, Rückweg mit Wiederherstellungscode, Passwort-Reset, Zusammenspiel mit Terminals |
-| `prompt-versions-db.spec.ts` | Versionen in der Datenbank, als `authenticated` über PostgREST: Einfügen legt Version 1 an, Text ändern die nächste, Umbenennen keine, Wiederherstellen eine neue; ein fremdes Konto liest keine, niemand schreibt eine von Hand (auch der Server nicht); Chat am Prompt und Ursprung am Chat nur aus dem eigenen Konto; Löschen nimmt die Versionen mit und lässt `updated_at` des Chats stehen; die Grenze nach Zeilen und Bytes |
-| `prompt-versions.spec.ts` | Versionen in der Oberfläche: zweimal speichern im selben Chat fragt nach der Version, ein Chat aus "Als Ausgangspunkt nutzen" vermerkt seinen Ursprung und bietet dessen Version an, Text an der Karte bearbeiten, Verlauf mit Wort-Diff, Wiederherstellen als neue Version, Umbenennen ohne Version |
-| `saved-prompt-reuse.spec.ts` | gespeicherte Prompts wiederverwenden: Platzhalter ausfüllen auf `/prompts` und auf einem geteilten Link, "Als Ausgangspunkt nutzen" im globalen und im Projekt-Chat (nur ins Eingabefeld, fremde ID ergibt einen leeren Chat), jeder Export wörtlich gegen `shared/lib/prompt-export.ts`, `.prompt.md` als Download; gesendet wird erst beim eigenen Klick, genau einmal |
-| `project-brain.spec.ts` | Projekt-Gedächtnis mit eigenem Key: unbekanntes Repo, Repo und Datei analysieren, Stand nach dem Neuladen, löschen (GitHub und OpenAI als Stellvertreter) |
-| `contact.spec.ts` | Kontaktformular: Prüfung im Browser, Mail an den Betreiber, Bestätigung bei einer Meldung, Absage von Resend |
-| `command-palette.spec.ts` | Befehlspalette: Strg+K, Chats und Projekte finden und öffnen, Escape, nicht unter einem Dialog |
-| `guide.spec.ts` | Prompting-Anleitung: der Kapitelkopf liegt nie unter dem Kopf der Website samt Wasserkante (Laden, Klick in der Seitenleiste, "Next", Anker, am Handy auch nicht unter dem Balken "Contents"), die Leiste klappt zu und bleibt beim Wechsel zu |
+| `smoke.spec.ts` | the test server talks only to the local stack (no Supabase project, no Turnstile from `.env.local`), public pages answer, unknown ones are 404, the app is closed without sign-in |
+| `auth.spec.ts` | sign up, sign out, sign in through the forms, wrong password, a weak password is rejected by the server |
+| `password-reset.spec.ts` | password reset through the **real email** (local inbox, Mailpit): template from `supabase/templates/`, link through `/auth/callback` with `token_hash`, the new password works, the old one does not, the link is valid only once |
+| `chat.spec.ts` | send a question and get a reply, still there after a reload; regenerate a reply (old reply replaced, question once); a text attachment ends up in table AND storage, byte for byte; a free account sees the key hint before typing |
+| `projects.spec.ts` | create a project, save instructions, upload a file, chat in the project, deleting cleans up rows and files in storage |
+| `account.spec.ts` | data export (own data yes, others' and secrets no), language switch, delete account including files |
+| `mobile.spec.ts` | phone size (Pixel 7): menu, chat, no page overflows |
+| `byok-rotation.spec.ts` | `scripts/rotate-byok-secret.mjs` as its own process against real rows: rotation, a value without `pp2.` stays, swapped ciphertexts, no output of secrets |
+| `account-deletion.spec.ts` | an account with an active own key can be deleted; deleting the active key makes the next one move up |
+| `security-events.spec.ts` | security log: routes write into it, the browser cannot reach it, the server cannot rewrite anything, the 180 days apply |
+| `cli-login.spec.ts` | terminal sign-in: code, approval, fetch once, chat by bearer, details on `/cli`, single revocation in the settings, maximum age, job in the database |
+| `mfa.spec.ts` | second factor with real codes: set up, sign in with and without, the sensitive actions at AAL1, way back with a recovery code, password reset, interplay with terminals |
+| `prompt-versions-db.spec.ts` | versions in the database, as `authenticated` through PostgREST: insert creates version 1, changing the text the next one, renaming none, restoring a new one; another account reads none, nobody writes one by hand (not the server either); chat on the prompt and origin on the chat only from one's own account; deleting takes the versions along and leaves the chat's `updated_at`; the limit by rows and bytes |
+| `prompt-versions.spec.ts` | versions in the interface: saving twice in the same chat asks for the version, a chat from "Use as starting point" records its origin and offers its version, edit the text on the card, history with a word diff, restore as a new version, rename without a version |
+| `saved-prompt-reuse.spec.ts` | reusing saved prompts: fill in placeholders on `/prompts` and on a shared link, "Use as starting point" in the global and the project chat (only into the input field, someone else's ID gives an empty chat), every export word for word against `shared/lib/prompt-export.ts`, `.prompt.md` as a download; sending happens only on your own click, exactly once |
+| `project-brain.spec.ts` | project memory with an own key: unknown repo, analyse repo and file, state after reload, delete (GitHub and OpenAI as stand-ins) |
+| `contact.spec.ts` | contact form: check in the browser, email to the operator, confirmation for a report, refusal by Resend |
+| `command-palette.spec.ts` | command palette: Ctrl+K, find and open chats and projects, Escape, not under a dialog |
+| `guide.spec.ts` | prompting guide: the chapter head is never under the website header including the water edge (loading, click in the sidebar, "Next", anchors, on the phone also not under the "Contents" bar), the bar collapses and stays collapsed on switching |
 
-### Was bewusst NICHT geprüft wird
+### What is deliberately NOT checked
 
-- **Eine echte KI-Antwort.** Es ist kein Modell-Anbieter konfiguriert, der Chat
-  antwortet mit der Demo-Antwort (Stub-Modus, nur in Entwicklung erlaubt, daher
-  läuft der Test-Server im Dev-Modus). Dass die Antwort gut ist, prüft kein Test.
-  Die Analyse des Projekt-Gedächtnisses antwortet mit einem Stellvertreter.
-- **Der Sprachmodus.** Die Web Speech API gibt es in einem automatisierten
-  Chromium nicht verlässlich, und ein Mikrofon gibt es nicht.
-- **Turnstile**, **Upstash/Redis**,
-  die **Bestätigungsmail bei der Registrierung**, **OAuth** (Google/GitHub).
-  Der lokale Stack hat die Bestätigungsmail ausgeschaltet (`supabase/config.toml`),
-  und Produktion läuft laut Auth-Logs (06.10.2026) ebenfalls ohne. Die Mail des
-  Passwort-Resets dagegen wird geprüft (`password-reset.spec.ts`), **nicht aber**
-  was im Dashboard der Produktion als Vorlage oder SMTP steht.
-- **Den Produktions-Build.** `next start` verweigert den Stub-Chat, deshalb
-  läuft hier der Dev-Server. Den Produktions-Build prüft ein eigener, kleiner
-  Lauf (nächster Abschnitt); den Chat dort nicht.
-- **Last, andere Browser, Tastatur-Barrierefreiheit.** Nur Chromium, ein Nutzer.
-- **fr/it/es.** Die Tests laufen in der App auf Deutsch (jeder angemeldete Kontext setzt den Cookie `pp-locale=de`), die Anmeldeseiten davor sind englisch, der Sprachwechsel nur auf Englisch.
+- **A real AI reply.** No model provider is configured; the chat answers with the demo reply (stub mode, allowed
+  only in development, which is why the test server runs in dev mode). No test checks that the reply is good. The
+  project memory analysis answers with a stand-in.
+- **Voice mode.** The Web Speech API is not reliably available in an automated Chromium, and there is no
+  microphone.
+- **Turnstile**, **Upstash/Redis**, the **confirmation email at sign-up**, **OAuth** (Google/GitHub). The local
+  stack has the confirmation email turned off (`supabase/config.toml`), and according to the auth logs
+  (2026-10-06) production runs without it too. The password reset email is checked, on the other hand
+  (`password-reset.spec.ts`), **but not** what template or SMTP is in the production dashboard.
+- **The production build.** `next start` refuses the stub chat, so the dev server runs here. A small run of its own
+  checks the production build (next section), not the chat there.
+- **Load, other browsers, keyboard accessibility.** Chromium only, one user.
+- **fr/it/es.** The tests run in the app in German (every signed-in context sets the cookie `pp-locale=de`), the
+  sign-in pages before that are English, and the language switch is only tested to English.
 
-### Browser-Test gegen den Produktionsaufbau
+### Browser test against the production build
 
-Die Smoketests laufen im Entwicklungsmodus. Dort gilt eine andere
-Content-Security-Policy (`'unsafe-eval'` ist erlaubt), und es läuft weder das
-gebaute Bündel noch der statisch ausgelieferte Seitenbaum. Ein Fehler in der
-Policy macht aber genau dort alle öffentlichen Seiten leer (05.08.2026,
-Kommentar in `src/server/security/csp.ts`) und fiel bisher erst den ersten
-echten Besuchern auf (#220). `e2e/prod/produktion.spec.ts` fährt deshalb
-`next build` und `next start` mit `NODE_ENV=production` und öffnet die Seiten in
-Chromium; Workflow [`e2e-prod.yml`](../.github/workflows/e2e-prod.yml), eigener
-Lauf neben `e2e.yml`.
+The smoke tests run in development mode. A different Content Security Policy applies there (`'unsafe-eval'` is
+allowed), and neither the built bundle nor the statically served page tree runs. A mistake in the policy makes all
+public pages empty exactly there (2026-08-05, comment in `src/server/security/csp.ts`) and used to be noticed only
+by the first real visitors (#220). `e2e/prod/produktion.spec.ts` therefore runs `next build` and `next start` with
+`NODE_ENV=production` and opens the pages in Chromium; workflow
+[`e2e-prod.yml`](../.github/workflows/e2e-prod.yml), a run of its own next to `e2e.yml`.
 
 ```bash
 supabase start
-npm run test:e2e:prod            # baut selbst, einige Minuten
-E2E_PROD_SKIP_BUILD=1 npm run test:e2e:prod   # nur wiederholen, der letzte Build gilt
+npm run test:e2e:prod            # builds itself, a few minutes
+E2E_PROD_SKIP_BUILD=1 npm run test:e2e:prod   # only repeat, the last build counts
 ```
 
-Der Lauf überschreibt `.next`: ein Dev-Server im selben Ordner gehört vorher
-gestoppt. Port 3101 (`E2E_PROD_PORT`), neben dem Dev-Server der Smoketests auf 3100.
+The run overwrites `.next`: stop a dev server in the same folder first. Port 3101 (`E2E_PROD_PORT`), next to the
+smoke tests' dev server on 3100.
 
-| Prüfung | Inhalt |
+| Check | Content |
 |---|---|
-| Öffentliche Seiten (`/`, `/login`, `/signup`, `/reset-password`, `/pricing`, `/docs`, `/skill`, `/compare`, `/about`, eine 404-Seite) | Antwort mit der statischen Policy (`'unsafe-inline'`, kein Nonce, **kein** `'unsafe-eval'`, `script-src-attr 'none'`), HSTS und die übrigen Köpfe aus `next.config.ts`, kein `securitypolicyviolation`, keine Konsolenfehler, keine fehlgeschlagene Anfrage |
-| Hydration | das Menü der Navigation öffnet sich im Telefonmaß (`/`, `/pricing`, `/docs`): es reagiert nur, wenn Nexts Hydrationsskripte gelaufen sind. Auf den Anmeldeseiten, die bewusst bei `'unsafe-inline'` bleiben (#238): der Knopf am Passwortfeld (`/login`, `/signup`), die Prüfung der Adresse im Formular (`/reset-password`). Turnstile lädt hier nicht, die Umgebung hat keinen Site-Key |
-| `/api/health` | `ok`: der Start in Produktion (`env.ts`) ist mit den dokumentierten Pflichtvariablen durchgelaufen |
-| `/chats/new` mit Anmeldung | Nonce-Policy ohne `'unsafe-inline'`; jedes Inline-Skript trägt genau diesen Nonce; die Eingabe reagiert; ein eingeschleustes Inline-Skript ohne Nonce läuft **nicht** und wird gemeldet (Gegenprobe, damit der Hörer nicht still bleibt, weil er nichts mehr sieht) |
+| Public pages (`/`, `/login`, `/signup`, `/reset-password`, `/pricing`, `/docs`, `/skill`, `/compare`, `/about`, a 404 page) | reply with the static policy (`'unsafe-inline'`, no nonce, **no** `'unsafe-eval'`, `script-src-attr 'none'`), HSTS and the other headers from `next.config.ts`, no `securitypolicyviolation`, no console errors, no failed request |
+| Hydration | the navigation menu opens at phone size (`/`, `/pricing`, `/docs`): it only reacts if Next's hydration scripts ran. On the sign-in pages, which deliberately stay on `'unsafe-inline'` (#238): the button on the password field (`/login`, `/signup`), the address check in the form (`/reset-password`). Turnstile does not load here, the environment has no site key |
+| `/api/health` | `ok`: the start in production (`env.ts`) got through with the documented mandatory variables |
+| `/chats/new` signed in | nonce policy without `'unsafe-inline'`; every inline script carries exactly this nonce; the input reacts; an injected inline script without a nonce does **not** run and is reported (counter-check, so that the listener is not silent because it sees nothing any more) |
 
-Zwei Ausnahmen in der Konsolenprüfung, beide mit Grund im Test: der Prefetch einer
-App-Seite, dessen Weiterleitung auf `/login` der Browser wegen
-`upgrade-insecure-requests` auf https umstellt (nur auf der http-Adresse der Tests),
-und ein abgebrochener Prefetch desselben Servers (`_rsc=`, `ERR_ABORTED`). Für
-`/_vercel/…` gibt es keine: Speed Insights lädt nur auf Vercel, eine Anfrage dorthin
-wäre unter `next start` ein 404 und damit ein Fund.
-Die Anmeldung läuft über Cookies, die der Test mit `@supabase/ssr` selbst
-schreibt, nicht über `/api/auth`: in Produktion fehlt dem Test ein echtes Upstash,
-und das Ratenlimit antwortet dann mit 429.
+Two exceptions in the console check, both with a reason in the test: the prefetch of an app page whose redirect to
+`/login` the browser rewrites to https because of `upgrade-insecure-requests` (only on the http address of the
+tests), and an aborted prefetch of the same server (`_rsc=`, `ERR_ABORTED`). There is none for `/_vercel/…`: Speed
+Insights loads only on Vercel, a request there would be a 404 under `next start` and therefore a finding. Sign-in
+goes through cookies that the test writes itself with `@supabase/ssr`, not through `/api/auth`: in production the
+test lacks a real Upstash, and the rate limit then answers with 429.
 
-**Gegengeprüft am 2026-11-01** (jeweils Fehler eingebaut, neu gebaut, der Test lief
-rot, Quelltext wiederhergestellt): das Nonce in `(app)/layout.tsx` weggelassen (der
-Test der App-Seite scheitert am Inline-Skript ohne Nonce) und `isAppPath()` immer wahr
-gemacht, sodass jede Seite die strenge Policy bekommt (elf der zwölf Tests der
-öffentlichen Seiten scheitern: falsche Policy und ein Menü, das sich nicht öffnet).
+**Counter-checked on 2026-11-01** (errors built in each time, rebuilt, the test turned red, source restored): the
+nonce left out in `(app)/layout.tsx` (the app page test fails on the inline script without a nonce), and
+`isAppPath()` made always true, so that every page gets the strict policy (eleven of the twelve public page tests
+fail: wrong policy and a menu that does not open).
 
-### Wie nah der lokale Stack an der Produktion ist
+### How close the local stack is to production
 
-Am 05.10.2026 gemessen: nach `supabase start` stimmen Spalten, Richtlinien,
-RLS-Stand, Indizes, Buckets sowie Tabellen- und Spaltenrechte für `anon` und
-`authenticated` mit der Produktions-Datenbank überein (Hash über die sortierte
-Liste, Zahl der Zeilen gleich). Die einzigen Unterschiede sind bekannt:
+Measured on 2026-10-05: after `supabase start`, columns, policies, RLS state, indexes, buckets and table and column
+privileges for `anon` and `authenticated` match the production database (hash over the sorted list, same number of
+rows). The only differences are known:
 
-- Migration 0043 ist in Produktion noch nicht angewendet (Tabelle
-  `subscriptions` und Spalte `profiles.stripe_customer_id` gibt es dort noch).
-- `public.rls_auto_enable()` legt Supabase nur auf gehosteten Projekten an.
-- Migration 0046 (`set_active_byok_provider` nicht mehr für `anon`) ist dort
-  ebenfalls noch offen.
+- Migration 0043 is not yet applied in production (the table `subscriptions` and the column
+  `profiles.stripe_customer_id` still exist there).
+- `public.rls_auto_enable()` is created by Supabase only on hosted projects.
+- Migration 0046 (`set_active_byok_provider` no longer for `anon`) is also still open there.
 
-Dafür waren zwei Eingriffe im Repository nötig, und beide sind Absicht:
+Two changes to the repository were needed for this, and both are intentional:
 
-1. **`0003_harden_functions.sql`** setzte ein `REVOKE` auf `rls_auto_enable()`
-   voraus, die es lokal nicht gibt: das Schema war aus dem Repository nicht
-   nachbaubar. Das `REVOKE` ist jetzt bedingt (`to_regprocedure`), die Wirkung
-   auf einem gehosteten Projekt ist unverändert.
-2. **`supabase/roles.sql`** nimmt `anon` und `authenticated` die automatischen
-   Rechte auf neu angelegte Tabellen (`alter default privileges`). Der lokale
-   Stack vergibt sie von sich aus, Produktion nicht. Ohne diese Datei fiele ein
-   vergessenes `GRANT` in einer Migration lokal nie auf und wäre in Produktion
-   ein „permission denied": genau der Fehler, den 0002 einmal behoben hat.
+1. **`0003_harden_functions.sql`** assumed a `REVOKE` on `rls_auto_enable()`, which does not exist locally: the
+   schema could not be rebuilt from the repository. The `REVOKE` is now conditional (`to_regprocedure`), the effect
+   on a hosted project is unchanged.
+2. **`supabase/roles.sql`** takes away the automatic privileges of `anon` and `authenticated` on newly created
+   tables (`alter default privileges`). The local stack grants them by itself, production does not. Without this
+   file a forgotten `GRANT` in a migration would never show up locally and would be a "permission denied" in
+   production: exactly the error that 0002 once fixed.
 
-### Sperren
+### Safeguards
 
-- `e2e/support/env.ts` verweigert jede Datenbank-Adresse außer `127.0.0.1` und
-  `localhost`. Die Tests legen Konten an und löschen sie wieder.
-- Der Test-Server bekommt seine Umgebung vollständig vom Test: jede Variable aus
-  `.env.example` (dazu die in `env.ts` benannten, die dort fehlen oder die das
-  OpenAI-SDK selbst liest) steht auf leer und schlägt damit die echte
-  `.env.local`, gesetzt wird nur, was `e2e/support/env.ts` nennt
-  (`tests/guards/e2e-env.test.ts` meldet eine Variable, die der Code liest und die
-  in der Vorlage fehlt). `smoke.spec.ts` prüft das an Werten, die dort wirklich
-  stehen.
-- GitHub, OpenAI und Resend erreicht der Test-Server nie:
-  `node --require e2e/support/outbound-fakes.cjs` beantwortet ihre Anfragen mit den
-  Stellvertretern aus `e2e/support/fakes.cjs` (geprüft gegen den Code der App in
-  `tests/guards/e2e-fakes.test.ts`). Was der Server verschickt hat, steht je Lauf in
-  einer Datei im Temp-Ordner.
-- Der Test-Server läuft auf Port 3100 und nie auf einem schon laufenden Server
-  (`reuseExistingServer: false`), damit ihn kein Dev-Server mit echten
-  Zugangsdaten ersetzt.
+- `e2e/support/env.ts` refuses every database address except `127.0.0.1` and `localhost`. The tests create and
+  delete accounts.
+- The test server gets its environment entirely from the test: every variable from `.env.example` (plus those named
+  in `env.ts` that are missing there or that the OpenAI SDK reads itself) is set to empty and thereby overrides the
+  real `.env.local`; only what `e2e/support/env.ts` names is set (`tests/guards/e2e-env.test.ts` reports a variable
+  that the code reads and that is missing from the template). `smoke.spec.ts` checks this on values that are really
+  there.
+- The test server never reaches GitHub, OpenAI or Resend: `node --require e2e/support/outbound-fakes.cjs` answers
+  their requests with the stand-ins from `e2e/support/fakes.cjs` (checked against the app's code in
+  `tests/guards/e2e-fakes.test.ts`). What the server sent is written per run to a file in the temp folder.
+- The test server runs on port 3100 and never on an already running server (`reuseExistingServer: false`), so that
+  no dev server with real credentials replaces it.
 
-### Neuer Test, neue Migration
+### New test, new migration
 
-Ein neuer Test bekommt sein Konto aus `support/fixtures.ts` (`signedIn`,
-`makeAdmin` für den Chat) und räumt es selbst weg. Eine neue Migration braucht
-nichts: `supabase start` wendet sie an, und fehlt ihr ein `GRANT`, fällt das hier
-auf. Die Tests wurden einmal gegengeprüft, indem je ein Fehler in die App
-eingebaut wurde (Projekt-Löschen ohne Speicher-Aufräumen, Export mit internem
-Pfad, Schranke gegen schwache Passwörter aus): jeder machte genau den
-zuständigen Test rot.
+A new test gets its account from `support/fixtures.ts` (`signedIn`, `makeAdmin` for the chat) and cleans it up
+itself. A new migration needs nothing: `supabase start` applies it, and if it lacks a `GRANT`, it shows up here.
+The tests were counter-checked once by building one error into the app each time (deleting a project without
+cleaning storage, export with an internal path, the barrier against weak passwords off): each turned exactly the
+responsible test red.
 
-### Datenbank-Typen
+### Database types
 
-Die Spaltennamen aller Abfragen prüft `npm run typecheck` gegen `src/shared/supabase/database.types.ts`. Die Datei ist erzeugt,
-nie von Hand ändern. Nach jeder Migration neu schreiben, mit laufendem lokalem Stack und aus der Bash (PowerShell schriebe
-UTF-16):
+`npm run typecheck` checks the column names of all queries against `src/shared/supabase/database.types.ts`. The
+file is generated, never change it by hand. Rewrite it after every migration, with the local stack running and from
+Bash (PowerShell would write UTF-16):
 
 ```bash
 npx --yes supabase@2.119.0 gen types typescript --local --schema public > src/shared/supabase/database.types.ts
 ```
 
-Die CLI-Version ist dieselbe wie in `e2e.yml`, dort vergleicht ein Schritt die Datei mit dem Schema aus den Migrationen.
-`tests/guards/supabase-types.test.ts` verbietet `.maybeSingle<T>()` und Verwandte, weil sie den erkannten Zeilentyp ersetzen.
-Nicht geprüft sind zwei Stellen, die Tabelle und Spalten als Daten führen: `server/account-export.ts` und
-`accountsWithRows` in `server/activation-funnel.ts`; dort prüft der Typ nur den Tabellennamen.
-Eine neue Tabelle mit `user_id` braucht nach dem Neuschreiben einen Abschnitt im Datenexport oder einen Grund in
-`EXPORT_EXCLUDED_TABLES` (`server/account-export.ts`): `tests/guards/account-export-coverage.test.ts` liest die Tabellen
-aus dieser Datei und schlägt sonst an.
+The CLI version is the same as in `e2e.yml`, where a step compares the file with the schema from the migrations.
+`tests/guards/supabase-types.test.ts` forbids `.maybeSingle<T>()` and its relatives, because they replace the
+detected row type. Two places that carry table and column as data are not checked: `server/account-export.ts` and
+`accountsWithRows` in `server/activation-funnel.ts`; there the type checks only the table name. After rewriting, a
+new table with `user_id` needs a section in the data export or a reason in `EXPORT_EXCLUDED_TABLES`
+(`server/account-export.ts`): `tests/guards/account-export-coverage.test.ts` reads the tables from this file and
+otherwise fails.
 
-## Testabdeckung
+## Test coverage
 
-`npm run test:coverage` führt dieselben Tests wie `npm run test` mit dem V8-Anbieter
-aus (`@vitest/coverage-v8`, Block `coverage` in `vitest.config.ts`), schreibt
-`coverage/` (gitignored) und danach eine Tabelle je Verzeichnis
-(`scripts/coverage-summary.mjs`, aus Treffern und Gesamtzahlen gerechnet, nicht
-aus Mittelwerten). `include` ist `src/**`, damit auch Dateien zählen, die kein Test
-lädt. Ein Lauf dauert gut drei Minuten. Unter der Tabelle stehen Zahl und Liste der
-Dateien bei 0 % der Anweisungen.
+`npm run test:coverage` runs the same tests as `npm run test` with the V8 provider (`@vitest/coverage-v8`, block
+`coverage` in `vitest.config.ts`), writes `coverage/` (gitignored) and then a table per directory
+(`scripts/coverage-summary.mjs`, computed from hits and totals, not from averages). `include` is `src/**`, so that
+files that no test loads count too. A run takes a good three minutes. Below the table are the number and list of
+files at 0% of statements.
 
-**Eine Messung, keine Schranke (#221).** Es gibt keine `thresholds`; die CI wird
-von einer Zahl nie rot. Der Job `coverage` in `ci.yml` läuft neben `verify`
-(keine längere Wartezeit), seine Schritte dürfen scheitern, der Bericht liegt
-14 Tage als Artefakt `coverage` am Lauf, die Tabelle steht in dessen
-Zusammenfassung. Eine Ratsche (Zweige je Verzeichnis nicht unter dem Basiswert
-minus 2 Punkte) ist die nächste Stufe und eine Entscheidung von Kasum; der
-Basiswert steht hier, damit es sie geben kann.
+**A measurement, not a barrier (#221).** There are no `thresholds`; CI never turns red because of a number. The job
+`coverage` in `ci.yml` runs next to `verify` (no longer wait), its steps may fail, the report is kept for 14 days
+as the artifact `coverage` on the run, and the table is in its summary. A ratchet (branches per directory not below
+the baseline minus 2 points) is the next stage and Kasum's decision; the baseline is recorded here so that it can
+exist.
 
-**Basiswert vom 2026-11-01** (240 Testdateien, 3 465 Tests, Windows, Commit
-`fd9e84d` plus diese Änderung):
+**Baseline of 2026-11-01** (240 test files, 3,465 tests, Windows, commit `fd9e84d` plus this change):
 
-| Verzeichnis | Dateien | Zeilen | Anweisungen | Zweige | Funktionen |
+| Directory | Files | Lines | Statements | Branches | Functions |
 |---|---:|---:|---:|---:|---:|
-| `src/server/` | 59 | 92,5 % | 91,0 % | 87,8 % | 90,4 % |
-| `src/app/api/` | 20 | 95,4 % | 94,5 % | 90,9 % | 94,6 % |
-| `src/app/` (Seiten, ohne api) | 78 | 24,7 % | 24,4 % | 9,5 % | 15,5 % |
-| `src/features/` | 114 | 82,0 % | 79,3 % | 74,2 % | 78,7 % |
-| `src/shared/` | 80 | 90,8 % | 90,2 % | 86,6 % | 85,9 % |
-| `src/shell/` | 13 | 86,9 % | 84,8 % | 80,7 % | 76,6 % |
-| Rest (`middleware.ts`, heute `proxy.ts`, und `instrumentation.ts`) | 2 | 70,6 % | 63,2 % | 66,7 % | 33,3 % |
-| **Gesamt** | 366 | 83,1 % | 81,6 % | 77,0 % | 76,6 % |
+| `src/server/` | 59 | 92.5% | 91.0% | 87.8% | 90.4% |
+| `src/app/api/` | 20 | 95.4% | 94.5% | 90.9% | 94.6% |
+| `src/app/` (pages, without api) | 78 | 24.7% | 24.4% | 9.5% | 15.5% |
+| `src/features/` | 114 | 82.0% | 79.3% | 74.2% | 78.7% |
+| `src/shared/` | 80 | 90.8% | 90.2% | 86.6% | 85.9% |
+| `src/shell/` | 13 | 86.9% | 84.8% | 80.7% | 76.6% |
+| Rest (`middleware.ts`, now `proxy.ts`, and `instrumentation.ts`) | 2 | 70.6% | 63.2% | 66.7% | 33.3% |
+| **Total** | 366 | 83.1% | 81.6% | 77.0% | 76.6% |
 
-Was die Zahlen sagen und was nicht:
+What the numbers say and what they do not:
 
-- Für die Bereiche, die Geld, Geheimnisse und Ratenlimit tragen, ist der Basiswert
-  hoch (`src/server/` 87,8 %, `src/app/api/` 90,9 % der Zweige). Die Seiten unter
-  `src/app/` sind kaum durch Vitest erreicht (Zweige 9,5 %): sie laufen in den
-  Browser-Smoketests, die diese Messung nicht sieht.
-- Am dünnsten in `src/server/`: `project.ts` (0 von 15 Zweigen), `session.ts` (0 von
-  10) und `cli-login/store.ts` (0 von 20) laufen nur gemockt oder über die Browser-Tests, kein
-  Vitest-Test führt sie aus.
-- Die drei komplexesten Funktionen (Issue #221): `run-chat-turn.ts` 23 von 26 Zweigen
-  (seit dem Umbau vom 2026-11-01 kleiner geschnitten), Webhook-Route 56 von 63,
-  Gedächtnis-Route 42 von 48. Welche Zweige fehlen, zeigt `vitest run --coverage` mit
-  dem Reporter `html` (`--coverage.reporter=html`, danach `coverage/index.html`); sie
-  als einzelne Aufgaben aufzunehmen ist der nächste Schritt, aber noch nicht getan.
-- V8 misst Zweige aus der Blockabdeckung der Laufzeit, nicht aus dem Quelltext. Ein
-  bis zwei Punkte Unterschied zwischen zwei Läufen sind kein Befund (nicht gemessen, wie
-  stark sie schwanken), ein Verzeichnis, das um zehn fällt, schon.
+- For the areas that carry money, secrets and rate limiting, the baseline is high (`src/server/` 87.8%,
+  `src/app/api/` 90.9% of branches). The pages under `src/app/` are barely reached by Vitest (branches 9.5%): they
+  run in the browser smoke tests, which this measurement does not see.
+- Thinnest in `src/server/`: `project.ts` (0 of 15 branches), `session.ts` (0 of 10) and `cli-login/store.ts`
+  (0 of 20) run only mocked or through the browser tests; no Vitest test executes them.
+- The three most complex functions (issue #221): `run-chat-turn.ts` 23 of 26 branches (cut smaller since the
+  rebuild of 2026-11-01), webhook route 56 of 63, memory route 42 of 48. Which branches are missing is shown by
+  `vitest run --coverage` with the reporter `html` (`--coverage.reporter=html`, then `coverage/index.html`); taking
+  them up as individual tasks is the next step, but not done yet.
+- V8 measures branches from the runtime's block coverage, not from the source. One or two points of difference
+  between two runs are not a finding (how much they vary has not been measured); a directory that drops by ten is.
 
-## Projektstruktur
+## Project structure
 
-Details und Layer-Regeln: [CLAUDE.md](../CLAUDE.md).
+Details and layer rules: [CLAUDE.md](../CLAUDE.md) (in German).
 
 ```
 src/
-  app/            NUR Routing. (marketing) = öffentlich, (app) = eingeloggt,
-                  (auth) = Login/Signup, api/ = Route-Handler.
-  features/       Vertikale Schnitte, je components/ hooks/ lib/:
+  app/            routing ONLY. (marketing) = public, (app) = signed in,
+                  (auth) = login/signup, api/ = route handlers.
+  features/       vertical slices, each with components/ hooks/ lib/:
                   auth · chat · marketing · projects · prompts · settings
-  shell/          App-Rahmen (Sidebar, Mobile-Nav, Command-Palette)
-  server/         Nie im Browser (`import "server-only"`): security/, brain/,
+  shell/          app frame (sidebar, mobile nav, command palette)
+  server/         never in the browser (`import "server-only"`): security/, brain/,
                   http/, supabase/, llm/, env.ts, byok.ts
-  shared/         Von überall nutzbar: ui/ brand/ motion/ providers/ lib/
+  shared/         usable everywhere: ui/ brand/ motion/ providers/ lib/
 tests/
-  guards/         Repo-weite Invarianten (Kontrast, Schichtgrenzen, Routen, SEO, …)
+  guards/         repo-wide invariants (contrast, layer boundaries, routes, SEO, …)
 supabase/
-  migrations/     SQL-Schema (RLS, Grants, gehärtete Funktionen)
+  migrations/     SQL schema (RLS, grants, hardened functions)
 ```
 
-## Projekt-Gedächtnis (AI Project Brain)
+## Project memory (AI Project Brain)
 
-Ein Projekt kann Dateien tragen (README, `package.json`, Lockfile, `tsconfig`,
-`next.config`, SQL, API-Dokus, Screenshots) und ein öffentliches
-GitHub-Repository. Einmal analysieren, und PromptPrinter kennt danach
-Framework, Sprache, Architektur, Datenbank, Design-System, Coding-Style und
-Konventionen — jeder Chat des Projekts trägt das automatisch mit, der Stack
-muss nie wieder erklärt werden.
+A project can carry files (README, `package.json`, lockfile, `tsconfig`, `next.config`, SQL, API docs,
+screenshots) and a public GitHub repository. Analyse them once, and PromptPrinter then knows the framework,
+language, architecture, database, design system, coding style and conventions — every chat of the project carries
+that along automatically, and the stack never has to be explained again.
 
-Der Kern ist die Ökonomie dahinter: die Rohdateien wanderten vorher bei *jedem*
-Chat-Zug erneut in den Systemprompt, damit das Modell den Stack jedes Mal aufs
-Neue ableitet. Jetzt passiert das einmal, und was mitreist, ist ein
-2500-Zeichen-Block. Das Datei-Budget sinkt dadurch von 12000 auf 6000 Zeichen —
-unterm Strich weniger Kontext pro Zug bei mehr Wissen.
+The core is the economics behind it: before, the raw files went into the system prompt again on *every* chat turn,
+so that the model derived the stack anew each time. Now that happens once, and what travels along is a block of
+2500 characters. The file budget thereby drops from 12,000 to 6,000 characters — on balance less context per turn
+with more knowledge.
 
-- Analyse: [`src/server/brain/`](../src/server/brain) (GitHub-Import, Destillation)
-- Quellensammlung: [`src/features/projects/lib/brain-sources.ts`](../src/features/projects/lib/brain-sources.ts)
-- Injektion: [`src/features/projects/lib/project-context.ts`](../src/features/projects/lib/project-context.ts)
+- Analysis: [`src/server/brain/`](../src/server/brain) (GitHub import, distillation)
+- Source collection: [`src/features/projects/lib/brain-sources.ts`](../src/features/projects/lib/brain-sources.ts)
+- Injection: [`src/features/projects/lib/project-context.ts`](../src/features/projects/lib/project-context.ts)
 - Route: `POST/DELETE /api/projects/[id]/brain`
-- Tabelle: `project_brains` (Migration 0037), bewusst nur mit `select`-Grant —
-  geschrieben wird ausschliesslich serverseitig, sonst könnte sich jeder sein
-  „analysiertes" Ergebnis aus der Browser-Konsole schreiben.
+- Table: `project_brains` (migration 0037), deliberately with a `select` grant only — writing happens exclusively
+  on the server, otherwise anyone could write their own "analysed" result from the browser console.
 
-**GitHub-Kontingent und `GITHUB_TOKEN`.** Der Import braucht zwei Anfragen an
-`api.github.com` je Analyse (Metadaten, Dateibaum), die Dateiinhalte kommen vom
-Raw-CDN und zählen nicht mit. Ohne Token gilt das Limit von 60 Anfragen pro Stunde
-und IP, also 30 Analysen, und auf einer geteilten Server-IP teilen sich alle
-Nutzer es (am 05.10.2026 gegen `octocat/Hello-World` und dieses Repository
-gemessen: zwei zählende Anfragen je Import, die zehn bis vierzehn Raw-Anfragen
-ohne `x-ratelimit`-Header). Mit einem Token ohne Scopes sind es 5000 pro Stunde
-(GitHub → Settings → Developer settings → Fine-grained tokens, nur öffentliche
-Repositories, keine Berechtigungen), gesetzt als `GITHUB_TOKEN`.
+**GitHub quota and `GITHUB_TOKEN`.** The import needs two requests to `api.github.com` per analysis (metadata, file
+tree); the file contents come from the raw CDN and do not count. Without a token the limit is 60 requests per hour
+and IP, so 30 analyses, and on a shared server IP all users share it (measured on 2026-10-05 against
+`octocat/Hello-World` and this repository: two counting requests per import, the ten to fourteen raw requests
+without an `x-ratelimit` header). With a token without scopes it is 5000 per hour (GitHub → Settings → Developer
+settings → Fine-grained tokens, public repositories only, no permissions), set as `GITHUB_TOKEN`.
 
-Ob er in Produktion greift, steht im Log: jede Anfrage an `api.github.com` schreibt
-`brain.github_quota` mit `authenticated`, `limit` und `remaining` (nie den Token
-selbst). Mit Token steht dort `limit: 5000`, ohne `limit: 60`. Ist das Kontingent
-aufgebraucht, kommt zusätzlich `brain.github_rate_limited` als Warnung (geht an
-den Alarm-Webhook, wenn einer gesetzt ist).
+Whether it takes effect in production is in the log: every request to `api.github.com` writes
+`brain.github_quota` with `authenticated`, `limit` and `remaining` (never the token itself). With a token it says
+`limit: 5000`, without one `limit: 60`. If the quota is used up, `brain.github_rate_limited` is logged as a warning
+in addition (goes to the alert webhook if one is set).
 
-**Keine Embeddings, und das ist eine Entscheidung, kein Rückstand.** Das Gedächtnis
-ist ein rund 2 KB großes, destilliertes Artefakt, das ohnehin bei jedem Zug vollständig
-mitreist: es gibt nichts zu *finden*, also nichts abzurufen. Die Rohquellen sind auf 20
-Dateien plus 14 Repo-Dateien gedeckelt und werden zum Analysezeitpunkt einmal gelesen,
-nicht pro Zug durchsucht. pgvector würde eine Extension, einen Embedding-Anbieter
-(keiner der vier verdrahteten Anbieter ist dafür angebunden), eine Chunking-Pipeline und
-Retrieval-Latenz pro Zug kosten, für ein Korpus, das vollständig ins Budget passt.
-**Erst dann neu bewerten,** wenn ein Projekt Quellen tragen soll, die *nicht* mehr
-komplett destillierbar sind (ganze Codebasen statt Manifeste, oder Chat-Verläufe als
-durchsuchbares Archiv). (Entscheidung vom 2026-08-03, Wortlaut im
-[Changelog](CHANGELOG-2026.md), Block "Projekt-Gedächtnis".)
+**No embeddings, and that is a decision, not a backlog.** The memory is a distilled artifact of about 2 KB that
+travels along in full on every turn anyway: there is nothing to *find*, so nothing to retrieve. The raw sources are
+capped at 20 files plus 14 repo files and are read once at analysis time, not searched per turn. pgvector would
+cost an extension, an embedding provider (none of the four wired providers is connected for it), a chunking
+pipeline and retrieval latency per turn, for a corpus that fits fully into the budget. **Only then reassess,** when
+a project is to carry sources that can *no longer* be distilled completely (whole codebases instead of manifests,
+or chat histories as a searchable archive). (Decision of 2026-08-03, wording in the
+[changelog](CHANGELOG-2026.md), block "Projekt-Gedächtnis", in German.)
 
-## Anbieter-Ausfall (Failover auf Gemini)
+## Provider outage (failover to Gemini)
 
-Fällt Z.ai länger aus, ist der Chat für jeden ohne eigenen Key tot, wenn nichts
-umschaltet. Mit **beiden** Server-Keys (`ZAI_API_KEY` und `GEMINI_API_KEY`) tut es
-[`src/server/llm-failover.ts`](../src/server/llm-failover.ts). Ohne `GEMINI_API_KEY`
-bleibt alles wie bisher.
+If Z.ai is down for longer, the chat is dead for everyone without an own key if nothing switches over. With
+**both** server keys (`ZAI_API_KEY` and `GEMINI_API_KEY`),
+[`src/server/llm-failover.ts`](../src/server/llm-failover.ts) does that. Without `GEMINI_API_KEY` everything stays
+as before.
 
-**Wann umgeschaltet wird.** Nur nach den drei Versuchen von `llm-retry.ts`, nur bei
-einem Ausfall (Netzabbruch, 408/425/5xx, 429 ohne Guthaben-Text, oder 30 Sekunden
-ohne erstes Textstück), nie bei 400/401/403/404/422, leerer Antwort oder
-aufgebrauchtem Guthaben (das soll jemand sehen, nicht still auf eine teurere
-Rechnung umleiten), nie bei einem Zug mit eigenem Key (BYOK), und bei einem Stream
-nur, solange noch kein Textstück beim Nutzer angekommen ist.
+**When it switches.** Only after the three attempts of `llm-retry.ts`, only on an outage (network drop,
+408/425/5xx, 429 without a credit message, or 30 seconds without a first piece of text), never on
+400/401/403/404/422, an empty reply or used-up credit (someone should see that, not be silently redirected to a
+more expensive bill), never on a turn with an own key (BYOK), and for a stream only as long as no piece of text has
+reached the user.
 
-**Leistungsschalter.** Drei gescheiterte Züge in Folge innerhalb von zwei Minuten
-öffnen ihn (Redis, gilt für alle Instanzen). Dann gehen die Züge 60 Sekunden direkt
-zu Gemini, statt erst dreimal gegen den toten Anbieter zu laufen. Danach versucht
-ein Zug Z.ai wieder: gelingt er, ist der Schalter zu, scheitert er, ist er sofort
-wieder offen. Fällt Redis aus, gilt er als zu (wie bisher zuerst Z.ai).
+**Circuit breaker.** Three failed turns in a row within two minutes open it (Redis, applies to all instances). Then
+turns go straight to Gemini for 60 seconds instead of running three times against the dead provider first. After
+that one turn tries Z.ai again: if it succeeds, the breaker is closed; if it fails, it is open again immediately.
+If Redis fails, it counts as closed (Z.ai first, as before).
 
-**Kosten.** Laut Preis-Übersicht (Stand 03.09.2026) kostet `gemini-3.5-flash`
-$1,50/$9,00 je Million Tokens gegen $0,20/$1,10 bei `glm-4.5-air`, also etwa das
-Achtfache: ein Zug mit 6k rein und 1,5k raus rund $0,0225 statt $0,0029. Darum ein
-eigenes Tagesbudget (`LLM_FAILOVER_DAILY_CALLS`, Vorgabe 200 Züge, rund $4,50). Jeder
-Zug zählt außerdem weiter einmal gegen `LLM_DAILY_CALL_BUDGET`.
-Ist das Failover-Budget aufgebraucht, laufen keine Züge mehr auf Gemini.
+**Costs.** According to the price overview (as of 2026-09-03), `gemini-3.5-flash` costs $1.50/$9.00 per million
+tokens versus $0.20/$1.10 for `glm-4.5-air`, so about eight times as much: a turn with 6k in and 1.5k out is about
+$0.0225 instead of $0.0029. Hence an own daily budget (`LLM_FAILOVER_DAILY_CALLS`, default 200 turns, about
+$4.50). Every turn also still counts once against `LLM_DAILY_CALL_BUDGET`. Once the failover budget is used up, no
+more turns run on Gemini.
 
-**Datenschutz.** Im Ausfall gehen Nachrichten, Anhänge und Projektdateien an Google.
-Der Key muss deshalb aus einem Projekt mit **aktivierter Abrechnung** stammen: auf
-dem Gratis-Tarif darf Google Prompts zur Produktverbesserung nutzen, auf der
-bezahlten Stufe nicht (Stand der Gemini-API-Bedingungen 2026-04-28: im EWR, der Schweiz
-und Großbritannien gelten die Regeln der bezahlten Stufe für alle Dienste, auch für den
-Gratis-Kontingent, außerhalb nicht). **Seit 2026-10-17 nennt die Datenschutzerklärung
-Gemini nicht mehr als Ausweich-Anbieter**, weil es keinen `GEMINI_API_KEY` gibt und der
-Failover aus ist. Wer den Key wieder setzt, ergänzt vorher in Ziffer 4 (eigener Eintrag) und
-Ziffer 5 (USA-Liste) Google Gemini (Google Ireland Ltd. / Google LLC), sonst stimmt der Text
-nicht. Wortlaut des früheren Eintrags: Git-Verlauf von `datenschutz/page.tsx`, Stand
-2026-10-15. Ob die Formulierung alle Fälle trägt (Anhänge, Projektdateien), sollte
-juristisch angesehen werden.
+**Privacy.** During an outage, messages, attachments and project files go to Google. The key must therefore come
+from a project with **billing enabled**: on the free tier Google may use prompts to improve its products, on the
+paid tier it may not (as of the Gemini API terms of 2026-04-28: in the EEA, Switzerland and the UK the rules of the
+paid tier apply to all services, including the free quota; elsewhere they do not). **Since 2026-10-17 the privacy
+policy no longer names Gemini as a fallback provider**, because there is no `GEMINI_API_KEY` and the failover is
+off. Whoever sets the key again first adds Google Gemini (Google Ireland Ltd. / Google LLC) to section 4 (own
+entry) and section 5 (USA list), otherwise the text is wrong. Wording of the earlier entry: git history of
+`datenschutz/page.tsx`, state of 2026-10-15. Whether the wording covers all cases (attachments, project files)
+should be reviewed by a lawyer.
 
-**Was du im Log siehst.** `llm.retry` (jeder Wiederholungsversuch), `llm.failover`
-(Warnung, geht an den Alarm-Webhook: `from`, `to`, `reason`, `attempts`),
-`llm.breaker_open` (Warnung) und `llm.breaker_closed`,
-`spend_guard.failover_budget_exhausted` (Warnung). `chat.turn` und
-`chat.turn_failed` tragen den Anbieter, auf dem der Zug WIRKLICH lief (`provider`).
+**What you see in the log.** `llm.retry` (every retry), `llm.failover` (warning, goes to the alert webhook: `from`,
+`to`, `reason`, `attempts`), `llm.breaker_open` (warning) and `llm.breaker_closed`,
+`spend_guard.failover_budget_exhausted` (warning). `chat.turn` and `chat.turn_failed` carry the provider the turn
+REALLY ran on (`provider`).
 
-**Zeitlimit.** Jeder Antwort-Strom hat drei Grenzen, auch ohne Gemini-Key. Je Versuch: bis zum ersten
-Textstück (Z.ai 30 Sekunden, `ZAI_FIRST_CHUNK_TIMEOUT_MS` in `llm/zai.ts`; eigener Endpunkt 60; die SDK-Wege zu
-Anthropic, OpenAI und Gemini 90, `llm/chat.ts`), danach 45 Sekunden Leerlauf, mit jedem Textstück neu. Je Zug,
-über Wiederholungen, Wartezeiten und den Wechsel auf Gemini hinweg: 270 Sekunden (`turnDeadline` in
-`llm/http.ts`), und spätestens 285 Sekunden nach Beginn der Anfrage, vor `maxDuration` der Route (300 Sekunden).
-`LLM_STREAM_IDLE_TIMEOUT_MS` und `LLM_STREAM_TOTAL_TIMEOUT_MS` ändern Leerlauf und Gesamtgrenze, die
-Gesamtgrenze nur bis 285 Sekunden. Läuft eine Frist ab, endet der Zug mit einem Fehler, den die Route meldet und
-nach dem sie aufräumt.
+**Time limit.** Every reply stream has three limits, even without a Gemini key. Per attempt: until the first piece
+of text (Z.ai 30 seconds, `ZAI_FIRST_CHUNK_TIMEOUT_MS` in `llm/zai.ts`; own endpoint 60; the SDK paths to
+Anthropic, OpenAI and Gemini 90, `llm/chat.ts`), then 45 seconds of idle time, reset with every piece of text. Per
+turn, across retries, waits and the switch to Gemini: 270 seconds (`turnDeadline` in `llm/http.ts`), and at the
+latest 285 seconds after the request started, before the route's `maxDuration` (300 seconds).
+`LLM_STREAM_IDLE_TIMEOUT_MS` and `LLM_STREAM_TOTAL_TIMEOUT_MS` change idle time and total limit, the total limit
+only up to 285 seconds. If a deadline passes, the turn ends with an error that the route reports and after which it
+cleans up.
 
-**Abschlussgrund.** Jeder Weg wertet aus, warum ein Strom endet (`llm/finish.ts`). Ist die Antwort an der
-Ausgabegrenze abgeschnitten oder ohne Abschluss beendet (bei Z.ai und den SDKs ohne Abschlussgrund, bei fremden
-Endpunkten ohne `finish_reason` und ohne `[DONE]`), bleibt sie, `done` trägt `truncated`, und der Chat zeigt an ihr
-„Gekürzt“, bis die Seite neu geladen wird. Ein Inhaltsfilter oder ein Fehler, den der Anbieter im Strom meldet,
-endet wie jeder Fehler: nichts wird gespeichert, Gratis-Zug und Tagesbudget gehen zurück. Ein `network_error` von
-Z.ai vor dem ersten Wort zählt als Ausfall (neuer Versuch, dann Failover).
+**Finish reason.** Every path evaluates why a stream ends (`llm/finish.ts`). If the reply is cut at the output
+limit or ended without completion (for Z.ai and the SDKs without a finish reason, for other endpoints without
+`finish_reason` and without `[DONE]`), it stays, `done` carries `truncated`, and the chat shows "Cut off" on it
+until the page is reloaded. A content filter or an error that the provider reports in the stream ends like any
+failure: nothing is saved, the free turn and the daily budget go back. A `network_error` from Z.ai before the first
+word counts as an outage (new attempt, then failover).
 
-**Aktivieren.** `GEMINI_API_KEY` (bezahlte Stufe) in Vercel setzen, neu deployen.
-Ohne Key tut der Code nichts. Geprüft ist er mit simulierten Ausfällen
-(`llm-failover.test.ts`, `llm.test.ts`), **nicht** gegen den echten Gemini-Dienst.
+**Activating.** Set `GEMINI_API_KEY` (paid tier) in Vercel and redeploy. Without a key the code does nothing. It is
+tested with simulated outages (`llm-failover.test.ts`, `llm.test.ts`), **not** against the real Gemini service.
 
-## Anhänge im Chat
+## Attachments in the chat
 
-Ein „+" im Composer hängt Fotos (PNG, JPG, WebP) und Text-, Code- oder
-Konfigurationsdateien an eine Nachricht, bis zu vier. Die Anhänge bleiben im Chat
-und gehen bei späteren Antworten erneut mit, soweit sie ins Modell-Budget passen.
+A "+" in the composer attaches photos (PNG, JPG, WebP) and text, code or configuration files to a message, up to
+four. The attachments stay in the chat and go along again with later replies as far as they fit the model budget.
 
-- Grenzen an einer Stelle: [`src/shared/lib/chat-limits.ts`](../src/shared/lib/chat-limits.ts)
-- Prüfen, ablegen, nachschlagen: [`src/features/chat/lib/attachment-store.ts`](../src/features/chat/lib/attachment-store.ts)
-- Fotos ohne Metadaten: [`image-metadata.ts`](../src/features/chat/lib/image-metadata.ts) nimmt Exif (Aufnahmeort,
-  Gerät, Zeit), XMP, IPTC, Kommentare und alles hinter dem Ende des Bildes heraus, ohne neu zu kodieren: im Browser
-  vor dem Hochladen (`prepare-attachment.ts`) und im Server vor dem Speichern (`attachment-validation.ts`). Was
-  bleibt, steht in einer Positivliste (Farbprofil, Transparenz, Animation, Pixeldichte), aus Exif bei JPEG nur die
-  Drehung. Was sich nicht vollständig zerlegen lässt, kodiert der Browser über das Canvas neu, der Server weist es
-  ab. Fotos, die vorher gespeichert wurden, tragen ihre Metadaten weiter (Changelog 2026-11-26). Testbilder mit
-  GPS-Daten: `tests/support/images/`, erzeugt mit dem `sharp`, das Next mitbringt.
-- Was beim Modell ankommt (Budget, Kürzen): [`attachment-model.ts`](../src/features/chat/lib/attachment-model.ts), [`model-history.ts`](../src/features/chat/lib/model-history.ts)
-- Tabelle `message_attachments` und privater Bucket `chat-attachments`: **Migration 0045**.
-  Der Bucket hat bewusst **keine insert-Policy**, geschrieben wird nur in `/api/chat`
-  über den Service-Role-Client, nachdem Magic Bytes, Kodierung, Grössen und das
-  Speicherkontingent (100 MB je Konto) geprüft sind. Das Kontingent zählt die Objekte im Ordner des Kontos
-  (**Migration 0063**), auch solche ohne Zeile: sie belegen Speicher, bis sie weg sind (unten).
-- **Reihenfolge beim Deploy: erst Migration 0045 anwenden, dann den Code.** Läuft
-  der Code ohne die Migration, geht der Chat weiter (Verlauf ohne Anhänge), aber
-  jede Nachricht MIT Anhang scheitert mit "konnte nicht gespeichert werden".
-- Z.ai: ein Zug, dessen Verlauf ein Bild trägt, läuft auf dem sehenden Modell
-  (`ZAI_VISION_MODEL`, Default `glm-4.6v`) statt auf `glm-4.5-air`. Teurer, aber nur
-  für Züge mit Bild.
-- Verwaiste Objekte im Bucket (ein Aufräumschritt, der nach dem Löschen scheiterte):
-  `node scripts/reconcile-project-files-storage.mjs --bucket=chat-attachments`, siehe
-  „Verwaiste Dateien im Speicher".
+- Limits in one place: [`src/shared/lib/chat-limits.ts`](../src/shared/lib/chat-limits.ts)
+- Check, store, look up: [`src/features/chat/lib/attachment-store.ts`](../src/features/chat/lib/attachment-store.ts)
+- Photos without metadata: [`image-metadata.ts`](../src/features/chat/lib/image-metadata.ts) removes Exif (location,
+  device, time), XMP, IPTC, comments and everything after the end of the image without re-encoding: in the browser
+  before upload (`prepare-attachment.ts`) and on the server before saving (`attachment-validation.ts`). What stays
+  is on an allow list (colour profile, transparency, animation, pixel density), for JPEG only the rotation from
+  Exif. What cannot be parsed completely is re-encoded by the browser through the canvas, and the server rejects
+  it. Photos saved earlier still carry their metadata (changelog 2026-11-26). Test images with GPS data:
+  `tests/support/images/`, created with the `sharp` that Next ships.
+- What reaches the model (budget, truncation): [`attachment-model.ts`](../src/features/chat/lib/attachment-model.ts),
+  [`model-history.ts`](../src/features/chat/lib/model-history.ts)
+- Table `message_attachments` and private bucket `chat-attachments`: **migration 0045**. The bucket deliberately has
+  **no insert policy**; writing happens only in `/api/chat` through the service-role client, after magic bytes,
+  encoding, sizes and the storage quota (100 MB per account) have been checked. The quota counts the objects in the
+  account's folder (**migration 0063**), including those without a row: they take up space until they are gone
+  (below).
+- **Order when deploying: apply migration 0045 first, then the code.** If the code runs without the migration, the
+  chat continues (history without attachments), but every message WITH an attachment fails to save.
+- Z.ai: a turn whose history contains an image runs on the vision model (`ZAI_VISION_MODEL`, default `glm-4.6v`)
+  instead of `glm-4.5-air`. More expensive, but only for turns with an image.
+- Orphaned objects in the bucket (a cleanup step that failed after deleting):
+  `node scripts/reconcile-project-files-storage.mjs --bucket=chat-attachments`, see "Orphaned files in storage".
 
-## Verwaiste Dateien im Speicher
+## Orphaned files in storage
 
-Storage-Objekte kaskadieren nicht mit ihrer Zeile. Wer Zeilen löscht (ein Chat, ein Projekt, ein Konto,
-ersetzte Nachrichten), entfernt die Objekte erst danach und lässt sich davon nie aufhalten: scheitert dieser
-Schritt, bleibt ein Objekt ohne Zeile im Bucket. Das kostet Speicher, sonst nichts, die Buckets sind privat.
-Beim Löschen eines Kontos räumt die Route die Ordner des Kontos in beiden Buckets ganz, auch Objekte ohne
-Zeile. Was dabei nicht durchgeht, steht als `account.*_cleanup_partial` oder `account.*_cleanup_failed` im Log;
-die Route löscht erst das Konto und entfernt danach die Dateien, ein Fehler dabei lässt also nur Objekte
-zurück, nie ein Konto ohne seine Dateien.
+Storage objects do not cascade with their row. Whoever deletes rows (a chat, a project, an account, replaced
+messages) removes the objects only afterwards and never lets that block: if this step fails, an object without a
+row stays in the bucket. That costs storage, nothing else; the buckets are private. When an account is deleted, the
+route clears the account's folders in both buckets completely, including objects without a row. What does not get
+through is logged as `account.*_cleanup_partial` or `account.*_cleanup_failed`; the route deletes the account
+first and removes the files afterwards, so an error there only leaves objects behind, never an account without its
+files.
 
-[`scripts/reconcile-project-files-storage.mjs`](../scripts/reconcile-project-files-storage.mjs) findet sie
-und entfernt sie auf Wunsch. Es liest den Service-Role-Zugang aus `.env.local`, sonst `.env`: zeigen die
-Werte dort auf die Produktion, läuft es gegen die Produktion.
+[`scripts/reconcile-project-files-storage.mjs`](../scripts/reconcile-project-files-storage.mjs) finds them and
+removes them on request. It reads the service-role access from `.env.local`, otherwise `.env`: if the values there
+point to production, it runs against production.
 
-| Aufruf | Wirkung |
+| Call | Effect |
 |---|---|
-| `node scripts/reconcile-project-files-storage.mjs` | listet verwaiste Objekte in `project-files` (gegen `project_files`) |
-| `node scripts/reconcile-project-files-storage.mjs --bucket=chat-attachments` | dasselbe für `chat-attachments` (gegen `message_attachments`) |
-| `… --delete` | entfernt danach die verwaisten Objekte, die älter als eine Stunde sind |
+| `node scripts/reconcile-project-files-storage.mjs` | lists orphaned objects in `project-files` (against `project_files`) |
+| `node scripts/reconcile-project-files-storage.mjs --bucket=chat-attachments` | the same for `chat-attachments` (against `message_attachments`) |
+| `… --delete` | then removes the orphaned objects that are older than one hour |
 
-- **Ganz gelesen.** Bucket und Tabelle werden Seite für Seite gelesen: Storage liefert ohne Angabe 100
-  Einträge, PostgREST höchstens 1000 Zeilen. Ordner haben in `list()` die `id` null, das Skript steigt in
-  jeden ab.
-- **Abbruch statt Raten.** Zählt die Datenbank andere Zeilen, als gelesen wurden, oder zeigt direkt vor dem
-  Löschen doch eine Zeile auf eine der Waisen, war eine Liste unvollständig (Zeilen kamen während des Laufs
-  dazu oder fielen weg): Exit 2, nichts gelöscht, später erneut starten.
-- **Nie frische Objekte.** Was jünger als eine Stunde ist oder keinen Zeitstempel hat, wird nur gelistet:
-  beim Hochladen kommt erst das Objekt, dann die Zeile.
-- **Exit:** 0 fertig, 1 Fehler (falscher Aufruf, Lesen oder Löschen gescheitert), 2 abgebrochen.
-- Node meldet beim Start einmal `MODULE_TYPELESS_PACKAGE_JSON`: das Skript lädt
-  `src/shared/lib/storage-cleanup.ts` ohne Bundler. Ein Hinweis, kein Fehler.
-- **Nicht abgedeckt:** der Bucket `avatars`. Er hat keine Tabelle mit Pfaden, hochladen lässt sich dort
-  nichts mehr (Migration 0048), das Löschen eines Kontos räumt `{uid}/avatar` mit ab.
-- Geprüft gegen eine Attrappe des Clients (`tests/scripts/reconcile-project-files-storage.test.ts`), nicht
-  gegen einen echten Bucket.
+- **Read completely.** Bucket and table are read page by page: Storage returns 100 entries without a setting,
+  PostgREST at most 1000 rows. Folders have `id` null in `list()`, and the script descends into each.
+- **Abort instead of guessing.** If the database counts different rows than were read, or a row points to one of
+  the orphans right before deleting after all, one list was incomplete (rows were added or removed during the run):
+  exit 2, nothing deleted, run again later.
+- **Never fresh objects.** What is younger than one hour or has no timestamp is only listed: on upload the object
+  comes first, then the row.
+- **Exit:** 0 done, 1 error (wrong call, reading or deleting failed), 2 aborted.
+- Node reports `MODULE_TYPELESS_PACKAGE_JSON` once at start: the script loads `src/shared/lib/storage-cleanup.ts`
+  without a bundler. A notice, not an error.
+- **Not covered:** the bucket `avatars`. It has no table with paths, nothing can be uploaded there any more
+  (migration 0048), and deleting an account removes `{uid}/avatar` too.
+- Checked against a mock of the client (`tests/scripts/reconcile-project-files-storage.test.ts`), not against a
+  real bucket.
 
-## Geschwindigkeitsmessung (Vercel Speed Insights)
+## Speed measurement (Vercel Speed Insights)
 
-`<SiteSpeedInsights />` im Root-Layout ([`src/shared/providers/site-speed-insights.tsx`](../src/shared/providers/site-speed-insights.tsx))
-misst die Ladezeiten (Web Vitals) echter Besucher, auf den öffentlichen Seiten
-genauso wie in der App. Es braucht keinen Env-Wert und keinen Schalter im Dashboard:
-das Paket `@vercel/speed-insights` hängt das Skript an, Vercel stellt
-`/_vercel/speed-insights/*` selbst bereit. Ansehen: Vercel → Projekt → **Speed Insights**.
+`<SiteSpeedInsights />` in the root layout
+([`src/shared/providers/site-speed-insights.tsx`](../src/shared/providers/site-speed-insights.tsx)) measures the
+load times (Web Vitals) of real visitors, on the public pages as well as in the app. It needs no env value and no
+dashboard switch: the package `@vercel/speed-insights` attaches the script, and Vercel serves
+`/_vercel/speed-insights/*` itself. To view: Vercel → project → **Speed Insights**.
 
-- **Nur im Produktions-Build auf Vercel** (`measuresSpeed`: `NODE_ENV=production` und
-  `VERCEL` gesetzt, das setzt Vercel beim Bauen und zur Laufzeit). In `npm run dev` und
-  `npm run test:e2e` lädt das Paket ein Debug-Skript von `va.vercel-scripts.com`, das die
-  CSP zu Recht blockiert. Ausserhalb von Vercel (`npm start`, das Docker-Image, der
-  Browser-Test gegen den Produktionsaufbau) gibt es `/_vercel/…` nicht, das Skript wäre
-  je Seite ein 404. Vorschau-Deployments auf Vercel sind Produktions-Builds, dort ist die
-  Messung drin. Ob promptprinter.app misst: im HTML der Startseite steht der Verweis auf
-  `SpeedInsightsClient`.
-- **Adressen werden vor dem Senden gekürzt** ([`speed-insights-event.ts`](../src/shared/lib/speed-insights-event.ts)):
-  Das Skript schickt `location.href`. Query und Fragment fallen weg (Anmeldelinks
-  hängen Einmalwerte an), jede UUID im Pfad wird zu `[id]` (`/chats/<uuid>` →
-  `/chats/[id]`), der Link-Code eines geteilten Prompts zu `[token]`
-  (`/shared/<token>` → `/shared/[token]`; wer ihn kennt, liest den Prompt).
-- **Keine CSP-Änderung**: Skript und Messwerte laufen über `'self'`. Stellt jemand
-  `scriptSrc` oder `endpoint` auf einen fremden Host, muss `csp.ts` mitziehen, ein
-  Test in `csp.test.ts` erinnert daran.
-- **Kosten**: kostenlos auf allen Tarifen, 10.000 Ereignisse in 30 Tagen. Wird die
-  Grenze erreicht, pausiert Vercel die Messung für mindestens 14 Tage, es gibt keine
-  Rechnung. Der kostenlose Tarif zeigt nur den Real Experience Score und Zähler je
-  Seite. Alle Core Web Vitals (LCP, INP, CLS, FCP, TTFB) gibt es erst mit Speed
-  Insights Plus (nur Pro, 10 $ je Projekt und Monat plus Ereignisse). Stand der
-  Vercel-Dokumentation vom 06.10.2026. Mit `sampleRate` an `<SpeedInsights />` lassen
-  sich weniger Ereignisse senden.
-- **Datenschutz**: genannt in der Datenschutzerklärung (Ziffern 2, 3, 4, 6) und auf
-  `/cookies` (Ziffer 3). Ändert sich, was gesendet wird, beide Texte mitziehen.
-- **Nicht dasselbe wie Web Analytics** (`@vercel/analytics`, Besucherzahlen und
-  Herkunft). Das ist nicht eingebaut und in den Rechtstexten nicht genannt, siehe in
-  `CLAUDE.md`, "Arbeitsregeln", den Punkt zu den Dependabot-PRs (Vercel-Bot-Branch).
+- **Only in the production build on Vercel** (`measuresSpeed`: `NODE_ENV=production` and `VERCEL` set, which Vercel
+  sets at build and run time). In `npm run dev` and `npm run test:e2e` the package loads a debug script from
+  `va.vercel-scripts.com`, which the CSP rightly blocks. Outside Vercel (`npm start`, the Docker image, the browser
+  test against the production build) there is no `/_vercel/…`, and the script would be a 404 on every page. Preview
+  deployments on Vercel are production builds, so measurement is in there. Whether promptprinter.app measures: the
+  HTML of the start page contains the reference to `SpeedInsightsClient`.
+- **Addresses are shortened before sending**
+  ([`speed-insights-event.ts`](../src/shared/lib/speed-insights-event.ts)): the script sends `location.href`. Query
+  and fragment are removed (sign-in links carry one-time values), every UUID in the path becomes `[id]`
+  (`/chats/<uuid>` → `/chats/[id]`), and the link code of a shared prompt becomes `[token]` (`/shared/<token>` →
+  `/shared/[token]`; whoever knows it reads the prompt).
+- **No CSP change**: script and measurements go through `'self'`. If someone points `scriptSrc` or `endpoint` to a
+  foreign host, `csp.ts` has to follow; a test in `csp.test.ts` is a reminder.
+- **Costs**: free on all plans, 10,000 events in 30 days. When the limit is reached, Vercel pauses measurement for
+  at least 14 days; there is no bill. The free plan shows only the Real Experience Score and counts per page. All
+  Core Web Vitals (LCP, INP, CLS, FCP, TTFB) only come with Speed Insights Plus (Pro only, $10 per project and
+  month plus events). As of Vercel's documentation of 2026-10-06. With `sampleRate` on `<SpeedInsights />` fewer
+  events can be sent.
+- **Privacy**: named in the privacy policy (sections 2, 3, 4, 6) and on `/cookies` (section 3). If what is sent
+  changes, update both texts.
+- **Not the same as Web Analytics** (`@vercel/analytics`, visitor numbers and referrers). That is not built in and
+  not named in the legal texts, see `CLAUDE.md`, "Arbeitsregeln", the point about Dependabot PRs (Vercel bot
+  branch).

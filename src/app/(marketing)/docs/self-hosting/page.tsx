@@ -17,12 +17,12 @@ const doc = docBySlug("self-hosting")!;
 
 export const metadata: Metadata = docMetadata(doc);
 
-// Die Kurzfassung von docs/SETUP.md, "Selbst betreiben", für Leute, die PromptPrinter mit Ollama auf dem eigenen
+// Die Kurzfassung von docs/SETUP.md, "Self-hosting", für Leute, die PromptPrinter mit Ollama auf dem eigenen
 // Rechner wollen. Die Befehle kommen aus features/marketing/lib/self-hosting.ts, ein Test gleicht sie mit der
 // Anleitung ab. Alles Weitere (Docker, Reverse Proxy, Zeitgrenzen) steht nur dort, der Artikel verlinkt es. Die
 // Anleitung ist deutsch, die Links sagen das; ihre Anker und der Name des Abschnitts "Mit Docker" bleiben deutsch.
 
-const DOCKER_GUIDE_URL = SELF_HOSTING_GUIDE_URL.replace("#selbst-betreiben", "#mit-docker");
+const DOCKER_GUIDE_URL = SELF_HOSTING_GUIDE_URL.replace("#self-hosting", "#with-docker");
 
 export default function Page() {
   return (
@@ -92,9 +92,9 @@ export default function Page() {
         <a href={SELF_HOSTING_GUIDE_URL} target="_blank" rel="noopener noreferrer">
           full guide
         </a>{" "}
-        (in German; for Docker, see the section{" "}
+        (for Docker, see the section{" "}
         <a href={DOCKER_GUIDE_URL} target="_blank" rel="noopener noreferrer">
-          Mit Docker
+          With Docker
         </a>
         ).
       </p>

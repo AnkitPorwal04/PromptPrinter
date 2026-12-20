@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 //
 // Dashboard und Repository können trotzdem auseinanderlaufen: der Test sieht nur
 // die Dateien. Wer eine Vorlage ändert, fügt sie im Dashboard neu ein
-// (docs/SETUP.md, "Auth-Mails").
+// (docs/SETUP.md, "Auth emails").
 
 const ROOT = join(__dirname, "..", "..");
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8").replaceAll("\r\n", "\n");

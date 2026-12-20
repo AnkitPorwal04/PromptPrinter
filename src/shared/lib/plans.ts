@@ -41,7 +41,7 @@ const MIB = 1024 * 1024;
  * Obergrenzen je Konto, auch für Admins. Sie schützen die gemeinsame Datenbank und den Speicher vor einem
  * einzelnen Konto, normale Nutzung stösst nie an. Durchgesetzt werden sie in der Datenbank (Migration
  * `*_account_ceilings.sql`, für die Versionen `*_saved_prompt_versions.sql`), die Zahlen hier sind ihr Spiegel für
- * Tests und Doku. Rechnung und Verhalten an der Grenze: docs/SETUP.md, "Grenzen je Konto".
+ * Tests und Doku. Rechnung und Verhalten an der Grenze: docs/SETUP.md, "Limits per account".
  */
 export const ACCOUNT_CEILINGS = {
   conversations: { rows: 10_000 },

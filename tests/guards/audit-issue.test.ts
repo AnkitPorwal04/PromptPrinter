@@ -112,7 +112,7 @@ describe("excerpt und bodyFor", () => {
   it("kürzt ein langes Protokoll", () => {
     const out = excerpt("a".repeat(MAX_LOG_CHARS * 2));
     expect(out.length).toBeLessThan(MAX_LOG_CHARS + 50);
-    expect(out).toMatch(/gekürzt/);
+    expect(out).toMatch(/truncated/);
   });
 
   it("lässt drei Backticks aus fremdem Text nie den Codeblock beenden", () => {
@@ -123,8 +123,8 @@ describe("excerpt und bodyFor", () => {
   });
 
   it("sagt bei fehlendem Protokoll, was los ist, statt eines leeren Blocks", () => {
-    expect(excerpt("")).toMatch(/kein Protokoll/);
-    expect(excerpt(undefined as unknown as string)).toMatch(/kein Protokoll/);
+    expect(excerpt("")).toMatch(/no log/);
+    expect(excerpt(undefined as unknown as string)).toMatch(/no log/);
   });
 
 });

@@ -1,6 +1,6 @@
 {
   ".github/dependabot.yml": 4,
-  ".github/workflows/audit.yml": 6,
+  ".github/workflows/audit.yml": 5,
   ".github/workflows/ci.yml": 3,
   ".github/workflows/docker.yml": 2,
   ".github/workflows/e2e.yml": 2,

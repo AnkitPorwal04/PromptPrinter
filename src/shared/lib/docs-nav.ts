@@ -143,7 +143,7 @@ export const DOCS_GROUPS: DocGroup[] = [
         published: "2026-11-19",
         summary:
           "PromptPrinter on your own computer with a free model through Ollama: what you need, the steps in brief and what is different then.",
-        updated: "2026-11-30",
+        updated: "2026-12-20",
       },
     ],
   },

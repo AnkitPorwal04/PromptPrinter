@@ -31,8 +31,8 @@ function supabaseCliVersions() {
   for (const m of setup.matchAll(/supabase@([0-9][0-9.]*)/g)) {
     found.push({ where: "docs/SETUP.md (supabase@…)", version: m[1] });
   }
-  const derzeit = setup.match(/derzeit\s+([0-9]+\.[0-9]+\.[0-9]+)/);
-  if (derzeit) found.push({ where: 'docs/SETUP.md ("derzeit …")', version: derzeit[1] });
+  const derzeit = setup.match(/currently\s+([0-9]+\.[0-9]+\.[0-9]+)/);
+  if (derzeit) found.push({ where: 'docs/SETUP.md ("currently …")', version: derzeit[1] });
 
   const env = read("e2e/support/env.ts");
   for (const m of env.matchAll(/supabase@([0-9][0-9.]*)/g)) {

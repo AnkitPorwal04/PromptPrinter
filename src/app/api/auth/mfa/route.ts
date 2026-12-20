@@ -31,7 +31,7 @@ export const runtime = "nodejs";
 // Wiederherstellungscodes. Bewusst keine Grenze je Konto über alle Anschlüsse: Wer das Passwort kennt, leerte sie von ein paar
 // Adressen aus und sperrte den Besitzer aus der App, bis ihm nur der Rückweg bliebe, der den Faktor abschaltet. Gegen
 // Durchprobieren brächte sie wenig, denn Supabase Auth nimmt Codes auch direkt an und begrenzt dort nur je IP (15 je Minute,
-// docs/SETUP.md, "Zweiter Faktor"); die Grenze hier ist enger.
+// docs/SETUP.md, "Second factor"); die Grenze hier ist enger.
 const CODE_LIMIT = { limit: 10, windowMs: 10 * 60 * 1000 };
 const RECOVER_LIMIT = { limit: 10, windowMs: 10 * 60 * 1000 };
 const ENROLL_LIMIT = { limit: 20, windowMs: 60 * 60 * 1000 };

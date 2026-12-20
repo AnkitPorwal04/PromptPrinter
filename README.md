@@ -109,7 +109,7 @@ plan limits; the hourly limit per account stays. Anyone who can reach the instan
 once your accounts exist. The switch refuses to start on Vercel.
 
 The full guide covers the production build, Docker, a reverse proxy and what stays different:
-[docs/SETUP.md, "Selbst betreiben"](docs/SETUP.md#selbst-betreiben) (in German).
+[docs/SETUP.md, "Self-hosting"](docs/SETUP.md#self-hosting).
 
 How good the prompts get depends on the model you pick. Small local models have not been measured yet.
 
@@ -199,7 +199,7 @@ supabase/        migrations, local stack config, mail templates
 ```
 
 Setup, operations and the structure in detail are in [docs/SETUP.md](docs/SETUP.md), the design rules in
-[docs/DESIGN.md](docs/DESIGN.md), Docker in [docs/DOCKER.md](docs/DOCKER.md). These documents are in German.
+[docs/DESIGN.md](docs/DESIGN.md) (in German), Docker in [docs/DOCKER.md](docs/DOCKER.md).
 
 ## License
 

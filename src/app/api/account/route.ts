@@ -161,7 +161,7 @@ export async function DELETE(req: Request) {
     return denied("account", problem(401, m.accountNotSignedIn));
   }
 
-  // Wer einen zweiten Faktor eingerichtet hat, löscht das Konto nur mit Nachweis (docs/SETUP.md, "Zweiter Faktor").
+  // Wer einen zweiten Faktor eingerichtet hat, löscht das Konto nur mit Nachweis (docs/SETUP.md, "Second factor").
   if (await lacksSecondFactor(supabase, user)) {
     return denied("account", problem(403, m.secondFactorRequired, { code: "aal2_required" }), { userId: user.id });
   }

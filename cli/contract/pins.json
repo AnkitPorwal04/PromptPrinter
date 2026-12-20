@@ -2,7 +2,7 @@
   "src/shared/lib/chat-stream.ts": "7783c859145511235b54d9342f093893466b8914f5f48e4eaf8daa9fc0289d69",
   "src/shared/lib/chat-limits.ts": "6b53f0d6e952919b1eaf5849f311cebe38f1ed081c65c908ced18b5e8a749aad",
   "src/shared/lib/saved-prompts.ts": "c390fd9417db350e523a8b4f88cce499e3555d3fe21b166cf76ef58ac6a9342e",
-  "src/shared/lib/ai-marker.ts": "fc2614fc0a406816df8fd84ccd2c2ae8d3b92b2eb02341ad92475cf2de0b9cc8",
+  "src/shared/lib/ai-marker.ts": "336a04535643b9c6480be5b810bac38bdaa638f89c1008cb52df5b7314563662",
   "src/features/chat/lib/normalize-fences.ts": "8850d1da78d046185aaa4f98a93197478f582ac8e58314f121c4585ac2b32cc7",
   "src/app/api/cli/device/route.ts": "5f29ceab6796b6d53da6de7c4e5af26194a3ef71a98fcb23dbcb51a45c8aaf94",
   "src/app/api/cli/token/route.ts": "64a8d53069b4f42b493f48a500e25aec51af38e69502ec2486d597e7053de900",

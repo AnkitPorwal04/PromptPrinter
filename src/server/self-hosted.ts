@@ -2,7 +2,7 @@ import "server-only";
 
 /**
  * Der Einzelbetrieb: eine eigene Installation in EINEM Prozess (`npm start`, `npm run dev`, das Docker-Image), die
- * der Betreiber ausdrücklich mit `SELF_HOSTED=1` einschaltet (docs/SETUP.md, "Selbst betreiben"). Nur hier gilt:
+ * der Betreiber ausdrücklich mit `SELF_HOSTED=1` einschaltet (docs/SETUP.md, "Self-hosting"). Nur hier gilt:
  *
  * - Upstash ist keine Pflicht, das Ratenlimit zählt im Speicher des Prozesses (server/security/rate-limit.ts). In
  *   einem Prozess ist das eine echte Grenze, über mehrere Instanzen wäre es keine.

@@ -6,7 +6,7 @@
 //
 // Die Prüfung gilt nur für diese Seite. Geschrieben wird mit `updateUser` direkt bei Supabase Auth, das jede Sitzung
 // selbst aufrufen kann; die Schranke dort sind die Einstellungen "Secure password change" und "Require current password
-// when updating" (docs/SETUP.md, "Passwort ändern", dort auch, was offen bleibt).
+// when updating" (docs/SETUP.md, "Changing the password", dort auch, was offen bleibt).
 //
 // ─── Welche AMR ein Reset-Link erzeugt, hängt vom Weg ab ────────────────────
 // (Quelltext von supabase/auth, internal/api/verify.go, und der Browser-Test e2e/password-reset.spec.ts.)

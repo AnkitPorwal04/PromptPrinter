@@ -18,7 +18,7 @@ name: Audit
 #
 # Läuft nur auf dem Standard-Branch: geplante Läufe kennt GitHub nur dort.
 # `workflow_dispatch` mit `simulate_failure` prüft den Meldeweg, ohne dass es
-# einen echten Fund geben muss (siehe docs/SETUP.md, "Täglicher Audit").
+# einen echten Fund geben muss (siehe docs/SETUP.md, "Daily audit").
 on:
   schedule:
     - cron: "37 4 * * *"

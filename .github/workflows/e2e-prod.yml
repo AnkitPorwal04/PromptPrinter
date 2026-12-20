@@ -3,7 +3,7 @@ name: E2E Produktion
 # Browser-Test gegen den Produktionsaufbau (#220): `next build` und `next start`
 # mit NODE_ENV=production, in Chromium, gegen einen lokalen Supabase-Stack.
 # Was er prüft und warum der Dev-Server der Smoketests das nicht kann:
-# docs/SETUP.md, "Browser-Test gegen den Produktionsaufbau".
+# docs/SETUP.md, "Browser test against the production build".
 #
 # Kurz: die Smoketests in e2e.yml laufen im Entwicklungsmodus, dort gilt eine
 # andere Content-Security-Policy ('unsafe-eval' ist erlaubt), und es läuft weder

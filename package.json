@@ -8,7 +8,7 @@
     "this field, .nvmrc, the setup-node steps (they read .nvmrc), the Dockerfile and",
     "@types/node. Vercel reads `engines.node` and it OVERRIDES the project setting,",
     "so this line is what production runs. tests/guards/node-version.test.ts fails",
-    "when any of them drifts. To change the major, see docs/SETUP.md, \"Node-Version\"."
+    "when any of them drifts. To change the major, see docs/SETUP.md, \"Node version\"."
   ],
   "engines": {
     "node": "24.x"

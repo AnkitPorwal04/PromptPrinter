@@ -11,6 +11,15 @@ verschobene Datei zeigt auf ihren neuen Ort (`src/server/llm.ts` → `src/server
 
 ---
 
+## 2026-12-20: Wiki, Setup-, Docker- und Sicherheits-Doku auf Englisch (Branch `docs/english-docs`)
+
+- **Auf Kasums Auftrag:** was Besucher des Repos lesen, ist englisch. Übersetzt: `docs/SETUP.md`, `docs/DOCKER.md`,
+  `SECURITY.md` (nur noch die englische Fassung), die Meldung des täglichen Audits (`scripts/audit-issue.mjs`) und
+  das GitHub-Wiki (dort auch auf den heutigen Stand gebracht: npm, MCP-Register, Skill 0.4.1).
+- **Überschriften heissen anders**, Verweise in Kommentaren und Tests sind nachgezogen. Die alten Anker
+  `#selbst-betreiben` und `#aktualisieren` bleiben als `<a id>` für bestehende Links.
+- **Deutsch bleiben** Code-Kommentare, `CLAUDE.md`, dieser Changelog und die Entwurfs-Notizen in `docs/`.
+
 ## 2026-12-14: Fehlerfenster von Next 16.5 über den App-Seiten, E2E auf `main` rot (Branch `fix/next-16-5-theme-script`)
 
 - **Befund:** seit dem Merge von PR #524 (Next 16.4.6 → 16.5.0) scheiterte im E2E-Lauf "Registrieren, Abmelden und
