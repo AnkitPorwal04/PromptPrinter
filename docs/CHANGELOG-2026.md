@@ -11,6 +11,17 @@ verschobene Datei zeigt auf ihren neuen Ort (`src/server/llm.ts` → `src/server
 
 ---
 
+## 2026-12-20: Health-Check mit Datenbank und Redis, Repo-Import, `semver` (Branch `fix/health-check-and-import`)
+
+- **Health-Check:** `/api/health` prüft wie bisher nur Prozess und Konfiguration, denn der Healthcheck des Containers,
+  `docker.yml` und `e2e-prod.yml` laufen mit Platzhaltern und sollen bei einem Ausfall anderswo nicht rot werden.
+  Neu ist `/api/health?deep=1`: eine Abfrage an die Datenbank und ein Ping an Redis, je zwei Sekunden, das Ergebnis je
+  Instanz zehn Sekunden gültig (`server/health-probe.ts`). Ein Uptime-Wächter fragt diese Adresse (`docs/SETUP.md`,
+  "Health check"); eingerichtet ist noch keiner.
+- **Repo-Import:** der Import für das Projekt-Gedächtnis nimmt nur öffentliche Repos, auch wenn `GITHUB_TOKEN` mehr
+  sehen dürfte. Nach den Metadaten ist sonst Schluss.
+- **Abhängigkeiten:** `semver` auf 7.8.6 und 6.3.2 (nur `package-lock.json`), `npm audit` meldet 0.
+
 ## 2026-12-20: Konto-Routen prüfen die Sitzung wie die App-Seiten (Branch `fix/route-session-checks`)
 
 - **Jetzt:** jede Route, die das Cookie nimmt und Kontodaten anfasst, verlangt dieselbe Stufe der Sitzung wie die
