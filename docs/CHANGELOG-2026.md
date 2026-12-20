@@ -11,6 +11,15 @@ verschobene Datei zeigt auf ihren neuen Ort (`src/server/llm.ts` → `src/server
 
 ---
 
+## 2026-12-20: Konto-Routen prüfen die Sitzung wie die App-Seiten (Branch `fix/route-session-checks`)
+
+- **Jetzt:** jede Route, die das Cookie nimmt und Kontodaten anfasst, verlangt dieselbe Stufe der Sitzung wie die
+  App-Seiten (`server/supabase/second-factor-refusal.ts`), gleich nach der Sitzung und vor Rumpf, Ratenlimit und
+  Datenbank. Registrierte Terminals sind nicht betroffen.
+- **Wächter:** `app/api/second-factor.routes.test.ts` führt jede API-Route auf, mit der Prüfung oder mit dem Grund,
+  warum sie dort nicht steht. Eine neue Route ohne Eintrag lässt ihn anschlagen.
+- Welche Route was verlangt: `docs/SETUP.md`, "Second factor". Der Hilfe-Artikel zum Konto ist nachgezogen.
+
 ## 2026-12-20: Fehlerprotokolle sind lesbar (Branch `fix/error-logging`)
 
 - **Befund:** Datenbankfehler von Supabase sind einfache Objekte und standen als `[object Object]` im Log. `error.cause`
