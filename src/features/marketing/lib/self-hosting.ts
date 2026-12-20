@@ -1,5 +1,5 @@
 // Die Befehle des Hilfe-Artikels "Self-hosting" (/docs/self-hosting), die Kurzfassung von docs/SETUP.md,
-// Abschnitt "Selbst betreiben". Jede Zeile hier steht dort wörtlich, self-hosting.test.ts vergleicht beide: ändert
+// Abschnitt "Self-hosting". Jede Zeile hier steht dort wörtlich, self-hosting.test.ts vergleicht beide: ändert
 // sich die Anleitung, fällt der Artikel auf, statt still einen alten Befehl zu zeigen. Ausnahme sind die Platzhalter
 // in spitzen Klammern: die Hilfe ist englisch, docs/SETUP.md deutsch, der Test übersetzt ihre Wörter vor dem Vergleich.
 

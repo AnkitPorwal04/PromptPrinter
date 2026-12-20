@@ -5,7 +5,7 @@ import { isCliSession } from "@/server/cli-login/sessions";
 import { createAdminClient } from "@/server/supabase/admin";
 
 // Die eigene Supabase-Sitzung der Kommandozeile. Keine selbst gebaute Art von Token (Entscheid, docs/SETUP.md,
-// "Terminal-Anmeldung"): die Routen lesen und schreiben mit dem Client des Nutzers unter RLS, und ein Bearer-Token ist
+// "Terminal sign-in"): die Routen lesen und schreiben mit dem Client des Nutzers unter RLS, und ein Bearer-Token ist
 // genau das Token, das Supabase auch dem Browser gibt. Sichtbar und widerrufbar macht sie server/cli-login/sessions.ts.
 // Ausgestellt wird sie ohne Mail: generateLink erzeugt einen
 // Anmeldelink, dessen Hash der Server selbst einlöst (verifyOtp), der Link verlässt den Server nie.

@@ -4,7 +4,7 @@ import { logEvent, redactContext, type LogContext } from "@/shared/lib/observabi
 
 // Sicherheitsrelevante Vorgänge als strukturierte Logzeile: Anmelden, Registrieren, Reset, Absagen. Damit lässt sich
 // ein Angriffsmuster sehen und ein Vorfall rekonstruieren, solange das Log reicht. Vercel Hobby hält es eine Stunde
-// (docs/SETUP.md, "Sicherheitsprotokoll"). Was länger bleiben muss, schreibt server/security/security-events.ts.
+// (docs/SETUP.md, "Security log"). Was länger bleiben muss, schreibt server/security/security-events.ts.
 //
 // Nur die Kennung des Kontos, nie eine Adresse, ein Key oder Inhalt. redactContext prüft die Namen der Felder; hier
 // kommen die Werte dazu, denn ein harmlos benanntes Feld kann eine Fehlermeldung mit einer Adresse tragen.

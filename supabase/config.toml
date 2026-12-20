@@ -9,7 +9,7 @@
 # Gestartet wird mit `supabase start`, die Zugangsdaten liefert
 # `supabase status -o env`. Es sind die öffentlich bekannten Demo-Schlüssel des
 # lokalen Stacks, keine Geheimnisse. Ablauf und Gegenstück zur Produktion:
-# docs/SETUP.md, Abschnitt "Ende-zu-Ende-Tests".
+# docs/SETUP.md, Abschnitt "End-to-end tests".
 
 project_id = "PromptPrinter"
 
@@ -58,11 +58,11 @@ enable_confirmations = false
 double_confirm_changes = true
 max_frequency = "1s"
 # Wie es in Produktion gelten soll: ein neues Passwort aus einer Sitzung, die älter als 24 Stunden ist, braucht einen
-# Code aus einer Mail (docs/SETUP.md, "Passwort ändern").
+# Code aus einer Mail (docs/SETUP.md, "Changing the password").
 secure_password_change = true
 
 # Die deutschen Mail-Vorlagen der Produktion. Dieselben Dateien fuegt man im
-# Dashboard ein (docs/SETUP.md, "Auth-Mails"), lokal liest sie der Stack von hier.
+# Dashboard ein (docs/SETUP.md, "Auth emails"), lokal liest sie der Stack von hier.
 # tests/guards/auth-mail-templates.test.ts haelt Datei, Betreff und Link fest.
 [auth.email.template.confirmation]
 subject = "Confirm your email address for PromptPrinter"

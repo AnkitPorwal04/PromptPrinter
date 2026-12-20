@@ -1,174 +1,157 @@
-# Docker, PromptPrinter starten & stoppen
+# Docker: starting and stopping PromptPrinter
 
-**Voraussetzung:** Docker Desktop muss **laufen** (Wal-Icon unten rechts ruhig/grün).
-Prüfen:
+**Requirement:** Docker Desktop must be **running** (whale icon at the bottom right calm/green). Check with:
 
 ```powershell
 docker info
 ```
 
-Wenn das einen Fehler gibt → Docker Desktop öffnen und warten, bis es gestartet ist.
+If that returns an error → open Docker Desktop and wait until it has started.
 
 ---
 
-> ⚠️ **`docker-compose.yml` ist seit 2026-08 der Dev-Stack, nicht mehr Prod.**
-> Der blanke Befehl `docker compose up --build` (ohne `-f`) baute vorher
-> stillschweigend das strikte Produktions-Image, das ohne Upstash/
-> Verschlüsselungs-Secret mit `[env] ... erforderliche Umgebungsvariable(n)
-> fehlen` beim Boot abbrach — ein Dev-Rechner trägt diese Secrets normalerweise
-> nicht. Jetzt ist es umgekehrt: der blanke Befehl startet Dev, Produktion
-> braucht zwingend `-f docker-compose.prod.yml`, das kann nicht aus Gewohnheit
-> passieren.
+> ⚠️ **Since 2026-08, `docker-compose.yml` is the dev stack, no longer prod.**
+> The bare command `docker compose up --build` (without `-f`) used to silently build the strict production image,
+> which aborted at boot without Upstash and the encryption secret with `[env] ... erforderliche
+> Umgebungsvariable(n) fehlen` (German for "required environment variables missing") — a dev machine usually does
+> not carry these secrets. Now it is the other way round: the bare command starts dev, production strictly needs
+> `-f docker-compose.prod.yml`, so it cannot happen out of habit.
 
-## Entwicklung, der Ersatz für `npm run dev` (mit Hot-Reload + Turbopack)
+## Development, the replacement for `npm run dev` (with hot reload + Turbopack)
 
 ```powershell
 npm run docker:dev
 ```
 
-Prüft zuerst, ob `.env.local` die Pflichtvariablen für Dev trägt
-(`scripts/check-env.mjs`, sieht das Kommando davor — nur Supabase + App-URL,
-siehe unten warum), und startet erst danach den Container. Ohne den Check
-kam der Fehler bisher erst nach dem Start.
-Direkt ohne Prüfung: `docker compose up --build` (das ist jetzt derselbe
-Befehl, den der blanke `docker compose up --build` sowieso ausführt —
-`docker-compose.yml` ohne `-f` ist der Dev-Stack).
+First checks whether `.env.local` carries the mandatory variables for dev (`scripts/check-env.mjs`, see the command
+before it: only Supabase + app URL, see below why), and only then starts the container. Without the check the error
+used to show up only after the start. Directly without a check: `docker compose up --build`
+(`docker-compose.yml` without `-f` is the dev stack).
 
-- App läuft auf **http://localhost:3000**
-- Code-Änderungen laden **automatisch neu** (Hot-Reload via Turbopack, der
-  Quellcode ist in den Container gemountet)
-- Liest deine **`.env.local`**
-- `--build` baut jetzt wirklich etwas: das Dockerfile hat einen eigenen
-  `dev`-Build-Target (installiert Abhängigkeiten in einer gecachten Schicht,
-  genau wie der Produktions-Build). Erster Start dauert etwas, jeder folgende
-  ist schnell, solange sich `package-lock.json` nicht ändert.
-- Braucht **kein** `UPSTASH_REDIS_REST_URL`/`_TOKEN`:
-  `src/server/security/rate-limit.ts` fällt ausserhalb von Produktion auf einen
-  In-Memory-Limiter zurück.
-- `API_KEY_ENCRYPTION_SECRET` ist auch hier optional, aber ohne ihn lässt sich unter
-  "Eigene API-Keys" nichts speichern: einen festen Ersatzschlüssel gibt es nicht. Einen
-  Wegwerfwert erzeugt der Befehl in `.env.example`.
+- The app runs on **http://localhost:3000**
+- Code changes reload **automatically** (hot reload through Turbopack, the source code is mounted into the
+  container)
+- Reads your **`.env.local`**
+- `--build` really builds something now: the Dockerfile has its own `dev` build target (installs dependencies in a
+  cached layer, exactly like the production build). The first start takes a while, every following one is fast as
+  long as `package-lock.json` does not change.
+- Needs **no** `UPSTASH_REDIS_REST_URL`/`_TOKEN`: outside production, `src/server/security/rate-limit.ts` falls
+  back to an in-memory limiter.
+- `API_KEY_ENCRYPTION_SECRET` is optional here too, but without it nothing can be saved under "Your own API keys":
+  there is no fixed substitute key. The command in `.env.example` creates a throwaway value.
 
-**Stoppen:** im selben Terminal **`Strg + C`**, danach sauber aufräumen:
+**Stopping:** in the same terminal **`Ctrl + C`**, then clean up properly:
 
 ```powershell
 docker compose down
 ```
 
-Im Hintergrund starten: `... up -d --build` · Logs ansehen: `docker compose logs -f`
+Start in the background: `... up -d --build` · View logs: `docker compose logs -f`
 
 ---
 
-## Produktion, gebautes Image (wie es deployed würde)
+## Production, the built image (as it would be deployed)
 
 ```powershell
 npm run docker:prod
 ```
 
-- App läuft auf **http://localhost:3001**
-- Baut das optimierte **Standalone-Image** (Dockerfile-Target `runner`) und
-  startet `node server.js` als Non-Root-User
-- `--env-file .env.local` sorgt dafür, dass die `NEXT_PUBLIC_*`-Werte beim Build
-  mit eingebacken werden (sie landen im Client-Bundle)
-- Prüft vorher **beide** Dateien (`.env` für die Container-Laufzeit über
-  `env_file`, `.env.local` für die `NEXT_PUBLIC_*`-Build-Args), das ist die
-  Falle aus CLAUDE.md: zwei verschiedene Dateien für zwei verschiedene
-  Mechanismen, eine davon zu vergessen fiel bisher erst nach dem Start auf.
-- Bleibt **strikt fail-closed**, unveraendert: fehlt eine Pflichtvariable
-  (Supabase, `API_KEY_ENCRYPTION_SECRET`, beide `UPSTASH_*`), bricht der Start
-  ab statt in einem funktional toten Zustand hochzukommen. Dasselbe gilt für eine
-  `NEXT_PUBLIC_APP_URL` ohne https (siehe unten).
-- Selbst betrieben mit eigenem Modell und ohne Upstash: `SELF_HOSTED=1` in `.env`, Ablauf in
-  [SETUP.md](SETUP.md), "Selbst betreiben". Dann reicht `.env` allein, auch für die Build-Args.
+- The app runs on **http://localhost:3001**
+- Builds the optimised **standalone image** (Dockerfile target `runner`) and starts `node server.js` as a non-root
+  user
+- `--env-file .env.local` makes sure that the `NEXT_PUBLIC_*` values are baked in at build time (they end up in the
+  client bundle)
+- Checks **both** files first (`.env` for the container runtime through `env_file`, `.env.local` for the
+  `NEXT_PUBLIC_*` build args). This is the trap from CLAUDE.md: two different files for two different mechanisms,
+  and forgetting one of them used to show up only after the start.
+- Stays **strictly fail-closed**: if a mandatory variable is missing (Supabase, `API_KEY_ENCRYPTION_SECRET`, both
+  `UPSTASH_*`), the start aborts instead of coming up in a functionally dead state. The same applies to a
+  `NEXT_PUBLIC_APP_URL` without https (see below).
+- Self-hosted with your own model and without Upstash: `SELF_HOSTED=1` in `.env`, steps in
+  [SETUP.md](SETUP.md), "Self-hosting". Then `.env` alone is enough, for the build args too.
 
-Direkt ohne Prüfung: `docker compose -f docker-compose.prod.yml --env-file .env.local up --build -d`
+Directly without a check: `docker compose -f docker-compose.prod.yml --env-file .env.local up --build -d`
 
-**Stoppen:**
+**Stopping:**
 
 ```powershell
 docker compose -f docker-compose.prod.yml down
 ```
 
-Nach Code-Änderungen neu bauen: denselben `up --build`-Befehl nochmal.
+To rebuild after code changes: the same `up --build` command again.
 
 ---
 
-## Hinter einem Reverse Proxy betreiben
+## Running behind a reverse proxy
 
-Der Port 3001 spricht reines http und gehört nicht direkt ins Internet: davor steht ein Reverse Proxy, der
-TLS beendet. `docker-compose.prod.yml` bindet ihn deshalb nur an `127.0.0.1`; läuft der Proxy auf einem anderen
-Rechner oder in einem anderen Netz, `HOST_BIND` in `.env.local` auf dessen Schnittstelle setzen, nie auf `0.0.0.0`
-ohne Firewall davor. Drei Dinge hängen daran:
+Port 3001 speaks plain http and does not belong directly on the internet: a reverse proxy that terminates TLS goes
+in front. `docker-compose.prod.yml` therefore binds it only to `127.0.0.1`; if the proxy runs on another machine or
+in another network, set `HOST_BIND` in `.env.local` to that interface, never to `0.0.0.0` without a firewall in
+front. Three things depend on it:
 
-- **`NEXT_PUBLIC_APP_URL` ist die öffentliche https-Adresse.** Sonst bekommen die Sitzungs-Cookies kein
-  `Secure`, und die Links in den Mails zeigen auf die falsche Adresse. Das Image startet deshalb in Produktion
-  nicht mit einer http-Adresse. Nur für einen lokalen Versuch auf `http://localhost:3001`:
-  `ALLOW_INSECURE_APP_URL=1` in `.env`.
+- **`NEXT_PUBLIC_APP_URL` is the public https address.** Otherwise the session cookies get no `Secure`, and the
+  links in emails point to the wrong address. That is why the image does not start in production with an http
+  address. Only for a local try on `http://localhost:3001`: `ALLOW_INSECURE_APP_URL=1` in `.env`.
 
-- **`TRUSTED_PROXY_HOPS` in `.env`:** die Zahl der Proxys vor dem Container. Die App wertet
-  `X-Forwarded-For` nur danach aus und nimmt den n-ten Eintrag von hinten. Ohne den Wert glaubt sie keinem
-  Kopf, denn den könnte der Client selbst schicken: alle anonymen Anfragen teilen sich dann einen
-  Ratenlimit-Zähler (`auth`, `contact`, `cli-device`, `cli-token`, `cli-refresh`, `cli-logout`), und beim
-  Start erscheint eine Warnung. Das ist sicher, wird aber bei mehr als einer Handvoll Besuchern eng.
-- **Der Proxy muss anhängen oder überschreiben,** nie den Kopf des Clients unverändert als einzigen Wert
-  weiterreichen. Bei nginx: `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`. Der Container darf
-  nur über den Proxy erreichbar sein, sonst setzt ein Client den Kopf an ihm vorbei.
+- **`TRUSTED_PROXY_HOPS` in `.env`:** the number of proxies in front of the container. The app evaluates
+  `X-Forwarded-For` only according to it and takes the n-th entry from the end. Without the value it believes no
+  header, because the client could send it itself: all anonymous requests then share one rate limit counter
+  (`auth`, `contact`, `cli-device`, `cli-token`, `cli-refresh`, `cli-logout`), and a warning appears at startup.
+  That is safe, but gets tight with more than a handful of visitors.
+- **The proxy must append or overwrite,** never pass the client's header on unchanged as the only value. With
+  nginx: `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`. The container must only be reachable
+  through the proxy, otherwise a client sets the header past it.
 
-Auf Vercel ist nichts davon nötig: dort setzt der Rand die Köpfe selbst.
-
----
-
-## Wird das noch geprüft?
-
-Ja, seit dem 04.10.2026 ([`.github/workflows/docker.yml`](../.github/workflows/docker.yml)).
-Produktion läuft auf Vercel, nicht in diesem Container; dieser Pfad ist der Weg für
-eine eigene Installation, und genau deshalb verrottet er still, wenn ihn nichts baut.
-
-Der Lauf baut das Produktions-Image mit `docker-compose.prod.yml` so, wie oben
-beschrieben, startet es mit Platzhalter-Werten (keine echten Zugangsdaten, es
-werden keine Verbindungen zu Supabase oder Upstash aufgebaut) und wartet, bis der
-Healthcheck des Containers grün ist und `/api/health` `"status":"ok"` sagt. Dabei
-prüft er nebenbei, dass im Image keine Env-Datei liegt, dass der Container nicht
-als root läuft und dass `docker-compose.yml` (der Dev-Stack) gültig ist.
-
-Er läuft bei Änderungen an `Dockerfile`, `.dockerignore`, den Compose-Dateien,
-`package.json`, `package-lock.json` und `next.config.ts` sowie **jeden Montag auf
-`main`**, weil auch ein unverändertes Repository verrottet, etwa wenn ein festgelegter
-Stand nicht mehr zu beziehen ist. Das Basis-Image (`node:24-alpine`) ist per Digest festgelegt und ändert
-sich nur von Hand (`docs/SETUP.md`, "Node-Version"). Von Hand: im Actions-Reiter
-"Docker" → "Run workflow".
-
-Rot heißt: die dokumentierten Befehle oben funktionieren so nicht mehr. Die Logs
-des Containers stehen im Lauf unter "Container-Logs bei Fehler".
+None of this is needed on Vercel: the edge sets the headers itself there.
 
 ---
 
-## Spickzettel
+## Is this still tested?
 
-| Was | Befehl |
+Yes, since 2026-10-04 ([`.github/workflows/docker.yml`](../.github/workflows/docker.yml)). Production runs on
+Vercel, not in this container; this path is the way for your own installation, and that is exactly why it rots
+silently if nothing builds it.
+
+The run builds the production image with `docker-compose.prod.yml` as described above, starts it with placeholder
+values (no real credentials, no connections to Supabase or Upstash are made) and waits until the container's
+health check is green and `/api/health` says `"status":"ok"`. Along the way it checks that there is no env file in
+the image, that the container does not run as root and that `docker-compose.yml` (the dev stack) is valid.
+
+It runs on changes to `Dockerfile`, `.dockerignore`, the compose files, `package.json`, `package-lock.json` and
+`next.config.ts`, and **every Monday on `main`**, because even an unchanged repository rots, for example when a
+pinned version can no longer be obtained. The base image (`node:24-alpine`) is pinned by digest and changes only by
+hand (`docs/SETUP.md`, "Node version"). By hand: in the Actions tab, "Docker" → "Run workflow".
+
+Red means: the documented commands above no longer work like that. The container's logs are in the run under
+"Container-Logs bei Fehler".
+
+---
+
+## Cheat sheet
+
+| What | Command |
 |---|---|
-| Dev starten (mit Env-Check) | `npm run docker:dev` |
-| Dev stoppen | `Strg + C`, dann `docker compose down` |
-| Prod starten (mit Env-Check) | `npm run docker:prod` |
-| Prod stoppen | `docker compose -f docker-compose.prod.yml down` |
-| Env-Dateien allein prüfen | `node scripts/check-env.mjs dev` bzw. `... prod` |
-| Laufende Container | `docker ps` |
-| Logs (Dev) | `docker compose logs -f` |
-| Container + Volumes löschen (Dev) | `docker compose down -v` |
+| Start dev (with env check) | `npm run docker:dev` |
+| Stop dev | `Ctrl + C`, then `docker compose down` |
+| Start prod (with env check) | `npm run docker:prod` |
+| Stop prod | `docker compose -f docker-compose.prod.yml down` |
+| Check env files only | `node scripts/check-env.mjs dev` or `... prod` |
+| Running containers | `docker ps` |
+| Logs (dev) | `docker compose logs -f` |
+| Delete containers + volumes (dev) | `docker compose down -v` |
 
 ---
 
-## Hinweis zu `npm run dev`
+## A note on `npm run dev`
 
-`npm run dev` bleibt vorhanden, der **Dev-Container ruft es intern selbst auf**
-(`next dev --turbopack`), deshalb darf es nicht entfernt werden. Dein Workflow
-ist jetzt aber **ein Docker-Befehl** statt npm direkt:
+`npm run dev` stays, because the **dev container calls it internally** (`next dev --turbopack`), so it must not be
+removed. But your workflow is now **one Docker command** instead of npm directly:
 
 ```powershell
 docker compose up --build
 ```
 
-Solange der Container läuft, brauchst du `npm run dev` auf dem Host nicht mehr.
+While the container runs you no longer need `npm run dev` on the host.
 
-> **Falls noch ein altes `npm run dev` auf Port 3000 hängt** und Docker den Port nicht
-> binden kann: `npx kill-port 3000` (oder `Strg + C` im alten Terminal).
+> **If an old `npm run dev` is still hanging on port 3000** and Docker cannot bind the port:
+> `npx kill-port 3000` (or `Ctrl + C` in the old terminal).

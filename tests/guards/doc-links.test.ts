@@ -98,7 +98,7 @@ describe("Doku-Links", () => {
 
   it("die Begründung gegen Embeddings steht in docs/SETUP.md, wie CLAUDE.md es sagt", () => {
     expect(read("CLAUDE.md")).toMatch(/Keine Embeddings, bewusst\.\*\*[\s\S]*docs\/SETUP\.md/);
-    expect(read("docs/SETUP.md")).toMatch(/Keine Embeddings, und das ist eine Entscheidung/);
-    expect(read("docs/SETUP.md")).toMatch(/Erst dann neu bewerten/);
+    expect(read("docs/SETUP.md")).toMatch(/No embeddings, and that is a decision/);
+    expect(read("docs/SETUP.md")).toMatch(/Only then reassess/);
   });
 });

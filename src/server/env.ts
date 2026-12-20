@@ -253,7 +253,7 @@ export function assertEnv(env: EnvLike = process.env): void {
           no_model: "LLM_MODEL fehlt (der Name des Modells auf diesem Server, etwa qwen3).",
           shadowed: "ZAI_API_KEY oder GEMINI_API_KEY ist auch gesetzt und kommt zuerst. Für den eigenen Endpunkt beide leeren.",
           needs_self_hosted:
-            "die Adresse ist http. Das ist nur mit SELF_HOSTED=1 erlaubt (docs/SETUP.md, \"Selbst betreiben\").",
+            "die Adresse ist http. Das ist nur mit SELF_HOSTED=1 erlaubt (docs/SETUP.md, \"Self-hosting\").",
         }[endpointProblem]
     );
   }
@@ -298,7 +298,7 @@ export function assertEnv(env: EnvLike = process.env): void {
         ? `kürzer als ${MIN_ENCRYPTION_SECRET_LENGTH} Zeichen`
         : "ein Platzhalter oder kein Zufall") +
       ". Einen neuen Wert erzeugen (.env.example); gibt es schon gespeicherte Keys, über die Rotation " +
-      "(docs/SETUP.md, \"BYOK-Secret rotieren\").";
+      "(docs/SETUP.md, \"Rotating the BYOK secret\").";
     if (isProduction) throw new Error(detail);
     console.warn(`${detail} (In der Entwicklung nur ein Hinweis, in Produktion ein Fehler.)`);
   }

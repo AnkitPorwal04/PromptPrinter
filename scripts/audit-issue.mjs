@@ -37,7 +37,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-export const TITLE = "Audit: Abhängigkeiten brauchen eine Entscheidung";
+export const TITLE = "Audit: dependencies need a decision";
 export const LABEL = "audit";
 /** Mehr passt in kein lesbares Issue, und das Wichtige steht in den ersten Zeilen. */
 export const MAX_LOG_CHARS = 3000;
@@ -61,8 +61,8 @@ export function plan({ failed, openIssue }) {
 /** Das Protokoll, gekürzt und so entschärft, dass es den Codeblock nicht verlässt. */
 export function excerpt(log) {
   const text = (log ?? "").trim();
-  if (!text) return "(kein Protokoll: der Lauf kam nicht bis zum Audit, siehe Lauf)";
-  const clipped = text.length > MAX_LOG_CHARS ? `${text.slice(0, MAX_LOG_CHARS)}\n… (gekürzt)` : text;
+  if (!text) return "(no log: the run never got as far as the audit, see the run)";
+  const clipped = text.length > MAX_LOG_CHARS ? `${text.slice(0, MAX_LOG_CHARS)}\n… (truncated)` : text;
   // Advisory-Titel sind fremder Text. Drei Backticks darin würden den Block
   // beenden und den Rest als Markdown rendern.
   return clipped.replaceAll("```", "ʼʼʼ");
@@ -80,22 +80,22 @@ export function bodyFor({ log, runUrl, today, simulated }) {
   const lines = [];
   if (simulated) {
     lines.push(
-      "> **Simulation.** Dieser Lauf wurde von Hand mit `simulate_failure` gestartet, um den Meldeweg zu prüfen. Es gibt keinen echten Fund.",
+      "> **Simulation.** This run was started by hand with `simulate_failure` to test the reporting path. There is no real finding.",
       ""
     );
   }
   lines.push(
-    `### Stand ${today}`,
+    `### Status ${today}`,
     "",
-    "Der tägliche Audit ist **gescheitert**. Ausgabe von `npm run audit:gate`:",
+    "The daily audit **failed**. Output of `npm run audit:gate`:",
     "",
     "```text",
     excerpt(log),
     "```",
     "",
-    "Entscheiden: gepatchte Version anheben, oder (nur bei einem Entwicklungswerkzeug ohne gepatchte Version) nichts, das Gate meldet es dann ohne zu blockieren.",
+    "Decide: raise to a patched version, or (only for a development tool without a patched version) do nothing, the gate then reports it without blocking.",
     "",
-    `[Lauf ansehen](${runUrl})`
+    `[View run](${runUrl})`
   );
   return lines.join("\n");
 }
@@ -130,12 +130,12 @@ export function run({ status, log, simulated, runUrl, today = new Date(), gh }) 
   if (action === "create") {
     // --force: legt das Label an oder aktualisiert es, ohne bei "gibt es schon"
     // zu scheitern.
-    gh(["label", "create", LABEL, "--force", "--color", "B60205", "--description", "Meldung des täglichen Abhängigkeits-Audits"]);
+    gh(["label", "create", LABEL, "--force", "--color", "B60205", "--description", "Report from the daily dependency audit"]);
     gh(["issue", "create", "--title", TITLE, "--label", LABEL, "--body-file", "-"], bodyFor({ log, runUrl, today: day, simulated }));
   } else if (action === "comment") {
     gh(["issue", "comment", String(openIssue), "--body-file", "-"], bodyFor({ log, runUrl, today: day, simulated }));
   } else if (action === "close") {
-    gh(["issue", "close", String(openIssue), "--comment", `Stand ${day}: der Audit ist wieder sauber. [Lauf ansehen](${runUrl})`]);
+    gh(["issue", "close", String(openIssue), "--comment", `${day}: the audit is clean again. [View run](${runUrl})`]);
   }
   return { action, failed };
 }

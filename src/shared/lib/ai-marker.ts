@@ -16,7 +16,7 @@
  * Nicht gekennzeichnet: der Text im Chat selbst und beim Kopieren. Der erste Hinweis steht dort
  * (Art. 50 Abs. 1, "Finn ist eine KI und kann Fehler machen" unter dem Eingabefeld); in den Prompt,
  * der in eine andere KI eingefügt wird, schreiben wir keine Markierung, sie würde das Ergebnis
- * verändern. Ob das genügt, ist offen, siehe docs/SETUP.md, "KI-Kennzeichnung".
+ * verändern. Ob das genügt, ist offen, siehe docs/SETUP.md, "AI labelling".
  */
 export const AI_GENERATED_MARKER = "<!-- ai-generated: true; generator: PromptPrinter (Finn) -->";
 

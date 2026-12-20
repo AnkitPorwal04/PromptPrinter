@@ -1,61 +1,45 @@
-# Sicherheit
+# Security
 
-PromptPrinter ist ein Solo-Projekt. Wenn du eine Sicherheitslücke findest, melde sie bitte
-privat, bevor du sie veröffentlichst.
+PromptPrinter is a solo project. If you find a security vulnerability, please report it privately before you
+publish it.
 
-## So meldest du eine Lücke
+## How to report a vulnerability
 
-Schreib eine Mail an **kasumbajrami7@gmail.com**, Betreff "Sicherheitslücke PromptPrinter",
-oder melde die Lücke privat über GitHub:
-<https://github.com/BajKasum/PromptPrinter/security/advisories/new> (dafür brauchst du ein
-GitHub-Konto).
+Send an email to **kasumbajrami7@gmail.com** with the subject "Security vulnerability PromptPrinter", or report it
+privately through GitHub: <https://github.com/BajKasum/PromptPrinter/security/advisories/new> (needs a GitHub
+account).
 
-Bitte **keine öffentliche Issue und keinen öffentlichen Pull Request** für eine Schwachstelle,
-solange sie nicht behoben ist.
+Please **no public issue and no public pull request** for a vulnerability as long as it is not fixed.
 
-Hilfreich ist:
+It helps to include:
 
-- was betroffen ist: die Adresse, die Seite, die Funktion oder die Datei im Repository
-- wie ich es nachstellen kann, Schritt für Schritt
-- was jemand damit erreichen könnte
-- ein Vorschlag zur Behebung, falls du einen hast
+- what is affected: the address, the page, the feature or the file in the repository
+- how I can reproduce it, step by step
+- what someone could achieve with it
+- a suggestion for a fix, if you have one
 
-## Was dich erwartet
+## What to expect
 
-PromptPrinter entsteht in meiner Freizeit. Ich antworte, so schnell ich kann, rechne mit
-einigen Tagen. Eine feste Frist kann ich nicht zusagen. Du bekommst Bescheid, wenn ich deine
-Meldung gelesen habe, und noch einmal, wenn die Lücke behoben ist. Es gibt kein
-Bug-Bounty-Programm und keine Belohnung. Auf Wunsch nenne ich deinen Namen.
+PromptPrinter is built in my spare time. I answer as fast as I can; expect a few days. I can't promise a fixed
+deadline. You will hear from me when I have read your report, and again when the vulnerability is fixed. There is no
+bug bounty programme and no reward. I will name you if you like.
 
-## Was unterstützt wird
+## What is supported
 
-Der jeweils aktuelle Stand auf `main`, so wie er unter
-[promptprinter.app](https://promptprinter.app) läuft. Ältere Stände werden nicht gepflegt.
+The current state of `main`, as it runs on [promptprinter.app](https://promptprinter.app). Older states are not
+maintained.
 
-## Was im Umfang liegt
+## What is in scope
 
-Die App unter promptprinter.app und der Code in diesem Repository.
+The app at promptprinter.app and the code in this repository.
 
-Nicht im Umfang sind die Dienste, auf denen PromptPrinter läuft: Supabase, Vercel,
-Cloudflare, Upstash und die KI-Anbieter. Lücken dort bitte direkt beim jeweiligen
-Anbieter melden.
+Out of scope are the services PromptPrinter runs on: Supabase, Vercel, Cloudflare, Upstash and the AI providers.
+Please report vulnerabilities there directly to the provider concerned.
 
-## Regeln beim Testen
+## Rules for testing
 
-- Teste nur mit deinem eigenen Konto und deinen eigenen Daten. Greif nie auf Daten anderer
-  Nutzer zu. Siehst du aus Versehen welche, speichere und teile sie nicht und melde es sofort.
-- Keine Lasttests, keine Denial-of-Service-Versuche, kein Spam.
-- Kein Social Engineering und kein Phishing, auch nicht gegen mich.
-- Schick keine ungeprüften Ergebnisse automatischer Scanner. Prüf einen Fund selbst, bevor
-  du ihn meldest.
-
-## In English
-
-Please report security vulnerabilities privately, not through a public issue: email
-**kasumbajrami7@gmail.com** (subject "Security vulnerability PromptPrinter") or use GitHub's
-private vulnerability reporting at
-<https://github.com/BajKasum/PromptPrinter/security/advisories/new> (needs a GitHub account).
-This is a solo project run in my spare time: expect a reply within a few days, with no
-guaranteed deadline and no bug bounty. In scope are promptprinter.app and the code in this
-repository. Please test only with your own account and data, and do not run load tests or
-denial-of-service attempts.
+- Test only with your own account and your own data. Never access other users' data. If you see some by accident,
+  don't save or share it, and report it right away.
+- No load tests, no denial-of-service attempts, no spam.
+- No social engineering and no phishing, against me either.
+- Don't send unchecked results from automated scanners. Verify a finding yourself before you report it.

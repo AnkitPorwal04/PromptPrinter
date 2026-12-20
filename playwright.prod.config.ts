@@ -4,7 +4,7 @@ import { E2E_PROD_ORIGIN, E2E_PROD_PORT, prodServerEnv } from "./e2e/support/env
 // Browser-Test gegen den Produktionsaufbau (#220): `next build` und `next start` mit NODE_ENV=production, also
 // mit der Content-Security-Policy ohne 'unsafe-eval', den Pflichtvariablen aus env.ts und den statischen Seiten,
 // die der Dev-Server der Smoketests (playwright.config.ts) nie ausliefert. Was geprüft wird und warum es ein
-// eigener Lauf ist: docs/SETUP.md, "Browser-Test gegen den Produktionsaufbau".
+// eigener Lauf ist: docs/SETUP.md, "Browser test against the production build".
 //
 // Lokal: `supabase start`, dann `npm run test:e2e:prod`. Der Lauf baut selbst (einige Minuten) und überschreibt
 // dabei .next: ein laufender Dev-Server im selben Ordner gehört vorher gestoppt.

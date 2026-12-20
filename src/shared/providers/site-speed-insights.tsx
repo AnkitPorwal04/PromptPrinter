@@ -5,7 +5,7 @@ import { SpeedInsightsClient } from "./speed-insights-client";
  * Vercel (`measuresSpeed`).
  *
  * - **Nur auf Vercel.** Das Skript liegt unter `/_vercel/speed-insights/…`, und diesen Pfad stellt nur Vercel
- *   bereit. Auf einer eigenen Installation (`npm start`, das Docker-Image, docs/SETUP.md "Selbst betreiben") wäre
+ *   bereit. Auf einer eigenen Installation (`npm start`, das Docker-Image, docs/SETUP.md "Self-hosting") wäre
  *   er je Seite ein 404 mit einer Meldung in der Konsole, gemessen würde dort ohnehin nichts. Vercel setzt
  *   `VERCEL=1` beim Bauen und zur Laufzeit; dieselbe Variable trennt in server/self-hosted.ts und
  *   server/security/rate-limit.ts Vercel vom Einzelbetrieb.

@@ -4,7 +4,7 @@ import { recordSecurityEvent } from "@/server/security/security-events";
 import { createAdminClient } from "@/server/supabase/admin";
 
 // Die Terminal-Sitzungen eines Kontos (Tabelle cli_sessions): sichtbar, einzeln widerrufbar, mit Höchstalter. Das Terminal
-// behält eine echte Supabase-Sitzung, einen eigenen Token-Typ gibt es bewusst nicht (docs/SETUP.md, "Terminal-Anmeldung").
+// behält eine echte Supabase-Sitzung, einen eigenen Token-Typ gibt es bewusst nicht (docs/SETUP.md, "Terminal sign-in").
 // Nur der Server liest und schreibt. Jede Funktion wirft bei einem Datenbankfehler, die Routen antworten dann 503.
 
 const TABLE = "cli_sessions";

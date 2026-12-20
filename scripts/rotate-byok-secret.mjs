@@ -1,7 +1,7 @@
 /**
  * Schlüsselt die gespeicherten BYOK-Keys (user_api_keys.encrypted_key) bei einer Rotation von
  * API_KEY_ENCRYPTION_SECRET um: das alte Secret steht in API_KEY_ENCRYPTION_SECRET_PREVIOUS, das neue in
- * API_KEY_ENCRYPTION_SECRET. Ablauf (docs/SETUP.md, "BYOK-Secret rotieren"):
+ * API_KEY_ENCRYPTION_SECRET. Ablauf (docs/SETUP.md, "Rotating the BYOK secret"):
  *   1. Neues Secret erzeugen (mindestens 32 Zeichen Zufall, siehe .env.example).
  *   2. In Vercel: PREVIOUS = altes Secret, API_KEY_ENCRYPTION_SECRET = neues Secret. Deployen. Ab jetzt öffnet
  *      die App beide, schreibt aber nur noch unter dem neuen.

@@ -7,7 +7,7 @@ import "server-only";
 // mit dem Anon-Key, an dem die Route vorbeigeht.
 //
 // Der Schalter allein schwächt die Prüfung: ohne CAPTCHA im Supabase-Dashboard prüft dann niemand. Deshalb erst das
-// Dashboard, dann der Schalter (docs/SETUP.md, "Anmelden: Sperre je Konto").
+// Dashboard, dann der Schalter (docs/SETUP.md, "Sign-in: lockout per account").
 
 /** Prüft Supabase Auth das Turnstile-Token statt `/api/auth`? Nur der Wert "true" schaltet um. */
 export function captchaViaSupabase(): boolean {

@@ -76,7 +76,7 @@ export function localSupabase(): LocalSupabase {
       throw new Error(
         "E2E: der lokale Supabase-Stack antwortet nicht. Erst `supabase start` ausführen " +
           "(oder E2E_SUPABASE_CLI auf den Aufruf der CLI setzen, z. B. " +
-          '"npx --yes supabase@2.119.0"). Siehe docs/SETUP.md, Abschnitt "Ende-zu-Ende-Tests". ' +
+          '"npx --yes supabase@2.119.0"). Siehe docs/SETUP.md, Abschnitt "End-to-end tests". ' +
           `Ursache: ${err instanceof Error ? err.message.split("\n")[0] : String(err)}`
       );
     }

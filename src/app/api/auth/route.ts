@@ -218,7 +218,7 @@ async function signUp(
   supabase: AuthClient,
   captchaToken: string | undefined
 ): Promise<Response> {
-  // Bewusst offen: mit "Confirm email" aus (Entscheid, docs/SETUP.md, "Auth-Mails") antwortet GoTrue für eine
+  // Bewusst offen: mit "Confirm email" aus (Entscheid, docs/SETUP.md, "Auth emails") antwortet GoTrue für eine
   // vergebene Adresse mit "User already registered", und die Seite sagt es. Das zeigt, ob eine Adresse ein Konto
   // hat. Verbergen ginge hier nicht: eine neue Adresse bekommt sofort eine Sitzung, eine vergebene nie.
   // Bekannte und naheliegende Passwörter (password.ts, Betriebs-Audit

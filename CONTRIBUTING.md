@@ -11,12 +11,13 @@ Thanks for taking a look. I maintain PromptPrinter alone, in my spare time, so a
 - Some things were removed on purpose and won't come back: payments and paid plans, the old generation pipeline with
   its result tabs, the mode and target-tool pickers. The product is also not aimed at users of particular coding
   tools. There are deliberately no embeddings either
-  ([why](docs/SETUP.md#projekt-gedächtnis-ai-project-brain), in German).
+  ([why](docs/SETUP.md#project-memory-ai-project-brain)).
 
 ## Language
 
-The documentation in `docs/` and most code comments are in German, because that is how the project grew. The README
-and this file are in English, and so is the documentation of the terminal app in [`cli/`](cli/README.md).
+The documentation for users and contributors is in English: the README, this file, [docs/SETUP.md](docs/SETUP.md),
+[docs/DOCKER.md](docs/DOCKER.md) and the terminal app's [README](cli/README.md). Most code comments, the design notes
+and the changelog in `docs/` are in German, because that is how the project grew.
 
 Issues, pull requests and reviews can be in English or German. If you don't write German, write new comments in
 English and say so in the pull request.
@@ -35,7 +36,7 @@ To run the app you also need Docker for the local Supabase stack, which applies 
 `supabase/migrations/` itself:
 
 - **With a model:** follow ["Run the web app yourself"](README.md#3-run-the-web-app-yourself) in the README (local
-  Supabase and Ollama). More detail, in German: [docs/SETUP.md](docs/SETUP.md#selbst-betreiben).
+  Supabase and Ollama). More detail: [docs/SETUP.md](docs/SETUP.md#self-hosting).
 - **Without a model:** follow the same steps and leave out `LLM_BASE_URL` and `LLM_MODEL`. In development the chat
   then answers with a placeholder reply. A normal account gets three of these, then the app asks for your own API
   key; for unlimited testing, set `is_admin` to true on your row in the `profiles` table (Supabase Studio,
@@ -60,7 +61,7 @@ npx vitest run src/shared/lib/utils.test.ts
 ```
 
 Browser tests (`npm run test:e2e`) need Docker and the local Supabase stack, see
-[docs/SETUP.md](docs/SETUP.md#ende-zu-ende-tests). CI runs them for pull requests that touch the app, the tests or
+[docs/SETUP.md](docs/SETUP.md#end-to-end-tests). CI runs them for pull requests that touch the app, the tests or
 the database.
 
 The terminal app is its own package without dependencies (Node 22 or newer):
@@ -91,7 +92,7 @@ the root folder, in the same pull request. The skill in `skill/` is no longer de
 | add a page for signed-in users or a public page | list it in `APP_PREFIXES` or `PUBLIC_PREFIXES` in `src/shared/lib/app-routes.ts` |
 | add a cookie or a `localStorage` key | list it in `src/features/marketing/lib/cookie-inventory.ts` |
 | read a new environment variable | add it to `.env.example` |
-| change the database | add a new SQL file in `supabase/migrations/` with row-level security, a `revoke all` for `anon` and `authenticated` and explicit grants, and [regenerate the types](docs/SETUP.md#datenbank-typen). I apply migrations to production |
+| change the database | add a new SQL file in `supabase/migrations/` with row-level security, a `revoke all` for `anon` and `authenticated` and explicit grants, and [regenerate the types](docs/SETUP.md#database-types). I apply migrations to production |
 | add a file under `src/server/` | start it with `import "server-only"`. Secrets never get a `NEXT_PUBLIC_` prefix |
 | call a model | go through `src/server/llm/`, never straight through a provider SDK |
 | validate data with Zod | import `z` from `@/shared/lib/zod`, not from `zod` (in browser code as `import * as z`) |

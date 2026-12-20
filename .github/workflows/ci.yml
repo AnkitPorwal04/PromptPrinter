@@ -160,7 +160,7 @@ jobs:
   # verify, damit der Lauf nicht länger wird und eine Messung nie einen PR rot
   # färbt: die Schritte dürfen scheitern (continue-on-error), der Job bleibt
   # grün. Ein Test, der kaputt ist, fängt verify ab. Eine Schwelle gibt es
-  # bewusst nicht, erst ein Basiswert (docs/SETUP.md, "Testabdeckung").
+  # bewusst nicht, erst ein Basiswert (docs/SETUP.md, "Test coverage").
   coverage:
     name: Testabdeckung (Messung, blockiert nicht)
     runs-on: ubuntu-latest

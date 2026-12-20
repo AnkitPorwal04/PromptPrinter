@@ -15,7 +15,7 @@ import { describe, expect, it } from "vitest";
 // `engines.node` in package.json die Projekt-Einstellung übersteuert (Vercel-
 // Dokumentation, "Node.js versions"), entscheidet in Wahrheit die engines-Zeile,
 // und die prüft dieser Test. Wer die Hauptversion wechselt, stellt zusätzlich die
-// Vercel-Einstellung auf dieselbe Version (docs/SETUP.md, "Node-Version").
+// Vercel-Einstellung auf dieselbe Version (docs/SETUP.md, "Node version").
 
 const ROOT = join(__dirname, "..", "..");
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8").replaceAll("\r\n", "\n");
@@ -113,10 +113,10 @@ describe(`Node ${major} an allen Stellen`, () => {
     );
   });
 
-  it("docs/SETUP.md beschreibt die Version unter 'Node-Version'", () => {
+  it("docs/SETUP.md beschreibt die Version unter 'Node version'", () => {
     const setup = read("docs/SETUP.md");
-    const section = setup.split(/^### Node-Version\s*$/m)[1]?.split(/^#{2,3} /m)[0] ?? "";
-    expect(section, "Abschnitt '### Node-Version' fehlt").not.toBe("");
+    const section = setup.split(/^### Node version\s*$/m)[1]?.split(/^#{2,3} /m)[0] ?? "";
+    expect(section, "Abschnitt '### Node version' fehlt").not.toBe("");
     // Die fett gesetzte Festlegung, nicht irgendeine Erwähnung: der Abschnitt
     // nennt zur Einordnung auch Node 22, 20 und 26.
     expect(section).toContain(`**Node ${major}**`);

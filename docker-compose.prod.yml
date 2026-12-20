@@ -13,7 +13,7 @@
 # memory — production access is opt-in, not opt-out.
 #
 # Selbst betrieben reicht eine Datei: `docker compose -f docker-compose.prod.yml up --build -d` ohne --env-file
-# liest die Build-Args ebenfalls aus `.env` (docs/SETUP.md, "Selbst betreiben").
+# liest die Build-Args ebenfalls aus `.env` (docs/SETUP.md, "Self-hosting").
 #
 # Liest alle Env-Vars (Build + Runtime) aus `.env`.
 # - Build-Args werden via ${VAR}-Interpolation aus `.env.local` gezogen (siehe
@@ -45,14 +45,14 @@ services:
     container_name: promptprinter-prod
     restart: unless-stopped
     # Reines http: in Betrieb gehört ein Reverse Proxy mit TLS davor (docs/DOCKER.md,
-    # "Hinter einem Reverse Proxy betreiben"), und nur er darf diesen Port erreichen: deshalb standardmässig nur an
+    # "Running behind a reverse proxy"), und nur er darf diesen Port erreichen: deshalb standardmässig nur an
     # 127.0.0.1 (HOST_BIND), die App vertraut X-Forwarded-For.
     ports:
       - "${HOST_BIND:-127.0.0.1}:${HOST_PORT:-3001}:3000"
     env_file:
       - .env
     # Der eigene Rechner unter seinem Docker-Namen, auch unter Linux, wo Docker ihn nicht von selbst kennt: ein
-    # Modell-Server dort (LLM_BASE_URL=http://host.docker.internal:11434/v1, docs/SETUP.md, "Selbst betreiben").
+    # Modell-Server dort (LLM_BASE_URL=http://host.docker.internal:11434/v1, docs/SETUP.md, "Self-hosting").
     extra_hosts:
       - "host.docker.internal:host-gateway"
     healthcheck:

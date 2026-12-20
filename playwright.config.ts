@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 import { E2E_ORIGIN, E2E_PORT, serverEnv } from "./e2e/support/env";
 
 // Ende-zu-Ende-Smoketests (Betriebs-Audit, M1/M2). Ablauf, Voraussetzungen und
-// was bewusst NICHT geprüft wird: docs/SETUP.md, Abschnitt "Ende-zu-Ende-Tests".
+// was bewusst NICHT geprüft wird: docs/SETUP.md, Abschnitt "End-to-end tests".
 //
 // Lokal: `supabase start`, dann `npm run test:e2e`.
 // CI:    .github/workflows/e2e.yml.

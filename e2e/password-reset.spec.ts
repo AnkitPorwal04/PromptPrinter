@@ -10,7 +10,7 @@ import { callbackLink, deleteMailsFor, waitForMail } from "./support/mailbox";
 // auffiele, wenn es bricht.
 //
 // Geprüft wird die Vorlage aus dem Repository. Was im Dashboard der Produktion
-// steht, sieht dieser Test nicht (docs/SETUP.md, "Auth-Mails").
+// steht, sieht dieser Test nicht (docs/SETUP.md, "Auth emails").
 
 const NEW_PASSWORD = "Birke-Sturm-Hafen-52!";
 

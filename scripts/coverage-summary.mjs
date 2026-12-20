@@ -11,7 +11,7 @@
  * kein Test eine Anweisung ausführt: ihre Zahl zeigt einen Rückschritt, den eine Quote je Verzeichnis verschluckt.
  *
  * Es gibt bewusst keine Schwelle und keinen Fehlschlag wegen einer Zahl (#221):
- * erst ein Basiswert (docs/SETUP.md, "Testabdeckung"), danach eine Ratsche, wenn
+ * erst ein Basiswert (docs/SETUP.md, "Test coverage"), danach eine Ratsche, wenn
  * Kasum es will. Der Exit-Code sagt nur, ob der Bericht lesbar war.
  *
  * Usage: node scripts/coverage-summary.mjs [Pfad zur coverage-summary.json]

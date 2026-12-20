@@ -2,7 +2,7 @@ name: E2E
 
 # Ende-zu-Ende-Smoketests gegen einen lokalen Supabase-Stack (Betriebs-Audit
 # 04.10.2026, M1/M2). Was sie abdecken und was nicht: docs/SETUP.md, Abschnitt
-# "Ende-zu-Ende-Tests".
+# "End-to-end tests".
 #
 # Was dieser Lauf beweist, über die Tests selbst hinaus: dass sich die
 # Datenbank allein aus supabase/migrations/ nachbauen lässt. `supabase start`

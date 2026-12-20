@@ -1,7 +1,7 @@
 import "server-only";
 
 // Der zweite Faktor als Schranke. Hat ein Konto einen bestätigten Faktor, muss die Sitzung ihn auch nachgewiesen haben
-// (AAL2 im JWT). Die drei Aktionen, die das auf dem Server verlangen, stehen in docs/SETUP.md, "Zweiter Faktor".
+// (AAL2 im JWT). Die drei Aktionen, die das auf dem Server verlangen, stehen in docs/SETUP.md, "Second factor".
 
 type WithFactors = { factors?: { status: string }[] | null };
 
