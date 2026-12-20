@@ -11,6 +11,13 @@ verschobene Datei zeigt auf ihren neuen Ort (`src/server/llm.ts` → `src/server
 
 ---
 
+## 2026-12-20: Fehlerprotokolle sind lesbar (Branch `fix/error-logging`)
+
+- **Befund:** Datenbankfehler von Supabase sind einfache Objekte und standen als `[object Object]` im Log. `error.cause`
+  fehlte, also sagte `DatabaseReadError` nie, warum das Lesen scheiterte. Stacks wurden wie freier Text auf 40 Zeichen gekürzt.
+- **Jetzt:** `captureError` liest `message` und `code` auch aus Objekten und aus `cause`, `details` und `hint` bleiben weg
+  (`details` kann Werte aus der Zeile nennen). Vom Stack stehen nur die Aufrufzeilen da, ungekürzt und ohne die Meldung.
+
 ## 2026-12-20: Wiki, Setup-, Docker- und Sicherheits-Doku auf Englisch (Branch `docs/english-docs`)
 
 - **Auf Kasums Auftrag:** was Besucher des Repos lesen, ist englisch. Übersetzt: `docs/SETUP.md`, `docs/DOCKER.md`,
