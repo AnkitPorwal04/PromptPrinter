@@ -32,7 +32,6 @@
   "src/app/api/chat/reply-stream.ts": 25,
   "src/app/api/chat/route.ts": 6,
   "src/app/api/chat/turn.ts": 11,
-  "src/app/api/health/route.ts": 3,
   "src/app/api/projects/route.ts": 4,
   "src/app/layout.tsx": 4,
   "src/features/auth/components/sign-in-experience.tsx": 7,

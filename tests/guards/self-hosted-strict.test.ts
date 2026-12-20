@@ -38,7 +38,7 @@ async function fresh(env: Record<string, string>) {
     import("@/server/llm"),
     import("@/app/api/health/route"),
   ]);
-  return { ...envModule, ...rateLimitModule, ...llm, health: health.GET };
+  return { ...envModule, ...rateLimitModule, ...llm, health: () => health.GET(new Request("http://localhost/api/health")) };
 }
 
 async function drain(gen: AsyncGenerator<string>) {
@@ -69,7 +69,7 @@ describe.each(STRICT)("so streng wie vorher: %s", (_label, env) => {
 
   it("/api/health: ohne Upstash 503", async () => {
     const { health } = await fresh(env);
-    expect(health().status).toBe(503);
+    expect((await health()).status).toBe(503);
   });
 
   it("Kostenkette: der Endpunkt hebt Plan und Gratis-Rahmen nicht auf", async () => {
@@ -101,7 +101,7 @@ describe("Gegenprobe: SELF_HOSTED=1 auf einem eigenen Rechner lockert genau dies
     const { missingProductionEnv, rateLimit, health, selfHostedEndpointActive } = await fresh(selfHosted);
     expect(missingProductionEnv().map((m) => m.name)).not.toContain("UPSTASH_REDIS_REST_URL");
     expect((await rateLimit("ip:self", { limit: 100, windowMs: 60_000 })).allowed).toBe(true);
-    expect(health().status).toBe(200);
+    expect((await health()).status).toBe(200);
     expect(selfHostedEndpointActive()).toBe(true);
   });
 
