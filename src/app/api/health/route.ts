@@ -1,25 +1,18 @@
 import { NextResponse } from "next/server";
+import { dependenciesReachable } from "@/server/health-probe";
 import { isSelfHosted } from "@/server/self-hosted";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Liveness/readiness probe (Security-Audit finding M-4). docker-compose's
-// healthcheck used to GET "/", which is the marketing page: it renders fine
-// from static output even when Supabase is unreachable, so a container could
-// report healthy while nothing a signed-in user does actually works.
+// Zwei Prüfungen, beide ohne Anmeldung, weil ein Uptime-Wächter keine Sitzung hat:
 //
-// Deliberately UNAUTHENTICATED and deliberately uninformative. An uptime
-// checker has no session, so a gate would defeat the purpose — which means the
-// response must not become a reconnaissance endpoint either. It reports only
-// whether the process is up and whether its load-bearing configuration is
-// present, never versions, never hostnames, never which provider is in use, and
-// never why something is missing.
+// - /api/health: läuft der Prozess und ist die nötige Konfiguration gesetzt. Ohne Netzaufruf; der Healthcheck des
+//   Containers (docker-compose.prod.yml) fragt das, und ein Ausfall bei Supabase oder Upstash macht den Container nicht krank.
+// - /api/health?deep=1: dazu antworten Datenbank und Redis (server/health-probe.ts). Diese Adresse ist für den
+//   Uptime-Wächter.
 //
-// No network calls: this must stay cheap enough to poll every few seconds, and
-// a probe that pings Supabase on every request would turn an uptime monitor
-// into a load generator (and would fail the container over a transient upstream
-// blip, which is the opposite of useful).
+// Die Antwort verrät nichts: nie Versionen, Hostnamen oder Anbieter, und nie, was fehlt oder ausgefallen ist.
 const REQUIRED_FOR_SIGNED_IN_USE = [
   "NEXT_PUBLIC_SUPABASE_URL",
   "NEXT_PUBLIC_SUPABASE_ANON_KEY",
@@ -31,19 +24,20 @@ const REQUIRED_FOR_SIGNED_IN_USE = [
 // Im Einzelbetrieb zählt das Ratenlimit im Speicher (server/self-hosted.ts), Upstash fehlt dort mit Absicht.
 const OPTIONAL_WHEN_SELF_HOSTED: readonly string[] = ["UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"];
 
-export function GET() {
+export async function GET(request: Request) {
   const selfHosted = isSelfHosted();
   const configured = REQUIRED_FOR_SIGNED_IN_USE.every(
     (name) => (process.env[name] ?? "").trim() !== "" || (selfHosted && OPTIONAL_WHEN_SELF_HOSTED.includes(name))
   );
 
-  // 503 rather than a 200 carrying {status:"degraded"}: an uptime monitor and a
-  // container healthcheck both act on the status code, and a misconfigured
-  // deployment should fail the probe rather than report success in the body.
+  const deep = new URL(request.url).searchParams.get("deep") === "1";
+  const healthy = configured && (!deep || (await dependenciesReachable()));
+
+  // 503 statt 200 mit {status:"degraded"}: Uptime-Wächter und Healthcheck handeln nach dem Statuscode.
   return NextResponse.json(
-    { status: configured ? "ok" : "degraded" },
+    { status: healthy ? "ok" : "degraded" },
     {
-      status: configured ? 200 : 503,
+      status: healthy ? 200 : 503,
       headers: { "cache-control": "no-store" },
     }
   );

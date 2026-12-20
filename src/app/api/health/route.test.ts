@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { GET } from "./route";
 
 // Security-Audit finding M-4: the container healthcheck used to GET "/", the
@@ -6,6 +6,11 @@ import { GET } from "./route";
 // backend is reachable — so a broken deployment reported healthy.
 
 const originalEnv = { ...process.env };
+
+const probe = vi.hoisted(() => vi.fn(async () => true));
+vi.mock("@/server/health-probe", () => ({ dependenciesReachable: probe }));
+
+const get = (query = "") => GET(new Request(`http://localhost/api/health${query}`));
 
 const REQUIRED = [
   "NEXT_PUBLIC_SUPABASE_URL",
@@ -21,12 +26,14 @@ function setAllRequired() {
 
 afterEach(() => {
   process.env = { ...originalEnv };
+  probe.mockReset();
+  probe.mockResolvedValue(true);
 });
 
 describe("GET /api/health", () => {
   it("reports ok when every load-bearing variable is present", async () => {
     setAllRequired();
-    const res = GET();
+    const res = await get();
     expect(res.status).toBe(200);
     await expect(res.json()).resolves.toEqual({ status: "ok" });
   });
@@ -35,7 +42,7 @@ describe("GET /api/health", () => {
     setAllRequired();
     delete process.env[missing];
 
-    const res = GET();
+    const res = await get();
 
     expect(res.status).toBe(503);
     await expect(res.json()).resolves.toEqual({ status: "degraded" });
@@ -44,7 +51,7 @@ describe("GET /api/health", () => {
   it("treats a blank value as missing", async () => {
     setAllRequired();
     process.env.SUPABASE_SERVICE_ROLE_KEY = "   ";
-    expect(GET().status).toBe(503);
+    expect((await get()).status).toBe(503);
   });
 
   // The endpoint is unauthenticated by necessity, so it must not become a
@@ -54,15 +61,15 @@ describe("GET /api/health", () => {
     setAllRequired();
     delete process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-    const body = (await GET().json()) as Record<string, unknown>;
+    const body = (await (await get()).json()) as Record<string, unknown>;
 
     expect(Object.keys(body)).toEqual(["status"]);
     expect(JSON.stringify(body)).not.toContain("SUPABASE");
   });
 
-  it("is never cached, so a probe always sees current state", () => {
+  it("is never cached, so a probe always sees current state", async () => {
     setAllRequired();
-    expect(GET().headers.get("cache-control")).toBe("no-store");
+    expect((await get()).headers.get("cache-control")).toBe("no-store");
   });
 });
 
@@ -75,20 +82,54 @@ describe("GET /api/health im Einzelbetrieb (SELF_HOSTED=1)", () => {
     process.env.SELF_HOSTED = "1";
   }
 
-  it("ist ohne Upstash gesund: das Ratenlimit zählt dort im Speicher", () => {
+  it("ist ohne Upstash gesund: das Ratenlimit zählt dort im Speicher", async () => {
     selfHostedWithoutUpstash();
-    expect(GET().status).toBe(200);
+    expect((await get()).status).toBe(200);
   });
 
-  it("verlangt Supabase weiter", () => {
+  it("verlangt Supabase weiter", async () => {
     selfHostedWithoutUpstash();
     delete process.env.SUPABASE_SERVICE_ROLE_KEY;
-    expect(GET().status).toBe(503);
+    expect((await get()).status).toBe(503);
   });
 
-  it("gilt auf Vercel nicht: dort bleibt Upstash Pflicht", () => {
+  it("gilt auf Vercel nicht: dort bleibt Upstash Pflicht", async () => {
     selfHostedWithoutUpstash();
     process.env.VERCEL = "1";
-    expect(GET().status).toBe(503);
+    expect((await get()).status).toBe(503);
+  });
+});
+
+describe("GET /api/health?deep=1", () => {
+  it("fragt Datenbank und Redis nur mit ?deep=1", async () => {
+    setAllRequired();
+    probe.mockResolvedValue(false);
+
+    expect((await get()).status).toBe(200);
+    expect((await get("?deep=0")).status).toBe(200);
+    expect(probe).not.toHaveBeenCalled();
+  });
+
+  it("antwortet ok, wenn beide antworten", async () => {
+    setAllRequired();
+    const res = await get("?deep=1");
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({ status: "ok" });
+    expect(probe).toHaveBeenCalledOnce();
+  });
+
+  it("antwortet 503, wenn ein Dienst nicht antwortet, und sagt nicht welcher", async () => {
+    setAllRequired();
+    probe.mockResolvedValue(false);
+    const res = await get("?deep=1");
+    expect(res.status).toBe(503);
+    await expect(res.json()).resolves.toEqual({ status: "degraded" });
+  });
+
+  it("prüft ohne Konfiguration nichts", async () => {
+    setAllRequired();
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    expect((await get("?deep=1")).status).toBe(503);
+    expect(probe).not.toHaveBeenCalled();
   });
 });

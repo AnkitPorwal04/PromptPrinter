@@ -726,6 +726,20 @@ There are no administrator actions in the app: `profiles.is_admin` only lifts li
 happen in the Supabase dashboard. Not checked is operation on a real day: there is no staging, and the volume of
 log lines is not measured.
 
+## Health check
+
+`/api/health` needs no sign-in and answers only `ok` (200) or `degraded` (503).
+
+| Address | Checks | Who calls it |
+|---|---|---|
+| `/api/health` | the process is up and the mandatory variables are set, no network call | the container healthcheck (`docker-compose.prod.yml`), CI |
+| `/api/health?deep=1` | the same, plus one query to the database and one ping to Redis (two seconds each) | an uptime monitor |
+
+Point an uptime monitor at the second address: the first one stays `ok` while the database is paused or Redis is down.
+The result of the deep check is reused for ten seconds per instance, so calling it in a loop adds no load. Which
+service failed is only in the log (`health.dependency_unreachable`). Without Upstash (self-hosting) only the database
+is queried.
+
 ## Terminal sign-in (decision: secure it, no token type of its own)
 
 The terminal gets a real Supabase session; there is deliberately no own, narrowly limited token type (#228). Such a
