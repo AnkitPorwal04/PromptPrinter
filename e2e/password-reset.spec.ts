@@ -3,19 +3,15 @@ import { test, expect } from "./support/fixtures";
 import { localSupabase, stackSiteUrl } from "./support/env";
 import { callbackLink, deleteMailsFor, waitForMail } from "./support/mailbox";
 
-// Der Passwort-Reset über die ECHTE Mail: Formular → Mail im Postfach → Link →
-// neues Passwort → Anmeldung. Lokal ist die Bestätigungsmail aus, und der Reset-Link
-// ist ein Zusammenspiel aus der Vorlage (supabase/templates/recovery.html), der
-// Site-URL des Stacks und der Route /auth/callback, das sonst erst in Produktion
-// auffiele, wenn es bricht.
-//
-// Geprüft wird die Vorlage aus dem Repository. Was im Dashboard der Produktion
-// steht, sieht dieser Test nicht (docs/SETUP.md, "Auth emails").
+// The password reset through the REAL mail: form → mail in the mailbox → link → new password → sign-in. Locally the confirmation
+// mail is off, and the reset link is an interplay of the template (supabase/templates/recovery.html), the stack's site URL and the
+// route /auth/callback, which would otherwise be noticed only in production when it breaks.
+// What is checked is the template from the repository. What stands in production's dashboard this test doesn't see (docs/SETUP.md, "Auth emails").
 
 const NEW_PASSWORD = "Birke-Sturm-Hafen-52!";
 
-// #376: `/auth/v1/recover` ist mit dem öffentlichen Anon-Key direkt erreichbar. Wer dort `redirect_to` für eine fremde
-// Adresse setzt, bringt nichts in den Link der Mail: er trägt nur das echte Token und führt auf das neue Passwort.
+// #376: `/auth/v1/recover` is directly reachable with the public anon key. Whoever sets `redirect_to` there for a foreign address
+// brings nothing into the mail's link: it carries only the real token and leads to the new password.
 test("Die Reset-Mail übernimmt nichts aus redirect_to", async ({ account }) => {
   const { url: supabaseUrl, anonKey } = localSupabase();
   const anon = createClient(supabaseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -43,22 +39,21 @@ test("Passwort-Reset über die Mail: Link der Vorlage, neues Passwort, alte Zuga
     await page.goto("/reset-password");
     await page.locator("#reset-email").fill(account.email);
     await page.getByRole("button", { name: /Send link/ }).click();
-    // Die Oberfläche bestätigt neutral, ob es die Adresse gibt oder nicht.
+    // The interface confirms neutrally whether the address exists or not.
     await expect(page.getByText(account.email)).toBeVisible({ timeout: 20_000 });
 
-    // Die Mail, die ein Mensch bekäme.
+    // The mail a human would get.
     const mail = await waitForMail(account.email);
     expect(mail.subject).toBe("Reset your PromptPrinter password");
     expect(mail.html).toContain('lang="en"');
 
-    // Der Link läuft über /auth/callback der App (nicht über Supabases /verify),
-    // trägt das feste `next`, den Token und den richtigen type.
+    // The link runs through the app's /auth/callback (not through Supabase's /verify), carries the fixed `next`, the token and the right type.
     const { mail: url, onTestServer: link } = callbackLink(mail.html);
     expect(url.searchParams.get("next")).toBe("/reset-password/update");
     expect(url.searchParams.get("type")).toBe("recovery");
     expect(url.searchParams.get("token_hash")).toBeTruthy();
 
-    // Der Link führt zur Seite für das neue Passwort, mit gültiger Reset-Sitzung.
+    // The link leads to the page for the new password, with a valid reset session.
     await page.goto(link);
     await expect(page).toHaveURL(/\/reset-password\/update/, { timeout: 30_000 });
     await page.locator("#new-password").fill(NEW_PASSWORD);
@@ -66,7 +61,7 @@ test("Passwort-Reset über die Mail: Link der Vorlage, neues Passwort, alte Zuga
     await page.getByRole("button", { name: "Save password" }).click();
     await expect(page).toHaveURL(/\/chats\/new/, { timeout: 30_000 });
 
-    // Das neue Passwort gilt, das alte nicht mehr.
+    // The new password applies, the old one doesn't any more.
     const { url: supabaseUrl, anonKey } = localSupabase();
     const anon = () => createClient(supabaseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const withNew = await anon().auth.signInWithPassword({ email: account.email, password: NEW_PASSWORD });
@@ -74,7 +69,7 @@ test("Passwort-Reset über die Mail: Link der Vorlage, neues Passwort, alte Zuga
     const withOld = await anon().auth.signInWithPassword({ email: account.email, password: account.password });
     expect(withOld.error, "das alte Passwort muss ungültig sein").not.toBeNull();
 
-    // Ein Reset-Link ist nur einmal gültig: ein zweiter Besuch führt nicht ins Konto.
+    // A reset link is valid only once: a second visit doesn't lead into the account.
     await page.context().clearCookies();
     await page.goto(link);
     await expect(page).toHaveURL(/\/login\?error=auth_callback_failed/, { timeout: 30_000 });

@@ -2,8 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { test, expect, adminClient, createAccount, removeAccount, signIn } from "./support/fixtures";
 import { E2E_ORIGIN, localSupabase } from "./support/env";
 
-// Das Sicherheitsprotokoll gegen den lokalen Stack: echte Rechte, echte Prüfregeln. Die Routen schreiben hinein, der
-// Browser kommt nicht heran, der Server kann nichts umschreiben, und die Frist greift wirklich.
+// The security log against the local stack: real rights, real check rules. The routes write into it, the browser can't reach it, the server can't rewrite anything, and the retention really takes effect.
 
 async function eventsOf(userId: string) {
   const { data, error } = await adminClient()

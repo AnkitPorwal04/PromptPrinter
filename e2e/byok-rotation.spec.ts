@@ -3,16 +3,16 @@ import { createCipheriv, createDecipheriv, hkdfSync, randomBytes, scryptSync } f
 import { test, expect, adminClient, createAccount, removeAccount, type Account } from "./support/fixtures";
 import { localSupabase } from "./support/env";
 
-// Die Probe der Umschlüsselung gegen den lokalen Stack: echte Tabelle, echte Prüfregeln, echtes PostgREST und dasselbe
-// Skript wie gegen die Produktion, als eigener Prozess. Die Fake-Datenbank in tests/guards/rotate-byok-secret.test.ts
-// deckt die Einzelfälle ab; hier zählt, dass Filter, Spaltenrechte und Schreibweg wirklich tragen. Die Secrets gelten nur
-// für diesen Lauf. Das Format steht hier ein drittes Mal, von Hand: so prüft der Test, was wirklich in der Tabelle liegt.
+// The rehearsal of the re-keying against the local stack: real table, real check rules, real PostgREST and the same script as
+// against production, as a process of its own. The fake database in tests/guards/rotate-byok-secret.test.ts covers the individual
+// cases; here it counts that filters, column rights and write path really hold. The secrets apply only for this run. The format
+// stands here a third time, by hand: so the test checks what really lies in the table.
 
 const newSecret = () => randomBytes(32).toString("base64");
 
 type Bound = { user_id: string; provider: string };
 
-/** Ein Wert ohne `pp2.` (base64, scrypt mit festem Salz, ohne Bindung). Das Skript öffnet ihn nicht. */
+/** A value without `pp2.` (base64, scrypt with fixed salt, without binding). The script doesn't open it. */
 function legacyBlob(secret: string, plaintext: string): string {
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", scryptSync(secret, "promptprinter-byok", 32), iv);
@@ -35,7 +35,7 @@ function boundBlob(secret: string, plaintext: string, row: Bound): string {
   return `pp2.${kidOf(secret)}.${Buffer.concat([iv, cipher.getAuthTag(), ciphertext]).toString("base64url")}`;
 }
 
-/** Öffnet einen Wert im neuen Format, null wenn Secret oder Zeile nicht passen. */
+/** Opens a value in the new format, null if secret or row don't match. */
 function openBound(secret: string, blob: string, row: Bound): string | null {
   const [prefix, kid, payload] = blob.split(".");
   if (prefix !== "pp2" || kid !== kidOf(secret)) return null;
@@ -50,7 +50,7 @@ function openBound(secret: string, blob: string, row: Bound): string | null {
   }
 }
 
-/** Das Skript so aufgerufen, wie der Kopfkommentar es beschreibt. */
+/** The script called as the header comment describes. */
 function runScript(current: string, previous: string, apply: boolean) {
   const { url, serviceRoleKey } = localSupabase();
   const result = spawnSync(process.execPath, ["scripts/rotate-byok-secret.mjs", ...(apply ? ["--apply"] : [])], {
@@ -91,7 +91,7 @@ test.describe("Umschlüsseln der BYOK-Keys", () => {
     first = await createAccount("byok-a");
     second = await createAccount("byok-b");
   });
-  // Die Zeilen zuerst: das Skript liest die ganze Tabelle, und ein Rest aus diesem Test wäre im nächsten eine fremde Zeile.
+  // The rows first: the script reads the whole table, and a remainder from this test would be a foreign row in the next.
   test.afterEach(async () => {
     await adminClient().from("user_api_keys").delete().in("user_id", [first.id, second.id]);
     await removeAccount(first.id);
@@ -105,7 +105,7 @@ test.describe("Umschlüsseln der BYOK-Keys", () => {
     await insertKey(first, "openai", boundBlob(oldSecret, "sk-openai-erster", bind(first, "openai")));
     await insertKey(second, "anthropic", boundBlob(oldSecret, "sk-ant-zweiter", bind(second, "anthropic")));
 
-    // Probelauf: zählt und schreibt nichts.
+    // Dry run: counts and writes nothing.
     const before = await rowsOf(first);
     const dry = runScript(newOne, oldSecret, false);
     expect(dry.code, dry.out).toBe(1);
@@ -123,12 +123,12 @@ test.describe("Umschlüsseln der BYOK-Keys", () => {
     expect(openBound(newOne, secondAnthropic.encrypted_key, secondAnthropic)).toBe("sk-ant-zweiter");
     expect(openBound(oldSecret, firstAnthropic.encrypted_key, firstAnthropic)).toBeNull();
 
-    // Ohne PREVIOUS hat ein zweiter Lauf nichts mehr zu tun.
+    // Without PREVIOUS a second run has nothing left to do.
     const again = runScript(newOne, "", false);
     expect(again.code, again.out).toBe(0);
     expect(again.out).toContain("offen:              0");
 
-    // Getauschte Chiffretexte öffnet danach nichts mehr, und das Skript schreibt nicht darüber.
+    // Swapped ciphertexts are opened by nothing afterwards, and the script doesn't write over them.
     const admin = adminClient();
     await admin.from("user_api_keys").update({ encrypted_key: secondAnthropic.encrypted_key }).eq("id", firstAnthropic.id);
     await admin.from("user_api_keys").update({ encrypted_key: firstAnthropic.encrypted_key }).eq("id", secondAnthropic.id);

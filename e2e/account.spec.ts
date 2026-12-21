@@ -1,8 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { test, expect, adminClient, createAccount, makeAdmin, removeAccount, sendFirstMessage } from "./support/fixtures";
 
-// Das Konto gehört dem Nutzer: er kann seine Daten mitnehmen, die Sprache
-// wählen und das Konto samt allem Gespeicherten wieder löschen.
+// The account belongs to the user: they can take their data along, choose the language and delete the account with everything stored.
 
 test.describe("Konto", () => {
   test("der Datenexport enthält die eigenen Daten, aber nichts Fremdes und keine Geheimnisse", async ({
@@ -11,8 +10,7 @@ test.describe("Konto", () => {
     await makeAdmin(account);
     await sendFirstMessage(page, "Frage für den Export", { name: "briefing.txt", content: "Inhalt der Datei" });
 
-    // Ein zweites Konto mit einem Chat: sein Inhalt darf im Export des ersten
-    // nirgends auftauchen (RLS plus das ausdrückliche user_id-Filtern).
+    // A second account with a chat: its content must appear nowhere in the first's export (RLS plus the explicit user_id filtering).
     const other = await createAccount("other");
     try {
       const admin = adminClient();
@@ -27,8 +25,7 @@ test.describe("Konto", () => {
         role: "user",
         content: "GEHEIME-NACHRICHT-DES-ANDEREN",
       });
-      // Ein eigener gespeicherter Prompt mit zwei Fassungen und ein fremder: der Verlauf (Migration 0061) gehört in
-      // den Export, der fremde nicht.
+      // An own saved prompt with two versions and a foreign one: the history (migration 0061) belongs in the export, the foreign one doesn't.
       const { data: own } = await admin
         .from("saved_prompts")
         .insert({ user_id: account.id, outputs: { prompt: "Erste Fassung", title: "Export" } })
@@ -56,10 +53,10 @@ test.describe("Konto", () => {
         expect.objectContaining({ promptId: own!.id, version: 2, content: "Zweite Fassung" }),
       ]);
 
-      // Nichts Fremdes, und keine Geheimnisse oder Interna.
+      // Nothing foreign, and no secrets or internals.
       expect(raw).not.toContain("GEHEIME");
       expect(raw).not.toMatch(/storage_path|storagePath|encrypted_key|service_role/);
-      expect(raw).not.toContain("Inhalt der Datei"); // Dateiinhalte sind bewusst nicht dabei
+      expect(raw).not.toContain("Inhalt der Datei"); // file contents are deliberately not included
     } finally {
       await removeAccount(other.id);
     }
@@ -78,7 +75,7 @@ test.describe("Konto", () => {
     await page.reload();
     await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
 
-    // Für ein anderes Gerät steht die Sprache auch im Profil.
+    // For another device the language also stands in the profile.
     await expect
       .poll(async () => {
         const { data } = await adminClient().from("profiles").select("settings").eq("id", account.id).maybeSingle();
@@ -108,12 +105,12 @@ test.describe("Konto", () => {
     await dialog.getByPlaceholder(account.email).fill(account.email);
     await dialog.getByRole("button", { name: "Konto löschen" }).click();
 
-    // Danach ist die Sitzung zu: die App führt wieder auf die Anmeldung.
+    // After that the session is closed: the app leads back to the sign-in.
     await expect(page).toHaveURL(/\/($|login)/, { timeout: 30_000 });
     await page.goto("/chats/new");
     await expect(page).toHaveURL(/\/login/);
 
-    // Das Konto gibt es nicht mehr, und alles, was daran hing, auch nicht.
+    // The account doesn't exist any more, and nothing that hung on it either.
     const lookup = await admin.auth.admin.getUserById(account.id);
     expect(lookup.data.user).toBeNull();
     expect((await admin.from("conversations").select("id").eq("user_id", account.id)).data).toHaveLength(0);
@@ -122,7 +119,7 @@ test.describe("Konto", () => {
     const after = await admin.storage.from("chat-attachments").download(attachment!.storage_path);
     expect(after.error, "die Datei darf nach dem Löschen des Kontos nicht mehr im Speicher liegen").not.toBeNull();
 
-    // Anmelden mit den alten Zugangsdaten geht nicht mehr.
+    // Signing in with the old credentials doesn't work any more.
     const res = await page.request.post("/api/auth", {
       data: { action: "sign-in", email: account.email, password: account.password },
     });

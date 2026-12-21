@@ -4,11 +4,10 @@ import { ACCOUNT_CEILINGS } from "../src/shared/lib/plans";
 import { localSupabase } from "./support/env";
 import { adminClient, createAccount, expect, removeAccount, test, type Account } from "./support/fixtures";
 
-// Versionen gespeicherter Prompts (Migration 0061) auf dem Weg, den jeder angemeldete Besucher aus der Browser-Konsole
-// hat: PostgREST mit seinem JWT und dem öffentlichen anon-Key, also als `authenticated`. Die Oberfläche dazu kommt mit
-// einem eigenen Spec; hier zählt, was die Datenbank selbst durchsetzt.
+// Versions of saved prompts (migration 0061) on the path every signed-in visitor has from the browser console: PostgREST with
+// their JWT and the public anon key, so as `authenticated`. The interface comes with a spec of its own; here counts what the database itself enforces.
 
-/** Der Client, den jeder angemeldete Besucher aus der Browser-Konsole bauen kann. */
+/** The client every signed-in visitor can build from the browser console. */
 async function asUser(account: Account): Promise<SupabaseClient> {
   const { url, anonKey } = localSupabase();
   const client = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -42,7 +41,7 @@ async function createChat(client: SupabaseClient, account: Account, extra: Recor
   return data.id as string;
 }
 
-/** Die Versionen eines Prompts, wie der Eigentümer sie liest. */
+/** A prompt's versions, as the owner reads them. */
 async function versionsOf(client: SupabaseClient, promptId: string): Promise<{ version: number; content: string }[]> {
   const { data, error } = await client
     .from("saved_prompt_versions")
@@ -78,7 +77,7 @@ test.describe("Versionen entstehen in der Datenbank", () => {
       { version: 2, content: "Zweite Fassung" },
     ]);
 
-    // Wiederherstellen ist ein Update mit dem alten Text: die alte Fassung wird die neueste, nichts geht verloren.
+    // Restoring is an update with the old text: the old version becomes the newest, nothing is lost.
     expect((await change({ prompt: "Erste Fassung", title: "Brief an Anna" })).error).toBeNull();
     expect(await versionsOf(client, id)).toEqual([
       { version: 1, content: "Erste Fassung" },
@@ -86,7 +85,7 @@ test.describe("Versionen entstehen in der Datenbank", () => {
       { version: 3, content: "Erste Fassung" },
     ]);
 
-    // Die aktuelle Fassung bleibt in saved_prompts, wie sie CLI, Teilen und Export lesen.
+    // The current version stays in saved_prompts, as CLI, sharing and export read it.
     const { data } = await client.from("saved_prompts").select("outputs").eq("id", id).single();
     expect(data?.outputs).toEqual({ prompt: "Erste Fassung", title: "Brief an Anna" });
   });
@@ -127,7 +126,7 @@ test.describe("Rechte am Verlauf", () => {
         await owner.from("saved_prompt_versions").insert(forged),
         await owner.from("saved_prompt_versions").update({ content: "Anders" }).eq("prompt_id", id),
         await owner.from("saved_prompt_versions").delete().eq("prompt_id", id),
-        // Auch der Server schreibt keine Version selbst, nur der Trigger.
+        // The server doesn't write a version itself either, only the trigger.
         await adminClient().from("saved_prompt_versions").insert(forged),
         await adminClient().from("saved_prompt_versions").delete().eq("prompt_id", id),
       ];
@@ -140,7 +139,7 @@ test.describe("Rechte am Verlauf", () => {
       expect((await anon.from("saved_prompt_versions").select("id")).error?.code).toBe("42501");
 
       expect(await versionsOf(owner, id)).toEqual([{ version: 1, content: "Geheim" }]);
-      // Lesen darf der Server (Export des Kontos).
+      // The server may read (export of the account).
       expect(await countVersions(account.id)).toBe(1);
     } finally {
       await removeAccount(other.id);
@@ -167,7 +166,7 @@ test.describe("Rechte am Verlauf", () => {
         expect(result.error?.code, JSON.stringify(result.error)).toBe("42501");
       }
 
-      // Die eigenen Wege bleiben offen.
+      // The own paths stay open.
       const fromChat = await savePrompt(attacker, account, { prompt: "Aus dem Chat", title: "C" }, { conversation_id: ownChat });
       const fromPrompt = await createChat(attacker, account, { source_prompt_id: ownPrompt });
       expect(
@@ -197,7 +196,7 @@ test.describe("Löschen", () => {
     expect(after?.source_prompt_id).toBeNull();
     expect(after?.updated_at).toBe(before?.updated_at);
 
-    // Ein gelöschter Chat leert den Verweis am Prompt, der Prompt bleibt.
+    // A deleted chat empties the reference on the prompt, the prompt stays.
     const kept = await savePrompt(client, account, { prompt: "bleibt", title: "T" }, { conversation_id: chat });
     expect((await client.from("conversations").delete().eq("id", chat)).error).toBeNull();
     const { data: orphan } = await client.from("saved_prompts").select("conversation_id").eq("id", kept).single();
@@ -224,9 +223,8 @@ test.describe("Grenze je Konto", () => {
     const prompts = ACCOUNT_CEILINGS.savedPrompts.rows;
     expect(rows % prompts).toBe(0);
 
-    // Je Befehl eine Version für jeden Prompt einer Gruppe, so viele Runden, bis die Grenze genau erreicht ist. Gruppen
-    // zu 1 000, weil der Byte-Trigger aus 0058 seinen Plan je Verbindung behält: nach einem Update über eine Zeile
-    // braucht ein Update über alle 5 000 Prompts Sekunden und reisst die Zeitgrenze der Data API.
+    // Per statement one version for every prompt of a group, as many rounds until the limit is reached exactly. Groups of 1,000,
+    // because the byte trigger from 0058 keeps its plan per connection: after an update over one row an update over all 5,000 prompts takes seconds and breaks the Data API's time limit.
     const groups = Array.from({ length: prompts / 1000 }, (_, g) => `G${g}`);
     for (const title of groups) {
       const { error } = await admin
@@ -260,8 +258,7 @@ test.describe("Grenze je Konto", () => {
   test("Bytes: weit vor der Zeilengrenze", async ({ account }) => {
     const client = await asUser(account);
     const admin = adminClient();
-    // Zufall lässt sich kaum komprimieren; 150 000 Zeichen je Fassung, 100 Prompts liegen unter der Grenze der Prompts,
-    // zwei Runden (30 MB) unter der Grenze der Versionen, drei (45 MB) darüber.
+    // Randomness can hardly be compressed; 150,000 characters per version, 100 prompts lie under the prompts' limit, two rounds (30 MB) under the versions' limit, three (45 MB) above.
     const text = () => randomBytes(112_500).toString("base64");
     for (let i = 0; i < 10; i += 1) {
       const { error } = await admin
@@ -271,12 +268,12 @@ test.describe("Grenze je Konto", () => {
     }
     expect((await admin.from("saved_prompts").update({ outputs: { prompt: text() } }).eq("user_id", account.id)).error).toBeNull();
 
-    // Die dritte Runde reisst die Grenze und wird ganz zurückgerollt.
+    // The third round breaks the limit and is rolled back completely.
     const third = await admin.from("saved_prompts").update({ outputs: { prompt: text() } }).eq("user_id", account.id);
     expect(third.error?.message).toContain("Obergrenze");
     expect(await countVersions(account.id)).toBe(200);
 
-    // Bis zur Grenze ist noch Platz: der Nutzer füllt ihn Fassung für Fassung.
+    // Up to the limit there is still room: the user fills it version by version.
     const { data: one } = await client.from("saved_prompts").select("id").limit(1).single();
     let refusal: string | undefined;
     let accepted = 0;

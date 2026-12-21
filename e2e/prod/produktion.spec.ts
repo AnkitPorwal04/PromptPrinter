@@ -3,40 +3,34 @@ import { test, expect, type Page, type Response } from "@playwright/test";
 import { createAccount, makeAdmin, removeAccount, type Account } from "../support/fixtures";
 import { E2E_PROD_ORIGIN, localSupabase } from "../support/env";
 
-// Der Produktionsaufbau im Browser (#220): `next build` und `next start`, NODE_ENV=production.
-//
-// Was die Smoketests unter e2e/ nicht sehen können, weil dort der Dev-Server läuft: die Content-Security-Policy
-// ohne 'unsafe-eval', die Nonce der App-Seiten, die statischen Seiten mit der Policy ohne Nonce, und was passiert,
-// wenn eine dieser Policies Nexts Hydrationsskripte blockiert (05.08.2026: "React hydrierte nie, sichtbar als
-// leere Seite", csp.ts). Jeder Test hört auf `securitypolicyviolation` und auf Konsolenfehler und scheitert bei
-// jedem einzelnen.
+// The production build in the browser (#220): `next build` and `next start`, NODE_ENV=production. What the smoke tests under e2e/
+// can't see, because the dev server runs there: the content security policy without 'unsafe-eval', the nonce of the app pages, the
+// static pages with the policy without nonce, and what happens when one of these policies blocks Next's hydration scripts ("React
+// never hydrated", visible as an empty page, csp.ts). Every test listens for `securitypolicyviolation` and for console errors and fails on each one.
 
 type Watch = {
-  /** Konsolenfehler und Fehler der Seite, in der Reihenfolge, in der sie kamen. */
+  /** Console errors and errors of the page, in the order they came. */
   problems: string[];
-  /** Verstöße gegen die Policy, wie der Browser sie meldet. */
+  /** Violations of the policy, as the browser reports them. */
   violations: () => Promise<string[]>;
 };
 
-// Eine Ausnahme, und sie gibt es nur auf http: Die Policy trägt `upgrade-insecure-requests`. Der Produktions-Build
-// lädt Links vor (Prefetch), und der Prefetch einer App-Seite wird ohne Sitzung auf /login umgeleitet; der Browser stellt
-// das Ziel der Weiterleitung auf https um, und auf localhost antwortet kein TLS-Server. Auf der echten https-Adresse
-// gibt es diese Umstellung nicht. Nur genau diese Form ist ausgenommen: https auf dem Host der Tests, Fehler TLS.
+// One exception, and it exists only on http: the policy carries `upgrade-insecure-requests`. The production build prefetches
+// links, and the prefetch of an app page is redirected to /login without a session; the browser switches the redirect's target to
+// https, and on localhost no TLS server answers. On the real https address there is no such switch. Only exactly this form is excepted: https on the tests' host, TLS error.
 const HTTPS_TWIN = E2E_PROD_ORIGIN.replace("http:", "https:");
 const isUpgradedPrefetch = (url: string, error: string | undefined) =>
   url.startsWith(HTTPS_TWIN) && error?.includes("ERR_SSL_PROTOCOL_ERROR") === true;
 
-// Eine zweite Ausnahme: Next lädt Links der eingeloggten App vor (Anfragen mit `_rsc=`) und bricht einen Prefetch
-// ab, sobald ein neuerer ihn ersetzt oder die Seite sich ändert. Das meldet der Browser als ERR_ABORTED, ohne dass
-// etwas kaputt ist. Ausgenommen sind nur abgebrochene Prefetches desselben Servers; jeder andere Abbruch bleibt ein Fund.
+// A second exception: Next prefetches the signed-in app's links (requests with `_rsc=`) and aborts a prefetch as soon as a newer
+// one replaces it or the page changes. The browser reports that as ERR_ABORTED without anything being broken. Excepted are only
+// aborted prefetches of the same server; every other abort stays a finding.
 const isAbortedPrefetch = (url: string, error: string | undefined) =>
   url.startsWith(E2E_PROD_ORIGIN) && url.includes("_rsc=") && error === "net::ERR_ABORTED";
 
 /**
- * Vor dem ersten `goto` aufrufen: der Init-Skript-Hörer muss vor dem Dokument da sein.
- *
- * `expectedMissing` ist die Adresse einer Seite, die ein 404 sein soll: Chrome meldet ihr eigenes Dokument dann als
- * Konsolenfehler "Failed to load resource", und das ist hier keine Auffälligkeit.
+ * Call before the first `goto`: the init-script listener must be there before the document. `expectedMissing` is the address of a
+ * page that is meant to be a 404: Chrome then reports its own document as a console error "Failed to load resource", and that is no anomaly here.
  */
 async function watch(page: Page, expectedMissing?: string): Promise<Watch> {
   const problems: string[] = [];
@@ -53,8 +47,8 @@ async function watch(page: Page, expectedMissing?: string): Promise<Watch> {
     problems.push(`Anfrage fehlgeschlagen: ${request.url()} (${error})`);
   });
 
-  // Keine Ausnahme für /_vercel/…: Vercel Speed Insights lädt nur auf Vercel (shared/providers/site-speed-insights.tsx).
-  // Fragt eine Seite unter `next start` dort trotzdem an, ist das ein 404 mit Konsolenfehler und damit ein Fund.
+  // No exception for /_vercel/…: Vercel Speed Insights loads only on Vercel (shared/providers/site-speed-insights.tsx). If a page
+  // under `next start` asks for it anyway, that is a 404 with a console error and thus a finding.
 
   await page.addInitScript(() => {
     const seen: string[] = [];
@@ -77,14 +71,14 @@ function cspOf(response: Response | null): string {
   return csp!;
 }
 
-/** Die Direktive `name` aus einer Policy, ohne den Namen. */
+/** The directive `name` from a policy, without the name. */
 function directive(csp: string, name: string): string {
   const found = csp.split(";").map((part) => part.trim()).find((part) => part.startsWith(`${name} `));
   expect(found, `Direktive ${name} fehlt in: ${csp}`).toBeTruthy();
   return found!.slice(name.length + 1);
 }
 
-/** Was in beiden Policies gleich gilt; vor allem: Produktion hat kein 'unsafe-eval'. */
+/** What holds in both policies; above all: production has no 'unsafe-eval'. */
 function expectBaseline(csp: string) {
   const script = directive(csp, "script-src");
   expect(script).not.toContain("'unsafe-eval'");
@@ -94,20 +88,20 @@ function expectBaseline(csp: string) {
   expect(directive(csp, "frame-ancestors")).toBe("'none'");
 }
 
-/** Nichts blockiert, nichts in der Konsole. */
+/** Nothing blocked, nothing in the console. */
 async function expectClean(seen: Watch) {
   expect(await seen.violations(), "Verstöße gegen die Content-Security-Policy").toEqual([]);
   expect(seen.problems, "Fehler in der Konsole der Seite").toEqual([]);
 }
 
-/** Das Client-Bündel läuft (Next setzt `window.next`, sobald es startet). */
+/** The client bundle runs (Next sets `window.next` as soon as it starts). */
 async function expectClientBundle(page: Page) {
   await expect
     .poll(() => page.evaluate(() => typeof (window as unknown as { next?: unknown }).next), { timeout: 15_000 })
     .toBe("object");
 }
 
-/** Kein Cookie-Banner-Umweg: die Sitzung eines frischen Kontos, so wie @supabase/ssr sie in die Cookies schreibt. */
+/** No cookie-banner detour: the session of a fresh account, as @supabase/ssr writes it into the cookies. */
 async function sessionCookies(account: Account): Promise<{ name: string; value: string }[]> {
   const { url, anonKey } = localSupabase();
   const written = new Map<string, string>();
@@ -121,13 +115,13 @@ async function sessionCookies(account: Account): Promise<{ name: string; value: 
   });
   const { error } = await client.auth.signInWithPassword({ email: account.email, password: account.password });
   if (error) throw new Error(`E2E: Anmeldung am lokalen Stack fehlgeschlagen: ${error.message}`);
-  // Der Speicher schreibt nach dem Anmelden, nicht währenddessen.
+  // The storage writes after signing in, not during it.
   await expect.poll(() => written.size, { message: "keine Sitzungs-Cookies geschrieben" }).toBeGreaterThan(0);
   return [...written].map(([name, value]) => ({ name, value }));
 }
 
-// Die deutschen Adressen von vor der Umstellung auf Englisch leiten dauerhaft weiter, auch im Produktionsaufbau (die
-// Umleitungen stehen in next.config.ts und laufen vor dem Proxy). Die Query kommt mit.
+// The German addresses from before the switch to English redirect permanently, also in the production build (the redirects stand
+// in next.config.ts and run before the proxy). The query comes along.
 test.describe("Alte deutsche Adressen", () => {
   for (const [from, to] of [
     ["/kontakt", "/contact"],
@@ -144,7 +138,7 @@ test.describe("Alte deutsche Adressen", () => {
   }
 });
 
-// Seiten ohne Anmeldung. Die 404-Seite gehört dazu: sie ist statisch und bekam am 2026-10-01 die falsche Policy.
+// Pages without sign-in. The 404 page belongs to them: it is static and once got the wrong policy.
 const PUBLIC_PAGES: { path: string; status: number }[] = [
   { path: "/", status: 200 },
   { path: "/login", status: 200 },
@@ -165,7 +159,7 @@ test.describe("Öffentliche Seiten im Produktionsaufbau", () => {
       const response = await page.goto(path);
       expect(response?.status()).toBe(status);
 
-      // Statische Seiten bekommen keinen Nonce, dafür 'unsafe-inline' (csp.ts, buildStaticCsp).
+      // Static pages get no nonce, but 'unsafe-inline' (csp.ts, buildStaticCsp).
       const csp = cspOf(response);
       expectBaseline(csp);
       const script = directive(csp, "script-src");
@@ -183,8 +177,8 @@ test.describe("Öffentliche Seiten im Produktionsaufbau", () => {
     });
   }
 
-  // Hydration heißt: ein Klick wirkt. Das Menü der Navigation gibt es nur im Telefonmaß, und es öffnet sich nur,
-  // wenn Nexts Skripte mit den Seitendaten gelaufen sind (blockiert die Policy sie, bleibt der Knopf tot).
+  // Hydration means: a click works. The navigation menu exists only at phone size, and it opens only when Next's scripts with the
+  // page data have run (if the policy blocks them, the button stays dead).
   for (const path of ["/", "/open-source", "/docs"]) {
     test(`${path}: das Menü öffnet sich (die Seite ist hydriert)`, async ({ page }) => {
       const seen = await watch(page);
@@ -199,8 +193,8 @@ test.describe("Öffentliche Seiten im Produktionsaufbau", () => {
     });
   }
 
-  // Die drei Anmeldeseiten bleiben statisch mit 'unsafe-inline' (#238, csp.ts), und auch dort heißt hydriert: eine
-  // Eingabe wirkt. Turnstile prüft dieser Lauf nicht: die Umgebung hat keinen Site-Key (e2e/support/env.ts).
+  // The three sign-in pages stay static with 'unsafe-inline' (#238, csp.ts), and there too hydrated means: an input works.
+  // Turnstile isn't checked by this run: the environment has no site key (e2e/support/env.ts).
   for (const path of ["/login", "/signup"]) {
     test(`${path}: der Knopf am Passwortfeld wirkt (die Seite ist hydriert)`, async ({ page }) => {
       const seen = await watch(page);
@@ -212,8 +206,8 @@ test.describe("Öffentliche Seiten im Produktionsaufbau", () => {
     });
   }
 
-  // Die Anmeldeseiten kommen statisch und mit fertigem Formular: es steht schon im HTML, auch mit Query, statt erst nach
-  // dem Hydrieren (features/auth/lib/location-search.ts). Mit `useSearchParams` stünde dort nur der Titel.
+  // The sign-in pages come static and with a finished form: it already stands in the HTML, also with a query, instead of only after
+  // hydration (features/auth/lib/location-search.ts). With `useSearchParams` only the title would stand there.
   for (const { path, field } of [
     { path: "/login", field: 'id="login-email"' },
     { path: "/signup", field: 'id="signup-email"' },
@@ -231,7 +225,7 @@ test.describe("Öffentliche Seiten im Produktionsaufbau", () => {
     const seen = await watch(page);
     await page.goto("/reset-password");
 
-    // `a@b` besteht die Prüfung des Browsers, aber nicht die des Formulars: die Meldung kommt nur aus dem Client-Code.
+    // `a@b` passes the browser's check, but not the form's: the message comes only from the client code.
     await page.getByLabel("Email").fill("a@b");
     await page.getByRole("button", { name: "Send link" }).click();
     await expect(page.getByText("Please enter a valid email address")).toBeVisible();
@@ -260,8 +254,7 @@ test.describe("App-Seite im Produktionsaufbau", () => {
     page,
     context,
   }) => {
-    // Die Texte unten sind die deutschen der App: der Cookie pp-locale wählt sie, ohne ihn hinge die Sprache am Alter
-    // des Testkontos (server/i18n.ts, defaultLocaleFor).
+    // The texts below are the app's German ones: the cookie pp-locale selects them, without it the language would hang on the test account's age (server/i18n.ts, defaultLocaleFor).
     await context.addCookies([
       ...(await sessionCookies(account)).map((cookie) => ({ ...cookie, url: E2E_PROD_ORIGIN })),
       { name: "pp-locale", value: "de", url: E2E_PROD_ORIGIN },
@@ -271,7 +264,7 @@ test.describe("App-Seite im Produktionsaufbau", () => {
     expect(page.url(), "Die Sitzung wurde nicht angenommen: Weiterleitung zur Anmeldung").toContain("/chats/new");
     expect(response?.status()).toBe(200);
 
-    // App-Seiten bekommen den strengen Nonce und kein 'unsafe-inline' (csp.ts, buildCsp).
+    // App pages get the strict nonce and no 'unsafe-inline' (csp.ts, buildCsp).
     const csp = cspOf(response);
     expectBaseline(csp);
     const script = directive(csp, "script-src");
@@ -279,14 +272,14 @@ test.describe("App-Seite im Produktionsaufbau", () => {
     expect(nonce, `kein Nonce in script-src: ${script}`).toBeTruthy();
     expect(script).not.toContain("'unsafe-inline'");
 
-    // Jedes Inline-Skript der Seite trägt genau diesen Nonce: Nexts Hydrationsdaten und das Skript von next-themes.
+    // Every inline script of the page carries exactly this nonce: Next's hydration data and the next-themes script.
     const inline = await page.evaluate(() =>
       [...document.scripts].filter((s) => !s.src).map((s) => ({ nonce: s.nonce, length: s.text.length }))
     );
     expect(inline.length, "kein Inline-Skript gefunden: prüft der Test noch etwas?").toBeGreaterThan(0);
     for (const entry of inline) expect(entry.nonce).toBe(nonce);
 
-    // Hydriert: die Eingabe reagiert (der Knopf bleibt ohne Text gesperrt und wird mit Text frei).
+    // Hydrated: the input reacts (the button stays locked without text and is freed with text).
     await expectClientBundle(page);
     const composer = page.getByLabel("Nachricht an Finn");
     const send = page.getByRole("button", { name: "Senden" });
@@ -297,8 +290,8 @@ test.describe("App-Seite im Produktionsaufbau", () => {
     await page.waitForLoadState("networkidle");
     await expectClean(seen);
 
-    // Gegenprobe, damit der Hörer nicht still bleibt, weil er nichts mehr sieht: ein Inline-Skript OHNE Nonce
-    // läuft unter dieser Policy nicht und wird gemeldet. Das ist der Mutationstest aus #220 im Test selbst.
+    // Counter-check, so the listener doesn't stay silent because it sees nothing any more: an inline script WITHOUT a nonce doesn't
+    // run under this policy and is reported. That is the mutation test of #220 inside the test itself.
     const ran = await page.evaluate(() => {
       const injected = document.createElement("script");
       injected.textContent = "window.__ohneNonce = true";

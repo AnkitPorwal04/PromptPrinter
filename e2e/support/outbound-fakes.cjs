@@ -1,8 +1,7 @@
-// Wird mit `node --require` in jeden Prozess des Test-Servers geladen (e2e/support/env.ts, NODE_OPTIONS): Anfragen an
-// die Hosts aus fakes.cjs beantworten die Stellvertreter, alles andere läuft unverändert. Jede beantwortete Anfrage
-// steht als JSON-Zeile in E2E_OUTBOUND_LOG, damit ein Test prüfen kann, was der Server verschickt hat. Next legt
-// seine eigene Hülle um dieses fetch, nicht umgekehrt.
-/* eslint-disable @typescript-eslint/no-require-imports -- `node --require` lädt CommonJS, hier gibt es nur require. */
+// Loaded with `node --require` into every process of the test server (e2e/support/env.ts, NODE_OPTIONS): requests to the hosts
+// from fakes.cjs are answered by the stand-ins, everything else runs unchanged. Every answered request stands as a JSON line in
+// E2E_OUTBOUND_LOG, so a test can check what the server sent. Next puts its own wrapper around this fetch, not the other way round.
+/* eslint-disable @typescript-eslint/no-require-imports -- `node --require` loads CommonJS, there is only require here. */
 "use strict";
 
 const { appendFileSync } = require("node:fs");

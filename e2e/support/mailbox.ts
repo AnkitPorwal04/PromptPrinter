@@ -1,18 +1,14 @@
 import { E2E_ORIGIN, localSupabase, stackSiteUrl } from "./env";
 
-// Das Postfach des lokalen Stacks (Mailpit, `[local_smtp]` in supabase/config.toml).
-// Mails, die Supabase Auth lokal "verschickt", landen dort statt im Netz. Der Test
-// holt die Mail ab, die ein Mensch bekäme, und geht ihren Link.
-//
-// Wie `localSupabase()` spricht auch dieses Modul nur mit dem eigenen Rechner: ein
-// Mailpit-Aufruf gegen eine fremde Adresse ließe die Tests Mails von einem
-// gehosteten Dienst lesen oder löschen.
+// The local stack's mailbox (Mailpit, `[local_smtp]` in supabase/config.toml). Mails that Supabase Auth "sends" locally land
+// there instead of on the network. The test fetches the mail a human would get and follows its link.
+// Like `localSupabase()` this module speaks only to the own machine: a Mailpit call to a foreign address would let the tests read or delete mails of a hosted service.
 
 export type Mail = { id: string; subject: string; to: string[]; html: string; text: string };
 
 function mailpitBase(): string {
   const configured = process.env.E2E_MAILPIT_URL;
-  // Standard: derselbe Rechner wie die API des Stacks, Port aus der Konfiguration.
+  // Default: the same machine as the stack's API, port from the configuration.
   const raw = configured ?? `${new URL(localSupabase().url).protocol}//${new URL(localSupabase().url).hostname}:54324`;
   const url = new URL(raw);
   if (url.hostname !== "127.0.0.1" && url.hostname !== "localhost") {
@@ -30,7 +26,7 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
 type SearchResult = { messages: { ID: string; Subject: string }[] };
 type MessageResult = { ID: string; Subject: string; HTML: string; Text: string; To: { Address: string }[] };
 
-/** Wartet, bis eine Mail an `to` eingetroffen ist, und liefert die neueste. */
+/** Waits until a mail to `to` has arrived, and returns the newest. */
 export async function waitForMail(to: string, { timeoutMs = 30_000 }: { timeoutMs?: number } = {}): Promise<Mail> {
   const deadline = Date.now() + timeoutMs;
   let lastError: unknown;
@@ -38,7 +34,7 @@ export async function waitForMail(to: string, { timeoutMs = 30_000 }: { timeoutM
     try {
       const found = await api<SearchResult>(`/search?query=${encodeURIComponent(`to:${to}`)}`);
       if (found.messages.length > 0) {
-        // Mailpit sortiert die neueste zuerst.
+        // Mailpit sorts the newest first.
         const message = await api<MessageResult>(`/message/${found.messages[0].ID}`);
         return {
           id: message.ID,
@@ -49,7 +45,7 @@ export async function waitForMail(to: string, { timeoutMs = 30_000 }: { timeoutM
         };
       }
     } catch (error) {
-      // Mailpit startet etwas nach der API des Stacks: kurz weiter versuchen.
+      // Mailpit starts somewhat after the stack's API: keep trying briefly.
       lastError = error;
     }
     await new Promise((resolve) => setTimeout(resolve, 500));
@@ -61,7 +57,7 @@ export async function waitForMail(to: string, { timeoutMs = 30_000 }: { timeoutM
   );
 }
 
-/** Räumt die Mails an `to` weg, damit ein späterer Lauf nie eine alte Mail liest. */
+/** Clears the mails to `to`, so a later run never reads an old mail. */
 export async function deleteMailsFor(to: string): Promise<void> {
   try {
     const found = await api<SearchResult>(`/search?query=${encodeURIComponent(`to:${to}`)}`);
@@ -72,14 +68,13 @@ export async function deleteMailsFor(to: string): Promise<void> {
       body: JSON.stringify({ IDs: found.messages.map((m) => m.ID) }),
     });
   } catch {
-    // Aufräumen darf einen Test nie rot machen, der sonst grün war.
+    // Cleaning up may never make a test red that would otherwise be green.
   }
 }
 
 /**
- * Der Link der Mail zu /auth/callback. Die Vorlagen bauen ihn aus der Site-URL des Stacks, nie aus `redirect_to`, das
- * prüft diese Funktion mit. `mail` ist die Adresse, wie sie in der Mail steht; `onTestServer` dieselbe auf dem Server
- * der Tests, der auf einem anderen Port läuft.
+ * The mail's link to /auth/callback. The templates build it from the stack's site URL, never from `redirect_to`, which this
+ * function checks along. `mail` is the address as it stands in the mail; `onTestServer` the same on the tests' server, which runs on another port.
  */
 export function callbackLink(html: string): { mail: URL; onTestServer: string } {
   const mail = new URL(linkContaining(html, "token_hash="));
@@ -90,7 +85,7 @@ export function callbackLink(html: string): { mail: URL; onTestServer: string } 
   return { mail, onTestServer: `${E2E_ORIGIN}${mail.pathname}${mail.search}` };
 }
 
-/** Die Adresse hinter dem ersten Link in `html`, der `fragment` enthält. HTML-Zeichen sind aufgelöst. */
+/** The address behind the first link in `html` that contains `fragment`. HTML characters are resolved. */
 export function linkContaining(html: string, fragment: string): string {
   for (const match of html.matchAll(/href="([^"]+)"/g)) {
     const href = match[1].replaceAll("&amp;", "&");

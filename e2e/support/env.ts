@@ -5,15 +5,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { RESEND_KEY } from "./fakes.cjs";
 
-// Wie die Ende-zu-Ende-Tests an ihre Umgebung kommen, und die eine Sperre, die
-// sie von der Produktion fernhält (Betriebs-Audit, M1/M2).
-//
-// Die Tests laufen gegen den lokalen Supabase-Stack (supabase start), nie gegen
-// ein gehostetes Projekt. Das ist keine Konvention, sondern wird hier erzwungen:
-// ein Test, der ein Konto anlegt, Daten schreibt und es wieder löscht, darf
-// nicht aus Versehen in die Produktionsdatenbank schreiben, nur weil
-// `.env.local` auf sie zeigt. Vorschau-Deployments teilen sich ja heute schon
-// die Produktions-Datenbank, genau das soll sich hier nicht wiederholen.
+// How the end-to-end tests get at their environment, and the one lock that keeps them away from production.
+// The tests run against the local Supabase stack (supabase start), never against a hosted project. That is no convention but is
+// enforced here: a test that creates an account, writes data and deletes it again must not write into the production database by
+// accident just because `.env.local` points to it. Preview deployments already share the production database, and exactly that should not be repeated here.
 
 export type LocalSupabase = {
   url: string;
@@ -23,7 +18,7 @@ export type LocalSupabase = {
 
 const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]", "::1"]);
 
-/** Wirft, wenn die Adresse nicht der lokale Rechner ist. */
+/** Throws if the address isn't the local machine. */
 export function assertLocalUrl(raw: string): string {
   let host: string;
   try {
@@ -40,7 +35,7 @@ export function assertLocalUrl(raw: string): string {
   return raw;
 }
 
-/** `KEY="value"`-Zeilen aus `supabase status -o env`. */
+/** `KEY="value"` lines from `supabase status -o env`. */
 export function parseStatusEnv(output: string): Record<string, string> {
   const result: Record<string, string> = {};
   for (const line of output.split(/\r?\n/)) {
@@ -53,13 +48,9 @@ export function parseStatusEnv(output: string): Record<string, string> {
 let cached: LocalSupabase | undefined;
 
 /**
- * Adresse und Schlüssel des lokalen Stacks.
- *
- * Aus E2E_SUPABASE_URL / E2E_SUPABASE_ANON_KEY / E2E_SUPABASE_SERVICE_ROLE_KEY,
- * wenn gesetzt (die CI schreibt sie aus `supabase status`), sonst direkt von der
- * CLI. Die Schlüssel sind die öffentlich bekannten Demo-Schlüssel des lokalen
- * Stacks und stehen deshalb nicht im Repository, sondern werden zur Laufzeit
- * gelesen: ein Geheimnis-Scanner soll sie gar nicht erst finden müssen.
+ * Address and keys of the local stack. From E2E_SUPABASE_URL / E2E_SUPABASE_ANON_KEY / E2E_SUPABASE_SERVICE_ROLE_KEY if set (the
+ * CI writes them from `supabase status`), otherwise directly from the CLI. The keys are the publicly known demo keys of the local
+ * stack and therefore stand not in the repository but are read at runtime: a secret scanner shouldn't have to find them at all.
  */
 export function localSupabase(): LocalSupabase {
   if (cached) return cached;
@@ -95,19 +86,19 @@ export function localSupabase(): LocalSupabase {
 }
 
 /**
- * Ein Secret je Testlauf, nie im Repository. Playwright lädt diese Datei im Hauptprozess und in jedem Worker: der erste
- * Aufruf legt den Wert in der Umgebung ab, die Worker erben ihn, so sehen Server und Test denselben.
+ * A secret per test run, never in the repository. Playwright loads this file in the main process and in every worker: the first
+ * call puts the value into the environment, the workers inherit it, so server and test see the same one.
  */
 function runSecret(name: string): string {
   process.env[name] ||= randomBytes(32).toString("base64url");
   return process.env[name];
 }
 
-/** Port des Next-Servers der Tests, bewusst nicht 3000: dort läuft oft der eigene Dev-Server. */
+/** Port of the tests' Next server, deliberately not 3000: the own dev server often runs there. */
 export const E2E_PORT = Number(process.env.E2E_PORT ?? 3100);
 export const E2E_ORIGIN = `http://localhost:${E2E_PORT}`;
 
-/** `site_url` aus supabase/config.toml: daraus bauen die Mail-Vorlagen ihre Links. */
+/** `site_url` from supabase/config.toml: the mail templates build their links from it. */
 export function stackSiteUrl(): string {
   const config = readFileSync(join(process.cwd(), "supabase/config.toml"), "utf8");
   const match = config.match(/^site_url = "([^"]+)"/m);
@@ -115,44 +106,40 @@ export function stackSiteUrl(): string {
   return match[1];
 }
 
-/** Die Variablen, die eine Vorlage wie .env.example nennt, auch die auskommentierten, jede einmal. */
+/** The variables a template like .env.example names, also the commented-out ones, each once. */
 export function templateVariables(template: string): string[] {
   const names = [...template.matchAll(/^[ \t]*(?:#[ \t]*)?([A-Z][A-Z0-9_]*)=/gm)].map((match) => match[1]);
   return [...new Set(names)];
 }
 
 /**
- * Was ebenfalls leer sein muss, aber nicht in .env.example steht: `VERCEL`, das
- * `vercel env pull` in eine `.env.local` schreibt. tests/guards/e2e-env.test.ts hält fest, dass der Code sonst nichts
- * Unbekanntes liest.
+ * What must be empty too but isn't in .env.example: `VERCEL`, which `vercel env pull` writes into a `.env.local`.
+ * tests/guards/e2e-env.test.ts pins that the code reads nothing else unknown.
  */
 export const NOT_IN_TEMPLATE = ["VERCEL"];
 
 /**
- * Liest das OpenAI-SDK selbst aus der Umgebung, nicht der Code der App, steht also in keiner Vorlage: eine andere
- * Basisadresse führte am Stellvertreter vorbei an diesen Host, eigene Köpfe könnten den Key ersetzen.
+ * Read by the OpenAI SDK itself from the environment, not by the app's code, so it stands in no template: another base address
+ * would go past the stand-in to this host, own headers could replace the key.
  */
 const SDK_OVERRIDES = { OPENAI_BASE_URL: "", OPENAI_CUSTOM_HEADERS: "" };
 
 /**
- * Alles, was die Vorlage nennt, leer. Next lädt zusätzlich `.env.local`, wo auf einem Entwicklerrechner echte
- * Zugangsdaten und Schalter stehen können; ein im Prozess GESETZTER Wert, auch ein leerer, schlägt die Datei. Aus der
- * Vorlage gelesen, damit eine neue Variable nicht vergessen wird: ohne Eintrag unten bleibt sie in den Tests aus.
+ * Everything the template names, empty. Next additionally loads `.env.local`, where on a developer machine real credentials and
+ * switches can stand; a value SET in the process, also an empty one, beats the file. Read from the template so a new variable
+ * isn't forgotten: without an entry below it stays off in the tests.
  */
 function blankedTemplate(): Record<string, string> {
   const template = readFileSync(join(process.cwd(), ".env.example"), "utf8");
   return Object.fromEntries([...templateVariables(template), ...NOT_IN_TEMPLATE].map((name) => [name, ""]));
 }
 
-/**
- * Das Protokoll der Stellvertreter (support/outbound-fakes.cjs): eine Zeile je Anfrage an einen der nachgestellten
- * Dienste. Eine Datei je Testlauf, Haupt- und Worker-Prozesse sehen dieselbe.
- */
+/** The log of the stand-ins (support/outbound-fakes.cjs): one line per request to one of the imitated services. One file per test run, main and worker processes see the same one. */
 export function outboundLogPath(): string {
   return join(tmpdir(), `pp-e2e-outbound-${runSecret("E2E_RUN_ID")}.jsonl`);
 }
 
-/** `--require` in NODE_OPTIONS, hinter dem, was schon gesetzt ist. Next reicht die Optionen an seine Prozesse weiter. */
+/** `--require` in NODE_OPTIONS, behind what is already set. Next passes the options on to its processes. */
 function nodeOptionsWithFakes(): string {
   const preload = join(process.cwd(), "e2e/support/outbound-fakes.cjs").replaceAll("\\", "/");
   const flag = preload.includes(" ") ? `--require "${preload}"` : `--require ${preload}`;
@@ -160,21 +147,18 @@ function nodeOptionsWithFakes(): string {
 }
 
 /**
- * Die Umgebung des Next-Servers der Tests, vollständig und ausdrücklich.
- *
- * Ausgangspunkt ist jede Variable aus .env.example, leer (blankedTemplate): kein Server-Modell (Chat im
- * Stub-Modus), kein eigener Endpunkt, kein Einzelbetrieb, kein Upstash (Ratenlimit im Speicher), kein Captcha,
- * kein Alarm-Webhook, kein GitHub-Token. Gesetzt wird nur, was darunter steht. GitHub, OpenAI und Resend
- * erreicht der Server nie: ihre Anfragen beantworten die Stellvertreter (support/fakes.cjs), deshalb darf
- * RESEND_API_KEY ihren Wert tragen. Dass die leeren Werte greifen, prüft e2e/smoke.spec.ts, die Stellvertreter
- * prüft tests/guards/e2e-fakes.test.ts.
+ * The environment of the tests' Next server, complete and explicit.
+ * The starting point is every variable from .env.example, empty (blankedTemplate): no server model (chat in stub mode), no own
+ * endpoint, no single operation, no Upstash (rate limit in memory), no captcha, no alert webhook, no GitHub token. Only what stands
+ * below is set. The server never reaches GitHub, OpenAI and Resend: their requests are answered by the stand-ins
+ * (support/fakes.cjs), so RESEND_API_KEY may carry its value. That the empty values take effect is checked by e2e/smoke.spec.ts, the stand-ins by tests/guards/e2e-fakes.test.ts.
  */
 export function serverEnv(): Record<string, string> {
   return {
     ...sharedServerEnv(E2E_ORIGIN),
     ...SDK_OVERRIDES,
     NODE_ENV: "development",
-    // Schaltet Nexts Dev-Anzeige aus (next.config.ts): sie läge links unten über dem Kontomenü, sobald sie einen Hinweis zählt.
+    // Switches off Next's dev indicator (next.config.ts): it would lie bottom left above the account menu as soon as it counts a hint.
     PP_E2E: "1",
     RESEND_API_KEY: RESEND_KEY,
     NODE_OPTIONS: nodeOptionsWithFakes(),
@@ -182,18 +166,16 @@ export function serverEnv(): Record<string, string> {
   };
 }
 
-/** Port und Adresse des Produktions-Servers (playwright.prod.config.ts), neben dem Dev-Server der Tests. */
+/** Port and address of the production server (playwright.prod.config.ts), next to the tests' dev server. */
 export const E2E_PROD_PORT = Number(process.env.E2E_PROD_PORT ?? 3101);
 export const E2E_PROD_ORIGIN = `http://localhost:${E2E_PROD_PORT}`;
 
 /**
- * Die Umgebung des Produktions-Servers (`next build` und `next start`), ausdrücklich wie `serverEnv()`.
- *
- * NODE_ENV ist "production": dort gilt die Policy ohne `'unsafe-eval'`, env.ts verlangt seine Pflichtvariablen und
- * der Stub-Chat ist gesperrt. Upstash bekommt Platzhalter wie in docker.yml (der Start verlangt sie, ein Aufruf
- * von /api/health prüft nur, dass sie da sind); wer eine API-Route anspricht, die das Ratenlimit braucht, bekäme in
- * Produktion eine 429, deshalb meldet sich dieser Test über Cookies an und nicht über /api/auth. Die Adresse ist
- * http: ALLOW_INSECURE_APP_URL=1 ist der dokumentierte Weg für einen lokalen Versuch (docs/DOCKER.md).
+ * The production server's environment (`next build` and `next start`), explicitly like `serverEnv()`.
+ * NODE_ENV is "production": there the policy without `'unsafe-eval'` applies, env.ts demands its required variables and the stub
+ * chat is locked. Upstash gets placeholders as in docker.yml (the start demands them, a call to /api/health only checks that they
+ * are there); whoever calls an API route that needs the rate limit would get a 429 in production, so this test signs in through
+ * cookies and not through /api/auth. The address is http: ALLOW_INSECURE_APP_URL=1 is the documented way for a local trial (docs/DOCKER.md).
  */
 export function prodServerEnv(): Record<string, string> {
   return {
@@ -206,7 +188,7 @@ export function prodServerEnv(): Record<string, string> {
   };
 }
 
-/** Was beide Server gemeinsam haben: lokale Datenbank, alle fremden Dienste aus. */
+/** What both servers have in common: local database, all foreign services off. */
 function sharedServerEnv(origin: string): Record<string, string> {
   const supabase = localSupabase();
   return {
@@ -215,7 +197,7 @@ function sharedServerEnv(origin: string): Record<string, string> {
     NEXT_PUBLIC_SUPABASE_ANON_KEY: supabase.anonKey,
     SUPABASE_SERVICE_ROLE_KEY: supabase.serviceRoleKey,
     NEXT_PUBLIC_APP_URL: origin,
-    // Damit signIn() je Konto eine eigene Adresse nennen kann (e2e/support/fixtures.ts).
+    // So signIn() can name an address of its own per account (e2e/support/fixtures.ts).
     TRUSTED_PROXY_HOPS: "1",
     API_KEY_ENCRYPTION_SECRET: runSecret("E2E_BYOK_SECRET"),
   };

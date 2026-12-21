@@ -5,19 +5,19 @@ import { RESEND_FAIL_MARKER } from "./support/fakes.cjs";
 import { outboundRequests } from "./support/outbound";
 import { LEGAL } from "../src/shared/lib/legal";
 
-// Das Kontaktformular auf /contact bis zum Versand: die Prüfung im Browser, die Route mit Ratenlimit und Schema und
-// die Anfrage an Resend, die der Stellvertreter beantwortet (support/fakes.cjs). Keine Mail verlässt den Test.
+// The contact form on /contact up to sending: the check in the browser, the route with rate limit and schema and the request to
+// Resend, which the stand-in answers (support/fakes.cjs). No mail leaves the test.
 
 type Mail = { from: string; to: string[]; reply_to?: string; subject: string; text: string };
 
 const mails = () => outboundRequests("api.resend.com").map((r) => JSON.parse(r.body) as Mail);
 
 async function openForm(page: Page) {
-  // Je Test eine eigene Adresse: das Ratenlimit zählt je Adresse (fünf Nachrichten je Stunde).
+  // An address of its own per test: the rate limit counts per address (five messages per hour).
   await page.setExtraHTTPHeaders({ "x-forwarded-for": `10.9.${randomInt(256)}.${randomInt(1, 255)}` });
   await page.goto("/contact");
   const topic = page.getByRole("combobox", { name: "What is it about?" });
-  // Der Hinweis zur Meldung erscheint erst durch den Zustand der Seite: vorher Eingetragenes zählt nicht.
+  // The hint for the report appears only through the page's state: what was entered before doesn't count.
   await expect(async () => {
     await topic.selectOption("question");
     await topic.selectOption("report");
@@ -89,7 +89,7 @@ test.describe("Kontaktformular", () => {
     await expect(form.problem).toContainText("couldn't be sent");
     await expect(form.problem).toContainText(LEGAL.email);
     await expect(page.getByText("Received, thank you.")).toHaveCount(0);
-    // Die Nachricht bleibt im Feld, damit sie nicht verloren ist.
+    // The message stays in the field so it isn't lost.
     await expect(form.message).toHaveValue(message);
   });
 });

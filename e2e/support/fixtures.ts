@@ -4,17 +4,13 @@ import { test as base, expect, type BrowserContext, type Page } from "@playwrigh
 import { LOCALE_COOKIE } from "../../src/shared/i18n/locales";
 import { E2E_ORIGIN, localSupabase } from "./env";
 
-// Gemeinsame Bausteine der Smoketests: ein frisches Konto pro Test, das Anmelden
-// auf dem schnellen Weg, und ein Zugriff mit Admin-Rechten NUR zum Aufräumen und
-// zum Gegenprüfen dessen, was die Oberfläche behauptet.
+// Common building blocks of the smoke tests: a fresh account per test, signing in on the fast path, and access with admin rights
+// ONLY for cleaning up and for counter-checking what the interface claims.
 
-/**
- * Besteht weakPasswordReason() (shared/lib/password.ts): lang genug, kein
- * bekanntes Passwort, kein Muster, nichts aus der E-Mail-Adresse.
- */
+/** Passes weakPasswordReason() (shared/lib/password.ts): long enough, no known password, no pattern, nothing from the email address. */
 export const TEST_PASSWORD = "Kiefer-Wolke-Ozean-84!";
 
-/** Der Admin-Client des LOKALEN Stacks (localSupabase() verweigert alles andere). */
+/** The admin client of the LOCAL stack (localSupabase() refuses everything else). */
 export function adminClient() {
   const { url, serviceRoleKey } = localSupabase();
   return createClient(url, serviceRoleKey, {
@@ -40,40 +36,36 @@ export async function createAccount(label: string): Promise<Account> {
 }
 
 /**
- * Ein Konto ohne eigenen Key chattet nur im Gratis-Rahmen (server/free-trial.ts), und der zählt Züge je Konto und
- * je Adresse: die Suite chattet von einer Adresse aus und bräuchte ihn schnell auf. Wer den Chat selbst prüfen
- * will, braucht ein Konto, das ohne Grenze auf dem Server-Key läuft, und das ist nur ein Admin
- * (shared/lib/plans.ts). Direkt in der Datenbank gesetzt: `is_admin` darf das Konto selbst nicht ändern.
+ * An account without its own key chats only in the free allowance (server/free-trial.ts), and that counts turns per account and
+ * per address: the suite chats from one address and would use it up quickly. Whoever wants to check the chat itself needs an
+ * account that runs without limit on the server key, and that is only an admin (shared/lib/plans.ts). Set directly in the database: `is_admin` may not be changed by the account itself.
  */
 export async function makeAdmin(account: Account): Promise<void> {
   const { error } = await adminClient().from("profiles").update({ is_admin: true }).eq("id", account.id);
   if (error) throw new Error(`E2E: Adminrolle konnte nicht gesetzt werden: ${error.message}`);
 }
 
-/** Räumt auf; ein schon gelöschtes Konto (der Löschtest) ist kein Fehler. */
+/** Cleans up; an already deleted account (the deletion test) is no error. */
 export async function removeAccount(id: string): Promise<void> {
   await adminClient().auth.admin.deleteUser(id);
 }
 
 /**
- * Hält die eingeloggte App auf Deutsch (Cookie aus shared/i18n/locales.ts). Die Anmeldeseiten sind englisch und kennen
- * keine Sprachwahl, die Prüfungen der App-Seiten sind aber für das deutsche Wörterbuch geschrieben
- * (shared/i18n/messages/de.ts); ohne den Cookie bekäme ein neues Konto die Standardsprache.
+ * Keeps the signed-in app in German (cookie from shared/i18n/locales.ts). The sign-in pages are English and know no language
+ * choice, but the app pages' checks are written for the German dictionary (shared/i18n/messages/de.ts); without the cookie a new account would get the default language.
  */
 export async function pinAppToGerman(context: BrowserContext): Promise<void> {
   await context.addCookies([{ name: LOCALE_COOKIE, value: "de", url: E2E_ORIGIN }]);
 }
 
 /**
- * Meldet über dieselbe Route an wie das Formular (/api/auth), ohne das Formular
- * selbst zu bedienen: die Sitzungs-Cookies landen im Browser-Kontext der Seite,
- * dazu der Sprach-Cookie (pinAppToGerman). Das Formular prüft auth.spec.ts einmal
- * gründlich, jeder andere Test soll nicht jedes Mal denselben Weg durchklicken.
+ * Signs in through the same route as the form (/api/auth), without operating the form itself: the session cookies land in the
+ * page's browser context, plus the language cookie (pinAppToGerman). auth.spec.ts checks the form once thoroughly, every other test shouldn't click through the same way each time.
  */
 export async function signIn(page: Page, account: Account): Promise<void> {
   await pinAppToGerman(page.context());
   const res = await page.request.post("/api/auth", {
-    // Je Konto eine eigene Adresse: das Ratenlimit zählt je Adresse (30 in zehn Minuten), die Suite meldet sich öfter an.
+    // An address of its own per account: the rate limit counts per address (30 in ten minutes), the suite signs in more often.
     headers: { "x-forwarded-for": `10.0.${parseInt(account.id.slice(0, 2), 16)}.${parseInt(account.id.slice(2, 4), 16)}` },
     data: { action: "sign-in", email: account.email, password: account.password },
   });
@@ -81,9 +73,9 @@ export async function signIn(page: Page, account: Account): Promise<void> {
 }
 
 type Fixtures = {
-  /** Ein frisches Konto, nach dem Test gelöscht. */
+  /** A fresh account, deleted after the test. */
   account: Account;
-  /** Eine Seite, in der dieses Konto schon angemeldet ist. */
+  /** A page in which this account is already signed in. */
   signedIn: { page: Page; account: Account };
 };
 
@@ -101,7 +93,7 @@ export const test = base.extend<Fixtures>({
 
 export { expect };
 
-/** Für Konten, die ein Test selbst über die Oberfläche angelegt hat (auth.spec.ts). */
+/** For accounts a test created itself through the interface (auth.spec.ts). */
 export async function removeAccountByEmail(email: string): Promise<void> {
   const admin = adminClient();
   const { data } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
@@ -110,9 +102,8 @@ export async function removeAccountByEmail(email: string): Promise<void> {
 }
 
 /**
- * Schickt die erste Nachricht eines neuen Chats (Stub-Modus) und wartet, bis der
- * Chat unter seiner eigenen Adresse steht. Mit `file` hängt eine Textdatei dran.
- * Gibt die Konversations-ID zurück.
+ * Sends the first message of a new chat (stub mode) and waits until the chat stands under its own address. With `file` a text
+ * file hangs on it. Returns the conversation ID.
  */
 export async function sendFirstMessage(
   page: Page,

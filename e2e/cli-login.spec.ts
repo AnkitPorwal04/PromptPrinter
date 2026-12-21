@@ -3,15 +3,14 @@ import type { APIRequestContext, Page } from "@playwright/test";
 import { test, expect, adminClient, createAccount, makeAdmin, removeAccount, signIn, type Account } from "./support/fixtures";
 import { E2E_ORIGIN, localSupabase } from "./support/env";
 
-// Die Anmeldung der Kommandozeile per Geräte-Code (api/cli, Bestätigungsseite /cli) gegen den lokalen
-// Stack: das Terminal fragt einen Code an, der eingeloggte Nutzer bestätigt ihn im Browser, das Terminal
-// holt EINMAL eine eigene Sitzung ab und chattet damit per `Authorization: Bearer`. Das Modell ist der
-// Stub des Test-Servers (Demo-Antwort). Das Terminal ist hier der `request`-Kontext von Playwright: ein
-// eigener HTTP-Client ohne die Cookies der Seite, so wie die echte Kommandozeile.
+// The command line's sign-in by device code (api/cli, confirmation page /cli) against the local stack: the terminal requests a
+// code, the signed-in user confirms it in the browser, the terminal collects ONCE a session of its own and chats with it through
+// `Authorization: Bearer`. The model is the test server's stub (demo answer). The terminal here is Playwright's `request` context:
+// an HTTP client of its own without the page's cookies, like the real command line.
 
 type Session = { access_token: string; refresh_token: string; expires_at: number; expires_in: number };
 
-/** Schritt 1: das Terminal bittet um einen Code. */
+/** Step 1: the terminal asks for a code. */
 async function startLogin(cli: APIRequestContext, clientName = "e2e-Terminal") {
   const res = await cli.post("/api/cli/device", { data: { clientName } });
   expect(res.status(), await res.text()).toBe(200);
@@ -24,18 +23,18 @@ async function startLogin(cli: APIRequestContext, clientName = "e2e-Terminal") {
   };
 }
 
-/** Schritt 2 ohne Oberfläche: die Freigabe mit dem Cookie der Seite und dem Origin, den ein Browser setzt. */
+/** Step 2 without the interface: the approval with the page's cookie and the origin a browser sets. */
 async function decideViaApi(page: Page, userCode: string, action: "approve" | "deny", origin = E2E_ORIGIN) {
   return page.request.post("/api/cli/approve", { headers: { origin }, data: { userCode, action } });
 }
 
-/** Schritt 3: das Terminal fragt nach. */
+/** Step 3: the terminal polls. */
 async function poll(cli: APIRequestContext, deviceCode: string) {
   const res = await cli.post("/api/cli/token", { data: { deviceCode } });
   return { status: res.status(), body: await res.json() };
 }
 
-/** Der ganze Weg bis zur Sitzung, ohne die Oberfläche. */
+/** The whole way to the session, without the interface. */
 async function loginAs(cli: APIRequestContext, page: Page, clientName?: string): Promise<Session> {
   const { deviceCode, userCode } = await startLogin(cli, clientName);
   const approved = await decideViaApi(page, userCode, "approve");
@@ -46,7 +45,7 @@ async function loginAs(cli: APIRequestContext, page: Page, clientName?: string):
   return claimed.body.session as Session;
 }
 
-/** Ein Chat-Zug als Terminal: nur der Bearer-Kopf, kein Cookie. */
+/** A chat turn as a terminal: only the bearer header, no cookie. */
 async function chat(cli: APIRequestContext, token: string, text = "Ich möchte eine App für Hundetrainer bauen") {
   return cli.post("/api/chat", {
     headers: { authorization: `Bearer ${token}` },
@@ -71,16 +70,16 @@ test.describe("Anmeldung der Kommandozeile", () => {
     expect(verificationUri).toBe(`${E2E_ORIGIN}/cli`);
     expect(interval).toBe(5);
 
-    // Noch nicht freigegeben: pending, und keine Sitzung.
+    // Not approved yet: pending, and no session.
     const pending = await poll(cli, deviceCode);
     expect(pending.status).toBe(200);
     expect(pending.body).toEqual({ status: "pending", interval: 5 });
-    // Wer schneller fragt als die Pause, wird gebremst.
+    // Whoever asks faster than the pause is slowed down.
     const tooFast = await poll(cli, deviceCode);
     expect(tooFast.status).toBe(429);
     expect(tooFast.body.kind).toBe("slow_down");
 
-    // Der Mensch bestätigt im Browser: abtippen, Gerät und Hinweis sehen, anmelden.
+    // The human confirms in the browser: type it in, see device and hint, sign in.
     await page.goto("/cli");
     await expect(page.getByRole("heading", { name: "Terminal verbinden", level: 1 })).toBeVisible();
     await page.getByLabel("Code aus dem Terminal").fill(userCode);
@@ -90,7 +89,7 @@ test.describe("Anmeldung der Kommandozeile", () => {
     await page.getByRole("button", { name: "Terminal anmelden" }).click();
     await expect(page.getByText("Dein Terminal ist angemeldet")).toBeVisible();
 
-    // Das Terminal holt die Sitzung ab, ein zweites Mal nicht mehr.
+    // The terminal collects the session, a second time not any more.
     const claimed = await poll(cli, deviceCode);
     expect(claimed.status, JSON.stringify(claimed.body)).toBe(200);
     expect(claimed.body.status).toBe("approved");
@@ -101,7 +100,7 @@ test.describe("Anmeldung der Kommandozeile", () => {
     expect(again.status).toBe(400);
     expect(again.body.kind).toBe("invalid");
 
-    // Chat per Bearer, ohne Cookie: Demo-Antwort, und das Gespräch gehört dem Konto (steht auch im Web).
+    // Chat by bearer, without cookie: demo answer, and the conversation belongs to the account (also visible on the web).
     const reply = await chat(cli, session.access_token);
     expect(reply.status(), await reply.text()).toBe(200);
     expect(reply.headers()["x-ai-generated"]).toBe("true");
@@ -113,14 +112,14 @@ test.describe("Anmeldung der Kommandozeile", () => {
       .order("created_at", { ascending: true });
     expect(rows?.map((r) => r.role)).toEqual(["user", "assistant"]);
 
-    // Erneuern: ein neues Refresh-Token, und das neue Access-Token chattet.
+    // Renew: a new refresh token, and the new access token chats.
     const refreshed = await cli.post("/api/cli/refresh", { data: { refreshToken: session.refresh_token } });
     expect(refreshed.status(), await refreshed.text()).toBe(200);
     const next = (await refreshed.json()).session as Session;
     expect(next.refresh_token).not.toBe(session.refresh_token);
     expect((await chat(cli, next.access_token, "Und noch eine Frage")).status()).toBe(200);
 
-    // Abmelden beendet NUR diese Sitzung: das Token ist weg, der Browser bleibt angemeldet.
+    // Signing out ends ONLY this session: the token is gone, the browser stays signed in.
     const out = await cli.post("/api/cli/logout", { headers: { authorization: `Bearer ${next.access_token}` } });
     expect(out.status(), await out.text()).toBe(200);
     expect((await chat(cli, next.access_token)).status()).toBe(401);
@@ -149,7 +148,7 @@ test.describe("Anmeldung der Kommandozeile", () => {
     expect(result.status).toBe(403);
     expect(result.body.kind).toBe("denied");
     expect(result.body.session).toBeUndefined();
-    // Eine Ablehnung lässt sich nicht nachträglich in eine Freigabe verwandeln.
+    // A rejection can't be turned into an approval afterwards.
     expect((await decideViaApi(page, userCode, "approve")).status()).toBe(404);
   });
 
@@ -175,14 +174,14 @@ test.describe("Anmeldung der Kommandozeile", () => {
     const session = await loginAs(cli, page);
 
     const second = await startLogin(cli);
-    // Mit dem Token des ersten Terminals statt eines Cookies: 401.
+    // With the first terminal's token instead of a cookie: 401.
     const viaBearer = await cli.post("/api/cli/approve", {
       headers: { origin: E2E_ORIGIN, authorization: `Bearer ${session.access_token}` },
       data: { userCode: second.userCode, action: "approve" },
     });
     expect(viaBearer.status()).toBe(401);
 
-    // Ein Browser ohne Sitzung auch.
+    // A browser without a session too.
     const stranger = await browser.newContext();
     const noSession = await stranger.request.post(`${E2E_ORIGIN}/api/cli/approve`, {
       headers: { origin: E2E_ORIGIN },
@@ -230,7 +229,7 @@ test.describe("Anmeldung der Kommandozeile", () => {
 
       await removeAccount(victim.id);
 
-      // Das JWT selbst wäre noch gültig; getUser() beim Auth-Server weiß es besser.
+      // The JWT itself would still be valid; getUser() at the auth server knows better.
       expect((await chat(cli, session.access_token)).status()).toBe(401);
       const out = await cli.post("/api/cli/logout", { headers: { authorization: `Bearer ${session.access_token}` } });
       expect(out.status()).toBe(401);
@@ -262,7 +261,7 @@ test.describe("Anmeldung der Kommandozeile", () => {
     request: cli,
   }) => {
     const session = await loginAs(cli, page);
-    // Die Demo-Antwort trägt einen fertigen Prompt, jeder Zug zählt also als Gratis-Prompt (server/free-trial.ts).
+    // The demo answer carries a finished prompt, so every turn counts as a free prompt (server/free-trial.ts).
     for (const left of [2, 1, 0]) {
       const ok = await chat(cli, session.access_token);
       expect(ok.status()).toBe(200);
@@ -307,23 +306,23 @@ test.describe("Anmeldung der Kommandozeile", () => {
     await card.getByRole("button", { name: "Abmelden: pp auf dem Laptop" }).click();
     await expect(card.getByText("pp auf dem Laptop")).toHaveCount(0);
 
-    // Das abgemeldete Terminal ist sofort draussen, sein Refresh-Token auch.
+    // The signed-out terminal is out at once, its refresh token too.
     expect((await chat(cli, first.access_token)).status()).toBe(401);
     const refreshed = await cli.post("/api/cli/refresh", { data: { refreshToken: first.refresh_token } });
     expect(refreshed.status()).toBe(401);
 
-    // Das andere Terminal und der Browser merken nichts.
+    // The other terminal and the browser notice nothing.
     expect((await chat(cli, second.access_token, "Und noch eine Frage")).status()).toBe(200);
     await page.goto("/settings");
     await expect(page.getByRole("heading", { name: "Einstellungen", level: 1 })).toBeVisible();
 
-    // Beim Abmelden im Terminal verschwindet der Eintrag von selbst.
+    // When signing out in the terminal the entry disappears by itself.
     const out = await cli.post("/api/cli/logout", { headers: { authorization: `Bearer ${second.access_token}` } });
     expect(out.status()).toBe(200);
     const { data: rows } = await adminClient().from("cli_sessions").select("session_id").eq("user_id", account.id);
     expect(rows).toEqual([]);
 
-    // Alles steht im Protokoll, ohne den Gerätenamen.
+    // Everything stands in the log, without the device name.
     const { data: events } = await adminClient().from("security_events").select("event, details").eq("user_id", account.id);
     expect(events?.map((e) => e.event).filter((e) => e === "cli.session_revoked")).toHaveLength(2);
     expect(JSON.stringify(events)).not.toContain("Laptop");
@@ -365,7 +364,7 @@ test.describe("Anmeldung der Kommandozeile", () => {
     await admin.from("cli_sessions").update({ expires_at: new Date(Date.now() - 1000).toISOString() }).eq("user_id", account.id);
     expect((await chat(cli, session.access_token)).status()).toBe(401);
 
-    // Beendet, nicht nur abgewiesen: Refresh-Token tot, Eintrag weg.
+    // Ended, not only rejected: refresh token dead, entry gone.
     const refreshed = await cli.post("/api/cli/refresh", { data: { refreshToken: session.refresh_token } });
     expect(refreshed.status()).toBe(401);
     const { data: rows } = await admin.from("cli_sessions").select("session_id").eq("user_id", account.id);

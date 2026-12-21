@@ -3,16 +3,15 @@ import { E2E_ORIGIN } from "./support/env";
 import { FILE_MARKER, MISSING_REPO_URL, OPENAI_KEY, REPO } from "./support/fakes.cjs";
 import { outboundRequests } from "./support/outbound";
 
-// Das Projekt-Gedächtnis gegen den lokalen Stack: eine hochgeladene Datei und ein GitHub-Repo, analysiert mit dem
-// eigenen Key des Kontos. GitHub und OpenAI sind die Stellvertreter (support/fakes.cjs): ihre Antwort nennt nur dann
-// den Stand des Repos und der Datei, wenn beides beim "Modell" ankam.
+// The project memory against the local stack: an uploaded file and a GitHub repo, analysed with the account's own key. GitHub and
+// OpenAI are the stand-ins (support/fakes.cjs): their answer names the state of the repo and the file only if both arrived at the "model".
 
 test.describe("Projekt-Gedächtnis", () => {
   test("Repo und Datei analysieren, Fehler beim unbekannten Repo, Stand bleibt, löschen", async ({
     signedIn: { page, account },
   }) => {
     const admin = adminClient();
-    // Gespeichert über dieselbe Route wie in den Einstellungen: sie prüft den Key beim Anbieter und verschlüsselt ihn.
+    // Saved through the same route as in the settings: it checks the key at the provider and encrypts it.
     const saved = await page.request.post("/api/settings/api-key", {
       headers: { origin: E2E_ORIGIN },
       data: { apiKey: OPENAI_KEY },
@@ -33,19 +32,19 @@ test.describe("Projekt-Gedächtnis", () => {
     const card = page.getByRole("region", { name: "Projekt-Gedächtnis" });
     const repo = card.getByLabel("GitHub-Repository, optional");
     const analyze = card.getByRole("button", { name: "Projekt analysieren" });
-    // Der Knopf wird erst durch den Zustand der Seite bedienbar: ein vor dem Hydratisieren gefülltes Feld zählt nicht.
+    // The button becomes operable only through the page's state: a field filled before hydrating doesn't count.
     await expect(async () => {
       await repo.fill("");
       await repo.fill(MISSING_REPO_URL);
       await expect(analyze).toBeEnabled({ timeout: 1_000 });
     }).toPass({ timeout: 30_000 });
 
-    // ── Ein Repo, das es nicht gibt ──────────────────────────────────────────
+    // ── A repo that doesn't exist ─────────────────────────────────────────────
     await analyze.click();
     await expect(card.getByText("Das Repository konnte nicht gelesen werden.")).toBeVisible({ timeout: 30_000 });
     expect(await brainRow()).toMatchObject({ status: "failed", error_code: "repo_not_found" });
 
-    // ── Datei hochladen, dann Repo und Datei zusammen analysieren ────────────
+    // ── Upload file, then analyse repo and file together ──────────────────────
     await page.locator('input[type="file"]').setInputFiles({
       name: "kuechenplan.md",
       mimeType: "text/markdown",
@@ -79,16 +78,16 @@ test.describe("Projekt-Gedächtnis", () => {
         { kind: "file", name: "kuechenplan.md" },
       ],
     });
-    // Der Import holte die Dateien vom Raw-Host, nicht über das Kontingent der API.
+    // The import fetched the files from the raw host, not through the API's quota.
     expect(outboundRequests("raw.githubusercontent.com").map((r) => r.path)).toContain(
       `/${REPO.owner}/${REPO.name}/main/package.json`
     );
 
-    // ── Nach dem Neuladen steht der Stand aus der Datenbank ──────────────────
+    // ── After reloading the state from the database stands ────────────────────
     await page.reload();
     await shows();
 
-    // ── Löschen ──────────────────────────────────────────────────────────────
+    // ── Delete ────────────────────────────────────────────────────────────────
     await expect(async () => {
       await card.getByRole("button", { name: "Gedächtnis löschen" }).click();
       await expect(page.getByRole("dialog")).toBeVisible({ timeout: 1_000 });

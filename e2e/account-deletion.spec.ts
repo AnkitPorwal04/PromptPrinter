@@ -1,8 +1,8 @@
 import { test, expect, adminClient, createAccount, removeAccount, signIn } from "./support/fixtures";
 import { E2E_ORIGIN } from "./support/env";
 
-// Das Löschen eines Kontos mit eigenen Keys gegen den lokalen Stack. Der Löschtrigger auf user_api_keys läuft beim Löschen
-// aus auth.users unter der Rolle des Auth-Servers, das zeigt nur die echte Datenbank.
+// Deleting an account with own keys against the local stack. The deletion trigger on user_api_keys runs when deleting from
+// auth.users under the auth server's role, which only the real database shows.
 
 async function addKeys(userId: string) {
   const { error } = await adminClient()
@@ -14,7 +14,7 @@ async function addKeys(userId: string) {
   if (error) throw new Error(`E2E: Keys konnten nicht angelegt werden: ${error.message}`);
 }
 
-// Chats darf der Browser über die Data API löschen, ihre Dateien bleiben dann ohne Zeile liegen (#377).
+// The browser may delete chats through the Data API, their files then stay without a row (#377).
 test("Konto löschen räumt auch Dateien ohne Zeile aus beiden Speichern", async ({ browser }) => {
   const account = await createAccount("konto-mit-waisen");
   const admin = adminClient();

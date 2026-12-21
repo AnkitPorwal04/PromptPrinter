@@ -1,15 +1,14 @@
 import { test, expect, type Page } from "@playwright/test";
 
-// Die Prompting-Anleitung im Browser. Der Kopf der öffentlichen Website liegt fest über der Seite (64 px) und seine
-// Wasserkante hängt 18 px tiefer: nichts vom Kopf eines Kapitels darf darunter liegen, beim Laden, nach einem Klick
-// in der Seitenleiste, über "Next" und nach einem Ankersprung; am Handy dazu nichts unter dem Balken "Contents". Das
-// misst nur ein echter Browser (Next scrollt nach einem Wechsel selbst).
+// The prompting guide in the browser. The public website's header lies fixed above the page (64 px) and its water edge hangs 18
+// px lower: nothing of a chapter's head may lie under it, on loading, after a click in the sidebar, through "Next" and after an
+// anchor jump; on the phone also nothing under the "Contents" bar. Only a real browser measures that (Next scrolls itself after a change).
 
 const HEADER_AND_WATER = 64 + 18;
-/** Sichtbare Luft zwischen Kopf und erster Zeile. */
+/** Visible air between header and first line. */
 const AIR = 24;
 
-/** Oberkante des obersten Teils im Kapitelkopf: Zeile "Chapter …", Titel oder Finns Szene. */
+/** Top edge of the topmost part in the chapter head: line "Chapter …", title or Finn's scene. */
 const headTop = (page: Page) =>
   page.locator("#main-content header").evaluate((header) =>
     Math.min(...[...header.querySelectorAll("p, h1, img")].map((node) => node.getBoundingClientRect().top))
@@ -18,7 +17,7 @@ const headTop = (page: Page) =>
 const top = (page: Page, selector: string) =>
   page.locator(selector).evaluate((node) => node.getBoundingClientRect().top);
 
-/** Wartet, bis das (weiche) Scrollen steht. */
+/** Waits until the (smooth) scrolling stands still. */
 async function settle(page: Page) {
   await page.waitForFunction(
     () =>
@@ -45,7 +44,7 @@ test("der Kapitelkopf liegt immer unter dem Kopf der Website, die Seitenleiste a
   expect((await sidebar.boundingBox())?.x).toBe(0);
   expect(await headTop(page)).toBeGreaterThanOrEqual(HEADER_AND_WATER + AIR);
 
-  // Ein Rest vom Scrollstand darf nicht stehen bleiben, auch wenn die Seite erst wenig gescrollt war.
+  // A remainder of the scroll position must not stay, even if the page was scrolled only little.
   for (const [from, chapter] of [
     [90, "Anatomy of a prompt"],
     [1500, "Teaching with examples"],
@@ -106,7 +105,7 @@ test.describe("am Handy", () => {
     await settle(page);
     expect(await top(page, "h2#gaps")).toBeGreaterThanOrEqual((await barBottom()) + 8);
 
-    // Ein Kapitelwechsel landet ganz oben, nicht mit dem Kopf am Balken.
+    // A chapter change lands right at the top, not with the head at the bar.
     await page.goto("/prompt-engineering/how-models-read");
     await scrollTo(page, 100_000);
     await page.getByRole("navigation", { name: "More chapters" }).getByRole("link", { name: /^Next/ }).click();
@@ -114,7 +113,7 @@ test.describe("am Handy", () => {
     await settle(page);
     expect(await headTop(page), "nach Next").toBeGreaterThanOrEqual((await barBottom()) + AIR);
 
-    // Aus dem Balken in einen Abschnitt eines anderen Kapitels.
+    // From the bar into a section of another chapter.
     await page.goto("/prompt-engineering/how-models-read");
     await bar.click();
     const menu = page.locator("details", { has: bar });

@@ -1,7 +1,7 @@
 import { test, expect, adminClient } from "./support/fixtures";
 
-// "Über mich" gegen den lokalen Stack (Migration 0056): die Karte in den Einstellungen schreibt profiles.about_me
-// direkt über den Browser-Client, also gelten das Spaltenrecht und die Längengrenze der Datenbank wirklich.
+// "About me" against the local stack (migration 0056): the card in the settings writes profiles.about_me directly through the
+// browser client, so the column right and the database's length limit really apply.
 
 test.describe("Über mich", () => {
   test("speichert die Angaben und lädt sie wieder", async ({ signedIn: { page, account } }) => {
@@ -17,7 +17,7 @@ test.describe("Über mich", () => {
     await page.reload();
     await expect(page.getByLabel("Über mich", { exact: true })).toHaveValue("Lehrerin, schreibe auf Deutsch, mag einen lockeren Ton");
 
-    // Die Grenze steht in der Datenbank, nicht nur im Formular.
+    // The limit stands in the database, not only in the form.
     const tooLong = await adminClient().from("profiles").update({ about_me: "x".repeat(1001) }).eq("id", account.id);
     expect(tooLong.error?.code).toBe("23514");
   });

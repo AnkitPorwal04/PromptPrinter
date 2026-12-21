@@ -1,9 +1,8 @@
 import { test, expect, adminClient, createAccount, removeAccount } from "./support/fixtures";
 import { E2E_ORIGIN } from "./support/env";
 
-// Die gespeicherten Prompts aus Sicht des Terminals (api/cli/prompts), gegen den lokalen Stack: echte Sitzung aus
-// der Geräte-Code-Anmeldung, echtes PostgREST mit `ilike` auf dem JSON-Pfad, echte RLS. Ein zweites Konto hält
-// eine Zeile, die weder in der Liste noch über ihre ID erscheinen darf.
+// The saved prompts from the terminal's view (api/cli/prompts), against the local stack: real session from the device-code
+// sign-in, real PostgREST with `ilike` on the JSON path, real RLS. A second account holds a row that must appear neither in the list nor through its ID.
 
 test.describe("Gespeicherte Prompts aus Sicht des Terminals", () => {
   test("listet, sucht und liest nur die eigenen Prompts", async ({ signedIn: { page, account }, request: cli }) => {
@@ -39,10 +38,10 @@ test.describe("Gespeicherte Prompts aus Sicht des Terminals", () => {
 
       expect(await ids("/api/cli/prompts")).toEqual([newer, older]);
       expect(await ids("/api/cli/prompts?limit=1")).toEqual([newer]);
-      // Titel und Text, ohne Gross/Klein; die fremde Mail bleibt draussen.
+      // Title and text, case-insensitive; the foreign mail stays out.
       expect(await ids("/api/cli/prompts?q=MAIL")).toEqual([older]);
       expect(await ids("/api/cli/prompts?q=wochenplan")).toEqual([newer]);
-      // Sonderzeichen sind Text: `%` und `_` treffen nur sich selbst, Komma und Klammern brechen nichts.
+      // Special characters are text: `%` and `_` hit only themselves, comma and parentheses break nothing.
       expect(await ids(`/api/cli/prompts?q=${encodeURIComponent("50% Rabatt_bis")}`)).toEqual([older]);
       expect(await ids(`/api/cli/prompts?q=${encodeURIComponent("5_%")}`)).toEqual([]);
       expect(await ids(`/api/cli/prompts?q=${encodeURIComponent("Woche, (Montag)")}`)).toEqual([newer]);
@@ -54,7 +53,7 @@ test.describe("Gespeicherte Prompts aus Sicht des Terminals", () => {
       expect(theirs.status()).toBe(404);
       expect((await theirs.json()).kind).toBe("notFound");
 
-      // Das Cookie der Seite gilt hier nicht: die Routen sind nur für das Terminal.
+      // The page's cookie doesn't apply here: the routes are only for the terminal.
       expect((await page.request.get("/api/cli/prompts")).status()).toBe(401);
       expect((await page.request.get(`/api/cli/prompts/${newer}`)).status()).toBe(401);
     } finally {

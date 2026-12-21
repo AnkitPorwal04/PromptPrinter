@@ -1,9 +1,7 @@
 import { test, expect, adminClient, makeAdmin } from "./support/fixtures";
 
-// Ein Projekt ist der Arbeitsraum: anlegen, Anweisungen und Dateien an einem
-// Ort, ein Chat darin, und beim Löschen verschwindet alles samt der Dateien im
-// Speicher. Das Löschen ist der Teil, den ein Unit-Test nicht belegen kann: ob
-// im Bucket wirklich nichts liegen bleibt, zeigt nur der echte Speicher.
+// A project is the workspace: create, instructions and files in one place, a chat in it, and on deletion everything disappears
+// along with the files in storage. Deleting is the part a unit test can't prove: whether really nothing stays in the bucket only the real storage shows.
 
 test.describe("Projekte", () => {
   test("anlegen, Anweisungen und Datei halten, Chat im Projekt, Löschen räumt alles auf", async ({
@@ -28,7 +26,7 @@ test.describe("Projekte", () => {
       .maybeSingle();
     expect(project).toMatchObject({ name: "Hundeschule", user_id: account.id });
 
-    // ── Anweisungen: gespeichert beim Verlassen des Feldes, nach dem Neuladen da ──
+    // ── Instructions: saved when leaving the field, there after reloading ──
     const instructions = page.getByLabel("Projekt-Anweisungen");
     await instructions.fill("Immer in der Du-Form, kurz und freundlich.");
     await instructions.blur();
@@ -41,7 +39,7 @@ test.describe("Projekte", () => {
     await page.reload();
     await expect(page.getByLabel("Projekt-Anweisungen")).toHaveValue("Immer in der Du-Form, kurz und freundlich.");
 
-    // ── Datei hochladen: Zeile UND Objekt im Speicher ────────────────────────
+    // ── Upload file: row AND object in storage ────────────────────────────
     const fileText = "# Notizen\n\nKunden buchen Termine per Handy.";
     await page.locator('input[type="file"]').setInputFiles({
       name: "notizen.md",
@@ -60,7 +58,7 @@ test.describe("Projekte", () => {
     expect(stored.error).toBeNull();
     expect(await stored.data!.text()).toBe(fileText);
 
-    // ── Ein Chat im Projekt gehört zum Projekt ──────────────────────────────
+    // ── A chat in the project belongs to the project ──────────────────────
     await page.getByRole("link", { name: /Neuen Chat starten|Neuer Chat in diesem Projekt/ }).first().click();
     await page.getByLabel("Nachricht an Finn").fill("Wie baue ich die Terminbuchung?");
     await page.getByRole("button", { name: "Senden" }).click();
@@ -72,7 +70,7 @@ test.describe("Projekte", () => {
       })
       .toEqual([projectId]);
 
-    // ── Löschen: Projekt, Chat, Dateizeile UND Objekt sind weg ──────────────
+    // ── Delete: project, chat, file row AND object are gone ───────────────
     await page.goto(`/projects/${projectId}`);
     await page.getByRole("button", { name: "Löschen" }).first().click();
     await page

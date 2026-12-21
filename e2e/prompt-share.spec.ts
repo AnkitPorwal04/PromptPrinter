@@ -1,9 +1,8 @@
 import { test, expect, adminClient, createAccount, removeAccount } from "./support/fixtures";
 import { E2E_ORIGIN, localSupabase } from "./support/env";
 
-// Teilen per Link gegen den lokalen Stack (Migration 0057): echte Sitzung, echte RLS, echter zusammengesetzter
-// Fremdschlüssel. Ein zweites Konto darf den Prompt nicht teilen, die öffentliche Seite zeigt nur Titel und Text,
-// und nach dem Widerrufen führt der Link ins Leere.
+// Sharing by link against the local stack (migration 0057): real session, real RLS, real composite foreign key. A second account
+// may not share the prompt, the public page shows only title and text, and after revoking the link leads into nothing.
 
 test.describe("Gespeicherten Prompt per Link teilen", () => {
   test("teilt, zeigt öffentlich ohne Angaben zur Person und widerruft", async ({ signedIn: { page, account }, browser }) => {
@@ -19,7 +18,7 @@ test.describe("Gespeicherten Prompt per Link teilen", () => {
       const promptId = data!.id as string;
       const headers = { origin: E2E_ORIGIN };
 
-      // Fremdes Konto: der Prompt existiert für es nicht.
+      // Foreign account: the prompt doesn't exist for it.
       const foreign = await admin.from("prompt_shares").insert({ token: "a".repeat(32), prompt_id: promptId, user_id: other.id });
       expect(foreign.error?.code).toBe("23503");
 
@@ -27,7 +26,7 @@ test.describe("Gespeicherten Prompt per Link teilen", () => {
       expect(shared.status(), await shared.text()).toBe(200);
       const { token } = (await shared.json()) as { token: string };
       expect(token).toMatch(/^[A-Za-z0-9_-]{32}$/);
-      // Ein zweites Teilen gibt dasselbe Token.
+      // A second share gives the same token.
       expect((await (await page.request.post(`/api/prompts/${promptId}/share`, { headers })).json()).token).toBe(token);
 
       // Ohne Anmeldung, in einem frischen Kontext.
@@ -40,7 +39,7 @@ test.describe("Gespeicherten Prompt per Link teilen", () => {
       expect(html).not.toContain(account.email);
       expect(html).toMatch(/<meta name="robots" content="noindex, nofollow/);
 
-      // anon liest die Tabelle nicht.
+      // anon doesn't read the table.
       const local = localSupabase();
       const anon = await visitor.request.get(`${local.url}/rest/v1/prompt_shares?select=*`, {
         headers: { apikey: local.anonKey },

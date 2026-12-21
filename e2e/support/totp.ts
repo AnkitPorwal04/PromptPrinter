@@ -1,7 +1,6 @@
 import { createHmac } from "node:crypto";
 
-// Der Code einer Authenticator-App (RFC 6238): HMAC-SHA1 über den 30-Sekunden-Zähler, sechs Ziffern. Von Hand, damit die Tests
-// keine Abhängigkeit dafür brauchen und Supabase Auth wirklich einen fremd erzeugten Code prüft.
+// The code of an authenticator app (RFC 6238): HMAC-SHA1 over the 30-second counter, six digits. By hand, so the tests need no dependency for it and Supabase Auth really checks a code generated elsewhere.
 
 const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 

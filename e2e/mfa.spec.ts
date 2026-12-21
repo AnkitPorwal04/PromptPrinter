@@ -5,13 +5,12 @@ import { E2E_ORIGIN, localSupabase } from "./support/env";
 import { callbackLink, deleteMailsFor, waitForMail } from "./support/mailbox";
 import { totpCode } from "./support/totp";
 
-// Der zweite Faktor gegen den lokalen Stack, mit echten Codes: einrichten, Anmelden mit und ohne Faktor, die heiklen Aktionen auf
-// AAL1, der Rückweg ohne Gerät, der Passwort-Reset und das Zusammenspiel mit Terminals. Die Codes rechnet e2e/support/totp.ts
-// selbst aus, so wie eine Authenticator-App.
+// The second factor against the local stack, with real codes: set up, sign in with and without factor, the delicate actions on
+// AAL1, the way back without a device, the password reset and the interplay with terminals. e2e/support/totp.ts calculates the codes itself, like an authenticator app.
 
 type Enrolled = { secret: string; recoveryCodes: string[] };
 
-/** Richtet den Faktor über die Route ein, auf der Seite, in der das Konto angemeldet ist. */
+/** Sets up the factor through the route, on the page in which the account is signed in. */
 async function enroll(page: Page): Promise<Enrolled> {
   const started = await page.request.post("/api/auth/mfa", { data: { action: "enroll" } });
   expect(started.status(), await started.text()).toBe(200);
@@ -23,7 +22,7 @@ async function enroll(page: Page): Promise<Enrolled> {
   return { secret, recoveryCodes: (await activated.json()).recoveryCodes };
 }
 
-/** Ein zweiter Browser, angemeldet nur mit dem Passwort: AAL1. */
+/** A second browser, signed in only with the password: AAL1. */
 async function passwordOnly(browser: Browser, account: Account): Promise<{ context: BrowserContext; page: Page }> {
   const context = await browser.newContext({ baseURL: E2E_ORIGIN });
   const page = await context.newPage();
@@ -42,7 +41,7 @@ async function eventsOf(accountId: string) {
   return (data ?? []).map((row) => row.event);
 }
 
-/** Bittet das Terminal um einen Code und gibt die beiden Codes zurück. */
+/** Asks the terminal for a code and returns the two codes. */
 async function startTerminal(cli: APIRequestContext) {
   const res = await cli.post("/api/cli/device", { data: { clientName: "pp im Test" } });
   expect(res.status()).toBe(200);
@@ -71,7 +70,7 @@ test.describe("Zweiter Faktor", () => {
     expect(await verifiedFactors(account.id)).toHaveLength(1);
     expect(await eventsOf(account.id)).toContain("mfa.enabled");
 
-    // In der Tabelle steht keiner der Codes im Klartext.
+    // In the table none of the codes stands in plain text.
     const { data: rows } = await adminClient().from("mfa_recovery_codes").select("code_hash").eq("user_id", account.id);
     expect(rows).toHaveLength(10);
     const stored = JSON.stringify(rows);
@@ -89,18 +88,18 @@ test.describe("Zweiter Faktor", () => {
     const { secret } = await enroll(page);
     const { context, page: second } = await passwordOnly(browser, account);
     try {
-      // Das Anmelden selbst sagt, dass noch etwas fehlt.
+      // Signing in itself says that something is still missing.
       const again = await second.request.post("/api/auth", {
         data: { action: "sign-in", email: account.email, password: account.password },
       });
       expect((await again.json()).mfaRequired).toBe(true);
 
-      // Jede App-Seite führt zum Nachweis, das Ziel bleibt erhalten.
+      // Every app page leads to the proof, the destination is kept.
       await second.goto("/settings");
       await expect(second).toHaveURL(/\/login\/second-factor\?next=%2Fsettings/);
       await expect(second.getByRole("heading", { name: "One more step", level: 1 })).toBeVisible();
 
-      // Konto löschen, Keys verwalten, Terminal freigeben: 403 aal2_required, und nichts ist passiert.
+      // Delete account, manage keys, approve terminal: 403 aal2_required, and nothing happened.
       const deletion = await second.request.delete("/api/account", { headers: { origin: E2E_ORIGIN } });
       expect(deletion.status()).toBe(403);
       expect((await deletion.json()).code).toBe("aal2_required");
@@ -127,13 +126,12 @@ test.describe("Zweiter Faktor", () => {
       const polled = await cli.post("/api/cli/token", { data: { deviceCode: terminal.deviceCode } });
       expect((await polled.json()).status).toBe("pending");
 
-      // Ein falscher Code hilft nicht weiter. Die Seite ist englisch, die Meldung kommt von /api/auth/mfa in der Sprache
-      // des Cookies (Deutsch, support/fixtures.ts).
+      // A wrong code doesn't help. The page is English, the message comes from /api/auth/mfa in the cookie's language (German, support/fixtures.ts).
       await second.getByLabel("Code from the app").fill("000000");
       await second.getByRole("button", { name: "Confirm" }).click();
       await expect(second.getByRole("alert").filter({ hasText: "Dieser Code stimmt nicht" })).toBeVisible();
 
-      // Der richtige führt ans Ziel, und jetzt gehen auch die heiklen Aktionen.
+      // The right one leads to the destination, and now the delicate actions work too.
       await second.getByLabel("Code from the app").fill(totpCode(secret));
       await second.getByRole("button", { name: "Confirm" }).click();
       await expect(second).toHaveURL(/\/settings/);
@@ -175,13 +173,13 @@ test.describe("Zweiter Faktor", () => {
       await expect(second).toHaveURL(/\/login\/second-factor/);
       await second.getByRole("button", { name: /Lost your device/ }).click();
 
-      // Ein erfundener Code ändert nichts. Die Meldung kommt von /api/auth/mfa, deutsch wie der Cookie.
+      // An invented code changes nothing. The message comes from /api/auth/mfa, German like the cookie.
       await second.getByLabel("Recovery code").fill("BCDF-GHJK-LMNP-QRST");
       await second.getByRole("button", { name: "Use code" }).click();
       await expect(second.getByRole("alert").filter({ hasText: "Wiederherstellungscode" })).toBeVisible();
       expect(await verifiedFactors(account.id)).toHaveLength(1);
 
-      // Ein echter führt ans Ziel: Faktor weg, alle Codes weg, Eintrag im Protokoll.
+      // A real one leads to the destination: factor gone, all codes gone, entry in the log.
       await second.getByLabel("Recovery code").fill(recoveryCodes[0]);
       await second.getByRole("button", { name: "Use code" }).click();
       await expect(second).toHaveURL(/\/settings/);
@@ -192,11 +190,11 @@ test.describe("Zweiter Faktor", () => {
       expect(rows).toEqual([]);
       expect(await eventsOf(account.id)).toContain("mfa.recovery_used");
 
-      // Derselbe Code gilt danach nicht mehr, und ohne Faktor gibt es nichts mehr wiederherzustellen.
+      // The same code doesn't apply afterwards, and without a factor there is nothing left to recover.
       const reused = await second.request.post("/api/auth/mfa", { data: { action: "recover", recoveryCode: recoveryCodes[0] } });
       expect(reused.status()).toBe(400);
 
-      // Heikle Aktionen gehen wieder ohne Nachweis, und der Faktor lässt sich neu einrichten.
+      // Delicate actions work again without proof, and the factor can be set up anew.
       const { secret } = await enroll(second);
       expect(secret).toBeTruthy();
       expect(await verifiedFactors(account.id)).toHaveLength(1);
@@ -238,7 +236,7 @@ test.describe("Zweiter Faktor", () => {
       await page.getByRole("button", { name: /Send link/ }).click();
       const mail = await waitForMail(account.email);
 
-      // Der Link führt zuerst zum Nachweis, nicht zum Formular.
+      // The link first leads to the proof, not to the form.
       await page.goto(callbackLink(mail.html).onTestServer);
       await expect(page).toHaveURL(/\/login\/second-factor\?next=%2Freset-password%2Fupdate/, { timeout: 30_000 });
 
@@ -286,7 +284,7 @@ test.describe("Zweiter Faktor", () => {
       });
     expect((await chat(session.access_token)).status()).toBe(200);
 
-    // Mit AAL1 lehnt Supabase Auth ein neues Passwort ab: ein gestohlenes Terminal-Token kann das Konto nicht übernehmen.
+    // With AAL1 Supabase Auth rejects a new password: a stolen terminal token can't take over the account.
     const { url, anonKey } = localSupabase();
     const takeover = await fetch(`${url}/auth/v1/user`, {
       method: "PUT",
@@ -296,7 +294,7 @@ test.describe("Zweiter Faktor", () => {
     expect(takeover.status).toBe(401);
     expect(((await takeover.json()) as { error_code?: string }).error_code).toBe("insufficient_aal");
 
-    // Die nächste Anmeldung mit zweitem Faktor löscht alle Sitzungen unter AAL2, also auch das Terminal.
+    // The next sign-in with second factor deletes all sessions under AAL2, so the terminal too.
     const { context, page: second } = await passwordOnly(browser, account);
     try {
       const verified = await second.request.post("/api/auth/mfa", { data: { action: "verify", code: totpCode(secret) } });

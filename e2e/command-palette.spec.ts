@@ -2,8 +2,8 @@ import { randomUUID } from "node:crypto";
 import { test, expect, adminClient } from "./support/fixtures";
 import { E2E_ORIGIN } from "./support/env";
 
-// Die Befehlspalette (Strg+K, ohne sichtbaren Knopf): öffnen, Chats und Projekte aus der Datenbank finden, mit der
-// Tastatur und mit der Maus dorthin, mit Escape schliessen, und nicht unter einem offenen Dialog.
+// The command palette (Ctrl+K, without a visible button): open, find chats and projects from the database, go there with the
+// keyboard and with the mouse, close with Escape, and not under an open dialog.
 
 test.describe("Befehlspalette", () => {
   test("finden und öffnen, schliessen, nicht unter einem Dialog", async ({ signedIn: { page, account } }) => {
@@ -22,7 +22,7 @@ test.describe("Befehlspalette", () => {
     await page.goto("/chats/new");
     const palette = page.getByRole("dialog", { name: "Suche" });
     const search = palette.getByRole("textbox", { name: "Suchen" });
-    // Das Kürzel hört erst zu, wenn die Seite hydriert ist.
+    // The shortcut listens only once the page is hydrated.
     await expect(async () => {
       await page.keyboard.press("Control+k");
       await expect(palette).toBeVisible({ timeout: 1_000 });
@@ -32,7 +32,7 @@ test.describe("Befehlspalette", () => {
     await page.keyboard.press("Escape");
     await expect(palette).toBeHidden();
 
-    // ── Ein Chat, mit der Tastatur ───────────────────────────────────────────
+    // ── A chat, with the keyboard ──────────────────────────────────────────────
     await page.keyboard.press("Control+k");
     await expect(search).toBeFocused();
     await search.fill(chatTitle.toLowerCase());
@@ -42,7 +42,7 @@ test.describe("Befehlspalette", () => {
     await expect(palette).toBeHidden();
     await expect(page.getByRole("heading", { level: 1, name: chatTitle })).toBeVisible();
 
-    // ── Ein Projekt, mit der Maus ────────────────────────────────────────────
+    // ── A project, with the mouse ──────────────────────────────────────────────
     await page.keyboard.press("Control+k");
     await search.fill("gartenbau");
     await palette.getByRole("button", { name: projectName }).click();
@@ -53,7 +53,7 @@ test.describe("Befehlspalette", () => {
     await expect(palette.getByText(`Keine Treffer für „nichts-${mark}-passt“`)).toBeVisible();
     await page.keyboard.press("Escape");
 
-    // ── Unter einem offenen Dialog geht sie nicht auf ────────────────────────
+    // ── Under an open dialog it doesn't open ────────────────────────────────────
     await page.goto("/projects");
     const newProject = page.getByRole("dialog", { name: "Neues Projekt anlegen" });
     await expect(async () => {
@@ -63,7 +63,7 @@ test.describe("Befehlspalette", () => {
     await expect(newProject.getByLabel("Projektname")).toBeFocused();
     await page.keyboard.press("Control+k");
     await page.keyboard.press("Escape");
-    // Das Escape traf den einen offenen Dialog: darunter oder darüber lag keine Palette.
+    // The Escape hit the one open dialog: below or above it lay no palette.
     await expect(newProject).toBeHidden();
     await expect(palette).toHaveCount(0);
   });

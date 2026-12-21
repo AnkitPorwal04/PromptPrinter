@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { outboundLogPath } from "./env";
 
-// Was der Server an die nachgestellten Dienste geschickt hat (support/outbound-fakes.cjs).
+// What the server sent to the imitated services (support/outbound-fakes.cjs).
 
 export type OutboundRequest = { host: string; method: string; path: string; status: number; body: string };
 

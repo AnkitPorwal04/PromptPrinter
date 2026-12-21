@@ -11,9 +11,8 @@ import {
   type PromptExportInput,
 } from "../src/shared/lib/prompt-export";
 
-// Wiederverwenden eines gespeicherten Prompts gegen den lokalen Stack: Platzhalter ausfüllen auf /prompts und auf
-// einem geteilten Link, "Als Ausgangspunkt nutzen" im globalen und im Projekt-Chat (die echte Sitzung und RLS lesen
-// den Prompt, eine fremde ID ergibt einen leeren Chat), jeder Export in der Vorschau und die Datei als Download.
+// Reusing a saved prompt against the local stack: filling in placeholders on /prompts and on a shared link, "Use as starting
+// point" in the global and in the project chat (the real session and RLS read the prompt, a foreign ID gives an empty chat), every export in the preview and the file as a download.
 
 const PROMPT = "Du schreibst kurze, höfliche Briefe.\n\nSchreib an [Name des Vermieters] wegen [Thema].";
 const TITLE = "Brief an den Vermieter";
@@ -46,7 +45,7 @@ test.describe("Gespeicherten Prompt wiederverwenden", () => {
     await page.getByRole("button", { name: "Für Entwickler exportieren" }).click();
     const fill = { values: { "name des vermieters": "Frau Muster" }, skipped: new Set<string>() };
     const preview = page.getByLabel("Vorschau des Exports");
-    // Wörtlich, ohne die Leerraum-Normalisierung von toHaveText: Einrückung und Zeilen zählen.
+    // Verbatim, without toHaveText's whitespace normalisation: indentation and lines count.
     const shows = (text: string) => expect.poll(() => preview.textContent()).toBe(text);
     const pick = (group: string, name: string) =>
       page.getByRole("group", { name: group }).getByRole("button", { name, exact: true }).click();
@@ -86,10 +85,10 @@ test.describe("Gespeicherten Prompt wiederverwenden", () => {
   });
 
   test("Als Ausgangspunkt im globalen Chat: nur ins Eingabefeld, nichts gesendet", async ({ signedIn: { page, account } }) => {
-    // Für die Gegenprobe am Ende: ein gesendeter Zug ohne Grenze auf dem Server-Key (Stub-Modus).
+    // For the counter-check at the end: a sent turn without limit on the server key (stub mode).
     await makeAdmin(account);
     const id = await savePrompt(account);
-    // Jede Anfrage an den Chat, von vor dem Öffnen an.
+    // Every request to the chat, from before opening on.
     const sent: string[] = [];
     page.on("request", (r) => {
       if (r.method() === "POST" && new URL(r.url()).pathname === "/api/chat") sent.push(r.postData() ?? "");
@@ -111,9 +110,8 @@ test.describe("Gespeicherten Prompt wiederverwenden", () => {
     await expect(composer).toHaveValue(START);
     await expect(composer).toBeFocused();
     expect(await composer.evaluate((el: HTMLTextAreaElement) => el.selectionStart)).toBe("Pass diesen Prompt an: ".length);
-    // Nichts gesendet. Fokus und Cursor setzt die Seite nach dem Hydratisieren; ein Senden beim Öffnen käme aus
-    // demselben Durchlauf. Playwright meldet Anfragen in der Reihenfolge, in der die Seite sie stellt: ist die
-    // Markierung da, wäre eine Anfrage an den Chat davor schon mitgeschrieben.
+    // Nothing sent. Focus and cursor are set by the page after hydrating; a send on opening would come from the same pass.
+    // Playwright reports requests in the order the page makes them: once the marker is there, a request to the chat before it would already have been recorded.
     await Promise.all([
       page.waitForRequest((r) => r.url().endsWith("/api/health?nach-dem-oeffnen")),
       page.evaluate(() => fetch("/api/health?nach-dem-oeffnen").then(() => undefined)),
@@ -122,9 +120,8 @@ test.describe("Gespeicherten Prompt wiederverwenden", () => {
     await expect(page).toHaveURL(`${E2E_ORIGIN}/chats/new?from=${id}`);
     expect(await conversations()).toBe(0);
 
-    // Die Gegenprobe: erst der eigene Klick sendet, genau einmal und genau diesen Text. Ein Senden, das später als die
-    // Markierung käme, stünde bis zur Antwort als zweite Anfrage und zweiter Chat daneben, und eine geänderte
-    // Adresse des Chats liesse die Liste leer.
+    // The counter-check: only the own click sends, exactly once and exactly this text. A send that came later than the marker would
+    // stand until the answer as a second request and second chat beside it, and a changed chat address would leave the list empty.
     await composer.press("End");
     await composer.pressSequentially("kürzer");
     await page.getByRole("button", { name: "Senden" }).click();
@@ -185,7 +182,7 @@ test.describe("Gespeicherten Prompt wiederverwenden", () => {
 
     const visitor = await (await browser.newContext()).newPage();
     await visitor.goto(`/shared/${token}`);
-    // Der Besucher ist abgemeldet und sieht die englische Seite.
+    // The visitor is signed out and sees the English page.
     await visitor.getByRole("button", { name: "Fill in placeholders (2)" }).click();
     await expect(visitor.getByText("What you enter stays in this browser and goes to no one.")).toBeVisible();
     await visitor.getByRole("textbox", { name: "Thema" }).fill("Heizung");

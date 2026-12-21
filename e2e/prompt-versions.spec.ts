@@ -1,9 +1,8 @@
 import { adminClient, expect, makeAdmin, sendFirstMessage, test, type Account } from "./support/fixtures";
 
-// Versionen gespeicherter Prompts in der Oberfläche: Speichern im selben Chat und im Chat aus "Als Ausgangspunkt
-// nutzen" fragt nach der Version, an der Karte Text bearbeiten, Verlauf vergleichen, wiederherstellen. Der Chat läuft
-// im Stub-Modus; seine Demo-Antwort trägt die Frage in den Prompt-Block, also gibt jede Frage einen anderen Prompt.
-// Was die Datenbank selbst durchsetzt (Rechte, Grenze), prüft prompt-versions-db.spec.ts.
+// Versions of saved prompts in the interface: saving in the same chat and in the chat from "Use as starting point" asks for the
+// version, edit text on the card, compare history, restore. The chat runs in stub mode; its demo answer carries the question into
+// the prompt block, so every question gives a different prompt. What the database itself enforces (rights, limit) is checked by prompt-versions-db.spec.ts.
 
 async function versions(promptId: string): Promise<string[]> {
   const { data, error } = await adminClient()
@@ -29,7 +28,7 @@ test.describe("Versionen gespeicherter Prompts", () => {
     await sendFirstMessage(page, "Ein Brief an meinen Vermieter");
 
     const result = page.getByRole("region", { name: "Aktuelle Antwort von Finn" });
-    // Der erste Prompt dieses Chats: ein Klick, nichts zu fragen.
+    // The first prompt of this chat: one click, nothing to ask.
     const first = result.getByRole("button", { name: "Speichern" });
     await expect(first).not.toHaveAttribute("aria-expanded");
     await first.click();
@@ -102,7 +101,7 @@ test.describe("Versionen gespeicherter Prompts", () => {
 
     await page.goto("/prompts");
     await page.getByRole("button", { name: "Tonfall", exact: true }).click();
-    // Mit einer Version gibt es noch keinen Verlauf.
+    // With one version there is no history yet.
     await expect(page.getByRole("button", { name: /^Verlauf/ })).toHaveCount(0);
 
     await page.getByRole("button", { name: "Text von „Tonfall“ bearbeiten" }).click();
@@ -127,7 +126,7 @@ test.describe("Versionen gespeicherter Prompts", () => {
       "Schreib im Ton: locker.",
     ]);
 
-    // Umbenennen ändert nur den Titel: keine neue Version.
+    // Renaming changes only the title: no new version.
     await page.getByRole("button", { name: "„Tonfall“ umbenennen" }).click();
     await page.getByLabel("Neuer Name für den Prompt").fill("Tonfall neu");
     await page.getByLabel("Neuer Name für den Prompt").press("Enter");

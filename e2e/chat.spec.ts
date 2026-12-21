@@ -1,10 +1,8 @@
 import { test, expect, adminClient, makeAdmin, sendFirstMessage } from "./support/fixtures";
 
-// Der Kern des Produkts: Frage senden, Antwort bekommen, nach dem Neuladen ist
-// beides noch da. Chat läuft im Stub-Modus (kein Modell-Anbieter in der
-// Test-Umgebung): die Antwort ist die Demo-Antwort aus
-// features/chat/lib/chat-stub.ts. Dass die ECHTE Antwort stimmt, prüft ein
-// Smoketest nicht, das ist Sache von llm.test.ts und der Route-Tests.
+// The core of the product: send a question, get an answer, after reloading both are still there. Chat runs in stub mode (no model
+// provider in the test environment): the answer is the demo answer from features/chat/lib/chat-stub.ts. That the REAL answer is
+// right isn't checked by a smoke test, that is llm.test.ts's and the route tests' business.
 
 const QUESTION = "Ich möchte eine App für Hundetrainer bauen";
 
@@ -18,8 +16,7 @@ test.describe("Chat", () => {
     await page.getByLabel("Nachricht an Finn").fill(QUESTION);
     await page.getByRole("button", { name: "Senden" }).click();
 
-    // Die Demo-Antwort beweist nebenbei, dass kein echter Modell-Anbieter
-    // gefragt wurde, auch wenn `.env.local` einen Z.ai-Key trägt.
+    // The demo answer proves in passing that no real model provider was asked, even if `.env.local` carries a Z.ai key.
     await expect(page.getByText("Demo-Antwort")).toBeVisible({ timeout: 30_000 });
     await expect(page).toHaveURL(/\/chats\/[0-9a-f-]{36}/);
 
@@ -28,7 +25,7 @@ test.describe("Chat", () => {
     await expect(transcript.getByText(QUESTION, { exact: true })).toBeVisible();
     await expect(transcript.getByText("Demo-Antwort")).toBeVisible();
 
-    // In der Datenbank: genau eine Frage und eine Antwort, in dieser Reihenfolge.
+    // In the database: exactly one question and one answer, in this order.
     const { data: messages } = await adminClient()
       .from("messages")
       .select("role, content")
@@ -55,8 +52,7 @@ test.describe("Chat", () => {
     await expect.poll(async () => (await messages()).map((m) => m.role)).toEqual(["user", "assistant"]);
     const [question, firstReply] = await messages();
 
-    // Neu geladen trägt die Seite die Kennungen aus der Datenbank. Der Senden-Knopf wird erst durch den Zustand der
-    // Seite bedienbar: danach hört auch "Neu erzeugen".
+    // Reloaded, the page carries the identifiers from the database. The send button becomes operable only through the page's state: after that "Regenerate" listens too.
     await page.reload();
     const composer = page.getByLabel("Nachricht an Finn");
     await expect(async () => {
@@ -74,7 +70,7 @@ test.describe("Chat", () => {
     expect(request.postDataJSON()).toMatchObject({ conversationId, replaceMessageId: firstReply.id });
     expect(response.status()).toBe(200);
 
-    // Die alte Antwort geht erst, wenn die neue gespeichert ist: danach genau eine Frage und eine andere Antwort.
+    // The old answer goes only when the new one is stored: afterwards exactly one question and a different answer.
     await expect.poll(async () => (await messages()).filter((m) => m.id === firstReply.id)).toEqual([]);
     const after = await messages();
     expect(after.map((m) => m.role)).toEqual(["user", "assistant"]);
@@ -100,24 +96,21 @@ test.describe("Chat", () => {
       mimeType: "text/plain",
       buffer: Buffer.from(fileText, "utf8"),
     });
-    // Der Anhang steht als Chip im Composer, bevor etwas gesendet wird.
+    // The attachment stands as a chip in the composer before anything is sent.
     const tray = page.getByRole("list", { name: "Anhänge" });
     await expect(tray).toContainText("briefing.txt");
 
     await page.getByLabel("Nachricht an Finn").fill("Lies bitte das Briefing.");
     await page.getByRole("button", { name: "Senden" }).click();
     await expect(page.getByText("Demo-Antwort")).toBeVisible({ timeout: 30_000 });
-    // Erst auf die Adresse des Chats warten: ein Neuladen auf /chats/new zeigte
-    // den leeren Anfang, nicht den gespeicherten Verlauf.
+    // First wait for the chat's address: a reload on /chats/new would show the empty start, not the stored history.
     await expect(page).toHaveURL(/\/chats\/[0-9a-f-]{36}/);
 
-    // Nach dem Neuladen hängt der Anhang noch an der Nachricht: er kommt aus der
-    // Datenbank, nicht aus dem Zustand der Seite.
+    // After reloading the attachment still hangs on the message: it comes from the database, not from the page's state.
     await page.reload();
     await expect(page.getByRole("list", { name: "Anhänge" })).toContainText("briefing.txt");
 
-    // Gegenprobe an der Quelle: Zeile UND Datei im Speicher, und die Datei ist
-    // byte-gleich mit dem, was hochgeladen wurde.
+    // Counter-check at the source: row AND file in storage, and the file is byte-identical with what was uploaded.
     const admin = adminClient();
     const { data: rows } = await admin
       .from("message_attachments")
@@ -142,7 +135,7 @@ test.describe("Chat", () => {
   }) => {
     await makeAdmin(account);
     await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-    // Nichts verlässt den Test: claude.ai bekommt eine leere Seite.
+    // Nothing leaves the test: claude.ai gets an empty page.
     await page.context().route("https://claude.ai/**", (route) => route.fulfill({ status: 200, body: "ok" }));
 
     await page.goto("/chats/new");
@@ -160,7 +153,7 @@ test.describe("Chat", () => {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(QUESTION);
     await popup.close();
 
-    // Ohne Server-Anbieter (Testumgebung) antwortet der Probelauf mit einer klaren Absage statt einer erfundenen Antwort.
+    // Without a server provider (test environment) the trial run answers with a clear rejection instead of an invented answer.
     const [response] = await Promise.all([
       page.waitForResponse((r) => r.url().endsWith("/api/test-run")),
       page.getByRole("button", { name: /Probelauf/ }).click(),
@@ -174,8 +167,7 @@ test.describe("Chat", () => {
   }) => {
     await page.goto("/chats/new");
     await expect(page.getByTestId("free-prompts-left")).toHaveText("Noch 3 Gratis-Prompts");
-    // Nach dem ersten Zug lädt die Seite als /chats/[id] neu; ein Feld, das vor dem Hydratisieren gefüllt wird,
-    // lässt "Senden" aus. Deshalb füllen, bis der Knopf aktiv ist, erst dann senden.
+    // After the first turn the page reloads as /chats/[id]; a field filled before hydrating leaves out "Send". So fill until the button is active, only then send.
     const send = async (text: string) => {
       await expect(async () => {
         await page.getByLabel("Nachricht an Finn").fill(text);
@@ -183,7 +175,7 @@ test.describe("Chat", () => {
       }).toPass({ timeout: 30_000 });
       await page.getByRole("button", { name: "Senden" }).click();
     };
-    // Die Demo-Antwort trägt einen fertigen Prompt: jeder Zug ist ein Gratis-Prompt (server/free-trial.ts).
+    // The demo answer carries a finished prompt: every turn is a free prompt (server/free-trial.ts).
     for (const left of ["Noch 2 Gratis-Prompts", "Noch 1 Gratis-Prompt"]) {
       await send("Ein Prompt für einen Brief");
       await expect(page.getByTestId("free-prompts-left")).toHaveText(left, { timeout: 30_000 });
@@ -192,15 +184,12 @@ test.describe("Chat", () => {
     await send("Noch einer");
     await expect(page.getByText("Ab hier brauche ich deinen eigenen KI-Key.")).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId("free-prompts-left")).toHaveCount(0);
-    // Der Hinweis nimmt den Key seit dem Key-Assistenten gleich selbst an. Der Link
-    // zu den Einstellungen ist der Weg für einen anderen Anbieter.
+    // The hint takes the key itself right away, through the key assistant. The link to the settings is the way for another provider.
     await expect(
       page.getByRole("link", { name: "Anderer Anbieter? Zu den Einstellungen" })
     ).toHaveAttribute("href", "/settings#api-keys");
 
-    // Sendet es trotzdem, lehnt der Server mit 403 ab (byokRequired). Die Seite
-    // zeigt dann denselben Hinweis, keinen "Erneut versuchen"-Knopf, der denselben
-    // 403 nur wiederholte (Audit 23.09.2026, F-1).
+    // If it sends anyway, the server refuses with 403 (byokRequired). The page then shows the same hint, no "Try again" button that would only repeat the same 403.
     await expect(async () => {
       await page.getByLabel("Nachricht an Finn").fill("Hallo");
       await expect(page.getByRole("button", { name: "Senden" })).toBeEnabled({ timeout: 1_000 });

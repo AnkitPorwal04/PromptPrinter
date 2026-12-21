@@ -1,10 +1,9 @@
-// Stellvertreter für die Dienste, die der Server der Browser-Tests nicht erreichen darf: GitHub (Projekt-Gedächtnis),
-// OpenAI (der eigene Key eines Kontos) und Resend (Kontaktformular). outbound-fakes.cjs hängt sie im Server-Prozess
-// vor fetch, die Browser-Tests nutzen dieselben Konstanten, und tests/guards/e2e-fakes.test.ts prüft sie gegen den
-// Code der App. CommonJS, damit `node --require` und beide Test-Läufer sie laden.
+// Stand-ins for the services the browser tests' server may not reach: GitHub (project memory), OpenAI (an account's own key) and
+// Resend (contact form). outbound-fakes.cjs hangs them in front of fetch in the server process, the browser tests use the same
+// constants, and tests/guards/e2e-fakes.test.ts checks them against the app's code. CommonJS, so `node --require` and both test runners load them.
 "use strict";
 
-/** Das Repo, das es gibt. Jedes andere beantwortet der Stellvertreter wie GitHub: 404. */
+/** The repo that exists. Every other one is answered by the stand-in like GitHub: 404. */
 const REPO = {
   owner: "e2e-beispiel",
   name: "rezepte",
@@ -13,19 +12,19 @@ const REPO = {
 };
 const MISSING_REPO_URL = "https://github.com/e2e-beispiel/gibt-es-nicht";
 
-/** Steht in der README des Repos: die Antwort des Modells nennt nur dann den Repo-Stand, wenn sie ankam. */
+/** Stands in the repo's README: the model's answer names the repo state only if it arrived. */
 const REPO_MARKER = "E2E-Marke Rezeptverwaltung";
-/** Gehört in eine hochgeladene Projektdatei, aus demselben Grund. */
+/** Belongs in an uploaded project file, for the same reason. */
 const FILE_MARKER = "E2E-Marke Küchenplan";
 
-/** Der Key, den der Stellvertreter von OpenAI annimmt. Kein echter Key: bei OpenAI gibt es ihn nicht. */
+/** The key the OpenAI stand-in accepts. No real key: OpenAI doesn't have it. */
 const OPENAI_KEY = "sk-proj-e2e-stellvertreter-0000000000000000";
-/** Der Key, mit dem der Server der Tests sendet (RESEND_API_KEY). Kein echter Key. */
+/** The key the tests' server sends with (RESEND_API_KEY). No real key. */
 const RESEND_KEY = "re_e2e_stellvertreter";
-/** Eine Nachricht mit diesem Wort lehnt der Stellvertreter von Resend ab. */
+/** A message with this word is rejected by the Resend stand-in. */
 const RESEND_FAIL_MARKER = "E2E-RESEND-FAIL";
 
-/** Die Hosts, die nie das Netz erreichen. */
+/** The hosts that never reach the network. */
 const FAKED_HOSTS = ["api.github.com", "raw.githubusercontent.com", "api.openai.com", "api.resend.com"];
 
 const REPO_FILES = {
@@ -67,7 +66,7 @@ function githubRaw(url, method) {
   return { status: 200, headers: { "content-type": "text/plain; charset=utf-8" }, body: REPO_FILES[path] };
 }
 
-/** Die Fakten, die das "Modell" aus dem ableitet, was wirklich in seiner Anfrage steht. */
+/** The facts the "model" derives from what really stands in its request. */
 function factsFrom(text) {
   const repo = text.includes(REPO_MARKER);
   const next = text.includes('"next"');
@@ -89,11 +88,11 @@ function openai(url, method, headers, body) {
   if (method !== "POST" || url.pathname !== "/v1/chat/completions") return json(404, { error: { message: "not faked" } });
   const request = JSON.parse(body);
   if (request.stream) return json(400, { error: { message: "streaming is not faked" } });
-  // Der Text aller Nachrichten, auch aus den Teilen einer Nachricht mit Bildern.
+  // The text of all messages, also from the parts of a message with images.
   const text = request.messages
     .flatMap((m) => (Array.isArray(m.content) ? m.content.map((part) => part.text ?? "") : [m.content]))
     .join("\n");
-  // Die Analyse verlangt ein JSON-Objekt, die Prüfung eines neuen Keys nur ein Wort.
+  // The analysis demands a JSON object, the check of a new key only a word.
   const analysis = text.includes("Projekt: ");
   return json(200, {
     id: "chatcmpl-e2e",
@@ -125,10 +124,7 @@ const HANDLERS = {
   "api.resend.com": resend,
 };
 
-/**
- * Die Antwort des Stellvertreters, oder null für jeden anderen Host: dann geht die Anfrage normal raus.
- * `headers` mit kleingeschriebenen Namen, `body` als Text.
- */
+/** The stand-in's answer, or null for any other host: then the request goes out normally. `headers` with lowercase names, `body` as text. */
 function fakeResponse(rawUrl, method, headers, body) {
   const url = new URL(rawUrl);
   if (!Object.hasOwn(HANDLERS, url.hostname)) return null;

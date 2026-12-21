@@ -1,10 +1,9 @@
 import { test, expect, makeAdmin, sendFirstMessage } from "./support/fixtures";
 
-// Mit Telefonmaß (Pixel 7, Touch). Ein Smoketest für die Fehlerklasse, die auf
-// dem Schreibtisch nie auffällt: Inhalt, der über den Rand läuft, ein Menü, das
-// sich nicht öffnen lässt, ein Eingabefeld, das unter etwas liegt.
+// With phone dimensions (Pixel 7, touch). A smoke test for the class of error that is never noticed at the desk: content that runs
+// over the edge, a menu that can't be opened, an input field that lies under something.
 
-/** True, wenn die Seite seitwärts scrollen lässt, also etwas über den Rand ragt. */
+/** True if the page can be scrolled sideways, so something sticks out over the edge. */
 async function overflowsHorizontally(page: import("@playwright/test").Page): Promise<boolean> {
   return page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
 }
@@ -24,7 +23,7 @@ test.describe("Telefon", () => {
     await makeAdmin(account);
 
     await page.goto("/chats/new");
-    // Auf dem Telefon gibt es keine feste Seitenleiste, sondern das Menü.
+    // On the phone there is no fixed sidebar, but the menu.
     await expect(page.getByRole("complementary")).toBeHidden();
     await page.getByRole("button", { name: "Menü öffnen" }).click();
     const nav = page.getByRole("navigation", { name: "Chats" });
@@ -32,8 +31,7 @@ test.describe("Telefon", () => {
     await page.getByRole("button", { name: "Menü schliessen" }).first().click();
     await expect(nav).toBeHidden();
 
-    // Der Chat ist mit Touch bedienbar: Frage senden, Antwort lesen, Eingabe
-    // bleibt erreichbar.
+    // The chat is operable with touch: send a question, read the answer, the input stays reachable.
     await sendFirstMessage(page, "Frage vom Telefon");
     await expect(page.getByLabel("Nachricht an Finn")).toBeVisible();
     expect(await overflowsHorizontally(page), "der Chat scrollt seitwärts").toBe(false);
@@ -46,8 +44,7 @@ test.describe("Telefon", () => {
   });
 });
 
-// Das fertige Ergebnis bei 375 Pixeln (#224, #236, #242, #245): nichts läuft über den Rand, die neuen
-// Tippflächen und Felder sind mindestens 44 Pixel hoch.
+// The finished result at 375 pixels (#224, #236, #242, #245): nothing runs over the edge, the new tap targets and fields are at least 44 pixels high.
 test.describe("Telefon: Ergebnis im Chat", () => {
   test("Hinweis, Platzhalter-Formular und Verfeinern passen auf 375 Pixel", async ({ signedIn: { page, account } }) => {
     await makeAdmin(account);

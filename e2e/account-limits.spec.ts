@@ -4,13 +4,12 @@ import { ACCOUNT_CEILINGS, PLAN_LIMITS } from "../src/shared/lib/plans";
 import { localSupabase } from "./support/env";
 import { adminClient, createAccount, expect, makeAdmin, removeAccount, test, type Account } from "./support/fixtures";
 
-// Die Grenzen je Konto und die Eigentümer-Prüfung, auf dem Weg, den die Routen nicht sehen: PostgREST und Storage
-// mit dem JWT eines Nutzers und dem öffentlichen anon-Key, also als `authenticated`. Auffüllen darf der Admin-Client,
-// für ihn gelten dieselben Trigger, die Zählung läuft aber nur einmal je Befehl.
+// The per-account limits and the owner check, on the path the routes don't see: PostgREST and storage with a user's JWT and the
+// public anon key, so as `authenticated`. The admin client may fill up, the same triggers apply to it, but counting runs only once per statement.
 
 const MIB = 1024 * 1024;
 
-/** Der Client, den jeder angemeldete Besucher aus der Browser-Konsole bauen kann. */
+/** The client every signed-in visitor can build from the browser console. */
 async function asUser(account: Account): Promise<SupabaseClient> {
   const { url, anonKey } = localSupabase();
   const client = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -19,7 +18,7 @@ async function asUser(account: Account): Promise<SupabaseClient> {
   return client;
 }
 
-/** Fügt `total` Zeilen in Blöcken ein, ein Fehler bricht den Test ab. */
+/** Inserts `total` rows in blocks, an error aborts the test. */
 async function seed(table: string, total: number, row: (i: number) => Record<string, unknown>): Promise<void> {
   const admin = adminClient();
   for (let start = 0; start < total; start += 5000) {
@@ -45,7 +44,7 @@ async function createChat(client: SupabaseClient, account: Account, projectId: s
   return data.id as string;
 }
 
-/** Wiederholt das Einfügen, bis die Datenbank ablehnt, und gibt die Meldung zurück. */
+/** Repeats the insert until the database refuses, and returns the message. */
 async function untilRefused(
   attempts: number,
   insert: () => PromiseLike<{ error: { message: string } | null }>
@@ -57,7 +56,7 @@ async function untilRefused(
   return undefined;
 }
 
-/** Objekte kaskadieren nicht mit dem Konto, sie gehen vorher über die Storage-API. */
+/** Objects don't cascade with the account, they go beforehand through the storage API. */
 async function removeObjects(account: Account, projectIds: string[]): Promise<void> {
   const bucket = adminClient().storage.from("project-files");
   for (const projectId of projectIds) {
@@ -114,7 +113,7 @@ test.describe("Projekt-Grenze", () => {
       "Projekt-Limit"
     );
 
-    // Unter der Grenze geht es wieder.
+    // Below the limit it works again.
     for (const id of ids.slice(0, 3)) {
       expect((await client.from("projects").delete().eq("id", id)).error).toBeNull();
     }
@@ -132,7 +131,7 @@ test.describe("Eigentümer der Elternzeile", () => {
     const ownProject = await createProject(attacker, account, "Eigen");
     const ownChat = await createChat(attacker, account);
 
-    // Ein echtes eigenes Objekt: sonst lehnte schon der Datei-Trigger ab, nicht die Policy.
+    // A real own object: otherwise the file trigger would already refuse, not the policy.
     const path = `${account.id}/${ownProject}/notizen.md`;
     const upload = await attacker.storage.from("project-files").upload(path, "# Notizen", { contentType: "text/plain" });
     expect(upload.error).toBeNull();
@@ -151,7 +150,7 @@ test.describe("Eigentümer der Elternzeile", () => {
         expect(result.error?.code, JSON.stringify(result.error)).toBe("42501");
       }
 
-      // Die eigenen Wege bleiben offen: Chat im Projekt, Chat verschieben, Nachricht, Datei.
+      // The own ways stay open: chat in the project, move chat, message, file.
       expect((await attacker.from("conversations").update({ project_id: ownProject }).eq("id", ownChat)).error).toBeNull();
       expect((await attacker.from("conversations").update({ project_id: null }).eq("id", ownChat)).error).toBeNull();
       await createChat(attacker, account, ownProject);
@@ -173,7 +172,7 @@ test.describe("Eigentümer der Elternzeile", () => {
   });
 });
 
-// Die Zeile einer Projektdatei schreibt der Browser, und ihr Name geht in jeden Zug des Projekt-Chats (0064, #378).
+// The row of a project file is written by the browser, and its name goes into every turn of the project chat (0064, #378).
 test("Projektdateien: ein überlanger Name oder Typ wird abgelehnt", async ({ account }) => {
   const client = await asUser(account);
   const project = await createProject(client, account, "Lang");
@@ -192,7 +191,7 @@ test("Projektdateien: ein überlanger Name oder Typ wird abgelehnt", async ({ ac
   }
 });
 
-// Zählte das Kontingent Zeilen, gäbe das Löschen eines Chats über die Data API es frei (0063, #377).
+// If the quota counted rows, deleting a chat through the Data API would free it (0063, #377).
 test("Anhänge: das Kontingent zählt die eigenen Dateien, auch ohne Zeile", async ({ account }) => {
   const client = await asUser(account);
   const other = await createAccount("anhang-fremd");
@@ -231,7 +230,7 @@ test("Anhänge: das Kontingent zählt die eigenen Dateien, auch ohne Zeile", asy
     expect(rows.data).toEqual([]);
     expect(await used()).toBe(1000);
 
-    // Entfernt das Konto die Datei selbst, ist der Platz frei.
+    // If the account removes the file itself, the space is free.
     expect((await client.storage.from("chat-attachments").remove([path])).error).toBeNull();
     expect(await used()).toBe(0);
   } finally {
@@ -240,8 +239,7 @@ test("Anhänge: das Kontingent zählt die eigenen Dateien, auch ohne Zeile", asy
   }
 });
 
-// Welche Rechte der Browser hat, sprechen die Migrationen je Tabelle aus (0065, #379): ein verbotener Befehl scheitert
-// an den Rechten (42501), nicht erst an einer Policy.
+// Which rights the browser has is spelled out by the migrations per table (0065, #379): a forbidden statement fails on the rights (42501), not only on a policy.
 test.describe("Rechte der Data API", () => {
   test("was nur der Server schreibt, kann der Browser nicht schreiben", async ({ account }) => {
     const client = await asUser(account);
@@ -316,7 +314,7 @@ test.describe("Obergrenzen je Konto", () => {
   test("Nachrichten: Bytes, weit vor der Zeilengrenze", async ({ account }) => {
     const client = await asUser(account);
     const chat = await createChat(client, account);
-    // Zufall lässt sich kaum komprimieren, derselbe Text in vielen Zeilen zählt trotzdem je Zeile.
+    // Randomness can hardly be compressed, the same text in many rows counts per row anyway.
     const content = randomBytes(30_000).toString("base64");
     const admin = adminClient();
 
@@ -338,7 +336,7 @@ test.describe("Obergrenzen je Konto", () => {
     expect(rows * content.length).toBeGreaterThan(0.9 * ACCOUNT_CEILINGS.messages.bytes);
     expect(rows).toBeLessThan(ACCOUNT_CEILINGS.messages.rows);
 
-    // Der abgelehnte Block ist zurückgerollt, bis zur Grenze ist also noch Platz: der Nutzer füllt ihn Zeile für Zeile.
+    // The refused block is rolled back, so up to the limit there is still room: the user fills it row by row.
     const refused = await untilRefused(100, () =>
       client.from("messages").insert({ conversation_id: chat, user_id: account.id, role: "user", content })
     );
@@ -352,7 +350,7 @@ test.describe("Obergrenzen je Konto", () => {
     const refused = await client.from("saved_prompts").insert({ user_id: account.id, outputs: {} });
     expect(refused.error?.message).toContain("Obergrenze");
 
-    // Platz bei den Zeilen schaffen, dann bis an das Byte-Budget.
+    // Make room in the rows, then up to the byte budget.
     expect((await adminClient().from("saved_prompts").delete().eq("user_id", account.id)).error).toBeNull();
     const text = randomBytes(140_000).toString("base64");
     let rows = 0;
@@ -375,7 +373,7 @@ test.describe("Obergrenzen je Konto", () => {
 
   test("gespeicherte Prompts: auch ein Update zählt gegen die Bytes, unter der Grenze geht Ändern weiter", async ({ account }) => {
     const client = await asUser(account);
-    // Kleine Zeilen liegen weit unter dem Budget; erst das Vergrössern Zeile für Zeile füllt es.
+    // Small rows lie far below the budget; only enlarging row by row fills it.
     await seed("saved_prompts", 200, () => ({ user_id: account.id, outputs: {} }));
     const { data: rows, error } = await client.from("saved_prompts").select("id").eq("user_id", account.id);
     expect(error).toBeNull();
@@ -394,7 +392,7 @@ test.describe("Obergrenzen je Konto", () => {
     expect(refusal).toContain("Obergrenze");
     expect(grown * text.length).toBeGreaterThan(0.9 * ACCOUNT_CEILINGS.savedPrompts.bytes);
 
-    // Das abgelehnte Update ist zurückgerollt, das Konto liegt knapp unter der Grenze: Verkleinern geht.
+    // The refused update is rolled back, the account lies just under the limit: shrinking works.
     const shrunk = await client.from("saved_prompts").update({ outputs: {} }).eq("id", rows![0].id);
     expect(shrunk.error).toBeNull();
   });
@@ -408,7 +406,7 @@ test.describe("Obergrenzen je Konto", () => {
       projects.push(await createProject(client, account, `P${i}`));
     }
 
-    // Alle Zeilen zeigen auf ein einziges kleines Objekt, nur die Zahl der Zeilen zählt hier.
+    // All rows point to a single small object, only the number of rows counts here.
     const path = `${account.id}/${projects[0]}/notizen.md`;
     const upload = await client.storage.from("project-files").upload(path, "# Notizen", { contentType: "text/plain" });
     expect(upload.error).toBeNull();
