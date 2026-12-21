@@ -24,5 +24,18 @@ describe("isoFromEnglishDate", () => {
   it("nimmt keinen Tag ausserhalb des Monatsrasters", () => {
     expect(isoFromEnglishDate("0 November 2026")).toBeUndefined();
     expect(isoFromEnglishDate("32 November 2026")).toBeUndefined();
+    expect(isoFromEnglishDate("31 February 2026")).toBeUndefined();
+    expect(isoFromEnglishDate("31 April 2026")).toBeUndefined();
+    expect(isoFromEnglishDate("29 February 2027")).toBeUndefined();
+    expect(isoFromEnglishDate("29 February 1900")).toBeUndefined();
+    expect(isoFromEnglishDate("29 February 2100")).toBeUndefined();
+  });
+
+  it("accepts valid month ends and leap days", () => {
+    expect(isoFromEnglishDate("28 February 2027")).toBe("2027-02-28");
+    expect(isoFromEnglishDate("29 February 2028")).toBe("2028-02-29");
+    expect(isoFromEnglishDate("29 February 2000")).toBe("2000-02-29");
+    expect(isoFromEnglishDate("30 April 2026")).toBe("2026-04-30");
+    expect(isoFromEnglishDate("31 May 2026")).toBe("2026-05-31");
   });
 });
