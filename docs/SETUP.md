@@ -304,15 +304,21 @@ measured), Linux as a Docker host, LM Studio and the other servers.
 
 | Command | Purpose |
 |---|---|
-| `npm run dev` | Dev server with hot reload |
+| `npm run dev` | Dev server with hot reload (Turbopack) |
+| `npm run dev:docker` | Dev server with webpack instead of Turbopack, used by the dev Docker image (`Dockerfile`, `docker-compose.yml`, see [DOCKER.md](DOCKER.md)) |
 | `npm run build` | Production build (standalone) |
 | `npm run start` | Start the built app |
 | `npm run lint` | ESLint CLI (`eslint . --max-warnings 0`, any warning stops the gate) |
+| `npm run audit:gate` | Dependency audit split by tree (`scripts/audit-gate.mjs`), part of the gate in [CONTRIBUTING.md](../CONTRIBUTING.md) |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run test` | Vitest (unit tests) |
 | `npm run test:coverage` | The same tests with coverage measurement (V8), writes `coverage/` and a table per directory (see "Test coverage") |
+| `npm run docker:dev` | Check the env files, then start the dev stack with Docker Compose (see [DOCKER.md](DOCKER.md)) |
+| `npm run docker:prod` | Check the env files, then start the production stack with Docker Compose (see [DOCKER.md](DOCKER.md)) |
 | `npm run test:e2e` | Playwright smoke tests in the browser against a local Supabase stack (see "End-to-end tests", needs Docker) |
 | `npm run test:e2e:prod` | The same technique against the production build (`next build`, `next start`), see "Browser test against the production build" |
+| `node scripts/check-env.mjs dev` / `prod` | Check that the env files a Docker run reads carry every needed variable (also runs inside `docker:dev` / `docker:prod`) |
+| `node scripts/rotate-byok-secret.mjs` | Re-encrypt the stored BYOK keys after rotating `API_KEY_ENCRYPTION_SECRET` (see "Rotating the BYOK secret") |
 | `node scripts/take-screenshots.mjs` | Screenshots of all pages in light and dark → `screenshots_Docs/` (needs a running dev server, Chrome and `SCREENSHOT_EMAIL`/`SCREENSHOT_PASSWORD` in `.env.local`) |
 | `node scripts/reconcile-project-files-storage.mjs` | Find orphaned objects in `project-files` or `chat-attachments`, remove them with `--delete` (see "Orphaned files in storage") |
 
