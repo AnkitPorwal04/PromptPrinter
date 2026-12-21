@@ -136,6 +136,18 @@ describe("ChatComposer", () => {
     expect(onSend).not.toHaveBeenCalled();
   });
 
+  it("does not send on the Enter that picks a candidate from an input method (IME)", () => {
+    const { onSend } = setup({ input: "こんにちは" });
+    const textarea = screen.getByPlaceholderText("Schreib etwas...");
+    fireEvent.keyDown(textarea, { key: "Enter", isComposing: true });
+    // Safari ends the composition first and reports the Enter afterwards, with key code 229.
+    fireEvent.keyDown(textarea, { key: "Enter", keyCode: 229 });
+    expect(onSend).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(textarea, { key: "Enter" });
+    expect(onSend).toHaveBeenCalledTimes(1);
+  });
+
   it("forwards typed input via onInputChange", async () => {
     const user = userEvent.setup();
     const { onInputChange } = setup({ input: "" });

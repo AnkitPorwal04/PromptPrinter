@@ -18,6 +18,7 @@ import {
 import { useT } from "@/shared/i18n/provider";
 import { fmt } from "@/shared/i18n/format";
 import { UserError, failureText, readProblem } from "@/shared/lib/read-problem";
+import { isConfirmKey } from "@/shared/lib/confirm-key";
 
 type AnyProvider = NamedByokProvider | "custom";
 
@@ -212,7 +213,7 @@ function CustomProviderForm({ onCancel }: { onCancel: () => void }) {
               value={key}
               onChange={(e) => setKey(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") void save();
+                if (isConfirmKey(e)) void save();
                 if (e.key === "Escape") cancel();
               }}
               placeholder={t.settings.keys.keyPlaceholder}

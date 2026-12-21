@@ -8,6 +8,7 @@ import { useToast } from "@/shared/ui/toast";
 import { useT } from "@/shared/i18n/provider";
 import { createClient } from "@/shared/supabase/client";
 import { failureText, readProblem } from "@/shared/lib/read-problem";
+import { isConfirmKey } from "@/shared/lib/confirm-key";
 
 export function DeleteAccount({ email }: { email: string }) {
   const t = useT();
@@ -83,7 +84,7 @@ export function DeleteAccount({ email }: { email: string }) {
   }
 
   function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key === "Enter" && canDelete) {
+    if (isConfirmKey(e) && canDelete) {
       e.preventDefault();
       void handleDelete();
     }

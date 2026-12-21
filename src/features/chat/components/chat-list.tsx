@@ -17,6 +17,7 @@ import { useLocale, useT } from "@/shared/i18n/provider";
 import { fmt, plural, rich } from "@/shared/i18n/format";
 import { LOCALE_TAGS } from "@/shared/i18n/locales";
 import { storableText } from "@/shared/lib/storable-text";
+import { isConfirmKey } from "@/shared/lib/confirm-key";
 
 // The global chat list (REDESIGN.md, Phase 2): calm bordered rows instead of
 // cards, the title is the content, the sidebar already carries resume. Each
@@ -168,7 +169,7 @@ function ChatRow({
           aria-label={t.chat.newTitleLabel}
           onChange={(e) => setTitle(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter") {
+            if (isConfirmKey(e)) {
               e.preventDefault();
               void rename();
             } else if (e.key === "Escape") {

@@ -12,6 +12,7 @@ import type { DraftAttachment } from "@/features/chat/lib/prepare-attachment";
 import { useVisualViewportInset } from "@/features/chat/hooks/use-visual-viewport-inset";
 import { useT } from "@/shared/i18n/provider";
 import { fmt } from "@/shared/i18n/format";
+import { isConfirmKey } from "@/shared/lib/confirm-key";
 
 // Caps how tall the composer can grow before it scrolls internally instead,
 // matches the Claude/ChatGPT feel: starts at one line, grows with content,
@@ -131,7 +132,7 @@ export function ChatComposer({
           maxLength={MAX_USER_MESSAGE_CHARS}
           onChange={(e) => onInputChange(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
+            if (isConfirmKey(e) && !e.shiftKey) {
               e.preventDefault();
               onSend();
             }

@@ -15,6 +15,7 @@ import {
 import { useT } from "@/shared/i18n/provider";
 import { fmt } from "@/shared/i18n/format";
 import { UserError, failureText, readProblem } from "@/shared/lib/read-problem";
+import { isConfirmKey } from "@/shared/lib/confirm-key";
 
 /**
  * The key field without provider choice: paste a key, the server recognises the provider by the format (byok-detect.ts) and tests
@@ -89,7 +90,7 @@ export function ApiKeyField({
             value={key}
             onChange={(e) => setKey(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") void save();
+              if (isConfirmKey(e)) void save();
             }}
             placeholder={t.settings.keys.placeholder}
             aria-label={t.settings.keys.label}

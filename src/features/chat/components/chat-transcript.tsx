@@ -15,6 +15,7 @@ import { downloadFile } from "@/shared/lib/utils";
 import { markAiMarkdown } from "@/shared/lib/ai-marker";
 import { MAX_USER_MESSAGE_CHARS } from "@/shared/lib/chat-limits";
 import { useT } from "@/shared/i18n/provider";
+import { isConfirmKey } from "@/shared/lib/confirm-key";
 
 // The message-list rendering family: one component per row that can appear
 // in the transcript (a user turn, an older assistant turn, the in-flight
@@ -76,7 +77,7 @@ export function ChatUserBubble({
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
               // As in the composer: Enter sends, Shift+Enter breaks the line, Escape discards.
-              if (e.key === "Enter" && !e.shiftKey) {
+              if (isConfirmKey(e) && !e.shiftKey) {
                 e.preventDefault();
                 save();
               } else if (e.key === "Escape") {
