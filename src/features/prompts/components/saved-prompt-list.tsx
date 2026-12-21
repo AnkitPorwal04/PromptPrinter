@@ -12,6 +12,7 @@ import type { SavedPrompt } from "@/shared/lib/saved-prompts";
 import { writeSavedPrompt } from "@/shared/lib/saved-prompt-write";
 import type { PlaceholderFill } from "@/shared/lib/placeholders";
 import { useLocale, useT } from "@/shared/i18n/provider";
+import type { Messages } from "@/shared/i18n/messages/de";
 import { fmt } from "@/shared/i18n/format";
 import { LOCALE_TAGS } from "@/shared/i18n/locales";
 import { PlaceholderForm } from "@/shared/ui/placeholder-form";
@@ -156,6 +157,22 @@ function PromptTitle({
   );
 }
 
+// Saves the PDF, then says when it couldn't show every character (pdf-export.ts).
+async function exportPromptPdf(
+  prompt: SavedPrompt,
+  t: Messages,
+  toast: ReturnType<typeof useToast>["toast"]
+) {
+  const { downloadMarkdownAsPdf } = await import("@/features/prompts/lib/pdf-export");
+  const notice = await downloadMarkdownAsPdf(`${prompt.title}.pdf`, prompt.title, prompt.content);
+  if (!notice) return;
+  toast({
+    title: t.prompts.pdfIncomplete,
+    description: notice === "fontUnavailable" ? t.prompts.pdfFontUnavailable : t.prompts.pdfMissingCharacters,
+    variant: "error",
+  });
+}
+
 function SavedPromptCard({
   prompt,
   userId,
@@ -191,10 +208,7 @@ function SavedPromptCard({
   // Whether the prompt is shared: loaded once per unfolding, the same state for sharing, renaming, editing and history.
   const { share, setShare, reload: reloadShare } = useShareStatus(prompt.id, open);
 
-  async function exportPdf() {
-    const { downloadMarkdownAsPdf } = await import("@/features/prompts/lib/pdf-export");
-    downloadMarkdownAsPdf(`${prompt.title}.pdf`, prompt.title, prompt.content);
-  }
+  const exportPdf = () => exportPromptPdf(prompt, t, toast);
 
   function cancelRename() {
     setTitle(prompt.title);

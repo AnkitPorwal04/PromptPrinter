@@ -15,6 +15,11 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh }),
 }));
 
+const downloadPdf = vi.fn();
+vi.mock("@/features/prompts/lib/pdf-export", () => ({
+  downloadMarkdownAsPdf: (...args: unknown[]) => downloadPdf(...args),
+}));
+
 vi.mock("@/shared/ui/toast", () => ({
   useToast: () => ({ toast }),
 }));
@@ -148,6 +153,46 @@ describe("SavedPromptList", () => {
     render(<SavedPromptList userId="u1" prompts={[prompt]} />);
     await openPrompt(user);
     expect(screen.getByRole("button", { name: "Als PDF exportieren" })).toBeInTheDocument();
+  });
+
+  describe("PDF export notice", () => {
+    async function exportPdf() {
+      const user = userEvent.setup();
+      render(<SavedPromptList userId="u1" prompts={[prompt]} />);
+      await openPrompt(user);
+      await user.click(screen.getByRole("button", { name: "Als PDF exportieren" }));
+      await waitFor(() => expect(downloadPdf).toHaveBeenCalledWith("Alter Name.pdf", "Alter Name", prompt.content));
+    }
+
+    it("stays quiet when every character made it into the PDF", async () => {
+      downloadPdf.mockReset().mockResolvedValue(undefined);
+      await exportPdf();
+      expect(toast).not.toHaveBeenCalled();
+    });
+
+    it("says which characters are missing", async () => {
+      downloadPdf.mockReset().mockResolvedValue("missingCharacters");
+      await exportPdf();
+      await waitFor(() =>
+        expect(toast).toHaveBeenCalledWith({
+          title: "In der PDF fehlen Zeichen",
+          description: expect.stringContaining("Chinesisch"),
+          variant: "error",
+        })
+      );
+    });
+
+    it("says when the font couldn't be loaded", async () => {
+      downloadPdf.mockReset().mockResolvedValue("fontUnavailable");
+      await exportPdf();
+      await waitFor(() =>
+        expect(toast).toHaveBeenCalledWith({
+          title: "In der PDF fehlen Zeichen",
+          description: expect.stringContaining("Verbindung"),
+          variant: "error",
+        })
+      );
+    });
   });
 
   it("copies the prompt content", async () => {
