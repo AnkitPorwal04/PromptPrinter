@@ -30,6 +30,17 @@ You need Node 24 (the version is in [`.nvmrc`](.nvmrc)). Fork the repository, cl
 npm ci
 ```
 
+Or open the repository in a ready-made environment:
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/BajKasum/PromptPrinter)
+
+The dev container (`.devcontainer/devcontainer.json`) provides Node 24, runs `npm ci` when it is created and
+forwards port 3000. Type check, lint, unit tests and the production build work in a Codespace straight away,
+because they need no database and no API key. Running the app does not come for free there: it needs the local
+Supabase stack (Docker) and, for real answers, a model such as Ollama, and the browser tests need Docker, the
+Supabase stack and Playwright's browsers. Those parts are not set up in Codespaces yet; use a local checkout
+for them.
+
 Type check, lint, unit tests and the production build need no database and no API key.
 
 To run the app you also need Docker for the local Supabase stack, which applies the SQL files in

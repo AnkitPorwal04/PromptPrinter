@@ -113,6 +113,13 @@ describe(`Node ${major} an allen Stellen`, () => {
     );
   });
 
+  it(".devcontainer/devcontainer.json nennt dieselbe Hauptversion (Codespaces soll testen, was ausgeliefert wird)", () => {
+    const devcontainer = read(".devcontainer/devcontainer.json");
+    const image = devcontainer.match(/javascript-node:(\d+)/);
+    expect(image, ".devcontainer/devcontainer.json ohne javascript-node:<Hauptversion>").not.toBeNull();
+    expect(Number(image?.[1])).toBe(major);
+  });
+
   it("docs/SETUP.md beschreibt die Version unter 'Node version'", () => {
     const setup = read("docs/SETUP.md");
     const section = setup.split(/^### Node version\s*$/m)[1]?.split(/^#{2,3} /m)[0] ?? "";

@@ -1,0 +1,18 @@
+{
+  "name": "PromptPrinter",
+  // Same Node major as .nvmrc; tests/guards/node-version.test.ts checks this line.
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:24",
+  "postCreateCommand": "npm ci",
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": {
+      "label": "PromptPrinter dev server",
+      "onAutoForward": "notify"
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": ["dbaeumer.vscode-eslint"]
+    }
+  }
+}

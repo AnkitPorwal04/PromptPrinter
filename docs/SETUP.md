@@ -459,6 +459,7 @@ Where the version is stated (`tests/guards/node-version.test.ts` fails if one pl
 | `ci.yml`, `e2e.yml`, `audit.yml` | `setup-node` reads `.nvmrc` |
 | `Dockerfile` | `node:24-alpine@sha256:…` in all three stages, the same digest |
 | `package.json` | `engines.node` = `24.x`, and `@types/node` on `^24` |
+| `.devcontainer/devcontainer.json` | `javascript-node:24` image for GitHub Codespaces |
 | **Vercel project** | setting "Node.js Version" = `24.x` (**outside the repository, the test cannot check it**) |
 
 Vercel reads `engines.node` from `package.json`, and that **overrides** the project setting. So the `engines` line,
