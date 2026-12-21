@@ -11,6 +11,32 @@ const MARGIN = 18; // mm
 const LINE_HEIGHT = 5.2; // mm
 const FONT = { body: 10, h1: 16, h2: 13, h3: 11 } as const;
 
+function* exportLines(markdown: string) {
+  let openFence: string | undefined;
+  for (const raw of markdown.split("\n")) {
+    const line = raw.replace(/\r$/, "");
+    const fence = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+    if (openFence) {
+      if (
+        fence &&
+        fence[1][0] === openFence[0] &&
+        fence[1].length >= openFence.length &&
+        /^[ \t]*$/.test(fence[2])
+      ) {
+        openFence = undefined;
+      } else {
+        yield { line, code: true };
+      }
+      continue;
+    }
+    if (fence && (fence[1][0] === "~" || !fence[2].includes("`"))) {
+      openFence = fence[1];
+      continue;
+    }
+    yield { line, code: false };
+  }
+}
+
 export function markdownToPdf(title: string, markdown: string): jsPDF {
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   // Als KI-Inhalt maschinenlesbar gekennzeichnet (EU-KI-Verordnung Art. 50 Abs. 2): Dokumenteigenschaften
@@ -58,25 +84,9 @@ export function markdownToPdf(title: string, markdown: string): jsPDF {
 
   heading(title, FONT.h1, 4);
 
-  let openFence: string | undefined;
-  for (const raw of markdown.split("\n")) {
-    const line = raw.replace(/\r$/, "");
-    const fence = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
-    if (openFence) {
-      if (
-        fence &&
-        fence[1][0] === openFence[0] &&
-        fence[1].length >= openFence.length &&
-        /^[ \t]*$/.test(fence[2])
-      ) {
-        openFence = undefined;
-      } else {
-        paragraph(line, 0, "courier");
-      }
-      continue;
-    }
-    if (fence && (fence[1][0] === "~" || !fence[2].includes("`"))) {
-      openFence = fence[1];
+  for (const { line, code } of exportLines(markdown)) {
+    if (code) {
+      paragraph(line, 0, "courier");
       continue;
     }
     if (line.trim() === "") {
