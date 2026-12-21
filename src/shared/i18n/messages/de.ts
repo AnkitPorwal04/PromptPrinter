@@ -1,14 +1,11 @@
-// Das deutsche Wörterbuch der eingeloggten App, und zugleich die Quelle der
-// Wahrheit für alle anderen Sprachen: jedes weitere Wörterbuch muss den Typ
-// `Messages` (unten) erfüllen, TypeScript meldet also jeden fehlenden oder
-// überzähligen Schlüssel.
+// The German dictionary of the signed-in app, and at the same time the source of truth for all other languages: every further
+// dictionary must satisfy the type `Messages` (below), so TypeScript reports every missing or surplus key.
 //
-// Konventionen:
-// - `{name}` ist ein Platzhalter, eingesetzt mit fmt() aus format.ts.
-// - `{ one, other }` ist ein Text mit Ein- und Mehrzahl, gewählt mit plural();
-//   `{count}` wird dabei automatisch eingesetzt.
-// - Finn spricht in der Ich-Form und duzt, in jeder Sprache (Brand-Prinzip).
-// - "PromptPrinter" und die Rolle "Admin" bleiben unübersetzt.
+// Conventions:
+// - `{name}` is a placeholder, inserted with fmt() from format.ts.
+// - `{ one, other }` is a text with singular and plural, chosen with plural(); `{count}` is inserted automatically.
+// - Finn speaks in the first person and uses the informal "du", in every language (brand principle).
+// - "PromptPrinter" and the role "Admin" stay untranslated.
 
 export const de = {
   common: {
@@ -69,7 +66,7 @@ export const de = {
     closeMenu: "Menü schliessen",
     openMenu: "Menü öffnen",
     skipToContent: "Zum Inhalt springen",
-    /** Beschriftung der Strg-Taste in Tastenkürzeln (nicht auf dem Mac). */
+    /** Label of the Ctrl key in keyboard shortcuts (not on the Mac). */
     ctrlKey: "Strg",
     languageFailed: "Die Sprache liess sich gerade nicht speichern.",
   },
@@ -129,7 +126,7 @@ export const de = {
     keyNoticeSettings: "Anderer Anbieter? Zu den Einstellungen",
     // Gratis-Rahmen (server/free-trial.ts)
     freePromptsLeft: { one: "Noch {count} Gratis-Prompt", other: "Noch {count} Gratis-Prompts" },
-    // Fertiger Prompt: woanders öffnen und Probelauf (prompt-actions.tsx)
+    // Finished prompt: open elsewhere and trial run (prompt-actions.tsx)
     openIn: {
       chatgpt: "In ChatGPT öffnen",
       claude: "In Claude öffnen",
@@ -545,7 +542,7 @@ export const de = {
     },
   },
 
-  // Über mich (Einstellungen): was Finn über die Person wissen soll (shared/lib/about-me.ts).
+  // About me (settings): what Finn should know about the person (shared/lib/about-me.ts).
   aboutMe: {
     title: "Über mich",
     hint: "Was ich über dich wissen soll. Ich lese es in jedem Chat mit, im Browser wie im Terminal.",
@@ -558,7 +555,7 @@ export const de = {
     saved: "Gespeichert. Ich nehme es ab dem nächsten Chat mit.",
     saveFailed: "Konnte nicht speichern. Versuch es gleich noch einmal.",
   },
-  // Teilen per Link: ein gespeicherter Prompt als öffentliche Seite (server/prompt-share.ts).
+  // Sharing by link: a saved prompt as a public page (server/prompt-share.ts).
   share: {
     action: "Per Link teilen",
     privateHint: "Nur für dich sichtbar.",
@@ -624,7 +621,7 @@ export const de = {
     justNow: "gerade eben",
   },
 
-  /** Browser-Tab-Titel der App-Seiten (das Root-Layout hängt " · PromptPrinter" an). */
+  /** Browser tab title of the app pages (the root layout appends " · PromptPrinter"). */
   meta: {
     chats: "Chats",
     chat: "Chat",
@@ -765,7 +762,7 @@ export const de = {
     },
   },
 
-  /** Fehlermeldungen der API-Routen, die im Browser angezeigt werden. */
+  /** Error messages of the API routes that are shown in the browser. */
   api: {
     chatUnavailable: "Der Chat ist gerade nicht erreichbar, bitte versuch es später erneut.",
     signInToChat: "Bitte melde dich an, um mit Finn zu chatten.",
@@ -972,7 +969,7 @@ export const de = {
     tryAgain: "Bitte versuch es erneut.",
   },
 
-  /** Bestätigungsseite der Terminal-Anmeldung (/cli) und die Fehler ihrer Route. */
+  /** Confirmation page of the terminal sign-in (/cli) and the errors of its route. */
   cliLogin: {
     title: "Terminal verbinden",
     intro: "Gib den Code ein, den dein Terminal anzeigt.",
@@ -1004,5 +1001,5 @@ export const de = {
   },
 };
 
-/** Der Typ, den jedes Wörterbuch erfüllen muss. */
+/** The type every dictionary must satisfy. */
 export type Messages = typeof de;

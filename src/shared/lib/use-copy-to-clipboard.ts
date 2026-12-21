@@ -7,18 +7,16 @@ import { useT } from "@/shared/i18n/provider";
 import { useOptionalToast } from "@/shared/ui/toast-context";
 
 /**
- * Text in die Zwischenablage legen, mit einem kurzen "Kopiert" danach. Fehlt `navigator.clipboard` (per http im
- * Heimnetz) oder lehnt der Browser ab (Fenster nicht im Fokus, Recht verweigert), geht der Weg über eine Auswahl.
- * Scheitert auch der, sagt es ein Toast; wo es keinen gibt (öffentliche Seiten), liest der Aufrufer `failed` und sagt
- * es selbst. Der Aufruf wirft nie.
+ * Put text on the clipboard, with a short "Copied" afterwards. If `navigator.clipboard` is missing (over http on the home network)
+ * or the browser refuses (window not in focus, permission denied), the way goes through a selection. If that fails too, a toast
+ * says so; where there is none (public pages), the caller reads `failed` and says it itself. The call never throws.
  */
 export function useCopyToClipboard(resetDelayMs = 1500) {
   const t = useT();
   const toasts = useOptionalToast();
   const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState(false);
-  // Zählt jedes gelungene Kopieren, auch während `copied` noch steht: die Animation (CopyMoment) beginnt so beim
-  // schnellen zweiten Klick neu.
+  // Counts every successful copy, also while `copied` is still showing: the animation (CopyMoment) thus restarts on a quick second click.
   const [copyCount, setCopyCount] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const mounted = useRef(true);
@@ -31,13 +29,13 @@ export function useCopyToClipboard(resetDelayMs = 1500) {
     };
   }, []);
 
-  /** true, wenn der Text in der Zwischenablage liegt. `quiet`: kein Toast, der Aufrufer sagt das Ergebnis selbst. */
+  /** true if the text is on the clipboard. `quiet`: no toast, the caller says the result itself. */
   async function copy(text: string, { quiet = false }: { quiet?: boolean } = {}): Promise<boolean> {
     setFailed(false);
     const ok = await writeToClipboard(text);
-    // Inzwischen ausgehängt: nichts mehr zeigen und keinen Timer starten.
+    // Unmounted meanwhile: show nothing any more and start no timer.
     if (!mounted.current) return ok;
-    // Der Timer eines früheren Klicks würde "Kopiert" dem neuen sonst zu früh wegnehmen.
+    // An earlier click's timer would otherwise take "Copied" away from the new one too early.
     clearTimeout(timer.current);
     setCopied(ok);
     if (ok) {
@@ -57,7 +55,7 @@ export function useCopyToClipboard(resetDelayMs = 1500) {
 
 async function writeToClipboard(text: string): Promise<boolean> {
   try {
-    // Ohne sicheren Kontext gibt es navigator.clipboard nicht, der Zugriff wirft dann sofort.
+    // Without a secure context there is no navigator.clipboard, the access then throws at once.
     await navigator.clipboard.writeText(text);
     return true;
   } catch {
@@ -65,14 +63,14 @@ async function writeToClipboard(text: string): Promise<boolean> {
   }
 }
 
-/** Der Weg ohne Clipboard-API: ein Feld ausserhalb der Sicht markieren und den Browser kopieren lassen. */
+/** The way without the clipboard API: select a field out of sight and let the browser copy. */
 function copyBySelection(text: string): boolean {
   const previous = document.activeElement;
   const field = document.createElement("textarea");
   field.value = text;
   field.readOnly = true;
   field.setAttribute("aria-hidden", "true");
-  // Mit Fläche, aber durchsichtig: ein verstecktes Feld lässt sich nicht markieren.
+  // With area, but transparent: a hidden field can't be selected.
   field.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0";
   document.body.appendChild(field);
   try {

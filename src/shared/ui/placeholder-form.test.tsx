@@ -5,8 +5,8 @@ import { PlaceholderForm } from "./placeholder-form";
 import { ToastContext } from "@/shared/ui/toast-context";
 import { de } from "@/shared/i18n/messages/de";
 
-// Das Ausfüllformular steht im Chat, an gespeicherten Prompts und auf /shared/<token> (dort ohne Toast): ein
-// Fehlschlag beim Kopieren steht deshalb im Formular selbst (#421), nie doppelt auch als Toast.
+// The fill-in form stands in the chat, on saved prompts and on /shared/<token> (there without toast): a failure to copy therefore
+// stands in the form itself (#421), never also as a toast.
 
 const execCommand = vi.fn<(command: string) => boolean>();
 const toast = vi.fn();

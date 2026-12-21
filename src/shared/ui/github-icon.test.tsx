@@ -3,9 +3,8 @@ import { describe, expect, it } from "vitest";
 import * as lucide from "lucide-react";
 import { GithubIcon } from "@/shared/ui/github-icon";
 
-// Das Symbol muss genauso aussehen wie das `Github` aus lucide-react 0.474.0, das es ersetzt
-// (lucide-react 1.0 hat die Marken-Symbole entfernt). Die Pfade stehen deshalb hier als Text,
-// unabhängig davon, welche Lucide-Version gerade installiert ist.
+// The icon must look exactly like the `Github` from lucide-react 0.474.0 that it replaces (lucide-react 1.0 removed the brand
+// icons). The paths therefore stand here as text, regardless of which Lucide version is installed.
 const PATH_ONE =
   "M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4";
 const PATH_TWO = "M9 18c-4.51 2-5-2-7-2";
@@ -44,8 +43,8 @@ describe("GithubIcon", () => {
     expect(svgOf(render(<GithubIcon />).container).getAttribute("aria-hidden")).toBe("true");
   });
 
-  // Solange lucide-react 0.x installiert ist, zeigt dieser Zwilling, dass die Zeichnung Zeichen
-  // für Zeichen dieselbe ist. Mit 1.x gibt es das Symbol nicht mehr, der Test entfällt dann von selbst.
+  // As long as lucide-react 0.x is installed, this twin shows that the drawing is the same character for character. With 1.x the icon
+  // no longer exists, and the test drops out by itself.
   const lucideGithub = (lucide as unknown as Record<string, React.ComponentType<React.SVGProps<SVGSVGElement>> | undefined>).Github;
   it.skipIf(!lucideGithub)("gleicht dem gerenderten Github-Symbol von lucide-react 0.x (ohne Klassen und aria-hidden)", () => {
     const Lucide = lucideGithub!;

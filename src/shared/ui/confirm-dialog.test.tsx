@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { ConfirmDialog } from "./confirm-dialog";
 import { de } from "@/shared/i18n/messages/de";
 
-// Die Rückfrage: Fokus auf "Abbrechen", Tab bleibt darin, und während der laufenden Aktion schliesst nichts (#368).
+// The confirmation: focus on "Cancel", Tab stays inside, and while the action runs nothing closes (#368).
 
 function Harness({ busy = false, onCancel }: { busy?: boolean; onCancel?: () => void }) {
   const [open, setOpen] = useState(false);
@@ -15,7 +15,7 @@ function Harness({ busy = false, onCancel }: { busy?: boolean; onCancel?: () => 
       <ConfirmDialog
         open={open}
         title="Löschen?"
-        // Ein Link vor den Knöpfen, wie bei der Einwilligung zum Sprachmodus.
+        // A link before the buttons, as with the voice mode consent.
         description={<a href="/privacy">Unumkehrbar.</a>}
         confirmLabel="Weg damit"
         busyLabel="Läuft"
@@ -43,7 +43,7 @@ describe("ConfirmDialog", () => {
     const link = within(dialog).getByRole("link");
     const cancel = within(dialog).getByRole("button", { name: de.common.cancel });
     const confirm = within(dialog).getByRole("button", { name: "Weg damit" });
-    // Auf den sicheren Knopf, nicht auf das erste erreichbare Element.
+    // On the safe button, not on the first reachable element.
     await waitFor(() => expect(cancel).toHaveFocus());
 
     await user.tab();
@@ -60,7 +60,7 @@ describe("ConfirmDialog", () => {
   it("schliesst während der Aktion weder mit Escape noch bei einem Klick daneben und hält den Fokus", async () => {
     const onCancel = vi.fn();
     const { user, dialog } = await openDialog({ busy: true, onCancel });
-    // Abbrechen ist gesperrt, der Fokus bleibt beim Dialog selbst.
+    // Cancel is disabled, the focus stays with the dialog itself.
     await waitFor(() => expect(dialog).toHaveFocus());
 
     const link = within(dialog).getByRole("link");

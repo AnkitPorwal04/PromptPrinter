@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { needsFreshDocument, thirdPartiesFor } from "./third-party-paths";
 
 describe("needsFreshDocument", () => {
-  // Die Wege, die Kasum am 2026-10-17 als "Mensch-Prüfung konnte nicht geladen werden" erlebt hat.
+  // The ways that showed up as "The human check could not be loaded".
   it.each([
     ["/", "/login", "Startseite → Login"],
     ["/", "/signup", "Startseite → Registrieren"],

@@ -17,15 +17,11 @@ import { fmt } from "@/shared/i18n/format";
 import { UserError, failureText, readProblem } from "@/shared/lib/read-problem";
 
 /**
- * Das Key-Feld ohne Anbieterwahl: Key einfügen, der Server erkennt den
- * Anbieter am Format (byok-detect.ts) und testet den Key, bevor er gespeichert
- * wird.
+ * The key field without provider choice: paste a key, the server recognises the provider by the format (byok-detect.ts) and tests
+ * the key before it is saved.
  *
- * Liegt in shared/, weil zwei Features es brauchen und einander nicht kennen
- * dürfen: die Einstellungen (Karte "Eigene API-Keys") und der Chat (Key-
- * Hinweis im leeren Chat, Audit 23.09.2026 F-1, mit Anleitung für einen
- * kostenlosen Gemini-Key). Vorher war es eine private Funktion in
- * features/settings/components/api-keys.tsx.
+ * It lives in shared/ because two features need it and may not know each other: the settings (card "Own API keys") and the chat
+ * (key hint in the empty chat, with instructions for a free Gemini key).
  */
 export function ApiKeyField({
   configured,
@@ -34,9 +30,9 @@ export function ApiKeyField({
 }: {
   /** Named providers already connected, to flag a paste that would replace one. */
   configured: NamedByokProvider[];
-  /** Der Server erkennt den Anbieter nicht (z. B. ein Z.ai-Key). */
+  /** The server doesn't recognise the provider (e.g. a Z.ai key). */
   onUnrecognized: () => void;
-  /** Nach dem erfolgreichen Speichern, vor dem Neuladen der Seite. */
+  /** After the successful save, before the page reloads. */
   onConnected?: () => void;
 }) {
   const t = useT();
@@ -66,8 +62,7 @@ export function ApiKeyField({
         if (problem.kind === "unknownProvider") onUnrecognized();
         throw problem;
       }
-      // Ein "ok", dessen Rumpf kein JSON ist, kommt nicht von der Route (etwa die Anmeldeseite eines WLANs): nicht als
-      // gespeichert melden.
+      // An "ok" whose body isn't JSON doesn't come from the route (such as the sign-in page of a Wi-Fi): don't report it as saved.
       if (!(await res.json().catch(() => null))) throw new UserError(t.settings.keys.saveFailed);
       const name = detected ? NAMED_PROVIDER_META[detected].name : t.settings.keys.fallbackName;
       toast({ title: fmt(t.settings.keys.connected, { name }), variant: "success" });

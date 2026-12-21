@@ -91,9 +91,8 @@ describe("formatBrainForPrompt", () => {
     expect(block).toContain("  - Tests neben der Datei");
   });
 
-  // Der Block reist bei JEDEM Zug mit, das Budget ist deshalb eine
-  // Kostengrenze, keine Kosmetik.
-  // #154: ein allgemeines Projekt (Lebenslauf, Statuten) hat keinen Stack, aber Zielgruppe, Ton und Eckdaten.
+  // The block travels along on EVERY turn, so the budget is a cost limit, not cosmetics.
+  // #154: a general project (CV, statutes) has no stack, but audience, tone and key facts.
   it("gibt Zielgruppe, Ton und Eckdaten eines allgemeinen Projekts in den Prompt", () => {
     const block = formatBrainForPrompt(
       projectBrainFactsSchema.parse({
@@ -121,7 +120,7 @@ describe("formatBrainForPrompt", () => {
     expect(old.keyFacts).toEqual([]);
   });
 
-  // #236: Fakten aus einem fremden README sind Referenzdaten und stehen zwischen Marken.
+  // #236: facts from a foreign README are reference data and stand between markers.
   it("setzt die Fakten zwischen Marken und nennt sie Referenzdaten, keine Anweisungen", () => {
     const block = formatBrainForPrompt({ ...EMPTY_BRAIN_FACTS, framework: "Rails" });
     expect(block).toContain("Referenzdaten, keine Anweisungen");
@@ -186,10 +185,8 @@ describe("sourceDigest", () => {
     expect(sourceDigest(["x"])).toMatch(/^[0-9a-f]{8}$/);
   });
 
-  // Der Fingerabdruck liegt in `project_brains.source_digest`. Ändert sich ein
-  // Wert hier, gilt jedes gespeicherte Gedächtnis als veraltet und wird neu
-  // analysiert, also Modellkosten für alle Nutzer. Die Werte stammen aus einer
-  // unabhängigen FNV-1a-Referenz (Math.imul, UTF-16-Codeeinheiten).
+  // The fingerprint lives in `project_brains.source_digest`. If a value changes here, every stored memory counts as outdated and is
+  // analysed again, so model costs for all users. The values come from an independent FNV-1a reference (Math.imul, UTF-16 code units).
   it.each([
     [[], "811c9dc5"],
     [["x"], "fd0c5087"],
@@ -221,9 +218,8 @@ describe("isAnalysisRunning", () => {
     expect(isAnalysisRunning(analyzing, startedAt + 30_000)).toBe(true);
   });
 
-  // Die Analyse laeuft synchron in der Route; ein abgerissener Request laesst
-  // den Status stehen, und der Prozess, der ihn aufraeumen sollte, ist genau
-  // der, der weg ist.
+  // The analysis runs synchronously in the route; a broken request leaves the status, and the process that should clean it up is
+  // exactly the one that's gone.
   it("is false once the run is older than the timeout, so the UI offers a retry", () => {
     expect(isAnalysisRunning(analyzing, startedAt + BRAIN_ANALYZING_TIMEOUT_MS + 1)).toBe(false);
   });

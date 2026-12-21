@@ -66,8 +66,8 @@ describe("redactContext", () => {
     }
   );
 
-  // Die Codes der Geräte-Anmeldung: der Geräte-Code holt eine Sitzung ab, der Nutzer-Code wird im Browser
-  // bestätigt. Beide dürfen in keiner Schreibweise im Log landen, `code` allein bleibt lesbar.
+  // The device sign-in codes: the device code fetches a session, the user code is confirmed in the browser. Neither may land in the
+  // log in any spelling, `code` alone stays readable.
   it.each(["device_code", "deviceCode", "DEVICE_CODE", "user_code", "userCode", "device_code_hash"])(
     "redacts the device-login code %s",
     (key) => {
@@ -158,7 +158,7 @@ describe("captureError", () => {
     const parsed = JSON.parse(error.mock.calls[0][0] as string);
     expect(parsed.stack).toMatch(/^at .*observability\.test/);
     expect(parsed.stack.split(" | ").length).toBeLessThanOrEqual(5);
-    // Länger als die Kürzungsgrenze für freien Text und trotzdem ganz.
+    // Longer than the truncation limit for free text and still whole.
     expect(parsed.stack).not.toContain("Zeichen)");
   });
 
@@ -216,10 +216,9 @@ describe("captureError", () => {
 });
 
 describe("Alert-Sink", () => {
-  // Der Sink wird beim Serverstart registriert (instrumentation.ts) und ist im
-  // Browser absichtlich nie gesetzt: sein Versand braucht Upstash Redis und
-  // ALERT_WEBHOOK_URL. Ohne diese Trennung landete @upstash/redis im
-  // Client-Build, weil (app)/error.tsx dieselbe captureError-Naht benutzt.
+  // The sink is registered on server start (instrumentation.ts) and deliberately never set in the browser: its delivery needs
+  // Upstash Redis and ALERT_WEBHOOK_URL. Without this separation @upstash/redis would land in the client build, because
+  // (app)/error.tsx uses the same captureError seam.
   afterEach(() => registerAlertSink(() => {}));
 
   it("meldet Fehler an den registrierten Sink, mit redigiertem Kontext", () => {
@@ -234,7 +233,7 @@ describe("Alert-Sink", () => {
     expect(level).toBe("error");
     expect(event).toBe("chat.turn_failed");
     expect(context.userId).toBe("u1");
-    // Der Sink bekommt dasselbe redigierte Objekt wie die Logzeile, nie das rohe.
+    // The sink gets the same redacted object as the log line, never the raw one.
     expect(context.prompt).toBe("[redacted]");
   });
 

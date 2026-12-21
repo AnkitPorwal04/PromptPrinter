@@ -4,15 +4,14 @@ import { useState, type ComponentProps } from "react";
 import Link from "next/link";
 
 /**
- * Ein Link, der erst prefetcht, wenn ihn jemand ansteuert (Maus, Tastatur, Finger).
+ * A link that prefetches only when someone approaches it (mouse, keyboard, finger).
  *
- * Next prefetcht jeden `<Link>` im Sichtbereich. Bei einer Liste mit hundert Chats sind das hundert
- * Anfragen an dynamische Routen, jede durch den Proxy und eine Auth-Abfrage bei Supabase, fuer
- * Chats, die fast nie geoeffnet werden (#157). `prefetch={false}` allein haelt auch das Prefetchen beim
- * Ueberfahren aus. Deshalb schaltet diese Huelle bei Hover, Fokus oder Beruehrung auf den Standard um:
- * der Klick bleibt schnell, der Rest der Liste kostet nichts. Das Muster steht so in der Next-Doku.
+ * Next prefetches every `<Link>` in the viewport. For a list with a hundred chats that is a hundred requests to dynamic routes,
+ * each through the proxy and an auth query at Supabase, for chats that are almost never opened (#157). `prefetch={false}` alone
+ * also keeps prefetching off on hover. So this wrapper switches to the default on hover, focus or touch: the click stays fast, the
+ * rest of the list costs nothing. The pattern stands like this in the Next docs.
  *
- * Fuer lange Listen (Chats, Projekte). Ein einzelner Link, den fast jeder anklickt, bleibt ein `<Link>`.
+ * For long lists (chats, projects). A single link that almost everyone clicks stays a `<Link>`.
  */
 export function HoverPrefetchLink({
   onMouseEnter,

@@ -104,7 +104,7 @@ export function SuccessCelebration({
             type: "spring",
             stiffness: 240,
             damping: 16,
-            // Eine Feder nimmt nur zwei Werte (framer-motion 14 wirft sonst): das Überschwingen von y läuft als Tween.
+            // A spring takes only two values (framer-motion 14 throws otherwise): the overshoot of y runs as a tween.
             y: { type: "tween", duration: 0.7, times: [0, 0.45, 1], ease: "easeOut" },
           }}
         >

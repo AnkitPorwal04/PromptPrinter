@@ -1,31 +1,31 @@
 import * as z from "@/shared/lib/zod";
 
-// Der Probelauf (api/test-run): ein fertiger Prompt geht einmal an das Modell der Person, ohne Finns Systemprompt.
+// The trial run (api/test-run): a finished prompt goes once to the person's model, without Finn's system prompt.
 
-/** So lang darf ein Prompt für einen Probelauf sein, in Zeichen. Länger ist kein Prompt mehr, sondern ein Dokument. */
+/** This long a prompt for a trial run may be, in characters. Longer is no prompt any more but a document. */
 export const TEST_RUN_MAX_PROMPT_CHARS = 20_000;
 
-/** Der Körper der Anfrage: der Prompt als UTF-8, mit Luft für JSON. */
+/** The request's body: the prompt as UTF-8, with room for JSON. */
 export const TEST_RUN_MAX_BODY_BYTES = TEST_RUN_MAX_PROMPT_CHARS * 4 + 1024;
 
-/** Obergrenze der Antwort: genug, um zu sehen, wohin der Prompt führt, nicht genug für ein ganzes Werk auf unsere Kosten. */
+/** Upper limit of the answer: enough to see where the prompt leads, not enough for a whole work at our cost. */
 export const TEST_RUN_MAX_OUTPUT_TOKENS = 1500;
 
 /**
- * Mit eigenem Key: denkende Modelle (Gemini, OpenAI) zählen das Denken zur Ausgabe, mit 1500 bliebe oft kein sichtbarer
- * Text übrig. Die Kosten trägt der eigene Key, die Grenze hält nur ein ganzes Werk fern.
+ * With an own key: thinking models (Gemini, OpenAI) count thinking as output, with 1500 often no visible text would remain. The
+ * own key bears the cost, the limit only keeps a whole work away.
  */
 export const TEST_RUN_MAX_OUTPUT_TOKENS_BYOK = 6000;
 
 /**
- * Der Systemtext eines Probelaufs. Kein Finn, keine Regeln: so nah wie möglich an "in ein leeres Chatfenster
- * einfügen". Leer geht nicht, Anthropic lehnt einen leeren Systemtext ab.
+ * The system text of a trial run. No Finn, no rules: as close as possible to "pasting into an empty chat window". Empty doesn't
+ * work, Anthropic rejects an empty system text.
  */
 export const TEST_RUN_SYSTEM = "You are a helpful assistant.";
 
 /**
- * `prompt` ist der Text, der läuft (mit ausgefüllten Platzhaltern), `original` der Prompt, wie Finn ihn geliefert
- * hat. Im Gratis-Rahmen ist `original` Pflicht: der Server lässt dort nur gelieferte Prompts laufen.
+ * `prompt` is the text that runs (with filled-in placeholders), `original` the prompt as Finn delivered it. In the free allowance
+ * `original` is required: the server lets only delivered prompts run there.
  */
 export const testRunRequestSchema = z.object({
   prompt: z.string().trim().min(1).max(TEST_RUN_MAX_PROMPT_CHARS),

@@ -1,9 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { safeNextPath, siteUrl } from "@/shared/lib/site-url";
 
-// Folgesitzung 2026-10-07: ein leer gesetztes `NEXT_PUBLIC_APP_URL=` ergab wegen `??` die
-// Basis "", also "/auth/callback" statt einer absoluten Adresse. `NextResponse.redirect`
-// wirft darauf, und eine Reset-Mail verlinkte ins Leere. Leer zählt wie "nicht gesetzt".
+// An empty `NEXT_PUBLIC_APP_URL=` gave the base "" because of `??`, so "/auth/callback" instead of an absolute address.
+// `NextResponse.redirect` throws on that, and a reset mail linked into nothing. Empty counts as "not set".
 describe("siteUrl", () => {
   afterEach(() => vi.unstubAllEnvs());
 

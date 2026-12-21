@@ -1,39 +1,33 @@
 import { config, type z } from "zod";
 
-// zod 4 mit den Meldungen von zod 3 (Betriebs-Audit, Folgesitzung 2026-10-07, Teil F).
+// zod 4 with the messages of zod 3.
 //
-// Warum: die Routen geben `issues: [{ path, message }]` in der 400-Antwort weiter, und
-// das Protokoll nennt dieselben Texte. zod 4 hat den Wortlaut aller Standardmeldungen
-// geändert ("Required" wurde zu "Invalid input: expected string, received undefined",
-// "String must contain at least 1 character(s)" zu "Too small: expected string to have
-// >=1 characters" und so weiter). Die Antworten sind ein Vertrag, den die Tests neben den
-// Routen festhalten (`*.validation.test.ts`); der Wechsel der Hauptversion soll sie nicht
-// verändern. Wer die neuen Texte mag, löscht dieses Modul, ersetzt die Importe von
-// "@/shared/lib/zod" durch "zod" und nimmt die Fälle neu auf (`RECORD_VALIDATION=1`).
+// Why: the routes pass `issues: [{ path, message }]` on in the 400 answer, and the protocol names the same texts. zod 4 changed
+// the wording of all default messages ("Required" became "Invalid input: expected string, received undefined", "String must
+// contain at least 1 character(s)" became "Too small: expected string to have >=1 characters" and so on). The answers are a
+// contract that the tests next to the routes pin (`*.validation.test.ts`); the major version change should not alter them.
+// Whoever likes the new texts deletes this module, replaces the imports of "@/shared/lib/zod" with "zod" and records the cases
+// anew (`RECORD_VALIDATION=1`).
 //
-// Nur ein Meldungstext: Entscheidungen (gültig, ungültig), Feldpfade und Statuscodes bleiben
-// die von zod. Was hier nichts Passendes findet, bekommt den Standard von zod 4.
+// Only a message text: decisions (valid, invalid), field paths and status codes stay those of zod. What finds nothing fitting here
+// gets zod 4's default.
 //
-// Wichtig: jede Datei im Quelltext importiert `z` von hier, nie von "zod" (tests/guards/
-// zod-import.test.ts). Sonst liefe ein Schema vor dem `config()` unten und bekäme den
-// neuen Wortlaut.
+// Important: every file in the source imports `z` from here, never from "zod" (tests/guards/zod-import.test.ts). Otherwise a
+// schema would run before the `config()` below and get the new wording.
 //
-// Zwei Dinge für den Browser (#134), beide vom Bündel von /login gemessen (393 KB roh, 89 KB gzip):
+// Two things for the browser (#134), both measured on the /login bundle (393 KB raw, 89 KB gzip):
 //
-// 1. Die Ausgabe ist `export * from "zod"`, nicht `export { z }`. Als Namensraum-Wert (`z`) zieht zod
-//    jeden seiner Exporte ins Bündel, auch die rund 60 Sprachpakete: Webpack kann die Zugriffe
-//    `z.object(...)` nicht durch einen Wrapper bis zu den einzelnen Exporten zurückverfolgen. Wer im
-//    Browser landet (Komponenten und die Module, die sie laden), schreibt deshalb
-//    `import * as z from "@/shared/lib/zod"`: dasselbe `z.object(...)` im Quelltext, aber ein
-//    echter Namensraum des Wrappers, dessen Zugriffe Webpack bis zum einzelnen Export auflöst
-//    (89 KB gzip auf 24 KB). Auf dem Server ist die Grösse egal, dort bleibt `import { z }`
-//    erlaubt (tests/guards/zod-import.test.ts hält die Liste fest).
+// 1. The output is `export * from "zod"`, not `export { z }`. As a namespace value (`z`) zod pulls every one of its exports into
+//    the bundle, also the roughly 60 locale packs: Webpack can't trace the accesses `z.object(...)` through a wrapper back to the
+//    single exports. Whoever ends up in the browser (components and the modules they load) therefore writes
+//    `import * as z from "@/shared/lib/zod"`: the same `z.object(...)` in the source, but a real namespace of the wrapper whose
+//    accesses Webpack resolves down to the single export (89 KB gzip down to 24 KB). On the server the size doesn't matter,
+//    `import { z }` stays allowed there (tests/guards/zod-import.test.ts pins the list).
 //
-// 2. `jitless` im Browser. zod prüft beim ersten Objektschema mit `Function("")`, ob `eval` erlaubt ist.
-//    Unsere CSP verbietet `eval` zu Recht, der Browser meldet die Probe auf jeder Seite mit einem
-//    Formular als Verstoss. Unter `jitless` fällt die Probe weg; die Entscheidungen bleiben dieselben,
-//    nur der Weg ist der langsamere (bei einer E-Mail und einem Passwort nicht messbar). Auf dem Server
-//    bleibt der schnelle Weg.
+// 2. `jitless` in the browser. On the first object schema zod checks with `Function("")` whether `eval` is allowed. Our CSP
+//    rightly forbids `eval`, the browser reports the probe as a violation on every page with a form. Under `jitless` the probe is
+//    dropped; the decisions stay the same, only the way is the slower one (not measurable with an email and a password). On the
+//    server the fast way stays.
 
 type RawIssue = z.core.$ZodRawIssue;
 
@@ -66,9 +60,8 @@ function receivedType(value: unknown): string {
   }
 }
 
-// zod 3 brach bei diesen Fehlern die Prüfung eines Zweigs ab; andere (zu lang, falsches Format, unbekannte
-// Schlüssel) ließen sie weiterlaufen. Das entschied dort, welcher Zweig einer Vereinigung gemeldet wurde
-// (siehe responseIssues unten).
+// zod 3 aborted a branch's check on these errors; others (too long, wrong format, unknown keys) let it carry on. That decided
+// which branch of a union was reported (see responseIssues below).
 const ABORTING_CODES = new Set(["invalid_type", "invalid_value", "invalid_union"]);
 
 function zod3Message(issue: RawIssue): string | undefined {
@@ -120,31 +113,29 @@ function zod3Message(issue: RawIssue): string | undefined {
         return undefined;
     }
   } catch {
-    // Die Meldung ist nur Beschriftung: ein Fehler hier darf nie eine Anfrage abbrechen.
+    // The message is only a label: an error here must never abort a request.
     return undefined;
   }
 }
 
-/** Ein Fehler, wie die Routen ihn in der 400-Antwort ausgeben. */
+/** An error as the routes give it out in the 400 answer. */
 export type ResponseIssue = { path: PropertyKey[]; message: string };
 
 /**
- * Die Fehler für die 400-Antwort, aufgefächert wie unter zod 3.
+ * The errors for the 400 answer, fanned out as under zod 3.
  *
- * Bei einer Vereinigung (`z.union`) meldete zod 3 die Fehler des ERSTEN Zweigs, der nur "weiche" Fehler
- * hatte (zu lang, zu kurz, unbekannte Schlüssel), jeden mit seinem eigenen Pfad; gab es keinen solchen Zweig, ein
- * allgemeines "Invalid input". zod 4 liefert immer einen einzigen `invalid_union`-Fehler mit den Zweigen darin.
- * Hier wird der erste solche Zweig wieder aufgefächert (Pfade relativ zur Vereinigung, deshalb mit ihrem Pfad
- * davor); alles andere bleibt, wie zod es meldet.
+ * For a union (`z.union`) zod 3 reported the errors of the FIRST branch that had only "soft" errors (too long, too short, unknown
+ * keys), each with its own path; if there was no such branch, a general "Invalid input". zod 4 always delivers a single
+ * `invalid_union` error with the branches inside. Here the first such branch is fanned out again (paths relative to the union,
+ * so with its path in front); everything else stays as zod reports it.
  */
 export function responseIssues(issues: readonly z.core.$ZodIssue[]): ResponseIssue[] {
   return flattenIssues(issues).map((issue) => ({ path: [...issue.path], message: issue.message }));
 }
 
 /**
- * Dieselbe Auffächerung wie in `responseIssues`, aber mit den ganzen Fehlern (Code, Grenzwerte, Format) statt nur
- * Pfad und Text. Wer dem Nutzer einen Satz in seiner Sprache sagen will, braucht den Code und nicht den
- * englischen Text.
+ * The same fan-out as in `responseIssues`, but with the whole errors (code, limits, format) instead of only path and text. Whoever
+ * wants to tell the user a sentence in their language needs the code and not the English text.
  */
 export function flattenIssues(issues: readonly z.core.$ZodIssue[]): z.core.$ZodIssue[] {
   return issues.flatMap((issue): z.core.$ZodIssue[] => {

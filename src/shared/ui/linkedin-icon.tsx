@@ -1,17 +1,13 @@
 import type { SVGProps } from "react";
 
 /**
- * Das LinkedIn-Symbol, als eigene Komponente wie GithubIcon (github-icon.tsx): lucide-react 1.0 hat die
- * Marken-Symbole entfernt.
- *
- * Die drei Formen sind die des Symbols `Linkedin` aus lucide-react 0.474.0, unverändert.
- * Quelle: https://github.com/lucide-icons/lucide, Lizenz ISC:
+ * The LinkedIn icon, as a component of its own like GithubIcon (github-icon.tsx): lucide-react 1.0 removed the brand icons.
+ * The three shapes are those of the `Linkedin` icon from lucide-react 0.474.0, unchanged.
+ * Source: https://github.com/lucide-icons/lucide, licence ISC:
  *   Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of
  *   Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.
- * Die ISC-Lizenz erlaubt die Verwendung und Weitergabe, solange dieser Hinweis erhalten bleibt.
- *
- * Gleiche Schnittstelle wie ein Lucide-Symbol: Größe über className, Strichstärke über strokeWidth (Standard 2),
- * Farbe über currentColor.
+ * The ISC licence allows use and redistribution as long as this notice is kept.
+ * Same interface as a Lucide icon: size via className, stroke width via strokeWidth (default 2), colour via currentColor.
  */
 export function LinkedinIcon({ strokeWidth = 2, ...props }: Omit<SVGProps<SVGSVGElement>, "ref">) {
   return (
@@ -25,7 +21,7 @@ export function LinkedinIcon({ strokeWidth = 2, ...props }: Omit<SVGProps<SVGSVG
       strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
-      // Reine Verzierung neben einer Beschriftung, wie jedes andere Symbol der App.
+      // Pure decoration next to a label, like every other icon of the app.
       aria-hidden="true"
       {...props}
     >

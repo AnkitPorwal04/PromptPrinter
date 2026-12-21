@@ -1,21 +1,17 @@
 import type { Metadata } from "next";
 
 /**
- * Inhaber-Nachweis für Google Search Console und Bing Webmaster Tools.
+ * Owner verification for Google Search Console and Bing Webmaster Tools.
  *
- * Beide Dienste zeigen erst dann, wie die Seite in der Suche abschneidet
- * (Suchanfragen, indexierte Seiten, Crawl-Fehler, Sitemap-Status), wenn
- * bewiesen ist, dass man die Seite kontrolliert. Der Weg ohne DNS-Zugriff ist
- * ein Meta-Tag im `<head>` der Startseite, dessen Wert der jeweilige Dienst
- * vorgibt.
+ * Both services show how the site does in search (queries, indexed pages, crawl errors, sitemap status) only once it is proven that
+ * one controls the site. The way without DNS access is a meta tag in the `<head>` of the start page whose value the respective
+ * service dictates.
  *
- * Der Wert kommt aus der Umgebung statt aus dem Code, damit ein Fork oder ein
- * Vorschau-Deployment sich nicht als Inhaber dieser Property ausgibt. Er ist
- * kein Geheimnis (er steht für jeden lesbar im HTML), trägt aber bewusst kein
- * `NEXT_PUBLIC_`: gelesen wird er nur hier, beim Bauen des Root-Layouts.
+ * The value comes from the environment instead of the code so a fork or a preview deployment doesn't pose as owner of this
+ * property. It is no secret (it stands readable for everyone in the HTML), but deliberately carries no `NEXT_PUBLIC_`: it is read
+ * only here, when building the root layout.
  *
- * Nicht gesetzt heisst kein Tag. Das Root-Layout ist statisch, eine neue
- * Variable wirkt deshalb erst nach einem neuen Deployment.
+ * Not set means no tag. The root layout is static, so a new variable takes effect only after a new deployment.
  */
 export function siteVerification(
   env: Record<string, string | undefined> = process.env

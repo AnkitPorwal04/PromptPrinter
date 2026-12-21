@@ -1,21 +1,20 @@
-// Die eckigen Platzhalter eines fertigen Prompts ("[dein Name]", "[Adresse des Vermieters]"): Finn setzt
-// sie, wo er etwas nicht wissen darf oder soll (Systemprompt). Hier werden sie erkannt und eingesetzt,
-// rein im Browser (#224). Die Erkennung ist absichtlich eng: lieber ein Platzhalter zu wenig als ein
-// Link, eine Quellenzahl oder eine Liste als Eingabefeld.
+// The square-bracket placeholders of a finished prompt ("[your name]", "[landlord's address]"): Finn sets them where he must or may
+// not know something (system prompt). Here they are recognised and filled in, purely in the browser (#224). The detection is
+// deliberately narrow: better one placeholder too few than a link, a source number or a list as an input field.
 
 export type Placeholder = {
-  /** Schlüssel für gleiche Platzhalter: kleingeschrieben, Leerraum zusammengefasst. */
+  /** Key for equal placeholders: lower case, whitespace collapsed. */
   key: string;
-  /** So steht er im Prompt, ohne die Klammern. */
+  /** How it stands in the prompt, without the brackets. */
   label: string;
 };
 
-/** Was die Person im Formular eingetragen hat, und welche Schlüssel sie als "kein Platzhalter" markiert hat. */
+/** What the person entered in the form, and which keys they marked as "no placeholder". */
 export type PlaceholderFill = { values: Record<string, string>; skipped: ReadonlySet<string> };
 
-// Davor kein Wortzeichen, keine schliessende Klammer und kein "/", "<" oder ".": `liste[index]`, `[Text][ref]`,
-// Routensegmente wie `/[id]/` in einem Pfad und Typen wie `Array<[string, number]>` sind keine Platzhalter.
-// Dahinter kein "(" oder "[" (Markdown-Link, Bild) und kein ": http" (Verweis).
+// Not preceded by a word character, a closing bracket or a "/", "<" or ".": `list[index]`, `[text][ref]`, route segments like
+// `/[id]/` in a path and types like `Array<[string, number]>` are no placeholders. Not followed by "(" or "[" (markdown link,
+// image) or ": http" (reference).
 const BRACKET = /(?<![\w)\]\\/<.])\[([^[\]\n]{2,80})\](?!\(|\[|:\s*https?:)/gu;
 
 function isPlaceholderText(inner: string): boolean {
@@ -42,7 +41,7 @@ function scan(prompt: string): Hit[] {
   return hits;
 }
 
-/** Die Platzhalter des Prompts, jeder nur einmal, in der Reihenfolge des ersten Auftretens. */
+/** The prompt's placeholders, each only once, in the order of first appearance. */
 export function findPlaceholders(prompt: string): Placeholder[] {
   const seen = new Map<string, Placeholder>();
   for (const hit of scan(prompt)) {
@@ -52,7 +51,7 @@ export function findPlaceholders(prompt: string): Placeholder[] {
   return [...seen.values()];
 }
 
-/** Ersetzt jeden Platzhalter samt Klammern durch das, was `replace` liefert; bei null bleibt er stehen. */
+/** Replaces every placeholder including brackets with what `replace` returns; on null it stays. */
 export function mapPlaceholders(prompt: string, replace: (placeholder: Placeholder) => string | null): string {
   let out = "";
   let cursor = 0;
@@ -65,16 +64,16 @@ export function mapPlaceholders(prompt: string, replace: (placeholder: Placehold
   return out + prompt.slice(cursor);
 }
 
-/** Die getrimmte Eingabe zu einem Schlüssel, oder null (leer, nur Leerraum, oder als "kein Platzhalter" markiert). */
+/** The trimmed input for a key, or null (empty, only whitespace, or marked as "no placeholder"). */
 export function filledValue(key: string, values: Record<string, string>, skip: ReadonlySet<string>): string | null {
-  // Nur eigene Schlüssel: ein Platzhalter "[constructor]" fände sonst Object.prototype.constructor.
+  // Own keys only: a placeholder "[constructor]" would otherwise find Object.prototype.constructor.
   const value = Object.hasOwn(values, key) ? values[key]?.trim() : undefined;
   return value && !skip.has(key) ? value : null;
 }
 
 /**
- * Setzt die Eingaben ein. Ein Platzhalter ohne Eingabe (leer oder nur Leerraum) bleibt stehen, und
- * Schlüssel in `skip` sind von der Person als "kein Platzhalter" markiert und bleiben ebenfalls.
+ * Fills in the inputs. A placeholder without input (empty or only whitespace) stays, and keys in `skip` are marked by the person as
+ * "no placeholder" and stay as well.
  */
 export function fillPlaceholders(
   prompt: string,
@@ -85,10 +84,10 @@ export function fillPlaceholders(
 }
 
 /**
- * Ist `filled` aus `original` entstanden, indem nur Platzhalter ersetzt wurden? Jeder Platzhalter steht für einen
- * beliebigen Text (auch sich selbst), alles dazwischen muss gleich bleiben. Das ist ein Muster mit Sternen zwischen
- * festen Stücken, und dafür ist das jeweils erste Vorkommen jedes mittleren Stücks immer eine richtige Wahl: kein
- * Zurückgehen, höchstens Länge mal Länge. Gleiche Platzhalter dürfen verschieden gefüllt sein, das schadet nicht.
+ * Did `filled` arise from `original` by replacing only placeholders? Each placeholder stands for any text (also itself),
+ * everything between must stay the same. That is a pattern with stars between fixed pieces, and for it the first occurrence of
+ * each middle piece is always a right choice: no backtracking, at most length times length. Equal placeholders may be filled
+ * differently, that does no harm.
  */
 export function isFilledFrom(original: string, filled: string): boolean {
   const hits = scan(original);

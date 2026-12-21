@@ -4,8 +4,8 @@ import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Floaters, type FloaterSpec } from "./floaters";
 
-// Die Sterne und Blasen sind reine Dekoration: CSS bewegt sie (app/globals.css, .finn-floater), kein JavaScript
-// je Bild. Die Datei braucht deshalb weder framer-motion noch "use client".
+// The stars and bubbles are pure decoration: CSS moves them (app/globals.css, .finn-floater), no JavaScript per frame. The file
+// therefore needs neither framer-motion nor "use client".
 
 const ITEMS: FloaterSpec[] = [
   { kind: "star", top: "3%", left: "6%", size: 14, delay: 0, duration: 3.4 },
@@ -30,7 +30,7 @@ describe("Floaters", () => {
     expect(spans[0].style.animationDelay).toBe("0s");
     expect(spans[1].style.animationDuration).toBe("4.6s");
     expect(spans[1].style.animationDelay).toBe("0.5s");
-    // Auf dem Handy versteckt, ab `sm` sichtbar.
+    // Hidden on a phone, visible from `sm`.
     expect(spans[0].className).toContain("hidden");
     expect(spans[0].className).toContain("sm:block");
     expect(spans[0].querySelector("svg")).not.toBeNull();

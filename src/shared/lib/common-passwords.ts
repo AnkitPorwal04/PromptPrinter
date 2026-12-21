@@ -1,34 +1,25 @@
-// Sehr häufig verwendete Passwörter, für die lokale Prüfung in password.ts.
+// Very commonly used passwords, for the local check in password.ts.
 //
-// ─── Was das ist, und was nicht ────────────────────────────────────────────
-// Kein Ersatz für die Prüfung gegen geleakte Passwörter (HaveIBeenPwned), die
-// Supabase als "Leaked Password Protection" anbietet. Dieser Schalter gehört
-// zu einem bezahlten Supabase-Tarif; das Projekt läuft auf Free, also ist er
-// aus (Supabase-Advisor: auth_leaked_password_protection). Die Alternative,
-// HaveIBeenPwned selbst abzufragen, hätte einen Drittdienst in den
-// Anmeldeweg gehängt, der in der Datenschutzerklärung stehen müsste. Diese
-// Liste ist die Lösung ohne Drittdienst: sie fängt die offensichtlichsten
-// Fälle, ohne dass ein Passwort oder ein Hash das Haus verlässt.
+// What this is, and what it isn't: no replacement for the check against leaked passwords (HaveIBeenPwned) that Supabase offers as
+// "Leaked Password Protection". That switch belongs to a paid Supabase plan; the project runs on Free, so it is off (Supabase
+// advisor: auth_leaked_password_protection). The alternative, querying HaveIBeenPwned ourselves, would have hung a third-party
+// service in the sign-in path that would have to be named in the privacy policy. This list is the solution without a third-party
+// service: it catches the most obvious cases without a password or a hash leaving the house.
 //
-// Sie ist KLEIN und bleibt es. Eine lange Liste im Client-Bundle kostet jeden
-// Besucher Bytes für eine Seite, die er selten braucht, und gewänne wenig: die
-// Treffer, die zählen, sind die Muster (Wort plus Ziffern, Tastaturreihen), nicht
-// das n-te seltene Passwort. Wer eine echte Abdeckung will, schaltet den
-// Supabase-Schalter ein.
+// It is SMALL and stays so. A long list in the client bundle costs every visitor bytes for a page they rarely need, and would gain
+// little: the hits that count are the patterns (word plus digits, keyboard rows), not the n-th rare password. Whoever wants real
+// coverage switches on the Supabase switch.
 //
-// Zwei Listen, aus zwei Gründen:
+// Two lists, for two reasons:
 //
-// 1. COMMON_PASSWORDS: ganze Werte, die für sich schon gebräuchlich sind und
-//    sich nicht als "Wort plus Anhang" beschreiben lassen (Zahlenreihen,
-//    Tastaturwege). Nur Werte ab MIN_PASSWORD_LENGTH: alles Kürzere weist die
-//    Längenregel ohnehin ab, ein Eintrag wäre toter Text.
-// 2. COMMON_BASE_WORDS: Wörter, die als Kern eines Passworts gelten. password.ts
-//    nimmt Ziffern und Zeichen an den Rändern weg und löst Leetspeak auf
-//    (p@ssw0rd → password), bevor es hier nachsieht. So fällt "Password2024!"
-//    mit demselben Eintrag wie "password1". Nur Buchstaben a-z, kleingeschrieben.
+// 1. COMMON_PASSWORDS: whole values that are common by themselves and can't be described as "word plus suffix" (number runs,
+//    keyboard paths). Only values from MIN_PASSWORD_LENGTH: anything shorter is rejected by the length rule anyway, an entry would
+//    be dead text.
+// 2. COMMON_BASE_WORDS: words that count as the core of a password. password.ts strips digits and characters at the edges and
+//    resolves leetspeak (p@ssw0rd → password) before looking here. So "Password2024!" falls to the same entry as "password1". Only
+//    letters a-z, lower case.
 //
-// Beide Formen werden in password.test.ts geprüft (kleingeschrieben, nur
-// erlaubte Zeichen, keine toten Einträge).
+// Both forms are checked in password.test.ts (lower case, only allowed characters, no dead entries).
 
 export const COMMON_PASSWORDS: ReadonlySet<string> = new Set([
   // Zahlenreihen
@@ -73,7 +64,7 @@ export const COMMON_PASSWORDS: ReadonlySet<string> = new Set([
   "q1w2e3r4t5y6",
   "asdfasdfasdf",
   "qweasdzxc123",
-  // Gebräuchliche Wendungen, die kein Basiswort plus Anhang sind
+  // Common phrases that are no base word plus suffix
   "iloveyou123",
   "ichliebedich",
   "letmein123",
@@ -121,7 +112,7 @@ export const COMMON_BASE_WORDS: ReadonlySet<string> = new Set([
   "abcdefg",
   "abcdefgh",
   "abcdefghij",
-  // Begrüssung und Gefühl
+  // Greeting and feeling
   "welcome",
   "willkommen",
   "hello",
@@ -133,7 +124,7 @@ export const COMMON_BASE_WORDS: ReadonlySet<string> = new Set([
   "freedom",
   "liebe",
   "schatz",
-  // Immer wieder gewählte Wörter und Namen
+  // Words and names chosen again and again
   "master",
   "dragon",
   "monkey",
@@ -169,7 +160,7 @@ export const COMMON_BASE_WORDS: ReadonlySet<string> = new Set([
   "ashley",
   "daniel",
   "thomas",
-  // Der Dienst selbst: wer sein Passwort nach der Seite benennt, wird zuerst erraten
+  // The service itself: whoever names their password after the site is guessed first
   "promptprinter",
   "prompt",
   "printer",

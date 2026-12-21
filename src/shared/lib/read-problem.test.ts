@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { UserError, failureText, readJson, readProblem } from "./read-problem";
 
-// #408: acht Komponenten zeigten im Fehlerfall die Meldung des Browsers. Der Helfer liest JSON nur bei einem
-// JSON-content-type und übersetzt, was nicht von der Route oder aus dem Wörterbuch kommt.
+// #408: eight components showed the browser's message on failure. The helper reads JSON only for a JSON content type and translates
+// what doesn't come from the route or the dictionary.
 
 const texts = { network: "Netz weg.", fallback: "Das ging nicht." };
 

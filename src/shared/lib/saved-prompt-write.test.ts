@@ -3,7 +3,7 @@ import { writeSavedPrompt } from "./saved-prompt-write";
 
 type Answer = { data: unknown; error: { message: string } | null };
 
-/** `saved_prompts` mit einer Zeile: `read` beantwortet das Lesen, `written` das `.select("id")` nach dem Update. */
+/** `saved_prompts` with one row: `read` answers the read, `written` the `.select("id")` after the update. */
 function table(read: Answer, written: Answer = { data: [{ id: "p1" }], error: null }) {
   const update = vi.fn();
   const filters: [string, unknown][] = [];
@@ -38,7 +38,7 @@ describe("writeSavedPrompt", () => {
 
     expect(update).toHaveBeenCalledWith({ outputs: { prompt: "Text von eben.", title: "Neuer Titel", notiz: "bleibt" } });
     expect(result).toEqual({ status: "written", prompt: "Text von eben.", title: "Neuer Titel" });
-    // Lesen und Schreiben grenzen beide auf die Zeile und das Konto ein.
+    // Read and write both narrow to the row and the account.
     expect(filters).toEqual([
       ["id", "p1"],
       ["user_id", "u1"],

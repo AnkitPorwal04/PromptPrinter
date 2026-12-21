@@ -5,11 +5,10 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, m } from "framer-motion";
 import { cn } from "@/shared/lib/utils";
 
-// Das gemeinsame Gerüst modaler Fenster: `Dialog` (Portal, abgedunkelter Hintergrund, Animation) und darunter
-// `useModal`, die Tastatur-Seite von `aria-modal`. Den Hook nutzt auch, wer sein Fenster selbst baut (der Drawer der
-// Mobile-Navigation).
+// The shared frame of modal windows: `Dialog` (portal, dimmed background, animation) and below it `useModal`, the keyboard side of
+// `aria-modal`. The hook is also used by whoever builds their own window (the mobile navigation's drawer).
 
-// Was die Tabulator-Taste erreichen kann. `tabIndex={-1}` und `disabled` nehmen ein Element heraus.
+// What the Tab key can reach. `tabIndex={-1}` and `disabled` take an element out.
 const CANDIDATES = 'a[href], button, input:not([type="hidden"]), select, textarea, [tabindex]';
 
 function tabbable(container: HTMLElement): HTMLElement[] {
@@ -18,20 +17,20 @@ function tabbable(container: HTMLElement): HTMLElement[] {
   );
 }
 
-/** Tab bleibt im Rahmen: an den Enden springt der Fokus ans andere Ende, dazwischen läuft der Browser wie gewohnt. */
+/** Tab stays in the frame: at the ends the focus jumps to the other end, in between the browser runs as usual. */
 function keepTabInside(e: KeyboardEvent, container: HTMLElement) {
   const items = tabbable(container);
   const active = document.activeElement;
   const back = e.shiftKey;
-  // In Laufrichtung: das erste Element hier ist das Ziel, wenn der Fokus von aussen kommt.
+  // In the direction of travel: the first element here is the target when the focus comes from outside.
   const ordered = back ? [...items].reverse() : items;
   let target: HTMLElement | undefined;
   if (items.includes(active as HTMLElement)) {
     if (active !== ordered[ordered.length - 1]) return;
     target = ordered[0];
   } else {
-    // Der Fokus liegt draussen, auf dem Rahmen selbst oder auf einem inzwischen gesperrten Knopf. Von einem Element
-    // im Rahmen aus geht es zum nächsten in Laufrichtung.
+    // The focus lies outside, on the frame itself or on a button that has been disabled meanwhile. From an element in the frame it goes
+    // to the next in the direction of travel.
     const within = active && active !== container && container.contains(active);
     const side = back ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
     const next = within ? ordered.find((el) => active.compareDocumentPosition(el) & side) : undefined;
@@ -41,34 +40,33 @@ function keepTabInside(e: KeyboardEvent, container: HTMLElement) {
   (target ?? container).focus();
 }
 
-// Die offenen modalen Fenster in der Reihenfolge, in der sie aufgingen. Tasten gelten nur dem obersten.
+// The open modal windows in the order in which they opened. Keys apply only to the topmost.
 const openModals: symbol[] = [];
 
-/** Steht schon ein modales Fenster offen? Dann öffnet ein globales Kürzel kein zweites. */
+/** Is a modal window already open? Then a global shortcut doesn't open a second. */
 export function isModalOpen() {
   return openModals.length > 0;
 }
 
 type ModalOptions = {
-  /** Escape. Der Aufrufer entscheidet, ob er gerade schliessen darf. */
+  /** Escape. The caller decides whether closing is allowed right now. */
   onClose: () => void;
-  /** Wohin der Fokus beim Öffnen geht, sonst auf das erste erreichbare Element. */
+  /** Where the focus goes on opening, otherwise to the first reachable element. */
   initialFocusRef?: RefObject<HTMLElement | null>;
-  /** `false` lässt den Fokus beim Schliessen, wo er ist, etwa vor einem Seitenwechsel. */
+  /** `false` leaves the focus where it is on closing, such as before a page change. */
   returnFocus?: () => boolean;
 };
 
 /**
- * Solange `open` gilt: Fokus ins Fenster holen, Tab darin halten, Escape melden, und beim Schliessen den Fokus an
- * das Element zurückgeben, das ihn vorher hatte. `containerRef` braucht `tabIndex={-1}`: dort landet der Fokus,
- * wenn im Fenster nichts erreichbar ist.
+ * As long as `open` holds: bring the focus into the window, keep Tab in it, report Escape, and on closing return the focus to the
+ * element that had it before. `containerRef` needs `tabIndex={-1}`: the focus lands there when nothing in the window is reachable.
  */
 export function useModal({
   open,
   containerRef,
   ...options
 }: ModalOptions & { open: boolean; containerRef: RefObject<HTMLElement | null> }) {
-  // Die Aufrufer übergeben bei jedem Rendern neue Funktionen; das Öffnen selbst darf davon nicht neu laufen.
+  // The callers pass new functions on every render; opening itself must not rerun because of that.
   const latest = useRef<ModalOptions>(options);
   useEffect(() => {
     latest.current = options;
@@ -84,13 +82,13 @@ export function useModal({
         ? document.activeElement
         : null;
 
-    // Erst einen Moment später: die Taste, die das Fenster geöffnet hat, soll nicht schon darin etwas auslösen.
+    // Only a moment later: the key that opened the window shouldn't already trigger something in it.
     const timer = window.setTimeout(() => {
       const container = containerRef.current;
       if (!container || !onTop()) return;
       const target = latest.current.initialFocusRef?.current ?? tabbable(container)[0] ?? container;
       target.focus({ preventScroll: true });
-      // Ein gesperrtes Ziel nimmt den Fokus nicht an.
+      // A disabled target doesn't accept the focus.
       if (document.activeElement !== target) container.focus({ preventScroll: true });
     }, 20);
 
@@ -109,10 +107,9 @@ export function useModal({
       window.clearTimeout(timer);
       window.removeEventListener("keydown", onKeyDown);
       openModals.splice(openModals.indexOf(id), 1);
-      // Zurück nur, wenn der Fokus noch hier liegt oder verloren ist: wer ihn inzwischen woandershin gesetzt hat,
-      // behält ihn.
+      // Back only if the focus still lies here or is lost: whoever has put it elsewhere meanwhile keeps it.
       const active = document.activeElement;
-      // eslint-disable-next-line react-hooks/exhaustive-deps -- gewollt: es zählt der Rahmen beim Schliessen
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- intended: the frame at closing is what counts
       const unclaimed = !active || active === document.body || containerRef.current?.contains(active);
       if (unclaimed && opener?.isConnected && (latest.current.returnFocus?.() ?? true)) opener.focus();
     };
@@ -124,7 +121,7 @@ const PLACEMENT = {
   top: { overlay: "z-90 pt-[12vh]", panel: "h-fit max-w-xl", y: -8 },
 } as const;
 
-/** Modaler Dialog über abgedunkeltem Hintergrund. Ein Klick daneben und Escape rufen `onClose`. */
+/** Modal dialog over a dimmed background. A click outside and Escape call `onClose`. */
 export function Dialog({
   open,
   label,
@@ -133,9 +130,9 @@ export function Dialog({
   ...modal
 }: ModalOptions & {
   open: boolean;
-  /** Der Name des Dialogs für Screenreader. */
+  /** The dialog's name for screen readers. */
   label: string;
-  /** "top": oben angesetzt und breiter, für die Befehlspalette. */
+  /** "top": placed at the top and wider, for the command palette. */
   placement?: keyof typeof PLACEMENT;
   children: ReactNode;
 }) {
@@ -157,7 +154,7 @@ export function Dialog({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
           onMouseDown={(e) => {
-            // Ohne das nähme der Browser dem Element, das den Fokus gerade zurückbekommt, ihn gleich wieder weg.
+            // Without it the browser would take the focus away again from the element that is just getting it back.
             e.preventDefault();
             modal.onClose();
           }}

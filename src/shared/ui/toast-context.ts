@@ -2,8 +2,8 @@
 
 import { createContext, useContext } from "react";
 
-// Der Zugang zu den Toasts, getrennt von toast.tsx: wer nur meldet, lädt nicht die Anzeige samt Maskottchen und
-// Bewegung mit, auch nicht auf öffentlichen Seiten, die keinen ToastProvider haben.
+// The access to the toasts, separate from toast.tsx: whoever only reports doesn't load the display with mascot and motion, also not
+// on public pages that have no ToastProvider.
 
 export type ToastVariant = "default" | "success" | "error";
 
@@ -19,7 +19,7 @@ export function useToast(): ToastContextValue {
   return ctx;
 }
 
-/** Wie useToast, ohne Provider aber null: für Bausteine, die auch auf öffentlichen Seiten stehen. */
+/** Like useToast, but null without provider: for building blocks that also stand on public pages. */
 export function useOptionalToast(): ToastContextValue | null {
   return useContext(ToastContext);
 }

@@ -1,28 +1,22 @@
 /**
- * Welche Seiten einen Drittanbieter einbinden, und wann ein Seitenwechsel ein
- * neues Dokument braucht.
+ * Which pages embed a third party, and when a page change needs a new document.
  *
- * Die Content-Security-Policy gibt Cloudflare Turnstile nur den Pfaden frei, die sie wirklich laden (server/security/csp.ts, Betriebs-Audit
- * 04.10.2026). Die Policy hängt aber an der ANTWORT, mit der das Dokument kam,
- * nicht an der Adresse, die der Browser gerade zeigt. Wechselt Next.js die Seite
- * im Browser, ohne neu zu laden (Link, `router.push`, Weiterleitung), gilt die
- * Policy der ersten Seite weiter. Wer von der Startseite zu /login geht, behält
- * deren Policy ohne Turnstile, das Skript wird gesperrt, und die Seite meldet
- * "Die Mensch-Prüfung konnte nicht geladen werden". Ebenso nach dem Abmelden
- * (zurück zu /login).
+ * The content security policy releases Cloudflare Turnstile only for the paths that really load it (server/security/csp.ts). The
+ * policy hangs on the RESPONSE the document came with, not on the address the browser currently shows. If Next.js changes the page
+ * in the browser without reloading (link, `router.push`, redirect), the first page's policy continues to apply. Whoever goes from
+ * the start page to /login keeps its policy without Turnstile, the script is blocked, and the page reports "The human check could
+ * not be loaded". Likewise after signing out (back to /login).
  *
- * Die Pfadlisten stehen hier, nicht in csp.ts, weil sie auch im Browser gebraucht
- * werden (shared/providers/fresh-document-for-third-parties.tsx); csp.ts zieht sie
- * von hier. Dass die Listen zu den Seiten passen, hält
- * tests/guards/csp-third-parties.test.ts gegen den Quelltext fest.
+ * The path lists stand here, not in csp.ts, because they are also needed in the browser
+ * (shared/providers/fresh-document-for-third-parties.tsx); csp.ts takes them from here. That the lists match the pages is pinned
+ * by tests/guards/csp-third-parties.test.ts against the source.
  */
 export type ThirdParties = { turnstile: boolean };
 
-// Exakte Pfade, keine Präfixe: /reset-password/update bindet Turnstile NICHT
-// ein (update-password-experience.tsx), /reset-password schon.
+// Exact paths, no prefixes: /reset-password/update does NOT embed Turnstile (update-password-experience.tsx), /reset-password does.
 const TURNSTILE_PATHS: readonly string[] = ["/login", "/signup", "/reset-password", "/contact"];
 
-/** Welche Drittanbieter die Seite unter diesem Pfad einbindet. */
+/** Which third parties the page under this path embeds. */
 export function thirdPartiesFor(pathname: string): ThirdParties {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
   return {
@@ -31,10 +25,8 @@ export function thirdPartiesFor(pathname: string): ThirdParties {
 }
 
 /**
- * Braucht die Seite unter `currentPath` einen Drittanbieter, den die Policy des
- * Dokuments (geladen unter `documentPath`) nicht freigibt? Dann hilft nur ein
- * neues Dokument. Umgekehrt nicht: eine Policy, die mehr erlaubt als die Seite
- * braucht, schadet nicht.
+ * Does the page under `currentPath` need a third party that the policy of the document (loaded under `documentPath`) doesn't
+ * release? Then only a new document helps. Not the other way round: a policy that allows more than the page needs does no harm.
  */
 export function needsFreshDocument(documentPath: string, currentPath: string): boolean {
   const allowed = thirdPartiesFor(documentPath);

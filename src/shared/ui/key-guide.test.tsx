@@ -2,9 +2,8 @@ import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { KeyGuide } from "./key-guide";
 
-// Die Anleitung zu einem kostenlosen Gemini-Key (Audit 23.09.2026, P-1). Die
-// Adressen stammen aus Googles eigener Dokumentation; ein Tippfehler hier
-// schickt neue Nutzer auf eine tote Seite, also stehen sie im Test fest.
+// The guide to a free Gemini key. The addresses come from Google's own documentation; a typo here sends new users to a dead page,
+// so they are pinned in the test.
 describe("KeyGuide", () => {
   it("fuehrt zu Google AI Studio und oeffnet es in einem neuen Tab ohne Rueckbezug", () => {
     render(<KeyGuide />);

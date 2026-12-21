@@ -3,8 +3,8 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ThemeProvider } from "./theme-provider";
 
-// Das Anti-Flash-Script läuft nur aus dem HTML des Servers. Bekäme es dort einen Datentyp, führte der Browser es
-// nicht aus, und dunkle Seiten blitzten beim Laden hell auf.
+// The anti-flash script runs only from the server's HTML. If it got a data type there, the browser wouldn't run it, and dark pages
+// would flash light on load.
 describe("ThemeProvider auf dem Server", () => {
   it("rendert das Script ohne Typ, mit dem Nonce, damit der Browser es ausführt", () => {
     const html = renderToString(
@@ -15,7 +15,7 @@ describe("ThemeProvider auf dem Server", () => {
       )
     );
 
-    // Alles zwischen "<script" und dem ersten ">": die Attribute des Start-Tags.
+    // Everything between "<script" and the first ">": the start tag's attributes.
     const attributes = html.split("<script")[1]?.split(">")[0];
     expect(attributes).toContain('nonce="abc123"');
     expect(attributes).not.toContain("type=");

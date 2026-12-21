@@ -1,11 +1,10 @@
 import { readJson, readProblem } from "@/shared/lib/read-problem";
 
 /**
- * Der Weg der Anmeldeseiten zu POST /api/auth: Anmelden, Registrieren, Bestätigung erneut senden, Passwort-Reset.
+ * The way of the sign-in pages to POST /api/auth: sign in, sign up, resend confirmation, password reset.
  *
- * Die Formulare sprechen nicht selbst mit Supabase: die Route löst das Turnstile-Token in derselben Anfrage ein, die
- * die Aktion ausführt (app/api/auth/route.ts sagt, warum genau diese Reihenfolge zählt). Der Aufruf steht an einer
- * Stelle, damit die drei Formulare eine Antwort gleich lesen.
+ * The forms don't talk to Supabase themselves: the route redeems the Turnstile token in the same request that performs the action
+ * (app/api/auth/route.ts says why exactly this order matters). The call stands in one place so the three forms read an answer the same way.
  */
 
 export type AuthActionRequest =
@@ -15,7 +14,7 @@ export type AuthActionRequest =
   | { action: "reset-password"; email: string };
 
 export type AuthActionResult =
-  /** `session` zählt nur beim Registrieren: false heisst, die Bestätigungsmail ist unterwegs. `mfaRequired`: nur beim Anmelden. */
+  /** `session` matters only when signing up: false means the confirmation mail is on its way. `mfaRequired`: only when signing in. */
   | { ok: true; session: boolean; mfaRequired?: boolean }
   | { ok: false; message: string; captchaFailed: boolean };
 
@@ -33,8 +32,7 @@ export async function postAuthAction(
       body: JSON.stringify({ ...request, turnstileToken: turnstileToken ?? undefined }),
     });
   } catch {
-    // Offline, DNS, abgebrochene Verbindung: nie ein abgelehntes Passwort, deshalb ein eigener Text statt einer
-    // Meldung des Servers.
+    // Offline, DNS, broken connection: never a rejected password, hence a text of its own instead of a message from the server.
     return {
       ok: false,
       message: "Can't reach the server. Please check your connection and try again.",
@@ -47,11 +45,11 @@ export async function postAuthAction(
     return { ok: false, message: problem.message, captchaFailed: problem.kind === "captcha" };
   }
 
-  // Erfolg meldet die Route als JSON mit `ok: true`. Ein Status 2xx allein reicht nicht: die Anmeldeseite eines WLANs
-  // oder ein Proxy antwortet auch mit 200, aber mit einer HTML-Seite, und die Aktion ist nie geschehen.
+  // The route reports success as JSON with `ok: true`. A 2xx status alone is not enough: a Wi-Fi's sign-in page or a proxy also
+  // answers with 200, but with an HTML page, and the action never happened.
   const payload = await readJson<{ ok?: unknown; session?: boolean; mfaRequired?: boolean }>(res);
   if (payload?.ok !== true) return { ok: false, message: UNKNOWN_ERROR, captchaFailed: false };
 
-  // `session` nennt die Route nur beim Registrieren. Fehlt es, gilt true: für jede andere Aktion heisst das "weiter".
+  // The route names `session` only when signing up. If missing, true applies: for every other action that means "continue".
   return { ok: true, session: payload.session ?? true, mfaRequired: payload.mfaRequired === true };
 }

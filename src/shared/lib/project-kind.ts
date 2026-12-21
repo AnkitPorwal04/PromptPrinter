@@ -1,23 +1,21 @@
-// Was für ein Projekt es ist: ein allgemeines (Bewerbungen, ein Verein, ein Brief, ein Plan) oder
-// ein Softwareprojekt. Davon hängt ab, welche Felder die Rail unter "Struktur" zeigt, ob das
-// Gedächtnis ein GitHub-Repository anbietet und wonach die Analyse sucht (Audit 2026-10-18, #154).
+// What kind of project it is: a general one (applications, a club, a letter, a plan) or a software project. It determines which
+// fields the rail shows under "Structure", whether the memory offers a GitHub repository and what the analysis looks for.
 //
-// Gespeichert in `projects.type` (Check-Constraint seit 0008: 'software' | 'general'). Neue Projekte
-// sind 'general' (`api/projects/route.ts`), das Umschalten ist ein Häkchen in der Rail. Alt-Projekte
-// aus der Zeit vor der Neuausrichtung tragen 'software' und behalten damit ihre Felder.
+// Stored in `projects.type` (check constraint since 0008: 'software' | 'general'). New projects are 'general'
+// (`api/projects/route.ts`), switching is a tick in the rail. Old projects from before the repositioning carry 'software' and so keep their fields.
 
 export const PROJECT_KINDS = ["general", "software"] as const;
 export type ProjectKind = (typeof PROJECT_KINDS)[number];
 
-/** Unbekanntes oder fehlendes `type` ist ein allgemeines Projekt: die sichere Voreinstellung. */
+/** Unknown or missing `type` is a general project: the safe default. */
 export function projectKind(type: unknown): ProjectKind {
   return type === "software" ? "software" : "general";
 }
 
-/** Felder für jedes Projekt: wen es erreichen soll, in welchem Ton, was dahintersteht. */
+/** Fields for every project: whom it should reach, in which tone, what is behind it. */
 export const GENERAL_FIELDS = ["audience", "tone", "background"] as const;
 
-/** Felder, die nur ein Softwareprojekt braucht. */
+/** Fields only a software project needs. */
 export const SOFTWARE_FIELDS = ["frontend", "backend", "language", "database"] as const;
 
 export type StructureField =
@@ -26,12 +24,10 @@ export type StructureField =
   | "notes";
 
 /**
- * Die Felder unter "Struktur", in der Reihenfolge der Anzeige. Das Schlüsselwort ist zugleich der
- * Name im gespeicherten `projects.context`.
+ * The fields under "Structure", in display order. The keyword is also the name in the stored `projects.context`.
  *
- * Ein Feld der anderen Art, das schon Inhalt trägt, bleibt sichtbar: wer ein allgemeines Projekt
- * mit "Frontend: Vue" angelegt hat oder ein Softwareprojekt mit einer Zielgruppe, soll es nicht
- * beim Umschalten verlieren, auch wenn das Feld im Chat weiter gilt.
+ * A field of the other kind that already carries content stays visible: whoever created a general project with "Frontend: Vue" or a
+ * software project with an audience shouldn't lose it on switching, even if the field keeps applying in the chat.
  */
 export function structureFields(
   kind: ProjectKind,

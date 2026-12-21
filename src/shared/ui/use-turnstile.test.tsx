@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 
-// TURNSTILE_SITE_KEY liest die Umgebung beim Laden des Moduls: jeder Fall mit eigenem Wert lädt frisch.
+// TURNSTILE_SITE_KEY reads the environment when the module loads: every case with its own value loads fresh.
 async function load(siteKey: string) {
   vi.resetModules();
   vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", siteKey);

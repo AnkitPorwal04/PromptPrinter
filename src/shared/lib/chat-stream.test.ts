@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { chatStreamSchemas, parseChatStreamEvent } from "./chat-stream";
 
-// Der Vertrag des Antwort-Stroms (#210). Dass reply-stream.ts nur Nutzlasten dieser Form sendet, hält der
-// Typ von `send` (server/http/sse-writer.ts) und der Vertragstest in api/chat/route.exits.test.ts fest;
-// hier steht, was der Leser aus einem Rahmen macht.
+// The contract of the reply stream (#210). That reply-stream.ts sends only payloads of this shape is held by the type of `send`
+// (server/http/sse-writer.ts) and the contract test in api/chat/route.exits.test.ts; here stands what the reader makes of a frame.
 
 const parse = (event: string, data: unknown) => parseChatStreamEvent(event, JSON.stringify(data));
 
@@ -63,7 +62,7 @@ describe("chatStreamSchemas (was der Server sendet)", () => {
     expect(done.safeParse({ mode: "generated", conversationId: "c" }).success).toBe(true);
     expect(done.safeParse({ mode: "stub", conversationId: "c", persistError: "persist_failed" }).success).toBe(true);
     expect(done.safeParse({ conversationId: "c" }).success).toBe(false);
-    // Ein neuer Modus des Servers bricht einen älteren Browser nicht.
+    // A new mode of the server doesn't break an older browser.
     expect(done.safeParse({ mode: "andere", conversationId: "c" }).success).toBe(true);
   });
 

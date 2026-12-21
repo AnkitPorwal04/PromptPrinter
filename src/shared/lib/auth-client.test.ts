@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { postAuthAction } from "@/shared/lib/auth-client";
 
-// Was als Erfolg zählt (#484): nur die JSON-Antwort der Route mit `ok: true`. Die Anmeldeseite eines WLANs oder ein
-// Proxy antworten auch mit 200, aber mit einer HTML-Seite; angemeldet ist dann niemand.
+// What counts as success (#484): only the route's JSON answer with `ok: true`. A Wi-Fi's sign-in page or a proxy also answer with
+// 200, but with an HTML page; nobody is signed in then.
 
 const fetchMock = vi.fn();
 const json = (body: unknown, status = 200, type = "application/json") =>

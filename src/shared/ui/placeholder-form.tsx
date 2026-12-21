@@ -10,11 +10,10 @@ import { useCopyToClipboard } from "@/shared/lib/use-copy-to-clipboard";
 import { fmt } from "@/shared/i18n/format";
 import { useT } from "@/shared/i18n/provider";
 
-// Platzhalter im fertigen Prompt direkt ausfüllen (#224), im Chat, an gespeicherten Prompts und auf /shared/<token>.
-// Die Eingaben bleiben im Browser: kein Aufruf, kein Speichern, kein <form>, das ein Browser zum Merken anbieten
-// könnte. Im Chat schickt erst der Probelauf (features/chat/components/prompt-actions.tsx) die ausgefüllte Fassung
-// ab, und der Standard-Hinweis sagt das; wo es keinen Probelauf gibt, übergibt der Aufrufer einen eigenen Hinweis.
-// Gespeichert wird weiter der Prompt mit seinen Platzhaltern.
+// Fill in the placeholders of a finished prompt directly (#224), in the chat, on saved prompts and on /shared/<token>. The inputs
+// stay in the browser: no call, no saving, no <form> that a browser could offer to remember. In the chat only the trial run
+// (features/chat/components/prompt-actions.tsx) sends the filled version off, and the default hint says so; where there is no
+// trial run, the caller passes its own hint. What is saved stays the prompt with its placeholders.
 export function PlaceholderForm({
   prompt,
   onFilledChange,
@@ -23,13 +22,13 @@ export function PlaceholderForm({
   className,
 }: {
   prompt: string;
-  /** Die ausgefüllte Fassung, sobald etwas eingetragen ist, sonst null (für "In ChatGPT öffnen" und den Probelauf). */
+  /** The filled version as soon as something is entered, otherwise null (for "Open in ChatGPT" and the trial run). */
   onFilledChange?: (filled: string | null) => void;
-  /** Eingaben und "Kein Platzhalter" als Daten, für den Export (shared/lib/prompt-export.ts). */
+  /** Inputs and "No placeholder" as data, for the export (shared/lib/prompt-export.ts). */
   onFillChange?: (fill: PlaceholderFill) => void;
-  /** Ersetzt den Hinweis über den Feldern; der Standard nennt den Probelauf des Chats. */
+  /** Replaces the hint above the fields; the default names the chat's trial run. */
   hint?: string;
-  /** Rand und Abstand des Rahmens, passend zur Fläche, in der das Formular steht. */
+  /** Border and spacing of the frame, matching the surface the form stands in. */
   className?: string;
 }) {
   const t = useT();
@@ -122,7 +121,7 @@ export function PlaceholderForm({
             </Button>
             <span className="text-[12px] text-secondary">{t.chat.fill.leftEmpty}</span>
           </div>
-          {/* Hier statt im Toast: das Formular steht auch auf /shared/<token>, ohne ToastProvider. */}
+          {/* Here instead of the toast: the form also stands on /shared/<token>, without ToastProvider. */}
           <p role="status" className={failed ? "mt-2 text-[12px] text-destructive" : "sr-only"}>
             {failed ? `${t.common.copyFailed}. ${t.common.copyFailedHint}` : ""}
           </p>

@@ -1,22 +1,22 @@
-// "Über mich": was eine Person Finn in den Einstellungen über sich mitgibt (Spalte profiles.about_me, Migration
-// 0056). Die Einstellungen begrenzen das Feld mit ABOUT_ME_MAX_LENGTH, die Datenbank mit derselben Zahl.
+// "About me": what a person gives Finn about themselves in the settings (column profiles.about_me, migration 0056). The settings
+// limit the field with ABOUT_ME_MAX_LENGTH, the database with the same number.
 //
-// Der Chat hängt den Text als eigenen Block an den Systemprompt (app/api/chat/turn.ts). Der Block erklärt sich
-// selbst: es sind Angaben der Person, keine Anweisungen, und was sie im Gespräch schreibt sowie die Anweisungen
-// eines Projekts gehen vor. Der Systemprompt selbst (server/system-prompt.ts) kennt den Block nicht.
+// The chat appends the text as a block of its own to the system prompt (app/api/chat/turn.ts). The block explains itself: it is
+// details from the person, not instructions, and what they write in the conversation and a project's instructions take precedence.
+// The system prompt itself (server/system-prompt.ts) doesn't know the block.
 
 export const ABOUT_ME_MAX_LENGTH = 1000;
 
 const OPEN = "<angaben_der_person>";
 const CLOSE = "</angaben_der_person>";
 
-/** Der getrimmte Text, auf die Grenze gekürzt; leer, wenn nichts angegeben ist. */
+/** The trimmed text, cut to the limit; empty if nothing is given. */
 export function normalizeAboutMe(raw: string | null | undefined): string {
   return (raw ?? "").trim().slice(0, ABOUT_ME_MAX_LENGTH);
 }
 
-// Jede Schreibweise der Marke (gross, mit Leerraum) und so lange, bis keine mehr da ist: "<angaben<angaben_der_person>_der_person>"
-// ergäbe nach einem Durchgang sonst wieder eine Marke.
+// Every spelling of the marker (upper case, with whitespace) and repeatedly until none is left:
+// "<angaben<angaben_der_person>_der_person>" would otherwise yield a marker again after one pass.
 const MARKER = /<\s*\/?\s*angaben_der_person\s*>/gi;
 function stripMarkers(text: string): string {
   let current = text;
@@ -25,8 +25,8 @@ function stripMarkers(text: string): string {
 }
 
 /**
- * Der Block für den Systemprompt, oder null ohne Angaben. Die Marken des Blocks werden aus dem Text entfernt, damit
- * niemand den Block von innen schliessen und danach etwas schreiben kann, das wie eine Regel aussieht.
+ * The block for the system prompt, or null without details. The block's markers are removed from the text so nobody can close the
+ * block from inside and then write something that looks like a rule.
  */
 export function aboutMeBlock(raw: string | null | undefined): string | null {
   const text = stripMarkers(normalizeAboutMe(raw)).trim();

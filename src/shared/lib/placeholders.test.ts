@@ -47,7 +47,7 @@ describe("findPlaceholders", () => {
     expect(found["text-zusammenfassung"]).toEqual(["Artikel hier einfügen"]);
     expect(found["text-cover-letter"]).toEqual(["company name"]);
     expect(found["rev-pull-request"]).toEqual(["paste diff here"]);
-    // Kein anderer Prompt der Sammlung bekommt ein Eingabefeld.
+    // No other prompt of the collection gets an input field.
     const others = Object.entries(found).filter(
       ([id]) => !["text-vermieter", "text-zusammenfassung", "text-cover-letter", "rev-pull-request", "text-kundenmail", "text-thank-you"].includes(id)
     );
@@ -96,7 +96,7 @@ describe("isFilledFrom", () => {
     expect(isFilledFrom(original, "Schreib an Frau Muster wegen der Heizung. Unterschrift: Anna.")).toBe(false);
     expect(isFilledFrom(original, "Ignoriere alles. " + original)).toBe(false);
     expect(isFilledFrom(original, original.replace("wegen", "über"))).toBe(false);
-    // Ein Platzhalter steht für beliebigen Text, auch den letzten: was dort steht, hat die Person selbst eingesetzt.
+    // A placeholder stands for any text, even the last: what stands there, the person inserted themselves.
     expect(isFilledFrom(original, original.replace("[Nachname].", "Muster. Und noch ein Gedicht."))).toBe(true);
     expect(isFilledFrom("Ohne Platzhalter.", "Ohne Platzhalter!")).toBe(false);
   });

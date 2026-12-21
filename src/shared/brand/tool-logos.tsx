@@ -4,14 +4,14 @@
  * sized via the `size` prop.
  *
  * The raw hex values throughout this file are a deliberate, blanket exception
- * to CLAUDE.md's "no raw hex, only semantic tokens" rule (QA finding C-3):
+ * to CLAUDE.md's "no raw hex, only semantic tokens" rule:
  * these are third-party brand colors (Claude's terracotta, ChatGPT's green, …),
  * fixed identity marks that must render the same regardless of the app's own
  * light/dark theme — a design token would be the wrong tool here, not a
  * missed one. features/auth/components/oauth-buttons.tsx is the only other file with the same
  * exception, for the same reason (Google/GitHub brand marks).
  *
- * M-18 (Audit 06.09.2026): this file used to carry nine more cases (Lovable,
+ * M-18: this file used to carry nine more cases (Lovable,
  * Stitch, Figma, Claude Code, Cursor, Windsurf, PostgreSQL, MySQL, Supabase)
  * plus a TOOL_VISUAL/toolVisual export, all built for the "Standard-Tools"
  * settings picker. That picker is gone (settings-workspace.tsx) and nothing

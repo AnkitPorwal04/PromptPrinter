@@ -3,8 +3,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Tooltip } from "./tooltip";
 
-// Die Pille ist immer im DOM (nur ihre Deckkraft wechselt), deshalb prüfen
-// die Tests die Klasse, nicht das Vorhandensein.
+// The pill is always in the DOM (only its opacity changes), so the tests check the class, not the presence.
 
 function pill() {
   return screen.getByText("Fotos oder Dateien hinzufügen");
@@ -22,9 +21,8 @@ function setup(align?: "center" | "start") {
 }
 
 describe("Tooltip", () => {
-  // shouldAdvanceTime: Testing Library erkennt Vitests Fake-Timer nicht (es sucht
-  // ein `jest`) und wartet in user-event auf einen echten Timer-Tick. Ohne
-  // mitlaufende Uhr hängt jede Interaktion bis zum Timeout.
+  // shouldAdvanceTime: Testing Library doesn't recognise Vitest's fake timers (it looks for a `jest`) and waits in user-event for a
+  // real timer tick. Without a running clock every interaction hangs until the timeout.
   beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
   afterEach(() => vi.useRealTimers());
 

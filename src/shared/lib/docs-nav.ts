@@ -1,10 +1,9 @@
-// Single source of truth for the docs section: the sidebar, the index page's
-// listing, the prev/next footer on each article and the sitemap all read this
-// one array, so a new article is added in exactly one place.
+// Single source of truth for the docs section: the sidebar, the index page's listing, the prev/next footer on each article and the
+// sitemap all read this one array, so a new article is added in exactly one place.
 //
-// Die Reihenfolge ist ein bewusster Leseweg (Basics → Projects → Keys and plans → Account → Open source), kein
-// alphabetisches Register: die Hilfe soll sich am ersten Tag von vorne nach hinten lesen lassen, und der Fuss jedes
-// Artikels führt zum nächsten. Die Schrittnummern der Oberfläche leiten sich aus dieser Reihenfolge ab.
+// The order is a deliberate reading path (Basics → Projects → Keys and plans → Account → Open source), not an alphabetical
+// register: the help should read from front to back on the first day, and the foot of each article leads to the next. The
+// interface's step numbers derive from this order.
 
 export type DocArticle = {
   slug: string;
@@ -19,14 +18,14 @@ export type DocArticle = {
    * search engines to ignore it.
    */
   updated: string;
-  /** Erscheinungsdatum, wenn der Artikel später als die Hilfe dazukam (erster Commit der Seite); sonst DOCS_PUBLISHED. */
+  /** Publication date if the article came later than the help (first commit of the page); otherwise DOCS_PUBLISHED. */
   published?: string;
 };
 
 /** When the docs section first went live (first commit of the articles). */
 export const DOCS_PUBLISHED = "2026-07-25";
 
-/** Wann dieser Artikel erschien: sein eigenes Datum oder das der Hilfe. */
+/** When this article appeared: its own date or that of the help. */
 export const docPublished = (doc: DocArticle) => doc.published ?? DOCS_PUBLISHED;
 
 export type DocGroup = {
@@ -36,7 +35,7 @@ export type DocGroup = {
 
 export const DOCS_GROUPS: DocGroup[] = [
   {
-    // Nicht "Getting started": so heisst der erste Artikel, und ein Gruppenname, der einen Artikel doppelt, sagt nichts.
+    // Not "Getting started": that is the first article's name, and a group name that duplicates an article says nothing.
     title: "Basics",
     articles: [
       {

@@ -6,8 +6,7 @@ describe("siteVerification", () => {
     expect(siteVerification({})).toBeUndefined();
   });
 
-  // Vercel legt eine leer gespeicherte Variable als "" an. Ein Meta-Tag mit
-  // leerem content wäre ein Nachweis für niemanden.
+  // Vercel stores an empty variable as "". A meta tag with empty content would be proof for nobody.
   it("behandelt leere und nur aus Leerzeichen bestehende Werte wie nicht gesetzt", () => {
     expect(
       siteVerification({ GOOGLE_SITE_VERIFICATION: "", BING_SITE_VERIFICATION: "   " })

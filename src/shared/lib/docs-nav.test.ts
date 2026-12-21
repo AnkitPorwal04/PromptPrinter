@@ -27,9 +27,8 @@ describe("docs-nav", () => {
     expect(docBySlug("gibt-es-nicht")).toBeUndefined();
   });
 
-  // Das Datum steht in der Autorenzeile und als dateModified im JSON-LD. Ein
-  // Tippfehler ergäbe "Invalid Date" auf einer öffentlichen Seite, ein Datum
-  // in der Zukunft eine Angabe, die nicht stimmen kann.
+  // The date stands in the byline and as dateModified in the JSON-LD. A typo would give "Invalid Date" on a public page, a date in
+  // the future a statement that can't be true.
   it("datiert jeden Artikel gültig, nach der Veröffentlichung und nicht in der Zukunft", () => {
     const today = latestCalendarDate();
     expect(DOCS_PUBLISHED).toMatch(ISO_DATE);
@@ -38,7 +37,7 @@ describe("docs-nav", () => {
       expect(article.updated, article.slug).toMatch(ISO_DATE);
       expect(Number.isNaN(Date.parse(article.updated)), article.slug).toBe(false);
       expect(article.updated >= DOCS_PUBLISHED, article.slug).toBe(true);
-      // Ein eigenes Erscheinungsdatum liegt nach dem der Hilfe und nicht nach der letzten Änderung.
+      // An own publication date lies after the help's and not after the last change.
       if (article.published) {
         expect(article.published >= DOCS_PUBLISHED && article.published <= article.updated, article.slug).toBe(true);
       }
@@ -47,8 +46,8 @@ describe("docs-nav", () => {
   });
 });
 
-// #146: die Hilfe-Navigation hiess "Modelle und Limits", die Seite dazu "Pläne und Limits". Ein Navigationsname,
-// der nicht zum Seitentitel passt, kostet Orientierung; ein Gruppenname, der einen Artikel doppelt, sagt nichts.
+// #146: the help navigation was called "Modelle und Limits", the page for it "Pläne und Limits". A navigation name that doesn't
+// match the page title costs orientation; a group name that duplicates an article says nothing.
 describe("docs-nav: Namen", () => {
   it("jeder Artikel heißt in der Navigation wie auf seiner Seite", () => {
     for (const article of DOCS_ORDER) {

@@ -66,7 +66,7 @@ export function extractPrompt(markdown: string): string | null {
  * `outputs` is `{ prompt, title }`, see save-prompt-button.tsx). Used
  * by the chat pages to know which prompts are already saved for a project, so
  * SavePromptButton can start disabled instead of allowing a duplicate
- * (QA finding F-7).
+ *.
  */
 export function extractSavedPromptContents(
   rows: { outputs: Record<string, unknown> | null }[]

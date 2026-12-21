@@ -18,10 +18,9 @@ interface AnimatedMascotProps {
 }
 
 /**
- * Die Leerlauf-Bewegung je Preset als Klasse; Keyframes, Dauer und Easing stehen in app/globals.css
- * (`.finn-idle-*`, ruhig wie in DESIGN.md). Eine CSS-Animation auf `transform` läuft im Compositor: Finn
- * bewegt sich, ohne dass der Hauptthread je Bild rechnet, auch während die Seite hydriert. Unter
- * prefers-reduced-motion steht er still (Media Query in derselben Datei).
+ * The idle motion per preset as a class; keyframes, duration and easing live in app/globals.css (`.finn-idle-*`, calm as in
+ * DESIGN.md). A CSS animation on `transform` runs in the compositor: Finn moves without the main thread computing per frame, even
+ * while the page hydrates. Under prefers-reduced-motion he stands still (media query in the same file).
  */
 export const IDLE_CLASS: Record<Exclude<MascotMotion, "none">, string> = {
   float: "finn-idle-float",

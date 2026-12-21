@@ -22,8 +22,8 @@ describe("formatBytes", () => {
     expect(formatBytes(1024 * 1024, "en-GB")).toBe("1 MB");
   });
 
-  // Die nächste Einheit gilt, sobald die gerundete Zahl 1024 erreichen würde, nie steht "1024" vor einer Einheit
-  // (#481). An jeder Grenze und in jeder Sprache der App, ohne Tausendertrennzeichen wie bei Byte und KB.
+  // The next unit applies as soon as the rounded number would reach 1024, "1024" never stands before a unit (#481). At every limit and
+  // in every language of the app, without thousands separators as with bytes and KB.
   describe.each(Object.values(LOCALE_TAGS).map(({ intl }) => intl))("an den Einheitengrenzen in %s", (tag) => {
     it.each([
       [1023, "1023 B"],
@@ -40,7 +40,7 @@ describe("formatBytes", () => {
     });
   });
 
-  // Unter 10 MB mit einer Nachkommastelle, ab 10 MB ohne; das Zeichen gehört zur Sprache.
+  // Under 10 MB with one decimal place, from 10 MB without; the sign belongs to the language.
   it.each([
     ["de-CH", "1.5 MB"],
     ["en-GB", "1.5 MB"],

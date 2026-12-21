@@ -1,20 +1,19 @@
 /**
- * Ändern eines gespeicherten Prompts im Browser (Umbenennen, Text bearbeiten, Wiederherstellen, neue Version aus dem
- * Chat). Titel und Text liegen zusammen in `saved_prompts.outputs`, und die Karte oder der Chat, aus dem geschrieben
- * wird, kann alt sein (zweiter Tab, anderes Gerät). Deshalb liest jedes Schreiben die Spalte frisch, ändert nur die
- * genannten Felder und schreibt nicht, wenn der Text inzwischen ein anderer ist als der, auf dem die Änderung beruht:
- * sonst käme ein überholter Text zurück, auch unter einen Link zum Teilen. Zwischen Lesen und Schreiben bleiben
- * Millisekunden; die Fassungen davor hält die Datenbank als Versionen fest (Migration 0061).
+ * Changing a saved prompt in the browser (rename, edit text, restore, new version from the chat). Title and text lie together in
+ * `saved_prompts.outputs`, and the card or the chat written from may be old (second tab, other device). So every write reads the
+ * column fresh, changes only the named fields and doesn't write if the text is now a different one from that on which the change is
+ * based: otherwise an outdated text would come back, also under a link for sharing. Milliseconds remain between read and write; the
+ * versions before are held by the database as versions (migration 0061).
  */
 import type { createClient } from "@/shared/supabase/client";
 import type { Json } from "@/shared/supabase/database.types";
 
 export type SavedPromptWrite =
-  /** Geschrieben; `prompt` und `title` sind der Stand, der jetzt in der Zeile steht. */
+  /** Written; `prompt` and `title` are the state now standing in the row. */
   | { status: "written"; prompt: string; title: string | null }
-  /** Der Text ist nicht mehr der erwartete: nichts geschrieben. */
+  /** The text is no longer the expected one: nothing written. */
   | { status: "changed" }
-  /** Lesen oder Schreiben gescheitert, oder die Zeile gibt es nicht mehr. */
+  /** Read or write failed, or the row no longer exists. */
   | { status: "failed" };
 
 export async function writeSavedPrompt(
@@ -26,10 +25,10 @@ export async function writeSavedPrompt(
     expectedPrompt,
   }: {
     id: string;
-    /** Eigentümer, für das ausdrückliche user_id neben RLS (Defense-in-depth). */
+    /** Owner, for the explicit user_id next to RLS (defense in depth). */
     userId: string;
     patch: { prompt?: string; title?: string };
-    /** Der Text, auf dem die Änderung beruht; ohne ihn (Umbenennen) gilt der frische Text als gesetzt. */
+    /** The text on which the change is based; without it (rename) the fresh text counts as set. */
     expectedPrompt?: string;
   }
 ): Promise<SavedPromptWrite> {
@@ -51,7 +50,7 @@ export async function writeSavedPrompt(
     .eq("id", id)
     .eq("user_id", userId)
     .select("id");
-  // Ein Update ohne Zeile heisst: der Prompt ist inzwischen gelöscht. Dann nichts behaupten.
+  // An update without a row means: the prompt has been deleted meanwhile. Then claim nothing.
   if (error || !data?.length) return { status: "failed" };
 
   return {

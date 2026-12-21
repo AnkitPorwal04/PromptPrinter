@@ -1,14 +1,11 @@
 import * as z from "@/shared/lib/zod";
 
 /**
- * Das Kontaktformular auf /contact: Themen, Grenzen und das Schema, das der
- * Browser vor dem Senden und die Route (`/api/contact`) beim Empfangen prüft.
- * Eine Quelle, damit beide dieselben Grenzen meinen.
+ * The contact form on /contact: topics, limits and the schema that the browser checks before sending and the route (`/api/contact`)
+ * on receiving. One source so both mean the same limits.
  *
- * Die ersten vier Themen sind die Kacheln der Seite, in derselben Reihenfolge.
- * "report" ist der Meldeweg für rechtswidrige Inhalte (Digital Services Act,
- * Art. 16): er hat keine Kachel, nur den Eintrag im Formular, und die Route
- * bestätigt den Eingang per Mail an den Absender (Art. 16 Abs. 4).
+ * The first four topics are the page's tiles, in the same order. "report" is the way to report illegal content (Digital Services
+ * Act, Art. 16): it has no tile, only the entry in the form, and the route confirms receipt by mail to the sender (Art. 16(4)).
  */
 export const CONTACT_TOPICS = ["bug", "question", "idea", "data", "report"] as const;
 export type ContactTopic = (typeof CONTACT_TOPICS)[number];
@@ -33,8 +30,7 @@ export const contactSchema = z.object({
   email: z.string().trim().email().max(CONTACT_LIMITS.email),
   topic: z.enum(CONTACT_TOPICS),
   message: z.string().trim().min(CONTACT_LIMITS.messageMin).max(CONTACT_LIMITS.messageMax),
-  // Köder für Bots: ein Feld, das Menschen nicht sehen und deshalb leer lassen.
-  // Gefüllt heißt automatisiert; die Route antwortet dann wie bei Erfolg und
-  // sendet nichts, damit der Bot nicht lernt, woran er gescheitert ist.
+  // Bait for bots: a field humans don't see and therefore leave empty. Filled means automated; the route then answers as on success
+  // and sends nothing, so the bot doesn't learn what it failed on.
   website: z.string().max(200).optional(),
 });

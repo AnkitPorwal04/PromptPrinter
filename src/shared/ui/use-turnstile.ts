@@ -5,15 +5,13 @@ import "client-only";
 import { useCallback, useState } from "react";
 import { TURNSTILE_SITE_KEY } from "@/shared/ui/turnstile-widget";
 
-/** Die Absage, wenn jemand absendet, bevor die Mensch-Prüfung ein Token geliefert hat. */
+/** The rejection when someone submits before the human check has delivered a token. */
 export const CAPTCHA_MISSING_MESSAGE = "Please confirm quickly that you're a human.";
 
 /**
- * Der Zustand der Mensch-Prüfung eines Formulars, neben `<TurnstileWidget>`.
- *
- * Ein Turnstile-Token ist nur einmal einlösbar, und jeder Aufruf kann es verbraucht haben, auch ein gescheiterter.
- * Jeder Fehlerzweig, nach dem das Formular stehen bleibt, ruft deshalb `refresh()`: das alte Token ist weg und das
- * Widget stellt ein neues aus. Ohne das scheitert der zweite Versuch mit "timeout-or-duplicate".
+ * The state of a form's human check, next to `<TurnstileWidget>`. A Turnstile token can be redeemed only once, and every call may
+ * have used it up, also a failed one. Every error branch after which the form stays therefore calls `refresh()`: the old token is
+ * gone and the widget issues a new one. Without it the second attempt fails with "timeout-or-duplicate".
  */
 export function useTurnstile() {
   const [token, setToken] = useState<string | null>(null);
@@ -25,10 +23,10 @@ export function useTurnstile() {
 
   return {
     token,
-    /** Ein Site-Key ist gesetzt, aber noch kein Token da: nicht absenden. */
+    /** A site key is set, but no token yet: don't submit. */
     missing: Boolean(TURNSTILE_SITE_KEY) && !token,
     refresh,
-    /** `setToken` bleibt dieselbe Funktion, sonst montierte das Widget neu. */
+    /** `setToken` stays the same function, otherwise the widget would mount anew. */
     widgetProps: { onToken: setToken, resetSignal },
   };
 }

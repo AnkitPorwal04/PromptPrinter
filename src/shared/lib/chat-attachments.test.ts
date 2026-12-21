@@ -27,7 +27,7 @@ describe("attachmentKindOf", () => {
     expect(attachmentKindOf("schema.sql")).toBe("text");
   });
 
-  // Ein Lockfile ist als Chat-Anhang Text mit der Textgrenze, keine eigene Art.
+  // A lockfile is text with the text limit as a chat attachment, not a kind of its own.
   it("treats lockfiles as text", () => {
     expect(attachmentKindOf("package-lock.json")).toBe("text");
     expect(attachmentKindOf("yarn.lock")).toBe("text");
@@ -105,7 +105,7 @@ describe("base64DecodedLength", () => {
 });
 
 describe("formatBytes", () => {
-  // Die Anhänge des Chats importieren sie von hier; eine zweite Fassung liefe wieder auseinander.
+  // The chat's attachments import them from here; a second version would drift apart again.
   it("is the app-wide function, not a second one", () => {
     expect(formatBytes).toBe(sharedFormatBytes);
   });

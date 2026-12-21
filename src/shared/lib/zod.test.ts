@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { z, responseIssues } from "./zod";
 
-// Die Meldungen von zod 3, wörtlich aus dessen englischer Locale (3.25.76, v3/locales/en.js). Siehe das Kopfstück
-// von zod.ts: die Routen geben diese Texte in der 400-Antwort weiter, der Wechsel auf zod 4 soll sie nicht ändern.
-// Die Fälle der Routen selbst (je Eingabe die ganze Antwort) halten die *.validation.test.ts neben den Routen fest;
-// hier stehen die Bausteine einzeln, auch die, die die Routen heute nicht benutzen.
+// The messages of zod 3, verbatim from its English locale (3.25.76, v3/locales/en.js). See the head of zod.ts: the routes pass
+// these texts on in the 400 answer, switching to zod 4 should not change them. The routes' own cases (per input the whole answer)
+// are pinned by the *.validation.test.ts next to the routes; here the building blocks stand individually, also those the routes
+// don't use today.
 
 function messageOf(schema: z.ZodType, input: unknown): string | undefined {
   const parsed = schema.safeParse(input);
@@ -151,8 +151,8 @@ describe("responseIssues: die Fehler der 400-Antwort wie unter zod 3", () => {
   });
 
   it("setzt den Pfad der Vereinigung vor die Pfade im Zweig", () => {
-    // Zwei Zweige scheitern weich: dann faltet zod 4 beide in einen invalid_union-Fehler bei ["body"]
-    // (scheitert nur ein Zweig weich, reicht zod 4 dessen Fehler schon selbst mit dem vollen Pfad durch).
+    // Two branches fail softly: then zod 4 folds both into one invalid_union error at ["body"] (if only one branch fails softly, zod
+    // 4 already passes its error through with the full path).
     const twoSoft = z.union([strictKeyOnly, z.object({ apiKey: z.string().max(5) })]);
     const parsed = z.object({ body: twoSoft }).safeParse({ body: { apiKey: "zu lang!" } });
     if (parsed.success) throw new Error("erwartet: ungültig");

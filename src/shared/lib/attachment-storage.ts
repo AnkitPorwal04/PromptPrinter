@@ -2,35 +2,27 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/shared/supabase/database.types";
 import { collectStoragePaths, removeAllPaths } from "@/shared/lib/storage-cleanup";
 
-// Wo die Dateien von Chat-Anhängen liegen, und wie man sie wieder einsammelt.
+// Where the files of chat attachments live, and how to collect them again.
 //
-// In shared/, weil zwei Features dasselbe brauchen und einander nicht kennen
-// dürfen: das Löschen eines Chats (chat) und das Löschen eines Projekts
-// (projects) nehmen beide die Objekte ihrer Anhänge mit. Läuft im Browser wie
-// auf dem Server, mit dem jeweiligen Nutzer-Client.
+// In shared/ because two features need the same and may not know each other: deleting a chat (chat) and deleting a project
+// (projects) both take the objects of their attachments along. Runs in the browser as on the server, with the respective user client.
 //
-// Die Reihenfolge ist überall dieselbe, und sie ist der Punkt: ERST die Pfade
-// einsammeln, DANN die Zeilen löschen (die Kaskade nimmt die Anhangs-Zeilen
-// mit), und ERST WENN das gelang, die Objekte entfernen. Storage-Objekte
-// kaskadieren nicht mit einer Zeile. Vor dem Löschen sind die Pfade noch zu
-// finden, nach einem fehlgeschlagenen Löschen dürfen die Objekte nicht weg,
-// denn dann zeigen die Zeilen noch auf sie.
+// The order is the same everywhere, and it is the point: FIRST collect the paths, THEN delete the rows (the cascade takes the
+// attachment rows along), and ONLY IF that worked remove the objects. Storage objects don't cascade with a row. Before deleting,
+// the paths can still be found; after a failed delete the objects must not go, because then the rows still point at them.
 //
-// Jede Abfrage sortiert nach `id`: ohne feste Reihenfolge dürfen sich zwei Seiten
-// derselben Abfrage überschneiden, und die ausgelassene Datei bleibt im Bucket.
+// Every query sorts by `id`: without a fixed order two pages of the same query may overlap, and the omitted file stays in the bucket.
 
 export const ATTACHMENT_BUCKET = "chat-attachments";
 
 /**
- * Scheitert das Lesen, kommen die bis dahin gelesenen Pfade zurück (notfalls
- * keine), statt zu werfen: ein Chat soll sich löschen lassen, auch wenn sich
- * seine Anhänge gerade nicht auflisten lassen (zum Beispiel vor Migration
- * 0045). Was dabei übrig bleibt, findet
+ * If reading fails, the paths read until then come back (at worst none) instead of throwing: a chat should be deletable even when
+ * its attachments can't be listed right now (for example before migration 0045). What is left over is found by
  * scripts/reconcile-project-files-storage.mjs --bucket=chat-attachments.
  */
 const KEEP_PARTIAL = { keepPartialOnError: true } as const;
 
-/** Die Pfade aller Anhänge EINES Chats. */
+/** The paths of all attachments of ONE chat. */
 export function attachmentPathsOfConversation(
   supabase: SupabaseClient<Database>,
   userId: string,
@@ -49,14 +41,13 @@ export function attachmentPathsOfConversation(
   );
 }
 
-/** Die Pfade aller Anhänge aller Chats EINES Projekts. */
+/** The paths of all attachments of all chats of ONE project. */
 export function attachmentPathsOfProject(
   supabase: SupabaseClient<Database>,
   userId: string,
   projectId: string
 ): Promise<string[]> {
-  // `conversations!inner`: ein Inner Join über den Fremdschlüssel, damit nur
-  // Anhänge von Chats dieses Projekts zurückkommen.
+  // `conversations!inner`: an inner join over the foreign key so only attachments of chats of this project come back.
   return collectStoragePaths(
     (from, to) =>
       supabase
@@ -71,9 +62,8 @@ export function attachmentPathsOfProject(
 }
 
 /**
- * Entfernt die Objekte, in Stapeln. Wirft nie: das Aufräumen ist nie der Grund,
- * eine Aktion des Nutzers scheitern zu lassen. Gibt zurück, wie viele Pfade in
- * Stapeln standen, die nicht durchgingen.
+ * Removes the objects, in batches. Never throws: cleaning up is never a reason to let a user's action fail. Returns how many paths
+ * stood in batches that didn't go through.
  */
 export async function removeAttachmentObjects(
   supabase: SupabaseClient<Database>,

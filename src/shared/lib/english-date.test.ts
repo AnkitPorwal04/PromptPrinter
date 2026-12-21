@@ -10,7 +10,7 @@ describe("isoFromEnglishDate", () => {
   });
 
   it("gibt bei einem anderen Format undefined zurück statt eines falschen Datums", () => {
-    // Die deutsche Schreibweise zählt nicht: die Rechtstexte und mit ihnen das Datum sind englisch.
+    // The German spelling doesn't count: the legal texts and with them the date are English.
     expect(isoFromEnglishDate("25. November 2026")).toBeUndefined();
     expect(isoFromEnglishDate("17. Oktober 2026")).toBeUndefined();
     expect(isoFromEnglishDate("November 25, 2026")).toBeUndefined();

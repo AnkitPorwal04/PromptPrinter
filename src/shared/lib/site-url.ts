@@ -5,10 +5,9 @@
 // the unreachable `http://0.0.0.0:3000` into the email. Falls back to the live
 // browser origin, then a localhost default for SSR without the env var.
 export function siteUrl(path = ""): string {
-  // `||` und trim, nicht `??`: ein leer gesetztes `NEXT_PUBLIC_APP_URL=` ergab die
-  // Basis "", also "/auth/callback" statt einer absoluten Adresse (redirect() wirft
-  // darauf, eine Reset-Mail verlinkte ins Leere). Das Literal `process.env.NEXT_PUBLIC_APP_URL`
-  // muss stehen bleiben, nur so ersetzt Next es im Client-Bundle.
+  // `||` and trim, not `??`: an empty `NEXT_PUBLIC_APP_URL=` gave the base "", so "/auth/callback" instead of an absolute address
+  // (redirect() throws on that, a reset mail linked into nothing). The literal `process.env.NEXT_PUBLIC_APP_URL` must stay, only that
+  // way Next replaces it in the client bundle.
   const base =
     process.env.NEXT_PUBLIC_APP_URL?.trim() ||
     (typeof window !== "undefined" ? window.location.origin : "http://localhost:3000");
@@ -18,19 +17,15 @@ export function siteUrl(path = ""): string {
 }
 
 /**
- * Validates a `?next=` redirect target (login/signup) is an in-app path
- * before handing it to router.push(), never an attacker-supplied absolute
- * or protocol-relative URL from a crafted link. Also used by the auth
- * callback route (app/auth/callback/route.ts), so there is one check, not
- * two that drift apart. It rejects a leading "//" (a protocol-relative URL
- * still passes a plain `startsWith("/")` check, and the login form pushes the
- * value as-is, with no siteUrl() prefix to neutralize it).
+ * Validates that a `?next=` redirect target (login/signup) is an in-app path before handing it to router.push(), never an
+ * attacker-supplied absolute or protocol-relative URL from a crafted link. Also used by the auth callback route
+ * (app/auth/callback/route.ts), so there is one check, not two that drift apart. It rejects a leading "//" (a protocol-relative
+ * URL still passes a plain `startsWith("/")` check, and the login form pushes the value as-is, with no siteUrl() prefix to
+ * neutralize it).
  *
- * Der Browser liest den Wert mit dem URL-Parser, nicht als Text: er streicht Tab und
- * Zeilenumbruch und nimmt den Backslash als Schrägstrich, "/\host" führt also auf einen
- * fremden Host. Deshalb sperrt die Prüfung diese Zeichen und löst danach selbst auf.
- * Zurück geht der Rohwert; die Pfadform "//host" aus "/a/..//host" wird abgelehnt, weil
- * sie als neue Eingabe wieder protokollrelativ wäre.
+ * The browser reads the value with the URL parser, not as text: it strips tab and newline and takes the backslash as a slash, so
+ * "/\host" leads to a foreign host. The check therefore rejects these characters and resolves afterwards itself. The raw value is
+ * returned; the path form "//host" from "/a/..//host" is rejected because it would be protocol-relative again as new input.
  */
 export function safeNextPath(raw: string | null, fallback = "/chats/new"): string {
   if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return fallback;

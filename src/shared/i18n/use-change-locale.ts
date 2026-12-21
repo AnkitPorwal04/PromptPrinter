@@ -8,19 +8,15 @@ import { createClient } from "@/shared/supabase/client";
 import { LOCALE_COOKIE, type Locale } from "@/shared/i18n/locales";
 
 /**
- * Die Sprachwahl, geteilt von Kontomenü, Mobile-Drawer und Einstellungen.
+ * The language choice, shared by account menu, mobile drawer and settings.
  *
- * Zwei Orte, zwei Aufgaben:
- * - der Cookie `pp-locale` sagt jedem folgenden Request sofort, in welcher
- *   Sprache gerendert wird, ohne Datenbankabfrage;
- * - `profiles.settings.locale` nimmt die Wahl auf andere Geräte mit (dort
- *   liest das (app)-Layout sie, solange noch kein Cookie existiert).
+ * Two places, two jobs:
+ * - the cookie `pp-locale` tells every following request at once which language to render in, without a database query;
+ * - `profiles.settings.locale` takes the choice to other devices (the (app) layout reads it there as long as no cookie exists).
  *
- * Der Profil-Schreibzugriff ist bewusst "best effort": der Cookie ist schon
- * gesetzt, die App wechselt also auch dann die Sprache, wenn die Zeile
- * gerade nicht geschrieben werden kann. Danach rendert router.refresh() die
- * Server-Komponenten in der neuen Sprache neu, ohne die Seite zu verlassen
- * (ein offener Chat samt Entwurf im Eingabefeld bleibt stehen).
+ * The profile write is deliberately "best effort": the cookie is already set, so the app switches language even when the row can't
+ * be written right now. Then router.refresh() re-renders the server components in the new language without leaving the page (an
+ * open chat with a draft in the input field stays).
  */
 export function useChangeLocale() {
   const router = useRouter();
@@ -35,8 +31,7 @@ export function useChangeLocale() {
           data: { user },
         } = await supabase.auth.getUser();
         if (user) {
-          // settings ist eine JSONB-Spalte mit weiteren Schlüsseln (z. B.
-          // interested_in), also lesen, zusammenführen, zurückschreiben.
+          // settings is a JSONB column with further keys (e.g. interested_in), so read, merge, write back.
           const { data: profile } = await supabase
             .from("profiles")
             .select("settings")
@@ -52,7 +47,7 @@ export function useChangeLocale() {
             .eq("id", user.id);
         }
       } catch {
-        // Siehe oben: der Cookie trägt die Wahl für dieses Gerät ohnehin.
+        // See above: the cookie carries the choice for this device anyway.
       }
       startTransition(() => router.refresh());
     },

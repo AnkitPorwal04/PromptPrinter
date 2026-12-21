@@ -4,25 +4,17 @@ import type { ReactNode } from "react";
 import { ExternalLink } from "lucide-react";
 import { useT } from "@/shared/i18n/provider";
 
-// Die Adresse und der Knopfname stehen in Googles eigener Anleitung
-// (ai.google.dev/gemini-api/docs/api-key, am 01.10.2026 gegen die Quelle
-// gelesen): aistudio.google.com/apikey, dort "Create API key". Ändert Google
-// einen davon, ist diese Anleitung falsch, also bei Beschwerden zuerst dort
-// nachsehen.
+// The address and the button name stand in Google's own guide (ai.google.dev/gemini-api/docs/api-key): aistudio.google.com/apikey,
+// there "Create API key". If Google changes one of them, this guide is wrong, so on complaints look there first.
 const AI_STUDIO_URL = "https://aistudio.google.com/apikey";
-// Die Datennutzung im Gratis-Zugang steht in den Gemini-API-Bedingungen
-// (gleiches Datum): ausserhalb von EU, Schweiz und Grossbritannien darf Google
-// Eingaben des Gratis-Zugangs zur Verbesserung seiner Produkte nutzen, dort
-// gelten die Regeln der bezahlten Dienste auch für den Gratis-Zugang.
+// The data use in the free access stands in the Gemini API terms: outside the EU, Switzerland and the UK Google may use the free
+// access's inputs to improve its products; there the rules of the paid services also apply to the free access.
 const GEMINI_TERMS_URL = "https://ai.google.dev/gemini-api/terms";
 
 /**
- * Die Anleitung zu einem kostenlosen Gemini-Key (Audit 23.09.2026, P-1).
- *
- * Free chattet nur mit eigenem Key, und wer herkommt, hat meist ein ChatGPT-
- * oder Claude-Abo, aber keinen API-Key. Der Weg dahin war bisher ein
- * Rätselraten. Drei Schritte, der dritte ist das Einfügen: im Chat steht das
- * Feld direkt darunter (`field`), in den Einstellungen steht es schon darüber.
+ * The guide to a free Gemini key. Free chats only with an own key, and whoever comes here usually has a ChatGPT or Claude
+ * subscription but no API key. The way there was guesswork. Three steps, the third is pasting: in the chat the field stands right
+ * below it (`field`), in the settings it already stands above.
  */
 export function KeyGuide({ field }: { field?: ReactNode }) {
   const t = useT();

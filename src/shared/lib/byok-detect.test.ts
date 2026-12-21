@@ -14,9 +14,8 @@ describe("detectProviderFromKey", () => {
     expect(detectProviderFromKey("AIzaSyD-abcdefg")).toBe("gemini");
   });
 
-  // Anthropic-Keys beginnen ebenfalls mit dem generischen "sk-", das
-  // Anthropic-spezifische "sk-ant-" muss deshalb VOR dem generischen Fall
-  // geprueft werden, sonst waere jeder Anthropic-Key faelschlich "openai".
+  // Anthropic keys also begin with the generic "sk-", so the Anthropic-specific "sk-ant-" must be checked BEFORE the generic case,
+  // otherwise every Anthropic key would wrongly be "openai".
   it("verwechselt einen Anthropic-Key nicht mit einem generischen sk--Key", () => {
     expect(detectProviderFromKey("sk-ant-xyz")).toBe("anthropic");
     expect(detectProviderFromKey("sk-ant-xyz")).not.toBe("openai");

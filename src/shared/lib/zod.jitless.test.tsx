@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 import * as z from "./zod";
 
-// #134: zod prüft beim ersten Objektschema mit `Function("")`, ob `eval` erlaubt ist. Die CSP verbietet es, der
-// Browser meldete die (abgefangene) Probe auf jeder Seite mit einem Formular als Verstoss. Im Browser stellt der
-// Wrapper deshalb `jitless` ein, und die Probe fällt weg. Diese Datei läuft in jsdom (`window` ist da), also im
-// Zustand des Browsers; `zod.test.ts` daneben läuft in Node.
+// #134: on the first object schema zod checks with `Function("")` whether `eval` is allowed. The CSP forbids it, and the browser
+// reported the (caught) probe as a violation on every page with a form. In the browser the wrapper therefore sets `jitless`, and
+// the probe is dropped. This file runs in jsdom (`window` exists), so in the browser's state; `zod.test.ts` next to it runs in Node.
 
 describe("zod im Browser: keine eval-Probe", () => {
   it("läuft in einer Umgebung mit window", () => {

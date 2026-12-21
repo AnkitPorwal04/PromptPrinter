@@ -5,7 +5,7 @@ import { useCopyToClipboard } from "./use-copy-to-clipboard";
 import { ToastContext } from "@/shared/ui/toast-context";
 import { de } from "@/shared/i18n/messages/de";
 
-// #421: der Hook fing eine Ablehnung der Zwischenablage nicht ab, und per http fehlt `navigator.clipboard` ganz.
+// #421: the hook didn't catch a clipboard rejection, and over http `navigator.clipboard` is missing entirely.
 
 const writeText = vi.fn<(text: string) => Promise<void>>();
 const execCommand = vi.fn<(command: string) => boolean>();
@@ -80,7 +80,7 @@ describe("useCopyToClipboard: Kopieren", () => {
     expect(selected).toEqual(["copy", "Zeile 1\nZeile 2"]);
     expect(view.result.current.copied).toBe(true);
     expect(toast).not.toHaveBeenCalled();
-    // Das Hilfsfeld verschwindet wieder, und der Fokus bleibt, wo er war.
+    // The helper field disappears again, and the focus stays where it was.
     expect(document.querySelector("textarea")).toBeNull();
     expect(document.activeElement).toBe(button);
   });

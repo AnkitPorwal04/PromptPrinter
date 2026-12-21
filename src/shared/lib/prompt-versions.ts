@@ -1,23 +1,23 @@
 /**
- * Versionen gespeicherter Prompts im Browser und auf dem Server. Die Versionen selbst legt die Datenbank an
- * (Migration 0061, Trigger auf `saved_prompts`); hier stehen nur die Formen, die beide Seiten teilen.
+ * Versions of saved prompts in the browser and on the server. The database creates the versions itself (migration 0061, trigger on
+ * `saved_prompts`); only the shapes both sides share stand here.
  */
 
-/** Ein gespeicherter Prompt, von dem Speichern im Chat eine neue Version anbietet (server/prompt-version-target.ts). */
+/** A saved prompt for which saving in the chat offers a new version (server/prompt-version-target.ts). */
 export type VersionTarget = { id: string; title: string; prompt: string };
 
 /**
- * Nummer und Zeit einer Zeile aus `saved_prompt_versions`: so viel liest der Verlauf an der Karte für die Auswahl. Den
- * Text holt er nur für die beiden Fassungen, die er vergleicht.
+ * Number and time of a row of `saved_prompt_versions`: that much the history on the card reads for the selection. It fetches the
+ * text only for the two versions it compares.
  */
 export type PromptVersion = { version: number; createdAt: string };
 
-/** So viele Versionen zeigt der Verlauf auf einmal, die älteren auf Wunsch. */
+/** How many versions the history shows at once, the older ones on request. */
 export const VERSIONS_PAGE = 20;
 
 /**
- * Bietet Speichern eine neue Version an? Nur wenn es einen Kandidaten gibt und der Text sich von dessen aktueller
- * Fassung unterscheidet: derselbe Text legte in der Datenbank ohnehin keine Version an.
+ * Does saving offer a new version? Only if there is a candidate and the text differs from its current version: the same text would
+ * create no version in the database anyway.
  */
 export function offersNewVersion(target: VersionTarget | null | undefined, prompt: string): target is VersionTarget {
   return Boolean(target && target.prompt !== prompt);

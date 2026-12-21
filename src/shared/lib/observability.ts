@@ -1,8 +1,8 @@
-// Structured logging and the one seam for error reporting (QA finding C-7).
+// Structured logging and the one seam for error reporting.
 //
 // The whole observability stack used to be five scattered console.error calls.
 // That meant an error at a user was invisible, and — the finding that prompted
-// this — the anonymous-chat hole (S-1) would have surfaced first on the
+// this — the anonymous-chat hole would have surfaced first on the
 // provider's invoice, weeks later. For a solo project without an on-call
 // rotation, telemetry is not a nice-to-have; it is the substitute for the team
 // that would otherwise notice.
@@ -26,27 +26,22 @@
 // said". redactContext below enforces that on the way through, so a careless
 // call site can't leak it either.
 
-// ── Alert-Sink ───────────────────────────────────────────────────────────
+// Alert sink
 //
-// Dieses Modul ist isomorph: (app)/error.tsx meldet Client-Abstürze durch
-// dieselbe Naht wie jede Server-Route, damit Redaktion und Struktur nur an
-// einer Stelle definiert sind. Der Webhook-Versand darf aber NICHT mitkommen
-// — er braucht Upstash Redis (Mute-Fenster) und ALERT_WEBHOOK_URL, beides im
-// Browser sinnlos. Bis hier ein statischer Import stand, zog genau das
-// @upstash/redis in einen 71,7-KB-Client-Chunk, den jeder Besucher der
-// eingeloggten App lud, damit dort eine Funktion existiert, die mangels
-// Server-Env garantiert nichts tut.
+// This module is isomorphic: (app)/error.tsx reports client crashes through the same seam as every server route, so redaction and
+// structure are defined in only one place. The webhook delivery must NOT come along, though: it needs Upstash Redis (mute window)
+// and ALERT_WEBHOOK_URL, both useless in the browser. A static import here would pull @upstash/redis into a 71.7 KB client chunk
+// that every visitor of the signed-in app loaded, just so a function exists there that, for lack of server env, is guaranteed to
+// do nothing.
 //
-// Statt den Seam zu zerschlagen wird der Sink registriert: instrumentation.ts
-// hängt ihn beim Serverstart ein (nur Node-Runtime), der Browser registriert
-// nie und bekommt einen No-op. captureError bleibt damit der eine Ort, an dem
-// ein Fehler die Anwendung verlässt — genau wie zuvor.
+// Instead of breaking up the seam, the sink is registered: instrumentation.ts hooks it in on server start (Node runtime only), the
+// browser never registers and gets a no-op. captureError remains the one place at which an error leaves the application.
 type AlertLevel = "error" | "warning";
 type AlertSink = (level: AlertLevel, event: string, context: LogContext) => void;
 
 let alertSink: AlertSink | null = null;
 
-/** Vom Server beim Boot aufgerufen (instrumentation.ts). Nie vom Client. */
+/** Called by the server on boot (instrumentation.ts). Never by the client. */
 export function registerAlertSink(sink: AlertSink): void {
   alertSink = sink;
 }
@@ -84,9 +79,9 @@ const FORBIDDEN_WORDS = [
 ];
 
 /**
- * Wortpaare, die erst zusammen verboten sind. Die Codes der Geräte-Anmeldung (api/cli) tragen `code` im
- * Namen: `device_code` holt nach der Freigabe eine Sitzung ab, `user_code` ist das, was der Mensch im
- * Browser bestätigt. `code` allein bliebe erlaubt, sonst wären `statusCode` und `error_code` unlesbar.
+ * Word pairs that are forbidden only together. The device sign-in's codes (api/cli) carry `code` in the name: `device_code` fetches
+ * a session after approval, `user_code` is what the human confirms in the browser. `code` alone stays allowed, otherwise
+ * `statusCode` and `error_code` would be unreadable.
  */
 const FORBIDDEN_PHRASES: [string, string][] = [
   ["device", "code"],
@@ -182,7 +177,7 @@ type Level = "info" | "warn" | "error";
  *  ship the event onward (dispatchAlert) reuse the same sanitized object rather
  *  than redacting twice or, worse, forwarding the raw one. */
 function emit(level: Level, event: string, context: LogContext, trusted: LogContext = {}): LogContext {
-  // `trusted` geht an der Kürzung vorbei: nur für Werte, die nachweislich keinen Nutzerinhalt tragen.
+  // `trusted` bypasses the truncation: only for values that demonstrably carry no user content.
   const safe = { ...redactContext(context), ...trusted };
   const line = JSON.stringify({
     ts: new Date().toISOString(),
@@ -213,12 +208,12 @@ export function logWarning(event: string, context: LogContext = {}): void {
   alertSink?.("warning", event, safe);
 }
 
-/** Meldung, Art und Code eines Fehlers. */
+/** Message, kind and code of an error. */
 type ErrorFacts = { message: string; type: string; code?: string };
 
 /**
- * Liest auch Fehler, die kein `Error` sind: Supabase liefert Datenbankfehler als einfache Objekte mit `message`, `code`,
- * `details` und `hint`. `details` und `hint` bleiben weg, weil `details` Werte aus der betroffenen Zeile nennen kann.
+ * Also reads errors that are not an `Error`: Supabase delivers database errors as plain objects with `message`, `code`, `details`
+ * and `hint`. `details` and `hint` stay out because `details` may name values from the affected row.
  */
 function errorFacts(error: unknown): ErrorFacts {
   if (typeof error !== "object" || error === null) return { message: String(error), type: typeof error };
@@ -231,8 +226,8 @@ function errorFacts(error: unknown): ErrorFacts {
 }
 
 /**
- * Nur die Aufrufzeilen eines Stacks: Dateipfade und Funktionsnamen. Die Meldung am Anfang wird vorher entfernt, sie kann
- * mehrzeilig sein und Nutzerinhalt tragen.
+ * Only the call lines of a stack: file paths and function names. The message at the start is removed beforehand, it may be
+ * multi-line and carry user content.
  */
 function stackFrames(error: unknown): string | undefined {
   if (!(error instanceof Error) || !error.stack) return undefined;
@@ -277,9 +272,7 @@ export function captureError(event: string, error: unknown, context: LogContext 
     },
     { stack: stackFrames(error) }
   );
-  // Kein await: Aufrufer hängen an Request-Pfaden, Alerting ist best-effort.
-  // Im Browser ist der Sink nie registriert, dort endet der Fehler in der
-  // strukturierten Konsolenzeile oben — wie vorher, nur ohne den Redis-Client
-  // im Bundle.
+  // No await: callers hang on request paths, alerting is best-effort. In the browser the sink is never registered, there the error
+  // ends in the structured console line above, without the Redis client in the bundle.
   alertSink?.("error", event, safe);
 }

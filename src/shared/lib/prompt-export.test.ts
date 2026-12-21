@@ -17,7 +17,7 @@ import {
 const BRIEF = "Du schreibst kurze, höfliche Briefe.\n\nSchreib an [Name des Vermieters] wegen [Thema]. Gruss, [dein Name]";
 const TARGETS: ExportTarget[] = ["openai", "anthropic", "gemini"];
 
-// Ein Prompt mit allem, was beim Einbetten in Shell, Python und JavaScript schiefgehen könnte.
+// A prompt with everything that could go wrong when embedding in shell, Python and JavaScript.
 const NASTY = [
   `Sag "Hallo" und 'Tschüss', C:\\Pfad\\neu, $HOME, \${x}, \`ls\`, '''drei''', """auch""".`,
   "JSON",
@@ -122,7 +122,7 @@ describe("requestBody", () => {
   });
 });
 
-// Die Antwort je Ziel, so wie die Anbieter sie dokumentieren; der Code muss den Text an dieser Stelle finden.
+// The answer per target as the providers document it; the code must find the text at this place.
 const REPLY: Record<ExportTarget, unknown> = {
   openai: { choices: [{ message: { content: "Antwort" } }] },
   anthropic: { content: [{ type: "text", text: "Antwort" }] },

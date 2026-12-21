@@ -3,8 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { scrubSpeedInsightsEvent } from "@/shared/lib/speed-insights-event";
 import { SiteSpeedInsights, measuresSpeed } from "./site-speed-insights";
 
-// Das Paket selbst nicht laufen lassen: es hängt ein Skript an den <head>. Wir
-// wollen nur wissen, OB und MIT WELCHEM beforeSend es eingebunden wird.
+// Don't run the package itself: it attaches a script to the <head>. We only want to know WHETHER and with WHICH beforeSend it is mounted.
 const speedInsights = vi.fn((props: { beforeSend?: unknown }) => {
   void props;
   return null;
@@ -18,7 +17,7 @@ afterEach(() => {
   speedInsights.mockClear();
 });
 
-/** Eine Umgebung ohne `VERCEL`, unabhängig davon, wo der Test läuft. */
+/** An environment without `VERCEL`, regardless of where the test runs. */
 function stubOutsideVercel(nodeEnv: string) {
   vi.stubEnv("NODE_ENV", nodeEnv);
   vi.stubEnv("VERCEL", "");
@@ -30,13 +29,12 @@ describe("SiteSpeedInsights", () => {
     vi.stubEnv("VERCEL", "1");
     render(<SiteSpeedInsights />);
     expect(speedInsights).toHaveBeenCalledTimes(1);
-    // Genau diese Funktion, nicht irgendeine: ohne sie gingen Chat-Kennungen
-    // und Query-Parameter an Vercel.
+    // Exactly this function, not any: without it chat identifiers and query parameters would go to Vercel.
     expect(speedInsights.mock.calls[0][0].beforeSend).toBe(scrubSpeedInsightsEvent);
   });
 
   it("misst ausserhalb von Vercel nicht, auch nicht im Produktions-Build (npm start, Docker-Image)", () => {
-    // Dort gibt es /_vercel/speed-insights/ nicht: das Skript wäre je Seite ein 404 mit einer Konsolenmeldung.
+    // There /_vercel/speed-insights/ doesn't exist: the script would be a 404 per page with a console message.
     stubOutsideVercel("production");
     render(<SiteSpeedInsights />);
     expect(speedInsights).not.toHaveBeenCalled();

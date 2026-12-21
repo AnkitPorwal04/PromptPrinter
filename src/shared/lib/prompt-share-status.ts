@@ -1,14 +1,12 @@
 import { checkPrompt, type PromptRisk, type PromptRiskKind } from "@/shared/lib/prompt-check";
 
 /**
- * Ob ein gespeicherter Prompt per Link geteilt ist (/shared/<token>, Migration 0057), so wie der Browser es bei
- * `GET /api/prompts/<id>/share` erfährt. Ein geteilter Prompt steht in seiner aktuellen Fassung sofort unter dem Link;
- * wer ihm einen neuen Text gibt (bearbeiten, eine alte Fassung wiederherstellen, im Chat als neue Version speichern),
- * prüft vorher auf Schlüssel und persönliche Angaben wie vor dem Teilen.
+ * Whether a saved prompt is shared by link (/shared/<token>, migration 0057), as the browser learns it from
+ * `GET /api/prompts/<id>/share`. A shared prompt stands in its current version at once under the link; whoever gives it a new text
+ * (edit, restore an old version, save as a new version in the chat) checks for keys and personal details beforehand as before sharing.
  *
- * "loading" und "error" heissen: unbekannt. Unbekannt zählt beim Schreiben wie geteilt, denn ein Lesefehler oder eine
- * langsame Antwort darf die Rückfrage nicht abschalten. Die Leiste zum Teilen zeigt "error" als eigenen Stand mit
- * einem Knopf zum Neuladen, nie als privat.
+ * "loading" and "error" mean: unknown. Unknown counts as shared when writing, because a read error or a slow answer must not switch
+ * off the confirmation. The sharing bar shows "error" as a state of its own with a reload button, never as private.
  */
 export type ShareStatus =
   | { status: "loading" }
@@ -17,8 +15,8 @@ export type ShareStatus =
   | { status: "error" };
 
 /**
- * Liest den Stand. Privat ist ein Prompt nur, wenn die Antwort das ausdrücklich sagt (`token: null`); jeder Fehler
- * (Netz, Status, unerwartete Antwort) wird "error".
+ * Reads the state. A prompt is private only if the answer says so expressly (`token: null`); every error (network, status,
+ * unexpected answer) becomes "error".
  */
 export async function fetchShareStatus(promptId: string): Promise<ShareStatus> {
   try {
@@ -32,26 +30,26 @@ export async function fetchShareStatus(promptId: string): Promise<ShareStatus> {
   }
 }
 
-/** Nur ein sicher privater Prompt bekommt einen neuen Text ohne Prüfung. */
+/** Only a surely private prompt gets a new text without a check. */
 export function mayBePublic(share: ShareStatus): boolean {
   return share.status !== "private";
 }
 
-// Was vor dem Veröffentlichen nachfragt. Die übrigen Funde der Prompt-Prüfung (Befehle, Dateien, untergeschobene
-// Anweisungen, Links) betreffen die KI, die den Prompt bekommt, nicht die Leser des Links.
+// What asks before publishing. The other finds of the prompt check (commands, files, slipped-in instructions, links) concern the
+// AI that gets the prompt, not the readers of the link.
 const PUBLIC_RISKS = new Set<PromptRiskKind>(["secret", "personal"]);
 
-/** Schlüssel und persönliche Angaben im Text: danach fragt Teilen, bevor der Text öffentlich wird. */
+/** Keys and personal details in the text: sharing asks about them before the text becomes public. */
 export function publicRisks(text: string): PromptRisk[] {
   return checkPrompt(text).filter((r) => PUBLIC_RISKS.has(r.kind));
 }
 
-/** Wonach vor dem Schreiben eines neuen Texts gefragt wird: nichts bei einem sicher privaten Prompt. */
+/** What is asked before writing a new text: nothing for a surely private prompt. */
 export function risksBeforeWriting(share: ShareStatus, text: string): PromptRisk[] {
   return mayBePublic(share) ? publicRisks(text) : [];
 }
 
-/** Die Funde in einer Zeile, je Art mit den gekürzten Fundstellen ("Schlüssel (sk-a…89); …"). */
+/** The finds in one line, per kind with the shortened locations ("Key (sk-a…89); …"). */
 export function riskSummary(risks: PromptRisk[], labels: Record<PromptRiskKind, string>): string {
   return risks.map((r) => `${labels[r.kind]} (${r.samples.join(", ")})`).join("; ");
 }

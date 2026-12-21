@@ -1,19 +1,16 @@
-// Der Nutzer-Code der Geräte-Anmeldung (Terminal-App): acht Zeichen, die jemand vom Bildschirm des
-// Terminals in den Browser abtippt. Server (Erzeugen, Prüfen) und Bestätigungsseite (Eingabemaske)
-// brauchen dieselbe Definition, deshalb liegt sie hier und nicht in einer der beiden Schichten.
+// The user code of the device sign-in (terminal app): eight characters someone types from the terminal's screen into the browser.
+// Server (create, check) and confirmation page (input mask) need the same definition, so it lives here and not in either layer.
 //
-// Ohne Vokale (es entstehen keine Wörter) und ohne alles, was man verwechselt (kein 0, 1, I, O): 20
-// Konsonanten und die Ziffern 2 bis 9 sind 28 Zeichen, bei acht Stellen rund 38 Bit. Das hält zehn
-// Minuten Gültigkeit und das Ratenlimit der Freigabe (rund zehn Versuche je Minute und Nutzer) aus.
-// Die Migration 0050 prüft dieselbe Menge (cli_device_requests_user_code_format).
+// Without vowels (no words arise) and without anything one confuses (no 0, 1, I, O): 20 consonants and the digits 2 to 9 are 28
+// characters, at eight places about 38 bits. That withstands ten minutes of validity and the approval's rate limit (about ten
+// attempts per minute and user). Migration 0050 checks the same set (cli_device_requests_user_code_format).
 
 export const USER_CODE_ALPHABET = "BCDFGHJKLMNPQRSTVWXZ23456789";
 export const USER_CODE_LENGTH = 8;
 
 /**
- * Bringt eine Eingabe in die Form, in der der Code gespeichert ist: ohne Leerzeichen und Bindestrich,
- * in Großbuchstaben. `null`, wenn sie danach kein gültiger Code ist (falsche Länge, ein Zeichen, das
- * nie vorkommt).
+ * Brings an input into the form in which the code is stored: without spaces and hyphen, in upper case. `null` if it is no valid
+ * code afterwards (wrong length, a character that never occurs).
  */
 export function normalizeUserCode(input: string): string | null {
   const code = input.replace(/[\s-]+/g, "").toUpperCase();
@@ -22,7 +19,7 @@ export function normalizeUserCode(input: string): string | null {
   return code;
 }
 
-/** `BCDFGHJK` wird `BCDF-GHJK`, so liest man acht Zeichen am besten ab. */
+/** `BCDFGHJK` becomes `BCDF-GHJK`, that is how eight characters are best read off. */
 export function formatUserCode(code: string): string {
   return `${code.slice(0, 4)}-${code.slice(4)}`;
 }

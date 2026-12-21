@@ -2,9 +2,9 @@ import { render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ThemeProvider } from "./theme-provider";
 
-// Ein <script>, das React im Browser selbst rendert, meldet es als Fehler. Next legt dafür im Dev-Modus sein
-// Fehlerfenster über die Seite, und die Browser-Tests finden darunter keinen Knopf mehr. React meldet es nur einmal
-// je Modul, deshalb steht der Fall in einer eigenen Datei und rendert zuerst.
+// A <script> that React renders itself in the browser is reported as an error. In dev mode Next puts its error window over the page
+// for that, and the browser tests then find no button below it. React reports it only once per module, so the case stands in a file
+// of its own and renders first.
 describe("ThemeProvider im Browser", () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -12,7 +12,7 @@ describe("ThemeProvider im Browser", () => {
   });
 
   it("rendert das Anti-Flash-Script als Daten und meldet dabei nichts", () => {
-    // jsdom kennt matchMedia nicht, next-themes fragt damit nach dem System-Theme.
+    // jsdom doesn't know matchMedia, next-themes asks the system theme with it.
     vi.stubGlobal("matchMedia", () => ({ matches: false, addListener() {}, removeListener() {} }));
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
 

@@ -1,25 +1,22 @@
 import type { SVGProps } from "react";
 
 /**
- * Das GitHub-Symbol, als eigene Komponente statt aus lucide-react.
+ * The GitHub icon, as a component of its own instead of from lucide-react.
  *
- * lucide-react 1.0 hat alle Marken-Symbole entfernt (Chromium, Codepen, Codesandbox,
- * Dribbble, Facebook, Figma, Framer, Github, Gitlab, Instagram, LinkedIn, Pocket,
- * RailSymbol, Slack; Migrationsanleitung auf lucide.dev/guide/react/migration, gelesen
- * am 2026-10-07). Dieses Symbol war das einzige, das die App daraus nutzte
- * (project-brain.tsx). Als eigene Komponente läuft sie mit lucide-react 0.474 und 1.x
- * gleich, und das Symbol sieht danach genauso aus wie vorher.
+ * lucide-react 1.0 removed all brand icons (Chromium, Codepen, Codesandbox, Dribbble, Facebook, Figma, Framer, Github, Gitlab,
+ * Instagram, LinkedIn, Pocket, RailSymbol, Slack; migration guide at lucide.dev/guide/react/migration). This icon was the only one
+ * the app used from them (project-brain.tsx). As a component of its own it behaves the same with lucide-react 0.474 and 1.x, and
+ * the icon looks exactly as before.
  *
- * Die zwei Pfade sind die des Symbols `Github` aus lucide-react 0.474.0, unverändert.
- * Quelle: https://github.com/lucide-icons/lucide, Lizenz ISC:
+ * The two paths are those of the `Github` icon from lucide-react 0.474.0, unchanged. Source: https://github.com/lucide-icons/lucide,
+ * licence ISC:
  *   Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of
  *   Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.
- * Die ISC-Lizenz erlaubt die Verwendung und Weitergabe, solange dieser Hinweis erhalten
- * bleibt (der volle Lizenztext liegt in node_modules/lucide-react/LICENSE).
+ * The ISC licence allows use and redistribution as long as this notice is kept (the full licence text lies in
+ * node_modules/lucide-react/LICENSE).
  *
- * Gleiche Schnittstelle wie ein Lucide-Symbol, soweit die App sie nutzt: Größe über
- * className (die Attribute 24 x 24 sind der Standard von Lucide), Strichstärke über
- * strokeWidth (Standard 2), Farbe über currentColor.
+ * Same interface as a Lucide icon, as far as the app uses it: size via className (the attributes 24 x 24 are Lucide's default),
+ * stroke width via strokeWidth (default 2), colour via currentColor.
  */
 export function GithubIcon({ strokeWidth = 2, ...props }: Omit<SVGProps<SVGSVGElement>, "ref">) {
   return (
@@ -33,7 +30,7 @@ export function GithubIcon({ strokeWidth = 2, ...props }: Omit<SVGProps<SVGSVGEl
       strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
-      // Reine Verzierung neben einer Beschriftung, wie jedes andere Symbol der App.
+      // Pure decoration next to a label, like every other icon of the app.
       aria-hidden="true"
       {...props}
     >

@@ -1,39 +1,38 @@
-// Die Grössengrenzen eines Chat-Zugs an einer Stelle: Composer (Browser), Zod-Schema (Vertrag der Anfrage) und
-// /api/chat (Kürzen vor dem Prüfen) halten sich an dieselben Zahlen. Ohne zod, damit der Browser-Code sie importieren
-// kann, ohne zod mitzuladen: lib/schemas.ts importiert von hier, nicht umgekehrt.
+// The size limits of a chat turn in one place: composer (browser), Zod schema (the request's contract) and /api/chat (cut before
+// checking) stick to the same numbers. Without zod so browser code can import them without loading zod: lib/schemas.ts imports from
+// here, not the other way round.
 
 /**
- * Höchstzahl der Nachrichten in einer Anfrage. /api/chat kürzt einen längeren Verlauf vor der Prüfung auf die neuesten
- * (normalizeTranscript), sonst scheiterte in einem langen Chat jeder weitere Zug. An das Modell gehen davon höchstens
- * CHAT_HISTORY_LIMIT, der Rest ist Spielraum.
+ * Maximum number of messages in a request. /api/chat cuts a longer history to the newest before the check (normalizeTranscript),
+ * otherwise every further turn in a long chat would fail. At most CHAT_HISTORY_LIMIT of these go to the model, the rest is slack.
  */
 export const MAX_TRANSCRIPT_MESSAGES = 24;
 
-/** Längste Nachricht eines Nutzers. Der Composer begrenzt das Feld, das Schema weist einen direkten POST ab. */
+/** Longest message of a user. The composer limits the field, the schema rejects a direct POST. */
 export const MAX_USER_MESSAGE_CHARS = 8000;
 
 /**
- * Längste Antwort, die gespeichert und wieder mitgeschickt wird, Längeres wird gekürzt. Höher als die Grenze für
- * Nutzer, weil das Ausgabebudget des Modells sie bestimmt (DEFAULT_MAX_OUTPUT_TOKENS in server/llm/config.ts, rund
- * 20 000 bis 25 000 Zeichen): wer das Budget anhebt, prüft diese Zahl mit.
+ * Longest reply that is stored and sent along again, longer ones are cut. Higher than the limit for users because the model's output
+ * budget determines it (DEFAULT_MAX_OUTPUT_TOKENS in server/llm/config.ts, about 20,000 to 25,000 characters): whoever raises the
+ * budget checks this number too.
  */
 export const MAX_ASSISTANT_MESSAGE_CHARS = 40000;
 
-/** Wie viele Nachrichten eine Chat-Seite lädt, die neuesten. Ältere zeigt sie nicht, ein Nachladen gibt es nicht. */
+/** How many messages a chat page loads, the newest. It doesn't show older ones, there is no loading more. */
 export const MESSAGE_LOAD_LIMIT = 300;
 
-/** Wie viele gespeicherte Prompts Chat-Seiten und /prompts höchstens laden: sonst wüchse die Abfrage mit dem Konto. */
+/** How many saved prompts chat pages and /prompts load at most: otherwise the query would grow with the account. */
 export const SAVED_PROMPTS_LOAD_LIMIT = 200;
 
 /**
- * Wie viele Zeilen die Listen von Chats und Projekten höchstens zeigen. Die Listenseiten lesen mit
- * `.range(0, LIST_LOAD_LIMIT)` eine Zeile mehr, damit splitAtLimit sagen kann, ob etwas fehlt.
+ * How many rows the lists of chats and projects show at most. The list pages read one row more with `.range(0, LIST_LOAD_LIMIT)` so
+ * splitAtLimit can say whether something is missing.
  */
 export const LIST_LOAD_LIMIT = 100;
 
 /**
- * Teilt eine um eine Zeile zu weit gelesene Liste in die angezeigten Zeilen und "es gibt mehr". So braucht es keine
- * zweite Abfrage mit `count`, um "genau an der Grenze" von "darüber" zu unterscheiden.
+ * Splits a list read one row too far into the rows shown and "there is more". That way no second query with `count` is needed to
+ * tell "exactly at the limit" from "above".
  */
 export function splitAtLimit<T>(rows: T[], limit: number = LIST_LOAD_LIMIT): {
   items: T[];
@@ -42,60 +41,52 @@ export function splitAtLimit<T>(rows: T[], limit: number = LIST_LOAD_LIMIT): {
   return { items: rows.slice(0, limit), hasMore: rows.length > limit };
 }
 
-/** Kürzt `s` auf höchstens `max` Zeichen, das Auslassungszeichen eingerechnet: sonst läge das Ergebnis über der Grenze. */
+/** Cuts `s` to at most `max` characters, the ellipsis included: otherwise the result would exceed the limit. */
 export function truncate(s: string, max: number): string {
   return s.length > max ? `${s.slice(0, max - 1)}…` : s;
 }
 
-// ─── Anhänge einer Chat-Nachricht (Fotos und Dateien) ─────────────────────
+// Attachments of a chat message (photos and files)
 //
-// Wie die Grenzen oben an mehreren Stellen erzwungen: Composer (damit nichts
-// Unzulässiges überhaupt erst hochgeladen wird), Zod-Schema (Vertrag der
-// Route) und die Route selbst (Magic Bytes, Speicherkontingent). Migration
-// 0045 spiegelt die Spaltengrenzen und die des Buckets.
+// Like the limits above, enforced in several places: composer (so nothing impermissible is uploaded in the first place), Zod schema
+// (the route's contract) and the route itself (magic bytes, storage quota). Migration 0045 mirrors the column limits and those of the bucket.
 
-/** Wie viele Anhänge eine einzelne Nachricht tragen darf. */
+/** How many attachments a single message may carry. */
 export const MAX_ATTACHMENTS_PER_MESSAGE = 4;
 
 /**
- * Längste Kante eines Bildes, wie es an das Modell geht. Der Browser skaliert
- * grössere Bilder vor dem Senden herunter: Modelle verkleinern ohnehin selbst
- * (Anthropic empfiehlt höchstens ~1568 px), alles darüber kostet nur Upload
- * und Eingabe-Token, ohne dass Finn mehr erkennt.
+ * Longest edge of an image as it goes to the model. The browser scales larger images down before sending: models shrink them
+ * themselves anyway (Anthropic recommends at most ~1568 px), anything above costs only upload and input tokens without Finn
+ * recognising more.
  */
 export const MAX_ATTACHMENT_IMAGE_EDGE = 1568;
 
-/** Ein Bild nach dem Skalieren. Ein Screenshot liegt typischerweise bei 150-500 KB. */
+/** An image after scaling. A screenshot is typically 150-500 KB. */
 export const MAX_ATTACHMENT_IMAGE_BYTES = 1024 * 1024; // 1 MB
 
-/** Eine Textdatei, in Bytes. Gleiche Grenze wie Textdateien im Projekt. */
+/** A text file, in bytes. The same limit as text files in a project. */
 export const MAX_ATTACHMENT_TEXT_BYTES = 200 * 1024; // 200 KB
 
 /**
- * Summe aller Anhänge EINER Nachricht, Rohbytes. Die Anhänge reisen als
- * Base64 im JSON-Body (+33 %), und Vercel nimmt Funktionen höchstens 4,5 MB
- * Body ab: 2 MB roh sind rund 2,7 MB Base64, der Rest bleibt dem Verlauf.
+ * Sum of all attachments of ONE message, raw bytes. The attachments travel as Base64 in the JSON body (+33 %), and Vercel accepts a
+ * body of at most 4.5 MB for functions: 2 MB raw is about 2.7 MB Base64, the rest is left to the history.
  */
 export const MAX_ATTACHMENTS_REQUEST_BYTES = 2 * 1024 * 1024;
 
 /**
- * Wie viel Anhang-Speicher ein Konto insgesamt belegen darf. Der Bucket ist
- * privat und gehört dem Betreiber, ohne diese Grenze wäre er pro Konto
- * unbegrenzt (bei 100 MB sind das rund 300 Screenshots). Beim Löschen von
- * Chats wird der Platz wieder frei.
+ * How much attachment storage an account may occupy in total. The bucket is private and belongs to the operator, without this limit
+ * it would be unlimited per account (at 100 MB that is about 300 screenshots). When chats are deleted the space is freed again.
  */
 export const MAX_ATTACHMENT_STORAGE_PER_USER = 100 * 1024 * 1024;
 
-/** Höchstens so viele Bilder gehen in EINEN Modellaufruf, neueste zuerst. */
+/** At most this many images go into ONE model call, newest first. */
 export const MAX_MODEL_IMAGES = 4;
 
 /**
- * Wie viel einer Textdatei Finn liest. Das Modell bezahlt jedes Zeichen bei
- * jedem Zug erneut, wo die Datei noch im Verlauf liegt, und "nicht Credits
- * verbrennen" ist das Versprechen dieses Produkts: ein 200-KB-Log wird
- * gekürzt statt jedes Mal in voller Länge mitgeschickt.
+ * How much of a text file Finn reads. The model pays for every character again on every turn where the file is still in the
+ * history, and "don't burn credits" is this product's promise: a 200 KB log is cut instead of sent in full every time.
  */
 export const ATTACHMENT_TEXT_CHARS_PER_FILE = 12_000;
 
-/** Obergrenze für allen Anhangs-Text in einem einzigen Modellaufruf. */
+/** Upper limit for all attachment text in a single model call. */
 export const ATTACHMENT_TEXT_CHARS_TOTAL = 24_000;

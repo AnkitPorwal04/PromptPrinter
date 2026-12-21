@@ -40,18 +40,15 @@ declare global {
 
 const SCRIPT_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
-// M-9 (Audit 06.09.2026): ohne eine Obergrenze blieb der Nutzer bei einem
-// blockierten oder nie ankommenden Skript (Adblocker, Firmenproxy, eine
-// Cloudflare-Stoerung) vor einer leeren 65px-Box stehen, die Formulare
-// forderten weiterhin "bestaetige, dass du ein Mensch bist" -- eine
-// Aufforderung, die nichts auf dem Bildschirm erfuellen konnte. Grosszuegig
-// genug, dass gewoehnliche Ladezeit (typischerweise <1s) nie ausloest.
+// Without an upper limit, with a blocked script or one that never arrives (ad blocker, company proxy, a Cloudflare outage) the user
+// would stand before an empty 65px box while the forms still demanded "confirm you are human", a request nothing on the screen
+// could fulfil. Generous enough that ordinary load time (typically <1s) never triggers it.
 const LOAD_TIMEOUT_MS = 8000;
 
 /**
- * Zeigt die Box "Bestätigen Sie, dass Sie ein Mensch sind" und meldet das Token nach oben (`null`, wenn es abläuft oder
- * scheitert). Ein Token gilt nur einmal: wird `resetSignal` erhöht, stellt das Widget ein neues aus. `onToken` muss
- * stabil bleiben, sonst montiert das Widget neu. Formulare nehmen beide Props aus `useTurnstile` (use-turnstile.ts).
+ * Shows the box "Confirm that you are human" and reports the token upward (`null` when it expires or fails). A token is valid only
+ * once: if `resetSignal` is raised, the widget issues a new one. `onToken` must stay stable, otherwise the widget mounts anew. Forms
+ * take both props from `useTurnstile` (use-turnstile.ts).
  */
 export function TurnstileWidget({
   onToken,
@@ -62,7 +59,7 @@ export function TurnstileWidget({
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
-  // M-9: kein Zustand fuer "das Skript kam nie an" existierte bisher.
+  // State for "the script never arrived".
   const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
@@ -70,21 +67,15 @@ export function TurnstileWidget({
     const container = containerRef.current;
     if (!container) return;
     let cancelled = false;
-    // Nachtrag zu M-9 (Audit 06.09.2026, zweiter Durchgang): eine reine
-    // React-State-Pruefung (loadFailed) haette hier nicht gereicht — dieser
-    // Effect laeuft nicht erneut, nur weil sich der gerenderte Zweig aendert.
-    // Ohne dieses Flag konnte ein SPAETES "load" (nach dem Timeout, aber vor
-    // dem Unmount) `renderWidget()` noch auf den bereits aus dem DOM
-    // entfernten `container` anwenden: die Fehlermeldung blieb sichtbar
-    // stehen, der echte Widget rendert unsichtbar in einen Knoten, den
-    // niemand mehr sieht, und `onToken` feuert nie.
+    // A pure React state check (loadFailed) wouldn't have been enough here: this effect doesn't rerun just because the rendered branch
+    // changes. Without this flag a LATE "load" (after the timeout, but before unmount) could still apply `renderWidget()` to the
+    // `container` already removed from the DOM: the error message stayed visible, the real widget rendered invisibly into a node nobody
+    // sees any more, and `onToken` never fires.
     let timedOut = false;
     setLoadFailed(false);
 
-    // Faengt sowohl "das Skript kam gar nie an" (Timeout) als auch "kam an,
-    // aber render() erschien nie" ab (window.turnstile ist z.B. gesetzt, doch
-    // die Cloudflare-Herausforderung selbst haengt) — der Timer laeuft in
-    // jedem Fall bis renderWidget ihn stoppt.
+    // Catches both "the script never arrived" (timeout) and "arrived, but render() never appeared" (window.turnstile is set, say, but
+    // the Cloudflare challenge itself hangs): the timer runs in any case until renderWidget stops it.
     const timeout = window.setTimeout(() => {
       if (!cancelled && !widgetIdRef.current) {
         timedOut = true;
@@ -121,10 +112,8 @@ export function TurnstileWidget({
         document.head.appendChild(script);
       }
       script.addEventListener("load", renderWidget, { once: true });
-      // M-9: ein blockiertes Skript (Adblocker, Firmenproxy) loest nie
-      // "load" aus, sondern "error" — ohne diesen Listener blieb dieser
-      // konkrete, haeufigste Fall unbehandelt und wartete stumm auf den
-      // Timeout, statt sofort Bescheid zu geben.
+      // A blocked script (ad blocker, company proxy) never triggers "load" but "error": without this listener this most frequent case
+      // would stay unhandled and silently wait for the timeout instead of reporting at once.
       script.addEventListener(
         "error",
         () => {

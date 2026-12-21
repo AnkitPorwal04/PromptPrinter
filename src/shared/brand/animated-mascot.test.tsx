@@ -5,9 +5,8 @@ import { describe, expect, it } from "vitest";
 import { AnimatedMascot, IDLE_CLASS } from "./animated-mascot";
 import { MASCOT_STATES, type MascotMotion } from "./mascot-states";
 
-// Finns Leerlauf ist CSS (app/globals.css), damit er auf dem Handy keinen Hauptthread kostet. Die Werte sind die
-// Presets aus DESIGN.md und MASCOT.md: Ruhe bei 0 %, Ausschlag bei 50 %, ease-in-out, endlos. Ändert jemand eine
-// Bewegung, ändert er sie hier bewusst mit.
+// Finn's idle motion is CSS (app/globals.css) so it costs no main thread on a phone. The values are the presets from DESIGN.md and
+// MASCOT.md: rest at 0 %, swing at 50 %, ease-in-out, endless. Whoever changes a motion changes it here deliberately too.
 const EXPECTED: Record<Exclude<MascotMotion, "none">, { seconds: string; rest: string; peak: string }> = {
   float: { seconds: "4s", rest: "translateY(0)", peak: "translateY(-8px)" },
   lean: { seconds: "5s", rest: "translateY(0) rotate(-2.5deg)", peak: "translateY(-3px) rotate(2.5deg)" },

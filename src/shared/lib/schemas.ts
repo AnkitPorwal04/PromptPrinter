@@ -17,13 +17,10 @@ import {
 // validation the moment it was replayed, killing the chat for good. See
 // MAX_ASSISTANT_MESSAGE_CHARS for the full story.
 
-// Ein Anhang, wie er mit der NEUEN Nachricht eintrifft: die Bytes selbst, als
-// Base64 im JSON. Den Inhalt prüft die Route (Magic Bytes, Textkodierung,
-// Grössen, attachment-store.ts), hier steht nur die Form und eine grobe
-// Obergrenze: Base64 ist 4/3 so lang wie die Rohbytes, die Zeichenzahl darf
-// also nie über der erlaubten Summe liegen, die Route erledigt das genaue
-// Nachrechnen. So scheitert ein absurder Body schon im Schema und nicht erst
-// nach dem Dekodieren.
+// An attachment as it arrives with the NEW message: the bytes themselves, as Base64 in the JSON. The route checks the content
+// (magic bytes, text encoding, sizes, attachment-store.ts), here stand only the shape and a rough upper limit: Base64 is 4/3 as
+// long as the raw bytes, so the character count may never lie above the allowed sum, the route does the exact recount. That way an
+// absurd body fails in the schema and not only after decoding.
 export const attachmentUploadSchema = z.object({
   name: z.string().trim().min(1).max(512),
   mediaType: z.string().max(100),
@@ -34,16 +31,12 @@ export const chatMessageSchema = z.discriminatedUnion("role", [
   z.object({
     role: z.literal("user"),
     content: z.string().trim().min(1, "Leere Nachricht.").max(MAX_USER_MESSAGE_CHARS),
-    // Die Zeilen-ID, unter der der Client diese Nachricht kennt. Ältere
-    // Nachrichten tragen so ihre Anhänge nicht mit, der Server schlägt sie
-    // über diese ID selbst nach (Eigentümer und Konversation geprüft). Eine
-    // erfundene oder keine UUID heisst nur "keine Anhänge", nie ein Fehler:
-    // `.catch` macht aus einem ungültigen Wert `undefined`, statt die ganze
-    // Anfrage zu verwerfen (Nachrichten aus dieser Sitzung tragen kurz eine
-    // clientseitige ID, siehe randomId()).
+    // The row ID under which the client knows this message. Older messages don't carry their attachments along that way, the server
+    // looks them up itself through this ID (owner and conversation checked). An invented or no UUID only means "no attachments", never
+    // an error: `.catch` turns an invalid value into `undefined` instead of discarding the whole request (messages from this session
+    // briefly carry a client-side ID, see randomId()).
     id: z.guid().optional().catch(undefined),
-    // Nur an der LETZTEN Nachricht einer Anfrage ausgewertet, ältere tragen
-    // nichts mit (die Route ignoriert sie dort).
+    // Evaluated only on the LAST message of a request, older ones carry nothing (the route ignores them there).
     attachments: z.array(attachmentUploadSchema).max(MAX_ATTACHMENTS_PER_MESSAGE).optional(),
   }),
   z.object({
@@ -60,9 +53,8 @@ export const chatRequestSchema = z.object({
   // Present when the chat refines a specific project's build packet (Code mode).
   // The route loads that project's context and links the conversation to it.
   projectId: z.guid().optional(),
-  // Nur beim ersten Zug eines Chats aus "Als Ausgangspunkt nutzen" (?from=): der gespeicherte Prompt, aus dem er
-  // entstand. openTurn prüft den Eigentümer und setzt conversations.source_prompt_id, daran erkennt Speichern später
-  // eine neue Version. Die CLI schickt das Feld nie.
+  // Only on the first turn of a chat from "Use as starting point" (?from=): the saved prompt it arose from. openTurn checks the owner
+  // and sets conversations.source_prompt_id, by which saving later recognises a new version. The CLI never sends the field.
   fromPromptId: z.guid().optional(),
   // Not a wall: /api/chat clamps an over-long transcript down to the newest
   // MAX_TRANSCRIPT_MESSAGES entries before it ever gets here, so exceeding this
@@ -70,48 +62,33 @@ export const chatRequestSchema = z.object({
   // matters (a chat past the old cap of 50 was permanently unusable).
   messages: z.array(chatMessageSchema).min(1).max(MAX_TRANSCRIPT_MESSAGES),
   /**
-   * "Erzeug diese Antwort neu" (Planpunkt C-2): die Zeilen-ID der bisherigen
-   * Assistenten-Antwort, die ersetzt werden soll.
+   * "Regenerate this reply": the row ID of the previous assistant reply that is to be replaced.
    *
-   * Wirkt an genau zwei Stellen, und beide folgen aus einer Ueberlegung:
-   * beim Neu-Erzeugen steht die Frage schon in der Datenbank.
-   *   1. openTurn schreibt sie NICHT ein zweites Mal (sonst haette der Chat
-   *      sie doppelt).
-   *   2. Die alte Antwort wird erst geloescht, NACHDEM die neue gespeichert
-   *      ist. Andersherum waere ein gescheiterter Anbieter-Aufruf teuer: die
-   *      alte Antwort weg, die neue nie gekommen.
+   * It acts in exactly two places, and both follow from one consideration: when regenerating, the question is already in the database.
+   *   1. openTurn does NOT write it a second time (otherwise the chat would have it twice).
+   *   2. The old reply is deleted only AFTER the new one is stored. The other way round a failed provider call would be costly: the
+   *      old reply gone, the new one never arrived.
    *
-   * Ein erfundener Wert kostet nichts: das Loeschen ist auf den Eigentuemer
-   * und die Konversation eingegrenzt, trifft also entweder die eigene Zeile
-   * oder gar keine.
+   * An invented value costs nothing: the delete is restricted to owner and conversation, so it hits either the own row or none.
    */
   replaceMessageId: z.guid().optional(),
   /**
-   * "Diese Nachricht bearbeiten" (Planpunkt C-2): die Zeilen-IDs, die durch
-   * diesen Zug ueberholt sind — die alte Fassung der Frage und alles, was ihr
-   * folgte.
+   * "Edit this message": the row IDs that are superseded by this turn: the old version of the question and everything that followed.
    *
-   * Bearbeiten heisst im Chat immer: ab hier neu. Alles nach der geaenderten
-   * Frage bezieht sich auf eine Frage, die es so nicht mehr gibt, und stehen
-   * zu lassen ergaebe einen Verlauf, der sich selbst widerspricht.
+   * Editing in the chat always means: from here anew. Everything after the changed question refers to a question that no longer
+   * exists in this form, and leaving it would give a history that contradicts itself.
    *
-   * Wie bei `replaceMessageId` faellt das Alte erst weg, NACHDEM das Neue
-   * steht — ein gescheiterter Anbieter-Aufruf darf keinen Verlauf loeschen.
-   * Die Liste kommt vom Client, weil nur er weiss, ab welcher Stelle
-   * bearbeitet wurde; das Loeschen ist trotzdem auf Eigentuemer und
-   * Konversation eingegrenzt, eine erfundene Liste trifft also hoechstens
-   * eigene Zeilen desselben Chats.
+   * As with `replaceMessageId` the old falls away only AFTER the new stands: a failed provider call must not delete a history. The
+   * list comes from the client because only it knows from which point was edited; the delete is still restricted to owner and
+   * conversation, so an invented list hits at most own rows of the same chat.
    */
   supersededMessageIds: z.array(z.guid()).max(MAX_TRANSCRIPT_MESSAGES).optional(),
   /**
-   * "Diese Nachricht bearbeiten" mit Anhängen: die Zeilen-ID der Nachricht,
-   * deren Anhänge die bearbeitete Fassung übernimmt.
+   * "Edit this message" with attachments: the row ID of the message whose attachments the edited version takes over.
    *
-   * Bearbeitet wird nur der Text, die Dateien bleiben dran. Sie werden NICHT
-   * noch einmal hochgeladen (der Browser hat die Bytes meist gar nicht mehr),
-   * sondern zeigen nach dem erfolgreichen Zug auf die neue Nachricht. Erst
-   * dann, wie bei `supersededMessageIds`: scheitert der Anbieter-Aufruf, bleibt
-   * die alte Nachricht samt ihren Anhängen unberührt.
+   * Only the text is edited, the files stay attached. They are NOT uploaded again (the browser mostly no longer has the bytes), but
+   * point to the new message after the successful turn. Only then, as with `supersededMessageIds`: if the provider call fails, the
+   * old message stays untouched with its attachments.
    */
   inheritAttachmentsFrom: z.guid().optional(),
 });

@@ -1,33 +1,30 @@
 import { SpeedInsightsClient } from "./speed-insights-client";
 
 /**
- * Vercel Speed Insights: misst die Ladezeiten (Web Vitals) echter Besucher, nur in einem Produktions-Build auf
- * Vercel (`measuresSpeed`).
+ * Vercel Speed Insights: measures the load times (web vitals) of real visitors, only in a production build on Vercel
+ * (`measuresSpeed`).
  *
- * - **Nur auf Vercel.** Das Skript liegt unter `/_vercel/speed-insights/…`, und diesen Pfad stellt nur Vercel
- *   bereit. Auf einer eigenen Installation (`npm start`, das Docker-Image, docs/SETUP.md "Self-hosting") wäre
- *   er je Seite ein 404 mit einer Meldung in der Konsole, gemessen würde dort ohnehin nichts. Vercel setzt
- *   `VERCEL=1` beim Bauen und zur Laufzeit; dieselbe Variable trennt in server/self-hosted.ts und
- *   server/security/rate-limit.ts Vercel vom Einzelbetrieb.
- * - **Nur im Produktions-Build.** In der Entwicklung lädt das Paket ein Debug-Skript von `va.vercel-scripts.com`,
- *   und das blockiert unsere CSP zu Recht (`script-src` kennt keinen fremden Host). Vorschau-Deployments auf Vercel
- *   sind Produktions-Builds, die Messung ist dort also eingebunden.
+ * - **Only on Vercel.** The script lies under `/_vercel/speed-insights/…`, and only Vercel provides this path. On a self-run
+ *   installation (`npm start`, the Docker image, docs/SETUP.md "Self-hosting") it would be a 404 per page with a console message,
+ *   and nothing would be measured there anyway. Vercel sets `VERCEL=1` at build and at runtime; the same variable separates Vercel
+ *   from single operation in server/self-hosted.ts and server/security/rate-limit.ts.
+ * - **Only in the production build.** In development the package loads a debug script from `va.vercel-scripts.com`, and our CSP
+ *   rightly blocks it (`script-src` knows no foreign host). Preview deployments on Vercel are production builds, so the
+ *   measurement is mounted there.
  *
- * Die Entscheidung fällt hier, in einer Server-Komponente: `process.env.VERCEL` kommt nicht in den Browser (nur
- * `NEXT_PUBLIC_*` wird eingebacken). Öffentliche Seiten rendert der Build, also gilt dort die Umgebung beim Bauen,
- * die App rendert zur Laufzeit; auf Vercel ist `VERCEL` in beiden gesetzt, auf einer eigenen Installation in
- * keiner. Das Lesen einer Umgebungsvariable macht eine Seite nicht dynamisch (nur `headers()`/`cookies()` täten
- * das), siehe tests/guards/static-public-pages.test.ts.
+ * The decision is made here, in a server component: `process.env.VERCEL` doesn't reach the browser (only `NEXT_PUBLIC_*` is baked
+ * in). The build renders public pages, so the environment at build time applies there, the app renders at runtime; on Vercel
+ * `VERCEL` is set in both, on a self-run installation in neither. Reading an environment variable doesn't make a page dynamic
+ * (only `headers()`/`cookies()` would), see tests/guards/static-public-pages.test.ts.
  *
- * Kein Eintrag in der CSP nötig: das Skript kommt von unserer eigenen Adresse (`'self'`), die Messwerte gehen an
- * denselben Ursprung zurück (`connect-src 'self'`). Wer `scriptSrc` oder `endpoint` auf einen fremden Host stellt,
- * muss `csp.ts` mitziehen.
+ * No CSP entry needed: the script comes from our own address (`'self'`), the measurements go back to the same origin
+ * (`connect-src 'self'`). Whoever sets `scriptSrc` or `endpoint` to a foreign host must update `csp.ts` too.
  */
 export function SiteSpeedInsights() {
   return measuresSpeed() ? <SpeedInsightsClient /> : null;
 }
 
-/** Misst diese Umgebung? Nur ein Produktions-Build auf Vercel. */
+/** Does this environment measure? Only a production build on Vercel. */
 export function measuresSpeed(env: Record<string, string | undefined> = process.env): boolean {
   return env.NODE_ENV === "production" && Boolean(env.VERCEL?.trim());
 }

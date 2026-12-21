@@ -1,47 +1,44 @@
 /**
- * Es gibt einen Plan: Free. PromptPrinter ist kostenlos und Open Source, bezahlt wird nichts.
+ * There is one plan: Free. PromptPrinter is free and open source, nothing is paid.
  *
- * Die Spalte `profiles.plan` bleibt in der Datenbank, der Code liest ihren Wert nicht mehr: auch eine alte Zeile
- * mit `'pro'` ist ein Free-Konto (toPlanKey). `plan` steht weiter in Antworten wie `api/cli/me` und in den
- * Ablehnungen des Chats, damit deren Form für die Terminal-App gleich bleibt.
+ * The column `profiles.plan` stays in the database, the code no longer reads its value: even an old row with `'pro'` is a free
+ * account (toPlanKey). `plan` still stands in answers like `api/cli/me` and in the chat's rejections, so their shape stays the same
+ * for the terminal app.
  */
 export type PlanKey = "free";
 
 export type PlanLimits = { projects: number; chatMessages: number };
 
 /**
- * Was ein Konto darf.
+ * What an account may do.
  *
- * `chatMessages` ist der Zugang zum Server-Key: 0 heisst, das Konto chattet mit eigenem Key (BYOK) oder im
- * Gratis-Rahmen (FREE_TRIAL, server/free-trial.ts), `Infinity` (nur Admins, effectiveLimits) heisst ohne Grenze.
- * Ein Monatskontingent dazwischen gibt es nicht. Ein eigener Key hebt die Chat-Grenze immer auf, die Projekt-Grenze
- * bleibt.
+ * `chatMessages` is the access to the server key: 0 means the account chats with its own key (BYOK) or in the free allowance
+ * (FREE_TRIAL, server/free-trial.ts), `Infinity` (admins only, effectiveLimits) means without limit. There is no monthly quota in
+ * between. An own key always lifts the chat limit, the project limit stays.
  *
- * Prompts speichern zählt nicht: es ruft kein Modell auf. ACCOUNT_CEILINGS unten ist eine technische Obergrenze,
- * keine Grenze des Plans.
+ * Saving prompts doesn't count: it calls no model. ACCOUNT_CEILINGS below is a technical ceiling, not a limit of the plan.
  *
- * `free.projects` steht zusätzlich im Trigger enforce_project_cap der Datenbank, denn die Route ist nicht der
- * einzige Schreibweg (tests/guards/account-ceilings.test.ts hält beide gleich).
+ * `free.projects` also stands in the database trigger enforce_project_cap, because the route is not the only way to write
+ * (tests/guards/account-ceilings.test.ts keeps both equal).
  */
 export const PLAN_LIMITS: Record<PlanKey, PlanLimits> = {
   free: { projects: 3, chatMessages: 0 },
 };
 
 /**
- * Der Gratis-Rahmen eines Kontos ohne eigenen Key: so viele fertige Prompts über den Server-Key, und höchstens
- * so viele Züge (eine Rückfrage ist ein Zug, aber kein Prompt). Er gilt einmal je Konto, nicht je Monat.
- * Durchgesetzt in server/free-trial.ts, mit Grenze je IP und eigenem Tagesbudget, weil Konten ohne
- * Mailbestätigung entstehen.
+ * The free allowance of an account without its own key: this many finished prompts over the server key, and at most this many turns
+ * (a follow-up question is a turn, but not a prompt). It applies once per account, not per month. Enforced in server/free-trial.ts,
+ * with a limit per IP and its own daily budget, because accounts arise without mail confirmation.
  */
 export const FREE_TRIAL = { prompts: 3, turns: 10 } as const;
 
 const MIB = 1024 * 1024;
 
 /**
- * Obergrenzen je Konto, auch für Admins. Sie schützen die gemeinsame Datenbank und den Speicher vor einem
- * einzelnen Konto, normale Nutzung stösst nie an. Durchgesetzt werden sie in der Datenbank (Migration
- * `*_account_ceilings.sql`, für die Versionen `*_saved_prompt_versions.sql`), die Zahlen hier sind ihr Spiegel für
- * Tests und Doku. Rechnung und Verhalten an der Grenze: docs/SETUP.md, "Limits per account".
+ * Ceilings per account, also for admins. They protect the shared database and storage from a single account, normal use never
+ * reaches them. They are enforced in the database (migration `*_account_ceilings.sql`, for the versions
+ * `*_saved_prompt_versions.sql`), the numbers here are their mirror for tests and docs. Calculation and behaviour at the limit:
+ * docs/SETUP.md, "Limits per account".
  */
 export const ACCOUNT_CEILINGS = {
   conversations: { rows: 10_000 },
@@ -53,28 +50,27 @@ export const ACCOUNT_CEILINGS = {
 } as const;
 
 /**
- * Admin ist eine Rolle (`profiles.is_admin`), kein Plan: ein Admin-Konto hat keine Projekt-Grenze und den
- * Server-Key ohne Grenze (Stundenlimit und Tagesbudget gelten trotzdem, server/model-call.ts). Jede Stelle, die
- * "ist dieses Konto ausgenommen" fragt, fragt hier.
+ * Admin is a role (`profiles.is_admin`), not a plan: an admin account has no project limit and the server key without limit (hourly
+ * limit and daily budget still apply, server/model-call.ts). Every place that asks "is this account exempt" asks here.
  */
 export function effectiveLimits(plan: PlanKey, isAdmin: boolean): PlanLimits {
   return isAdmin ? { projects: Infinity, chatMessages: Infinity } : PLAN_LIMITS[plan];
 }
 
-/** Jeder gespeicherte Wert von `profiles.plan` ist Free, auch ein alter `'pro'`. */
+/** Every stored value of `profiles.plan` is Free, also an old `'pro'`. */
 export function toPlanKey(_raw: string | null | undefined): PlanKey {
   return "free";
 }
 
-/** Die zwei Spalten von `profiles`, aus denen Plan und Limits folgen. */
+/** The two columns of `profiles` from which plan and limits follow. */
 export type PlanProfile = { plan?: string | null; is_admin?: boolean | null } | null | undefined;
 
 export type ResolvedPlan = { plan: PlanKey; isAdmin: boolean; limits: PlanLimits };
 
 /**
- * Aus einer Zeile von `profiles` werden Plan, Admin-Status und die wirksamen Limits. Eine fehlende Zeile ist ein
- * Konto ohne Adminrechte. Jede Stelle, die "was darf dieses Konto" beantwortet (Chat, Projekte, Gedächtnis,
- * Seiten), ruft dies auf, statt die Folge nachzubauen (#141).
+ * From a row of `profiles` come plan, admin status and the effective limits. A missing row is an account without admin rights.
+ * Every place that answers "what may this account do" (chat, projects, memory, pages) calls this instead of rebuilding the
+ * consequence (#141).
  */
 export function resolvePlan(profile: PlanProfile): ResolvedPlan {
   const plan = toPlanKey(profile?.plan);
@@ -83,11 +79,10 @@ export function resolvePlan(profile: PlanProfile): ResolvedPlan {
 }
 
 /**
- * Kann dieses Konto nur mit eigenem Key chatten, und hat es keinen?
+ * Can this account chat only with its own key, and does it have none?
  *
- * Genau der Zustand, in dem /api/chat nach dem Gratis-Rahmen mit `kind: "byokRequired"` ablehnt. Die Chat-Seiten
- * fragen das beim Rendern, damit der Hinweis schon im leeren Chat steht und nicht erst als Fehler nach dem
- * Absenden (Audit 23.09.2026, F-1).
+ * Exactly the state in which /api/chat rejects after the free allowance with `kind: "byokRequired"`. The chat pages ask this when
+ * rendering, so the hint already stands in the empty chat and not only as an error after sending.
  */
 export function requiresOwnKey(plan: PlanKey, isAdmin: boolean, hasOwnKey: boolean): boolean {
   if (hasOwnKey) return false;

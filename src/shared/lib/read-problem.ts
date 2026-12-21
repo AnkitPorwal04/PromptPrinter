@@ -1,26 +1,25 @@
-// Wie der Browser die Antworten der eigenen API-Routen liest und welchen Text eine Person bei einem Fehlschlag sieht.
-// Die Routen antworten mit problem+json und einem übersetzten `detail` (server/http/api-problem.ts). Alles andere, die
-// HTML-Seite eines Zeitlimits oder Proxys und die Meldungen des Browsers selbst ("Failed to fetch", "Unexpected token
-// '<' ... is not valid JSON"), ist weder übersetzt noch für Menschen geschrieben. Deshalb zeigt niemand
-// `error.message`, sondern das Ergebnis von failureText.
+// How the browser reads the answers of its own API routes and which text a person sees on failure. The routes answer with
+// problem+json and a translated `detail` (server/http/api-problem.ts). Everything else, the HTML page of a timeout or proxy and the
+// browser's own messages ("Failed to fetch", "Unexpected token '<' ... is not valid JSON"), is neither translated nor written for
+// humans. So nobody shows `error.message`, but the result of failureText.
 
-/** Ein Fehler, dessen Meldung für Menschen geschrieben ist (von der Route oder aus dem Wörterbuch). */
+/** An error whose message is written for humans (from the route or the dictionary). */
 export class UserError extends Error {
   constructor(
     message: string,
-    /** Die Art der Ablehnung (`kind`), etwa "unknownProvider". */
+    /** The kind of rejection (`kind`), such as "unknownProvider". */
     readonly kind: string | null = null,
-    /** Der Code der Ablehnung (`code`), etwa "reauth_required". */
+    /** The code of the rejection (`code`), such as "reauth_required". */
     readonly code: string | null = null
   ) {
     super(message);
   }
 }
 
-// application/json und jede Spielart davon (application/problem+json).
+// application/json and every variant of it (application/problem+json).
 const JSON_TYPE = /^application\/(?:[\w.-]+\+)?json\s*(?:;|$)/i;
 
-/** Der Rumpf einer Antwort, wenn sie JSON ist; sonst null (Fehlerseite, leerer oder abgeschnittener Rumpf). */
+/** A response's body if it is JSON; otherwise null (error page, empty or truncated body). */
 export async function readJson<T = Record<string, unknown>>(res: Response): Promise<T | null> {
   if (!JSON_TYPE.test(res.headers.get("content-type") ?? "")) return null;
   try {
@@ -30,7 +29,7 @@ export async function readJson<T = Record<string, unknown>>(res: Response): Prom
   }
 }
 
-/** Eine abgelehnte Anfrage als Fehler: mit dem `detail` der Route, ohne eines mit dem Ersatztext. */
+/** A rejected request as an error: with the route's `detail`, without one with the fallback text. */
 export async function readProblem(res: Response, fallback: string): Promise<UserError> {
   const body = await readJson<Record<string, unknown>>(res);
   const field = (name: string) => {
@@ -41,8 +40,8 @@ export async function readProblem(res: Response, fallback: string): Promise<User
 }
 
 /**
- * Der Text zu einem Fehlschlag. Die Meldung eines UserError bleibt. `fetch` wirft ohne Verbindung einen TypeError, der
- * wird zum Netzwerk-Text. Alles andere, auch ein SyntaxError, bekommt den Ersatztext der Aktion.
+ * The text for a failure. A UserError's message stays. Without a connection `fetch` throws a TypeError, which becomes the network
+ * text. Everything else, also a SyntaxError, gets the action's fallback text.
  */
 export function failureText(error: unknown, texts: { network: string; fallback: string }): string {
   if (error instanceof UserError) return error.message;

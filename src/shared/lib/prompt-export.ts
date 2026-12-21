@@ -1,52 +1,51 @@
 import { filledValue, findPlaceholders, mapPlaceholders, type PlaceholderFill } from "@/shared/lib/placeholders";
 
-// Export eines gespeicherten Prompts für Entwickler: als Anfrage an eine Modell-Schnittstelle (JSON, curl, Python,
-// JavaScript) oder als Datei `.prompt.md` mit YAML-Kopf. Rein, ohne Netz: die Funktionen bauen nur Text.
+// Export of a saved prompt for developers: as a request to a model interface (JSON, curl, Python, JavaScript) or as a `.prompt.md`
+// file with a YAML header. Pure, without network: the functions only build text.
 //
-// Platzhalter: Ausgefüllte Werte gehen direkt in den Text. Was leer bleibt, wird erst hier zu einer Variable in
-// Mustache-Schreibweise (`{{name}}`); Finn selbst schreibt weiter eckige Klammern, die jede KI auch unausgefüllt
-// versteht. Als "kein Platzhalter" markierte Klammern bleiben wörtlich stehen.
+// Placeholders: filled values go straight into the text. What stays empty becomes a variable in mustache notation (`{{name}}`)
+// only here; Finn himself keeps writing square brackets that every AI understands even unfilled. Brackets marked as "no
+// placeholder" stay literally.
 //
-// Rollen: Standard ist der ganze Prompt in einer Nachricht der Rolle `user`, so schreibt ihn Finn und so schickt ihn
-// der Probelauf. Auf Wunsch wird der erste Absatz zur Systemnachricht.
+// Roles: the default is the whole prompt in one message of the role `user`, as Finn writes it and as the trial run sends it. On
+// request the first paragraph becomes the system message.
 //
-// Formen der Schnittstellen, gegen die Doku der Anbieter geprüft (Quellen im Changelog, Eintrag zum Export):
-// - OpenAI-kompatibel: POST {base}/chat/completions, `Authorization: Bearer`, { model, messages: [{ role, content }] }.
-//   Die Rolle `system` verstehen alle kompatiblen Server (Ollama, LM Studio, vLLM, OpenRouter, Z.ai); OpenAI nennt für
-//   neuere Modelle `developer` als Nachfolger.
-// - Anthropic: POST https://api.anthropic.com/v1/messages, `x-api-key`, `anthropic-version`, { model, max_tokens,
-//   system, messages }.
+// Shapes of the interfaces, checked against the providers' docs:
+// - OpenAI-compatible: POST {base}/chat/completions, `Authorization: Bearer`, { model, messages: [{ role, content }] }. The role
+//   `system` is understood by all compatible servers (Ollama, LM Studio, vLLM, OpenRouter, Z.ai); OpenAI names `developer` as
+//   successor for newer models.
+// - Anthropic: POST https://api.anthropic.com/v1/messages, `x-api-key`, `anthropic-version`, { model, max_tokens, system, messages }.
 // - Gemini: POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent, `x-goog-api-key`,
 //   { systemInstruction: { parts }, contents: [{ role, parts: [{ text }] }] }.
-// Der Key steht nie im Code, nur als Umgebungsvariable. Das Modell steht als sichtbarer Platzhalter MODEL_NAME da.
+// The key never stands in the code, only as an environment variable. The model stands as a visible placeholder MODEL_NAME.
 
 export type ExportTarget = "openai" | "anthropic" | "gemini";
 export type ExportCode = "curl" | "python" | "javascript";
 
 export const MODEL_PLACEHOLDER = "MODEL_NAME";
 export const ANTHROPIC_VERSION = "2026-10-21";
-/** Obergrenze der Antwort, die Anthropic verlangt; die anderen Schnittstellen brauchen keine. */
+/** Upper limit of the answer that Anthropic requires; the other interfaces don't need one. */
 export const ANTHROPIC_MAX_TOKENS = 4096;
 
-/** Die Umgebungsvariable des Keys je Ziel. */
+/** The key's environment variable per target. */
 export const KEY_ENV: Record<ExportTarget, string> = {
   openai: "OPENAI_API_KEY",
   anthropic: "ANTHROPIC_API_KEY",
   gemini: "GEMINI_API_KEY",
 };
-/** Nur OpenAI-kompatibel: die Adresse des Servers, Standard OpenAI selbst. */
+/** OpenAI-compatible only: the server's address, default OpenAI itself. */
 export const BASE_URL_ENV = "OPENAI_BASE_URL";
 const OPENAI_BASE = "https://api.openai.com/v1";
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models/";
 
 export type PromptExportInput = {
-  /** Der gespeicherte Prompt, mit seinen eckigen Platzhaltern. */
+  /** The saved prompt, with its square-bracket placeholders. */
   prompt: string;
   title: string;
-  /** Was im Formular eingetragen ist; fehlt es, werden alle Platzhalter zu Variablen. */
+  /** What is entered in the form; if missing, all placeholders become variables. */
   fill?: PlaceholderFill;
-  /** Der erste Absatz wird zur Systemnachricht (nur, wenn danach noch Text kommt). */
+  /** The first paragraph becomes the system message (only if more text follows). */
   systemFromFirstParagraph?: boolean;
 };
 
@@ -64,12 +63,12 @@ function slug(text: string, separator: string): string {
     .replace(new RegExp(`^${separator}+|${separator}+$`, "g"), "");
 }
 
-/** Der Variablenname eines Platzhalters: "[Name des Vermieters]" wird `name_des_vermieters`. */
+/** A placeholder's variable name: "[Name des Vermieters]" becomes `name_des_vermieters`. */
 export function variableName(label: string): string {
   return slug(label, "_") || "wert";
 }
 
-/** Der Text mit eingesetzten Werten und `{{name}}` für jeden offenen Platzhalter, dazu die Liste der Variablen. */
+/** The text with inserted values and `{{name}}` for every open placeholder, plus the list of variables. */
 export function toTemplate(prompt: string, fill?: PlaceholderFill): { text: string; variables: TemplateVariable[] } {
   const values = fill?.values ?? {};
   const skipped = fill?.skipped ?? new Set<string>();
@@ -92,7 +91,7 @@ export function toTemplate(prompt: string, fill?: PlaceholderFill): { text: stri
   return { text, variables };
 }
 
-/** Trennt den ersten Absatz ab (bis zur ersten Leerzeile). Ohne zweiten Absatz bleibt alles in `user`. */
+/** Splits off the first paragraph (up to the first blank line). Without a second paragraph everything stays in `user`. */
 export function splitFirstParagraph(text: string): { system: string | null; user: string } {
   const match = /\n[ \t]*\n/.exec(text);
   if (!match) return { system: null, user: text };
@@ -101,7 +100,7 @@ export function splitFirstParagraph(text: string): { system: string | null; user
   return system && user ? { system, user } : { system: null, user: text };
 }
 
-/** Hat der Prompt mehr als einen Absatz? Sonst gibt es nichts, das zur Systemnachricht werden könnte. */
+/** Does the prompt have more than one paragraph? Otherwise there is nothing that could become the system message. */
 export function canSplitSystem(prompt: string): boolean {
   return splitFirstParagraph(prompt.trim()).system !== null;
 }
@@ -112,7 +111,7 @@ function messagesOf(input: PromptExportInput): { system: string | null; user: st
   return { ...parts, variables };
 }
 
-/** Der Rumpf der Anfrage an die Schnittstelle des Ziels. */
+/** The body of the request to the target's interface. */
 export function requestBody(target: ExportTarget, input: PromptExportInput): Record<string, unknown> {
   const { system, user } = messagesOf(input);
   if (target === "anthropic") {
@@ -135,12 +134,12 @@ export function requestBody(target: ExportTarget, input: PromptExportInput): Rec
   };
 }
 
-/** Die Anfrage als JSON, eingerückt. */
+/** The request as JSON, indented. */
 export function exportJson(target: ExportTarget, input: PromptExportInput): string {
   return JSON.stringify(requestBody(target, input), null, 2);
 }
 
-// Wo die Antwort steht, je Ziel, als Pfad für Python (Schlüssel) und JavaScript (Punkte).
+// Where the answer stands, per target, as a path for Python (keys) and JavaScript (dots).
 const REPLY_PATH: Record<ExportTarget, (string | number)[]> = {
   openai: ["choices", 0, "message", "content"],
   anthropic: ["content", 0, "text"],
@@ -167,8 +166,8 @@ function curl(target: ExportTarget, body: string): string {
             `-H "Content-Type: application/json"`,
             `-H "x-goog-api-key: $${KEY_ENV.gemini}"`,
           ];
-  // Der Rumpf kommt als Here-Document mit gequotetem Ende: die Shell ersetzt darin nichts, und eine Zeile, die nur
-  // aus JSON besteht, kann in eingerücktem JSON nicht vorkommen (jeder Text steht dort in Anführungszeichen).
+  // The body comes as a here-document with a quoted end: the shell substitutes nothing in it, and a line consisting only of JSON
+  // can't occur in indented JSON (every text stands in quotation marks there).
   return `${[...head, "--data-binary @- <<'JSON'"].join(" \\\n  ")}\n${body}\nJSON\n`;
 }
 
@@ -196,7 +195,7 @@ function python(target: ExportTarget, body: string): string {
     "import urllib.request",
     "",
     ...(target === "gemini" ? [`MODEL = "${MODEL_PLACEHOLDER}"`, ""] : []),
-    // Eingerücktes JSON ist hier ein gültiges Python-Literal: der Rumpf enthält nur Texte, Zahlen, Listen und Objekte.
+    // Indented JSON is a valid Python literal here: the body contains only texts, numbers, lists and objects.
     `body = ${body}`,
     "",
     "request = urllib.request.Request(",
@@ -250,7 +249,7 @@ function javascript(target: ExportTarget, body: string): string {
   ].join("\n");
 }
 
-/** Ein fertiger Aufruf der Schnittstelle: curl, Python (nur Standardbibliothek) oder JavaScript (fetch, ES-Modul). */
+/** A finished call of the interface: curl, Python (standard library only) or JavaScript (fetch, ES module). */
 export function exportCode(target: ExportTarget, code: ExportCode, input: PromptExportInput): string {
   const indent = code === "python" ? 4 : 2;
   const body = JSON.stringify(requestBody(target, input), null, indent);
@@ -259,10 +258,10 @@ export function exportCode(target: ExportTarget, code: ExportCode, input: Prompt
 }
 
 /**
- * Die Datei `.prompt.md`: YAML-Kopf mit Titel, Schreibweise der Variablen, der Liste der Variablen und (falls gewählt)
- * der Systemnachricht, darunter der Prompt. Texte im Kopf stehen als JSON-Zeichenkette, die YAML wörtlich liest.
- * Wie jede heruntergeladene Datei ist sie als KI-erzeugt gekennzeichnet (shared/lib/ai-marker.ts), hier im Kopf,
- * weil ein Kommentar vor dem Kopf ihn für die meisten Leser unbrauchbar machte.
+ * The `.prompt.md` file: YAML header with title, notation of the variables, the list of variables and (if chosen) the system
+ * message, below it the prompt. Texts in the header stand as a JSON string that YAML reads literally. Like every downloaded file it
+ * is marked as AI-generated (shared/lib/ai-marker.ts), here in the header, because a comment before the header would make it
+ * unusable for most readers.
  */
 export function exportPromptFile(input: PromptExportInput): string {
   const { system, user, variables } = messagesOf(input);
@@ -280,7 +279,7 @@ export function exportPromptFile(input: PromptExportInput): string {
   return `${head.join("\n")}\n\n${user}\n`;
 }
 
-/** Dateiname aus dem Titel: "Brief an den Vermieter" wird `brief-an-den-vermieter.prompt.md`. */
+/** File name from the title: "Brief an den Vermieter" becomes `brief-an-den-vermieter.prompt.md`. */
 export function promptFileName(title: string): string {
   const base = slug(title, "-").slice(0, 60).replace(/-+$/, "");
   return `${base || "prompt"}.prompt.md`;

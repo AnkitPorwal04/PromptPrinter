@@ -4,8 +4,8 @@ const ENGLISH_MONTHS = [
 ];
 
 /**
- * Ein britisch ausgeschriebenes Datum ("25 November 2026", wie `LEGAL.lastUpdated`) als ISO-Datum (JJJJ-MM-TT);
- * `undefined`, wenn das Format nicht passt, statt eines falschen Datums.
+ * A date written out in British style ("25 November 2026", like `LEGAL.lastUpdated`) as an ISO date (YYYY-MM-DD); `undefined` if
+ * the format doesn't fit, instead of a wrong date.
  */
 export function isoFromEnglishDate(text: string): string | undefined {
   const match = /^(\d{1,2}) (\p{L}+) (\d{4})$/u.exec(text.trim());

@@ -1,6 +1,5 @@
-// Diese Datei lädt auch scripts/reconcile-project-files-storage.mjs, mit Node selbst und ohne Bundler. Deshalb bleibt
-// sie ohne Importe und ohne TypeScript, das Node nicht einfach weglassen kann (enum, namespace); der Test des Skripts
-// lädt sie so, wie Node es tut.
+// scripts/reconcile-project-files-storage.mjs also loads this file, with Node itself and without a bundler. So it stays without
+// imports and without TypeScript that Node can't simply omit (enum, namespace); the script's test loads it as Node does.
 
 /**
  * How many storage paths go into one `storage.remove()` call.
@@ -24,11 +23,10 @@ export function chunkPaths(paths: string[], size: number = STORAGE_REMOVE_BATCH)
 }
 
 /**
- * Entfernt jeden Pfad, in Stapeln, und macht weiter, wenn ein Stapel scheitert.
+ * Removes every path, in batches, and carries on if a batch fails.
  *
- * Unabhängige Stapel mit Absicht: ein übrig gebliebenes Objekt ist unsichtbar und harmlos (Migration 0029), alle
- * liegen zu lassen, weil ein Stapel scheiterte, nicht. Gibt zurück, wie viele Pfade in gescheiterten Stapeln standen,
- * damit der Aufrufer eine Zahl melden kann, statt zu raten.
+ * Independent batches on purpose: a leftover object is invisible and harmless (migration 0029), leaving all because one batch
+ * failed is not. Returns how many paths stood in failed batches so the caller can report a number instead of guessing.
  */
 export async function removeAllPaths(
   remove: (paths: string[]) => Promise<{ error: unknown } | void>,
@@ -49,17 +47,17 @@ export async function removeAllPaths(
   return { removed, failed };
 }
 
-/** So viele Einträge holt ein `list()`-Aufruf. Ohne Angabe liefert Storage 100 und sagt nicht, ob es mehr gibt. */
+/** This many entries one `list()` call fetches. Without a statement Storage delivers 100 and doesn't say whether there are more. */
 export const STORAGE_LIST_PAGE = 100;
 
 type ListOptions = { limit: number; offset: number; sortBy: { column: string; order: string } };
 type ListPage = PromiseLike<{ data: { name: string; id?: string | null }[] | null; error: unknown }>;
 
 /**
- * Alle Objekte eines Buckets unter `folder`, auch in Unterordnern: `list()` zeigt eine Ebene, ein Eintrag ohne `id` ist
- * ein Ordner. So findet das Löschen eines Kontos auch Objekte, auf die keine Zeile mehr zeigt.
+ * All objects of a bucket under `folder`, also in subfolders: `list()` shows one level, an entry without `id` is a folder. So
+ * deleting an account also finds objects that no row points at any more.
  *
- * WIRFT bei einem Lesefehler, statt eine halbe Liste zu liefern.
+ * THROWS on a read error instead of delivering half a list.
  */
 export async function listObjectPaths(
   list: (prefix: string, options: ListOptions) => ListPage,
@@ -84,24 +82,24 @@ export async function listObjectPaths(
   return paths;
 }
 
-/** So viele Zeilen liefert PostgREST höchstens pro Antwort (Standard-max-rows). */
+/** This many rows PostgREST delivers at most per answer (default max-rows). */
 export const POSTGREST_PAGE_SIZE = 1000;
 
 type PathPage = PromiseLike<{ data: { storage_path: string }[] | null; error: unknown }>;
 
 /**
- * Liest alle `storage_path`-Werte einer Abfrage, seitenweise.
+ * Reads all `storage_path` values of a query, page by page.
  *
- * PostgREST kappt eine Antwort bei 1000 Zeilen, ohne das zu melden. Wer die Pfade für das Aufräumen von
- * Storage-Objekten einsammelt und nach der ersten Seite aufhört, lässt alles dahinter als Waisen im Bucket
- * zurück, zu denen keine Zeile mehr zeigt (und die nach dem Löschen des Kontos niemandem mehr gehören).
+ * PostgREST cuts an answer at 1000 rows without saying so. Whoever collects the paths for cleaning up storage objects and stops
+ * after the first page leaves everything behind as orphans in the bucket that no row points at any more (and that belong to nobody
+ * after the account is deleted).
  *
- * `page(from, to)` liefert die Zeilen `from` bis `to` (beide eingeschlossen) und sollte nach einer stabilen
- * Spalte sortieren (`id`), sonst sind zwei Seiten derselben Abfrage nicht garantiert überschneidungsfrei.
+ * `page(from, to)` delivers rows `from` to `to` (both included) and should sort by a stable column (`id`), otherwise two pages of
+ * the same query aren't guaranteed free of overlap.
  *
- * WIRFT bei einem Lesefehler, statt eine halbe Liste zu liefern: der Aufrufer entscheidet, ob er den Fehler meldet
- * (Konto löschen: ja, aber nicht abbrechen) oder verschluckt. Mit `keepPartialOnError` kommen stattdessen die Pfade
- * der Seiten zurück, die gelesen wurden (Chat oder Projekt löschen, `attachment-storage.ts`).
+ * THROWS on a read error instead of delivering half a list: the caller decides whether to report the error (delete account: yes,
+ * but don't abort) or swallow it. With `keepPartialOnError` the paths of the pages that were read come back instead (delete chat or
+ * project, `attachment-storage.ts`).
  */
 export async function collectStoragePaths(
   page: (from: number, to: number) => PathPage,

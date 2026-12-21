@@ -5,29 +5,24 @@ import { usePathname } from "next/navigation";
 import { needsFreshDocument } from "@/shared/lib/third-party-paths";
 
 /**
- * Lädt die Seite neu, wenn ein Seitenwechsel im Browser eine Seite erreicht, deren
- * Drittanbieter (Cloudflare Turnstile) die Policy des geladenen
- * Dokuments sperrt.
+ * Reloads the page when a page change in the browser reaches a page whose third party (Cloudflare Turnstile) the loaded
+ * document's policy blocks.
  *
- * Warum, im Einzelnen: shared/lib/third-party-paths.ts. Kurz: die Content-Security-Policy
- * kommt mit dem Dokument und je nach Pfad; Next.js wechselt die Seite ohne neues
- * Dokument. Ohne diese Komponente scheitert das Captcha nach dem Weg Startseite → Login
- * oder nach dem Abmelden.
+ * Why, in detail: shared/lib/third-party-paths.ts. In short: the content security policy comes with the document and depends on
+ * the path; Next.js changes the page without a new document. Without this component the captcha fails after the way start page →
+ * login or after signing out.
  *
- * Gewählt ist ein Neuladen NACH dem Wechsel statt eines Abfangens der Klicks, weil es
- * jeden Weg erfasst: Links, `router.push`, Zurück/Vor, serverseitige Weiterleitungen.
- * Der Preis ist ein kurzes Aufblitzen der Zielseite. Eine Schleife ist ausgeschlossen:
- * nach dem Neuladen ist der Pfad des Dokuments der aktuelle, und `needsFreshDocument`
- * ist dann falsch.
+ * A reload AFTER the change is chosen instead of intercepting the clicks because it catches every way: links, `router.push`,
+ * back/forward, server-side redirects. The price is a short flash of the target page. A loop is ruled out: after the reload the
+ * document's path is the current one, and `needsFreshDocument` is then false.
  *
- * Gerendert wird nichts. Im Root-Layout eingebunden (tests/guards/fresh-document.test.ts
- * hält das fest); eine Client-Komponente mit `usePathname` macht die öffentlichen Seiten
- * nicht dynamisch (static-public-pages.test.ts).
+ * Nothing is rendered. Mounted in the root layout (tests/guards/fresh-document.test.ts pins that); a client component with
+ * `usePathname` doesn't make the public pages dynamic (static-public-pages.test.ts).
  */
 export function FreshDocumentForThirdParties() {
   const pathname = usePathname();
-  // Der Pfad, unter dem DIESES Dokument geladen wurde: das Layout hängt über Seitenwechsel
-  // hinweg, der Anfangswert bleibt. Auf dem Server null, dort gibt es nichts zu laden.
+  // The path under which THIS document was loaded: the layout hangs across page changes, the initial value stays. On the server
+  // null, there is nothing to load.
   const [documentPath] = useState<string | null>(() =>
     typeof window === "undefined" ? null : window.location.pathname
   );

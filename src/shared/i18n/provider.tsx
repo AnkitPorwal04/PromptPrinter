@@ -4,14 +4,13 @@ import { createContext, useContext, useEffect, type ReactNode } from "react";
 import { de, type Messages } from "@/shared/i18n/messages/de";
 import { LOCALE_COOKIE, type Locale } from "@/shared/i18n/locales";
 
-// Das aktive Wörterbuch für Client-Komponenten. Das (app)-Layout liest die
-// Sprache auf dem Server und reicht NUR dieses eine Wörterbuch herein; die
-// anderen Sprachen erreichen den Browser nie.
+// The active dictionary for client components. The (app) layout reads the language on the server and passes in ONLY this one
+// dictionary; the other languages never reach the browser.
 //
-// Ausserhalb jedes Providers gilt Deutsch, nicht `null` und nicht DEFAULT_LOCALE: die Komponenten-Tests rendern
-// ohne Provider und prüfen die deutschen Texte, eine Komponente ausserhalb des Layouts stürzt so nicht ab. Eine
-// öffentliche Seite, die eine solche Komponente zeigt, legt einen Provider mit messagesFor("en") darum (der geteilte
-// Prompt unter /shared). Das kostet das deutsche Wörterbuch im Bundle, einmal, gzip rund 10 KB.
+// Outside every provider German applies, not `null` and not DEFAULT_LOCALE: the component tests render without a provider and check
+// the German texts, so a component outside the layout doesn't crash. A public page that shows such a component wraps it in a
+// provider with messagesFor("en") (the shared prompt under /shared). That costs the German dictionary in the bundle, once, about
+// 10 KB gzipped.
 
 type I18nValue = { locale: Locale; t: Messages };
 
@@ -26,17 +25,14 @@ export function I18nProvider({
   locale: Locale;
   messages: Messages;
   /**
-   * Die Sprache kam aus dem Profil, nicht aus dem Cookie (neues Gerät).
-   * Dann schreibt der Provider den Cookie nach, damit auch die API-Routen,
-   * die nur den Cookie lesen, ab jetzt in dieser Sprache antworten.
+   * The language came from the profile, not from the cookie (new device). The provider then writes the cookie so the API routes that
+   * only read the cookie also answer in this language from now on.
    */
   persistCookie?: boolean;
   children: ReactNode;
 }) {
-  // <html lang> gehört dem Root-Layout und steht dort fest auf "en" (es
-  // darf keine Request-Daten lesen, sonst werden alle öffentlichen Seiten
-  // dynamisch, siehe tests/guards/static-public-pages.test.ts). Hier, in der
-  // App, zieht es der Client nach und stellt es beim Verlassen zurück.
+  // <html lang> belongs to the root layout and stands fixed at "en" there (it may not read request data, otherwise all public pages
+  // become dynamic, see tests/guards/static-public-pages.test.ts). Here, in the app, the client sets it and restores it on leaving.
   useEffect(() => {
     const html = document.documentElement;
     const previous = html.lang;
@@ -54,12 +50,12 @@ export function I18nProvider({
   return <I18nContext.Provider value={{ locale, t: messages }}>{children}</I18nContext.Provider>;
 }
 
-/** Das Wörterbuch der aktiven Sprache. */
+/** The dictionary of the active language. */
 export function useT(): Messages {
   return useContext(I18nContext).t;
 }
 
-/** Die aktive Sprache, für Intl-Formatierung und Mehrzahl. */
+/** The active language, for Intl formatting and plurals. */
 export function useLocale(): Locale {
   return useContext(I18nContext).locale;
 }

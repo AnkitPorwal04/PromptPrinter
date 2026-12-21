@@ -13,8 +13,8 @@ describe("PLAN_LIMITS", () => {
     expect(Object.keys(PLAN_LIMITS)).toEqual(["free"]);
   });
 
-  // Ohne eigenen Key bleibt Free nur der Gratis-Rahmen (server/free-trial.ts), kein Kontingent auf dem Server-Key:
-  // eine Zahl über 0 öffnete den Server-Key ohne die Grenzen des Rahmens (je IP, eigenes Tagesbudget).
+  // Without its own key Free has only the free allowance (server/free-trial.ts), no quota on the server key: a number above 0 would
+  // open the server key without the allowance's limits (per IP, own daily budget).
   it("gibt Free keinen eigenen Zugang zum Server-Key, nur den Gratis-Rahmen", () => {
     expect(PLAN_LIMITS.free.chatMessages).toBe(0);
     expect(FREE_TRIAL.prompts).toBeGreaterThan(0);
@@ -61,8 +61,8 @@ describe("resolvePlan", () => {
     }
   });
 
-  // Eine Zeile mit plan = 'pro' aus der Zeit mit Bezahlung bleibt in der Datenbank stehen. Sie darf weder abstürzen
-  // (PLAN_LIMITS.pro gibt es nicht) noch den Server-Key öffnen.
+  // A row with plan = 'pro' from the time with payment stays in the database. It may neither crash (PLAN_LIMITS.pro doesn't exist)
+  // nor open the server key.
   it("behandelt eine alte Zeile mit plan = 'pro' wie Free", () => {
     expect(resolvePlan({ plan: "pro", is_admin: false })).toEqual({
       plan: "free",

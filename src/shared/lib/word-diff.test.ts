@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { diffWords, hasChanges, type DiffPart } from "./word-diff";
 
-/** Beide Fassungen müssen aus den Teilen wieder entstehen. */
+/** Both versions must arise again from the parts. */
 function rebuild(parts: DiffPart[]): { before: string; after: string } {
   return {
     before: parts.filter((p) => p.kind !== "added").map((p) => p.text).join(""),
@@ -90,7 +90,7 @@ describe("diffWords", () => {
     const after = Array.from({ length: 300 }, (_, i) => (i % 2 ? `x${i} y${i} z${i}` : `a${i} b${i} c${i}`)).join("\n");
     const parts = diffWords(before, after, 50);
     expect(rebuild(parts)).toEqual({ before, after });
-    // Auf Zeilen: unveränderte Zeilen bleiben gleich, statt dass alles neu wäre.
+    // On lines: unchanged lines stay the same instead of everything being new.
     expect(parts.find((p) => p.kind === "same")?.text).toContain("a0 b0 c0\n");
   });
 

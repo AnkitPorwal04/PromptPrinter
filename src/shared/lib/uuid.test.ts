@@ -3,7 +3,7 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { isUuid } from "./uuid";
 
-/** Ein eigenes Muster für eine ganze UUID: verankert am Anfang, acht Hexzeichen, Strich. */
+/** A pattern of its own for a whole UUID: anchored at the start, eight hex characters, hyphen. */
 const ANCHORED_COPY = /\^\[0-9a-f(?:A-F)?\]\{8\}-/i;
 
 function sources(dir: string): string[] {
@@ -23,8 +23,7 @@ describe("isUuid", () => {
     expect(isUuid("")).toBe(false);
   });
 
-  // Eine abweichende Kopie (Anker, Gross- und Kleinschreibung) liesse zwei Stellen dieselbe Kennung verschieden
-  // beurteilen.
+  // A differing copy (anchor, case) would let two places judge the same identifier differently.
   it("ist im ganzen src/ die einzige Prüfung einer ganzen UUID", () => {
     const root = join(process.cwd(), "src");
     const withPattern = sources(root)

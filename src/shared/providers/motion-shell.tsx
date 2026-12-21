@@ -2,33 +2,26 @@
 
 import { LazyMotion, MotionConfig, domAnimation } from "framer-motion";
 
-// `LazyMotion` mit `domAnimation` statt der vollen Engine: Animationen, Varianten, Hover/Tap/Fokus,
-// `whileInView` und `AnimatePresence`-Exit bleiben, Layout-Animationen (`layout`) und Ziehen
-// (`drag`) fallen weg, die die App nicht nutzt. Dafür gilt überall `m.*` statt `motion.*`
-// (`tests/guards/lazy-motion.test.ts`), sonst läge die volle Engine wieder im ersten Chunk
-// (Audit 2026-10-18, #135).
+// `LazyMotion` with `domAnimation` instead of the full engine: animations, variants, hover/tap/focus, `whileInView` and
+// `AnimatePresence` exit stay, layout animations (`layout`) and dragging (`drag`) drop out, which the app doesn't use. In return
+// `m.*` applies everywhere instead of `motion.*` (`tests/guards/lazy-motion.test.ts`), otherwise the full engine would lie in the
+// first chunk again (#135).
 //
-// Bewusst synchron (`features={domAnimation}`) und nicht als nachgeladener Chunk: gemessen
-// (Lighthouse mobil, fünf Läufe im Wechsel) brachte das Nachladen keinen kürzeren Hauptthread,
-// aber eine spätere größte Inhaltsdarstellung, weil jedes `initial={{ opacity: 0 }}` bis zum
-// Eintreffen der Funktionen unsichtbar blieb.
+// Deliberately synchronous (`features={domAnimation}`) and not as a lazily loaded chunk: measured (Lighthouse mobile, five runs in
+// alternation), lazy loading brought no shorter main thread but a later largest contentful paint, because every
+// `initial={{ opacity: 0 }}` stayed invisible until the functions arrived.
 
 /**
- * `prefers-reduced-motion` für den gesamten Baum, öffentlich wie eingeloggt.
+ * `prefers-reduced-motion` for the whole tree, public and signed-in.
  *
- * framer-motion respektiert die Systemeinstellung **nicht** von sich aus —
- * ohne dieses `reducedMotion="user"` animiert jede `m.*`-Komponente auch
- * dann, wenn der Nutzer im Betriebssystem Bewegung abbestellt hat.
+ * framer-motion does **not** respect the system setting by itself: without this `reducedMotion="user"` every `m.*` component
+ * animates even if the user has turned motion off in the operating system.
  *
- * Sass bis Planpunkt B-2 im ThemeProvider und ist bei dessen Umzug in den
- * eingeloggten Bereich hier ausgezogen: das Theme ist eine Vorliebe, dies ist
- * eine Barrierefreiheits-Einstellung. Sie darf nicht davon abhängen, in
- * welchem Teil der App man gerade ist — die Landing Page ist mit Abstand die
- * bewegteste Fläche des Produkts.
+ * It lives here rather than in the ThemeProvider: the theme is a preference, this is an accessibility setting. It must not depend
+ * on which part of the app one is in: the landing page is by far the most animated surface of the product.
  *
- * Eine Client-Komponente im Root-Layout macht die Seite **nicht** dynamisch;
- * nur ein `headers()`/`cookies()`-Aufruf täte das. Die öffentlichen Seiten
- * bleiben damit statisch ausliefer­bar.
+ * A client component in the root layout does **not** make the page dynamic; only a `headers()`/`cookies()` call would. The public
+ * pages thus stay statically deliverable.
  */
 export function MotionShell({ children }: { children: React.ReactNode }) {
   return (

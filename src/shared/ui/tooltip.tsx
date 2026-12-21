@@ -3,24 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/shared/lib/utils";
 
-// Ein Tooltip, wie ihn ChatGPT und Claude am Plus-Knopf des Composers zeigen:
-// eine kleine dunkle Pille mit dem Namen der Aktion, kurz nach dem Hovern.
-//
-// Es ist bewusst NUR eine Ergänzung. Der Knopf selbst trägt denselben Text als
-// aria-label, deshalb ist die Pille aria-hidden: ein Screenreader hört den
-// Namen einmal, nicht zweimal. Und weil ein Tooltip nie der einzige Weg zu
-// einer Information sein darf, steht auf Touch-Geräten (kein Hover) nichts
-// Wichtiges nur hier.
-//
-// Zwei Auslöser, mit Absicht verschieden schnell:
-//   * Maus-Hover erst nach einer kurzen Verzögerung (HOVER_DELAY_MS), damit
-//     ein Mauszeiger, der nur vorbeifährt, nichts aufblitzen lässt.
-//   * Tastaturfokus sofort. Ein Klick setzt ebenfalls den Fokus, und die Pille
-//     bliebe dann stehen, während der Dateidialog offen ist und danach weiter:
-//     genau das soll sie nicht. Deshalb zählt ein Fokus nicht, der zwischen
-//     pointerdown und pointerup kommt (Ref `pressing`). `:focus-visible` allein
-//     reicht dafür nicht, weil nicht jede Umgebung es nach einem Klick ablehnt
-//     (jsdom 31 behandelt es wie `:focus`).
+// A tooltip as ChatGPT and Claude show it on the composer's plus button: a small dark pill with the action's name, shortly after hovering.
+// It is deliberately ONLY an addition. The button itself carries the same text as aria-label, so the pill is aria-hidden: a screen
+// reader hears the name once, not twice. And because a tooltip must never be the only way to an information, on touch devices (no
+// hover) nothing important stands only here.
+// Two triggers, deliberately of different speed:
+//   * Mouse hover only after a short delay (HOVER_DELAY_MS), so a pointer that merely passes by makes nothing flash.
+//   * Keyboard focus at once. A click also sets the focus, and the pill would then stay while the file dialog is open and after:
+//     exactly what it shouldn't. So a focus that comes between pointerdown and pointerup doesn't count (ref `pressing`).
+//     `:focus-visible` alone isn't enough, because not every environment rejects it after a click (jsdom 31 treats it like `:focus`).
 
 const HOVER_DELAY_MS = 400;
 
@@ -33,9 +24,8 @@ export function Tooltip({
   label: string;
   children: React.ReactNode;
   /**
-   * Wo die Pille unter dem Auslöser sitzt. "start" bündig am linken Rand: ein
-   * Knopf am linken Rand des Composers würde eine zentrierte Pille aus dem
-   * Container (und auf dem Handy aus dem Bildschirm) schieben.
+   * Where the pill sits below the trigger. "start" flush with the left edge: a button at the composer's left edge would push a
+   * centred pill out of the container (and on the phone off the screen).
    */
   align?: "center" | "start";
   className?: string;
@@ -49,7 +39,7 @@ export function Tooltip({
     timer.current = null;
   }
 
-  // Beim Verschwinden des Auslösers darf kein Timer mehr feuern.
+  // When the trigger disappears no timer may fire any more.
   useEffect(
     () => () => {
       if (timer.current) clearTimeout(timer.current);
@@ -61,8 +51,7 @@ export function Tooltip({
     <span
       className={cn("relative inline-flex", className)}
       onPointerEnter={(e) => {
-        // Touch löst pointerenter beim Antippen aus: dort kein Tooltip, es gibt
-        // keinen Hover, und er bliebe nach dem Tippen stehen.
+        // Touch fires pointerenter on tapping: no tooltip there, there is no hover, and it would stay after the tap.
         if (e.pointerType !== "mouse") return;
         cancel();
         timer.current = setTimeout(() => setOpen(true), HOVER_DELAY_MS);
@@ -73,7 +62,7 @@ export function Tooltip({
         setOpen(false);
       }}
       onPointerDown={() => {
-        // Wer klickt, hat die Antwort auf "was macht das?" schon gegeben.
+        // Whoever clicks has already given the answer to "what does this do?".
         pressing.current = true;
         cancel();
         setOpen(false);

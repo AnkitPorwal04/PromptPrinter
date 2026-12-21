@@ -1,13 +1,10 @@
-// Die Sprachen der eingeloggten App (Entscheid 29.09.2026). Die öffentliche
-// Website und die Anmeldung sind englisch und haben keine Sprachwahl (Kasums
-// Entscheid für Reichweite, Changelog). In der App ist Englisch der Standard für
-// alle, die keine Sprache gewählt haben; Konten aus der Zeit davor behalten
-// Deutsch (defaultLocaleFor in server/i18n.ts).
+// The languages of the signed-in app. The public website and the sign-in are English and have no language choice (Kasum's decision
+// for reach, changelog). In the app English is the default for everyone who hasn't chosen a language; accounts from before keep
+// German (defaultLocaleFor in server/i18n.ts).
 //
-// Eine neue Sprache kommt so dazu: Code hier in LOCALES, Eigenname und Tags
-// darunter, ein Wörterbuch unter messages/<code>.ts, eingetragen in
-// server/i18n.ts. TypeScript meldet jeden fehlenden Schlüssel, weil jedes
-// Wörterbuch den Typ `Messages` aus de.ts erfüllen muss.
+// A new language is added like this: code here in LOCALES, its own name and tags below, a dictionary under messages/<code>.ts,
+// registered in server/i18n.ts. TypeScript reports every missing key because every dictionary must satisfy the type `Messages`
+// from de.ts.
 
 export const LOCALES = ["de", "en", "fr", "it", "es"] as const;
 
@@ -15,10 +12,10 @@ export type Locale = (typeof LOCALES)[number];
 
 export const DEFAULT_LOCALE: Locale = "en";
 
-/** Cookie mit der gewählten Sprache (siehe cookie-inventory.ts). */
+/** Cookie with the chosen language (see cookie-inventory.ts). */
 export const LOCALE_COOKIE = "pp-locale";
 
-/** So nennt sich jede Sprache selbst, damit man sie auch findet, wenn man die aktuelle nicht liest. */
+/** Each language names itself so it can be found even when one can't read the current one. */
 export const LOCALE_NAMES: Record<Locale, string> = {
   de: "Deutsch",
   en: "English",
@@ -28,14 +25,12 @@ export const LOCALE_NAMES: Record<Locale, string> = {
 };
 
 /**
- * - `intl`: für Datum, Zahlen und Mehrzahl (Intl.*). Deutsch als de-CH,
- *   das Produkt kommt aus Basel und schreibt auch sonst Schweizer Deutsch.
- * - `speech`: für die Spracherkennung im Sprachmodus (Web Speech API).
+ * - `intl`: for dates, numbers and plurals (Intl.*). German as de-CH, the product comes from Basel and writes Swiss German elsewhere too.
+ * - `speech`: for speech recognition in voice mode (Web Speech API).
  */
 export const LOCALE_TAGS: Record<Locale, { intl: string; speech: string }> = {
   de: { intl: "de-CH", speech: "de-DE" },
-  // Britisch: Datum als "29 Sept 2026" statt "Sep 29, 2026", näher an der
-  // europäischen Reihenfolge, in der der Rest der App denkt.
+  // British: date as "29 Sept 2026" instead of "Sep 29, 2026", closer to the European order the rest of the app thinks in.
   en: { intl: "en-GB", speech: "en-US" },
   fr: { intl: "fr-FR", speech: "fr-FR" },
   it: { intl: "it-IT", speech: "it-IT" },
@@ -43,9 +38,8 @@ export const LOCALE_TAGS: Record<Locale, { intl: string; speech: string }> = {
 };
 
 /**
- * Englischer Name der Sprache, für Anweisungen an ein Modell ("Write the
- * values in German"). Die Projekt-Analyse schreibt so in der Sprache der
- * Oberfläche statt in der der Quellen (Audit 23.09.2026, F-7).
+ * English name of the language, for instructions to a model ("Write the values in German"). That way the project analysis writes in
+ * the interface's language instead of that of the sources.
  */
 export const LOCALE_ENGLISH_NAMES: Record<Locale, string> = {
   de: "German",

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 const SITE_NAME = "PromptPrinter";
 
-/** Die Karte aus src/app/opengraph-image.tsx, Grösse wie dort festgelegt. */
+/** The card from src/app/opengraph-image.tsx, size as fixed there. */
 const SOCIAL_IMAGE = {
   url: "/opengraph-image",
   width: 1200,
@@ -11,32 +11,25 @@ const SOCIAL_IMAGE = {
 };
 
 /**
- * Die Metadaten einer öffentlichen Seite aus einer Hand.
+ * The metadata of a public page from one hand.
  *
- * Next merged `alternates`, `openGraph` und `twitter` nicht pro Feld: was eine
- * Seite nicht selbst setzt, erbt sie als ganzes Objekt aus dem Root-Layout.
- * Das hat zweimal zu stillen Fehlern geführt:
+ * Next doesn't merge `alternates`, `openGraph` and `twitter` per field: whatever a page doesn't set itself it inherits as a whole
+ * object from the root layout. That has led to silent errors twice:
  *
- * - Ohne eigenes `alternates` trug jede Unterseite das Canonical "/" und gab
- *   sich als Startseite aus (behoben am 28.09.2026, bei den Formularseiten am
- *   01.10.2026).
- * - Ohne eigenes `openGraph` zeigte jede geteilte Unterseite Titel,
- *   Beschreibung und `og:url` der Startseite. Ein Link auf /open-source in
- *   WhatsApp, Slack oder LinkedIn sah aus wie ein Link auf die Startseite.
+ * - Without its own `alternates` every subpage carried the canonical "/" and posed as the start page.
+ * - Without its own `openGraph` every shared subpage showed the start page's title, description and `og:url`. A link to
+ *   /open-source in WhatsApp, Slack or LinkedIn looked like a link to the start page.
  *
- * Deshalb setzt diese Funktion alle drei aus denselben drei Angaben.
+ * So this function sets all three from the same three statements.
  *
- * Das Vorschaubild muss dabei ausdrücklich mit: Next hängt das Bild aus
- * src/app/opengraph-image.tsx nur an das `openGraph` des Segments, in dem die
- * Datei liegt (das Root-Layout). Eine Seite mit eigenem `openGraph` ersetzt
- * dieses Objekt ganz und stünde ohne Bild da (am gebauten HTML gesehen).
+ * The preview image must expressly come along: Next attaches the image from src/app/opengraph-image.tsx only to the `openGraph` of
+ * the segment in which the file lies (the root layout). A page with its own `openGraph` replaces that object entirely and would
+ * stand without an image (seen in the built HTML).
  *
- * `path` ist relativ, `metadataBase` im Root-Layout macht daraus die
- * absolute Adresse.
+ * `path` is relative, `metadataBase` in the root layout turns it into the absolute address.
  *
- * Eine Seite, die ihr eigenes Thema im Vorschaubild zeigt (Hilfe-Artikel,
- * Vergleiche), nennt es mit `image`. Ein Artikel nennt zusätzlich `article`:
- * dann ist `og:type` "article" und trägt dieselben Daten wie die Autorenzeile.
+ * A page that shows its own topic in the preview image (help articles, comparisons) names it with `image`. An article additionally
+ * names `article`: then `og:type` is "article" and carries the same data as the byline.
  */
 export function pageMetadata({
   title,
@@ -46,20 +39,19 @@ export function pageMetadata({
   image,
   article,
 }: {
-  /** Kurz, ohne Markenname: das Root-Layout hängt " · PromptPrinter" an. */
+  /** Short, without brand name: the root layout appends " · PromptPrinter". */
   title: string;
   description: string;
-  /** Der Pfad der Seite, z. B. "/open-source". */
+  /** The page's path, e.g. "/open-source". */
   path: string;
   /**
-   * Für Titel, die den Markennamen schon enthalten ("PromptPrinter oder
-   * Prompt-Vorlagen?"). Ohne das stünde er zweimal im Titel, einmal im Satz
-   * und einmal als Anhang, und der Titel würde in der Suche abgeschnitten.
+   * For titles that already contain the brand name ("PromptPrinter oder Prompt-Vorlagen?"). Without it the name would stand twice in
+   * the title, once in the sentence and once as the suffix, and the title would be cut off in search.
    */
   titleStandsAlone?: boolean;
-  /** Das Vorschaubild dieser Seite statt der Karte der Startseite. */
+  /** This page's preview image instead of the start page's card. */
   image?: { url: string; alt: string };
-  /** Macht die Seite zu einem Artikel; Daten als ISO-Datum, `authors` als Adresse der Autorenseite. */
+  /** Makes the page an article; dates as ISO dates, `authors` as the address of the author page. */
   article?: { publishedTime: string; modifiedTime: string; authors: string[] };
 }): Metadata {
   const socialImage = image ? { ...SOCIAL_IMAGE, ...image } : SOCIAL_IMAGE;

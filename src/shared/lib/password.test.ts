@@ -43,15 +43,14 @@ describe("password rule", () => {
   });
 });
 
-// Betriebs-Audit 04.10.2026: Supabases Prüfung gegen geleakte Passwörter ist aus
-// (bezahlter Tarif), und zehn Zeichen halten "password123" nicht auf — das sind
-// elf. Die lokale Prüfung ist die zweite Hürde ohne Drittdienst.
+// Supabase's check against leaked passwords is off (paid plan), and ten characters don't stop "password123": that is eleven. The
+// local check is the second hurdle without a third-party service.
 describe("weakPasswordReason", () => {
   it.each([
     "1234567890",
     "qwertyuiop",
     "1q2w3e4r5t",
-    "QWERTYUIOP", // Gross-/Kleinschreibung ändert nichts
+    "QWERTYUIOP", // upper/lower case changes nothing
     "passwordpassword",
   ])("weist das bekannte Passwort %s ab", (password) => {
     expect(weakPasswordReason(password)).toBe("common");
@@ -102,7 +101,7 @@ describe("weakPasswordReason", () => {
 
   it("prüft die E-Mail nur, wenn eine gegeben ist, und erst ab vier Zeichen im Namensteil", () => {
     expect(weakPasswordReason("xx-kasumbajrami-xx")).toBeNull();
-    // "ab" ist kurz genug, um zufällig in jedem zweiten Passwort zu stecken.
+    // "ab" is short enough to sit by chance in every second password.
     expect(weakPasswordReason("kab-ist-eine-gute-idee", "ab@example.com")).toBeNull();
   });
 
@@ -110,17 +109,16 @@ describe("weakPasswordReason", () => {
     expect(weakPasswordReason("meinegmailadresse-ist-geheim-x", "kasum@gmail.com")).toBeNull();
   });
 
-  // Die Kehrseite zählt genauso: eine Prüfung, die gute Passwörter abweist,
-  // treibt Leute zu schlechten. Das hier sind gewöhnliche, gute Eingaben.
+  // The flip side counts just as much: a check that rejects good passwords drives people to bad ones. These are ordinary, good inputs.
   it.each([
     "correct horse battery staple",
     "Tr0ub4dor&3-xyz-Basel",
     "k9#Lm2$vQ8wZp",
     "mein-hund-heisst-bello-1987",
-    "Sommer in Basel 2024", // enthält ein Basiswort, ist aber mehr als das Wort
+    "Sommer in Basel 2024", // contains a base word, but is more than the word
     "Der Hund Bellt Nachts",
     "7Dkq-xP2m-Lw9z",
-    "passwordmanagerrocks", // Basiswort als Teilstring, nicht als Kern
+    "passwordmanagerrocks", // base word as a substring, not as the core
     "adminpanelfuermich1",
   ])("lässt %s durch", (password) => {
     expect(weakPasswordReason(password, "du@example.com")).toBeNull();
@@ -146,8 +144,7 @@ describe("die Passwortlisten selbst", () => {
   });
 
   it("führen in COMMON_PASSWORDS nur Werte, die die Längenregel überhaupt durchlässt", () => {
-    // Alles Kürzere weist isPasswordLongEnough ohnehin ab: ein solcher Eintrag
-    // wäre toter Text, der nur die Liste verlängert.
+    // Anything shorter is rejected by isPasswordLongEnough anyway: such an entry would be dead text that only lengthens the list.
     for (const entry of COMMON_PASSWORDS) {
       expect(entry.length, entry).toBeGreaterThanOrEqual(MIN_PASSWORD_LENGTH);
     }
@@ -160,9 +157,8 @@ describe("die Passwortlisten selbst", () => {
   });
 
   it("sind so klein, dass sie kein Gewicht ins Bundle bringen", () => {
-    // Eine lange Liste im Client-Bundle kostet jeden Besucher Bytes für eine
-    // Seite, die er selten braucht (Begründung in common-passwords.ts). Wer sie
-    // wirklich ausbauen will, schaltet stattdessen die Supabase-Prüfung ein.
+    // A long list in the client bundle costs every visitor bytes for a page they rarely need (reasoning in common-passwords.ts).
+    // Whoever really wants to expand it switches on the Supabase check instead.
     expect(COMMON_PASSWORDS.size + COMMON_BASE_WORDS.size).toBeLessThan(400);
   });
 });

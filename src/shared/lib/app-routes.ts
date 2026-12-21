@@ -1,35 +1,28 @@
-// Die Routenlisten der Zugangsregel, an EINER Stelle: die Pfade der eingeloggten
-// App (APP_PREFIXES) und alles, was ein abgemeldeter Besucher erreichen darf
-// (PUBLIC_PREFIXES, PUBLIC_EXACT). Wer eine Seite hinzufügt, trägt sie hier ein.
+// The route lists of the access rule, in ONE place: the paths of the signed-in app (APP_PREFIXES) and everything a signed-out
+// visitor may reach (PUBLIC_PREFIXES, PUBLIC_EXACT). Whoever adds a page enters it here.
 //
-// Drei Stellen müssen dieselbe Antwort auf "gehört dieser Pfad zur App?"
-// geben: die Login-Umleitung (server/supabase/middleware.ts), die CSP-Wahl in src/proxy.ts
-// (Nonce-Policy nur für die App) und robots.ts (nicht crawlen). Vorher trug
-// robots.ts eine eigene Kopie der Liste, und die Login-Umleitung kam ganz ohne aus,
-// weil sie alles Unbekannte auf /login schickte. Das war für Suchmaschinen
-// falsch: eine tote Adresse antwortete mit 307 auf eine Seite mit Status 200,
-// nie mit 404.
+// Three places must give the same answer to "does this path belong to the app?": the login redirect (server/supabase/middleware.ts),
+// the CSP choice in src/proxy.ts (nonce policy only for the app) and robots.ts (don't crawl). Each kept its own copy of the list,
+// or went without, sending everything unknown to /login; that was wrong for search engines: a dead address answered with 307 to a
+// page with status 200, never with 404.
 //
-// Dass die Listen vollständig sind, prüft tests/guards/route-access.test.ts
-// gegen die Ordner unter src/app. Ein neuer Ordner ohne Eintrag hier lässt den
-// Test scheitern, statt still nur noch vom (app)-Layout bewacht zu werden (App)
-// oder abgemeldet mit 404 zu antworten (öffentlich).
+// That the lists are complete is checked by tests/guards/route-access.test.ts against the folders under src/app. A new folder
+// without an entry here makes the test fail, instead of being silently guarded only by the (app) layout (app) or answering 404
+// signed out (public).
 export const APP_PREFIXES = [
   "/chats",
   "/projects",
   "/prompts",
   "/settings",
   "/usage",
-  // Bestätigung der Terminal-Anmeldung (api/cli), eingeloggt und ohne Link-Code.
+  // Confirmation of the terminal sign-in (api/cli), signed in and without a link code.
   "/cli",
-  // Leitet seit 2026-09-29 per next.config.ts auf /usage um und erreicht den
-  // Proxy deshalb nie. Bleibt gelistet, damit robots.txt die alte Adresse
-  // weiter ausschliesst.
+  // Redirects to /usage via next.config.ts and therefore never reaches the proxy. Stays listed so robots.txt keeps excluding the old address.
   "/admin",
 ] as const;
 
 // Everything a signed-out visitor may reach. Anything not listed needs a
-// session (Security-Audit finding M-7).
+// session.
 //
 // This used to be the other way round — an allowlist of PROTECTED prefixes —
 // which is a hand-maintained duplicate of the route tree, and it had already
@@ -48,11 +41,11 @@ export const PUBLIC_PREFIXES = [
   // No "/features": next.config.ts redirects it to /#features, and
   // next.config redirects resolve before the proxy runs, so the path never
   // reaches this check.
-  "/open-source", // kostenlos und Open Source: die Demo, selbst betreiben, die Lizenz
-  "/skill", // der Skill /pp zum Herunterladen
-  "/terminal", // die Terminal-App, im Header "CLI" (/cli ist die Bestätigung der Geräte-Anmeldung)
-  "/mcp", // der MCP-Server der Terminal-App
-  "/shared", // ein per Link geteilter Prompt (server/prompt-share.ts), noindex
+  "/open-source", // free and open source: the demo, self-hosting, the licence
+  "/skill", // the skill /pp to download
+  "/terminal", // the terminal app, "CLI" in the header (/cli is the confirmation of the device sign-in)
+  "/mcp", // the terminal app's MCP server
+  "/shared", // a prompt shared by link (server/prompt-share.ts), noindex
   "/docs",
   "/terms",
   "/cookies",
@@ -62,8 +55,8 @@ export const PUBLIC_PREFIXES = [
   "/contact",
   "/about",
   "/compare",
-  "/tasks", // Was eine KI für eine Aufgabe wissen muss, je Aufgabe eine Seite (features/marketing/lib/task-guides.ts)
-  "/prompt-engineering", // die Prompting-Anleitung (features/marketing/lib/guide-nav.ts)
+  "/tasks", // What an AI must know for a task, one page per task (features/marketing/lib/task-guides.ts)
+  "/prompt-engineering", // the prompting guide (features/marketing/lib/guide-nav.ts)
 ] as const;
 
 // Metadata routes Next serves from the app directory. Exact matches only, so
@@ -77,7 +70,7 @@ export const PUBLIC_EXACT = [
   // which is every AI crawler and every browser that never logged in — got
   // 307'd to /login instead of the file, silently defeating the whole point.
   "/llms.txt",
-  // RFC 9116, der Kontakt für Sicherheitsmeldungen (app/.well-known/security.txt).
+  // RFC 9116, the contact for security reports (app/.well-known/security.txt).
   "/.well-known/security.txt",
 ] as const;
 

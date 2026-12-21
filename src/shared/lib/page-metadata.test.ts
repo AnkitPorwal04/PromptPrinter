@@ -12,9 +12,8 @@ describe("pageMetadata", () => {
     expect(meta.alternates?.canonical).toBe("/open-source");
   });
 
-  // Der Seitentitel bleibt kurz, weil das Root-Layout " · PromptPrinter"
-  // anhängt. Für openGraph und twitter gilt diese Vorlage nicht, dort muss
-  // der Markenname selbst im Titel stehen.
+  // The page title stays short because the root layout appends " · PromptPrinter". That template doesn't apply to openGraph and
+  // twitter, there the brand name itself must stand in the title.
   it("lässt den Seitentitel kurz und schreibt die Marke in die Vorschau", () => {
     expect(meta.title).toBe("Kostenlos und Open Source");
     expect(meta.openGraph?.title).toBe("Kostenlos und Open Source · PromptPrinter");
@@ -41,8 +40,8 @@ describe("pageMetadata", () => {
     expect(own.twitter?.title).toBe("PromptPrinter oder Prompt-Vorlagen?");
   });
 
-  // Eine Seite mit eigenem openGraph erbt das Bild des Root-Layouts nicht
-  // mehr. Ohne diese Angabe hätte jede geteilte Unterseite keine Vorschau.
+  // A page with its own openGraph no longer inherits the root layout's image. Without this statement every shared subpage would have
+  // no preview.
   it("nennt das Vorschaubild selbst", () => {
     const image = { url: "/opengraph-image", width: 1200, height: 630 };
     expect(meta.openGraph?.images).toEqual([expect.objectContaining(image)]);
@@ -54,7 +53,7 @@ describe("pageMetadata", () => {
     expect(meta.openGraph).not.toHaveProperty("publishedTime");
   });
 
-  // #253: ein Hilfe-Artikel zeigt beim Teilen sein eigenes Thema und ist für Aggregatoren ein Artikel.
+  // #253: a help article shows its own topic when shared and is an article for aggregators.
   describe("mit eigenem Bild und Artikeldaten", () => {
     const article = pageMetadata({
       title: "Erste Schritte",

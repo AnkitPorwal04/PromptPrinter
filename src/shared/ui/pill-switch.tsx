@@ -2,12 +2,12 @@ import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 
-// Der Pillen-Umschalter zwischen zwei Ansichten: in der App als Links (shell/components/tab-switcher.tsx), in der
-// Vorschau der Landing als Knöpfe (product-showcase.tsx). Aussehen und Zustand für Hilfstechnik stehen hier.
+// The pill switch between two views: in the app as links (shell/components/tab-switcher.tsx), in the landing page's preview as
+// buttons (product-showcase.tsx). Look and state for assistive technology stand here.
 
 type PillProps = { active: boolean; Icon: LucideIcon; label: string };
 
-/** Die Leiste um die Pillen. `className` setzt nur den Abstand nach aussen. */
+/** The bar around the pills. `className` sets only the outer spacing. */
 export function PillSwitch({ className, children }: { className?: string; children: React.ReactNode }) {
   return (
     <div className={cn(className, "flex items-center gap-1 rounded-lg border border-border bg-surface p-1")}>
@@ -16,7 +16,7 @@ export function PillSwitch({ className, children }: { className?: string; childr
   );
 }
 
-/** Eine Pille, die zu einer Seite führt; die aktive trägt `aria-current`. */
+/** A pill that leads to a page; the active one carries `aria-current`. */
 export function PillLink({ href, active, Icon, label }: PillProps & { href: string }) {
   return (
     <Link href={href} aria-current={active ? "page" : undefined} className={pillClass(active)}>
@@ -26,7 +26,7 @@ export function PillLink({ href, active, Icon, label }: PillProps & { href: stri
   );
 }
 
-/** Eine Pille, die nur die Ansicht umschaltet; sie sagt mit `aria-pressed`, ob sie gewählt ist. */
+/** A pill that only switches the view; it says with `aria-pressed` whether it is chosen. */
 export function PillButton({ onClick, active, Icon, label }: PillProps & { onClick: () => void }) {
   return (
     <button type="button" aria-pressed={active} onClick={onClick} className={pillClass(active)}>
@@ -36,8 +36,7 @@ export function PillButton({ onClick, active, Icon, label }: PillProps & { onCli
   );
 }
 
-// Der inaktive Zustand nutzt `text-secondary`, die dafür kalibrierte Stufe: eine Alpha-Stufe auf
-// muted-foreground liegt unter der AA-Schwelle.
+// The inactive state uses `text-secondary`, the step calibrated for it: an alpha step on muted-foreground lies below the AA threshold.
 function pillClass(active: boolean) {
   return cn(
     "flex flex-1 items-center justify-center gap-1.5 rounded-md py-1.5 text-[12.5px] font-medium transition-colors",

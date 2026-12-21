@@ -1,4 +1,4 @@
-/** Der Fehlerkasten eines Formulars. Ohne Text steht nichts da. */
+/** A form's error box. Without text nothing is shown. */
 export function FormError({ children }: { children: React.ReactNode }) {
   if (!children) return null;
   return (

@@ -9,7 +9,7 @@ import { FreshDocumentForThirdParties } from "./fresh-document-for-third-parties
 const reload = vi.fn();
 const originalLocation = window.location;
 
-/** jsdom lässt location.pathname und reload() nicht überschreiben: die Eigenschaft wird ersetzt. */
+/** jsdom doesn't let location.pathname and reload() be overwritten: the property is replaced. */
 function setDocumentPath(path: string) {
   Object.defineProperty(window, "location", {
     configurable: true,

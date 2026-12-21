@@ -140,7 +140,7 @@ describe("collectStoragePaths", () => {
 
   it("rejects a page size that would loop forever", async () => {
     await expect(collectStoragePaths(vi.fn(), { pageSize: 0 })).rejects.toThrow();
-    // Ein Programmierfehler, kein Lesefehler: auch mit keepPartialOnError.
+    // A programming error, not a read error: also with keepPartialOnError.
     await expect(collectStoragePaths(vi.fn(), { pageSize: 0, keepPartialOnError: true })).rejects.toThrow();
   });
 });

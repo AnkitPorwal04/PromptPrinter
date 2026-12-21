@@ -1,18 +1,18 @@
 /**
- * Wort-Diff zweier Fassungen eines Prompts, für den Verlauf gespeicherter Prompts. Ohne Paket: jede Abhängigkeit geht
- * durch `audit:gate`, und der Algorithmus ist kurz.
+ * Word diff of two versions of a prompt, for the history of saved prompts. Without a package: every dependency goes through
+ * `audit:gate`, and the algorithm is short.
  *
- * Myers-Diff (O((N+M)·D)) über Wörter und Leerraum, sodass beide Fassungen aus den Teilen wieder entstehen:
- * `same` + `removed` ergibt den alten Text, `same` + `added` den neuen. Gemeinsamer Anfang und gemeinsames Ende
- * zählen nicht mit. Gespeichert werden nur die Zeilen der Schritte, die es braucht (D² Zahlen). Sind es mehr als
- * `maxEdits` Schritte, vergleicht er Zeilen statt Wörter, und reicht auch das nicht, steht die alte Fassung ganz als
- * entfernt und die neue ganz als eingefügt da. So bleibt der Vergleich auch bei 40 000 Zeichen im Browser schnell.
+ * Myers diff (O((N+M)·D)) over words and whitespace, so both versions arise again from the parts: `same` + `removed` gives the old
+ * text, `same` + `added` the new. A common start and a common end don't count. Only the rows of the steps that are needed are
+ * stored (D² numbers). If there are more than `maxEdits` steps, it compares lines instead of words, and if that isn't enough
+ * either, the old version stands entirely as removed and the new one entirely as added. That keeps the comparison fast in the
+ * browser even at 40 000 characters.
  */
 
 export type DiffKind = "same" | "added" | "removed";
 export type DiffPart = { kind: DiffKind; text: string };
 
-/** Höchstzahl der Änderungsschritte, bevor auf Zeilen und danach auf "alles neu" gewechselt wird. */
+/** Maximum number of edit steps before switching to lines and then to "all new". */
 export const MAX_DIFF_EDITS = 2000;
 
 const WORDS = /\s+|[^\s]+/g;
@@ -27,7 +27,7 @@ export function diffWords(before: string, after: string, maxEdits = MAX_DIFF_EDI
   );
 }
 
-/** Ändert sich mindestens ein Zeichen? Für "keine Änderung" im Vergleich. */
+/** Does at least one character change? For "no change" in the comparison. */
 export function hasChanges(parts: readonly DiffPart[]): boolean {
   return parts.some((p) => p.kind !== "same");
 }
@@ -51,7 +51,7 @@ function wholesale(before: string, after: string): DiffPart[] {
   ]);
 }
 
-/** Diff zweier Folgen; null, wenn er mehr als `maxEdits` Schritte bräuchte. */
+/** Diff of two sequences; null if it would need more than `maxEdits` steps. */
 function diffTokens(a: string[], b: string[], maxEdits: number): DiffPart[] | null {
   let head = 0;
   while (head < a.length && head < b.length && a[head] === b[head]) head += 1;
@@ -71,7 +71,7 @@ function diffTokens(a: string[], b: string[], maxEdits: number): DiffPart[] | nu
 function myers(a: string[], b: string[], maxEdits: number): DiffPart[] | null {
   const n = a.length;
   const m = b.length;
-  // trace[d][k + d] = das weiteste x auf Diagonale k nach d Schritten.
+  // trace[d][k + d] = the furthest x on diagonal k after d steps.
   const trace: Int32Array[] = [];
   const reach = (d: number, k: number) => trace[d][k + d];
 
@@ -132,8 +132,8 @@ function backtrack(trace: Int32Array[], a: string[], b: string[]): DiffPart[] {
 }
 
 /**
- * Fasst zusammen: gleiche Stellen am Stück, und jeder Block zwischen zwei gleichen Stellen als ein entfernter und ein
- * eingefügter Teil, in dieser Reihenfolge. Leere Teile fallen weg.
+ * Merges: equal places in one piece, and every block between two equal places as one removed and one added part, in this order.
+ * Empty parts drop out.
  */
 function merge(parts: DiffPart[]): DiffPart[] {
   const out: DiffPart[] = [];

@@ -7,14 +7,12 @@ import {
   removeAttachmentObjects,
 } from "@/shared/lib/attachment-storage";
 
-// Das Einsammeln der Pfade ist der heikle Teil: es muss vollständig sein
-// (sonst bleiben Objekte als Waisen im Bucket) und darf nie die Aktion des
-// Nutzers aufhalten (ein Chat soll sich löschen lassen, auch wenn sich seine
-// Anhänge nicht auflisten lassen).
+// Collecting the paths is the delicate part: it must be complete (otherwise objects stay as orphans in the bucket) and must never
+// hold up the user's action (a chat should be deletable even when its attachments can't be listed).
 
 type Page = { data: { storage_path: string }[] | null; error: unknown };
 
-/** Ein Client, dessen Query-Kette ihre Aufrufe aufzeichnet und Seiten der Reihe nach liefert. */
+/** A client whose query chain records its calls and delivers pages in order. */
 function clientWithPages(pages: (Page | Error)[]) {
   const calls: {
     table: string;
@@ -39,7 +37,7 @@ function clientWithPages(pages: (Page | Error)[]) {
     calls.eq.push([column, value]);
     return chain;
   };
-  // `range` hängt nur an einer sortierten Kette: eine Seite ohne feste Reihenfolge gibt es hier nicht.
+  // `range` hangs only on a sorted chain: a page without a fixed order doesn't exist here.
   chain.order = (column: string) => {
     calls.order.push(column);
     return {
@@ -78,8 +76,7 @@ describe("attachmentPathsOfConversation", () => {
     expect(calls.eq).toContainEqual(["conversation_id", "c1"]);
   });
 
-  // PostgREST kappt eine Antwort bei 1000 Zeilen. Wer nach der ersten Seite
-  // aufhört, lässt den Rest als Waisen im Bucket zurück.
+  // PostgREST cuts an answer at 1000 rows. Whoever stops after the first page leaves the rest as orphans in the bucket.
   it("reads on past the first page until it gets a short one", async () => {
     const { client, calls } = clientWithPages([
       { data: rows(1000, "a"), error: null },
@@ -108,7 +105,7 @@ describe("attachmentPathsOfConversation", () => {
     expect(await attachmentPathsOfConversation(client, "u1", "c1")).toEqual([]);
   });
 
-  // Vor Migration 0045 gibt es die Tabelle nicht. Ein Chat muss sich trotzdem löschen lassen.
+  // Before migration 0045 the table doesn't exist. A chat must be deletable anyway.
   it("returns what it has instead of throwing when the lookup fails", async () => {
     const { client } = clientWithPages([{ data: null, error: new Error("relation does not exist") }]);
     expect(await attachmentPathsOfConversation(client, "u1", "c1")).toEqual([]);
@@ -141,8 +138,8 @@ describe("attachmentPathsOfProject", () => {
   });
 });
 
-// Ohne feste Reihenfolge dürfen sich zwei Seiten derselben Abfrage überschneiden: eine Zeile käme doppelt, eine andere
-// nie, und ihre Datei bliebe als Waise im Bucket.
+// Without a fixed order two pages of the same query may overlap: one row would come twice, another never, and its file would stay
+// as an orphan in the bucket.
 describe("jede Abfrage liest alle Seiten in fester Reihenfolge", () => {
   it.each([
     ["eines Chats", (client: SupabaseClient) => attachmentPathsOfConversation(client, "u1", "c1")],

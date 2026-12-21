@@ -6,9 +6,8 @@ import { Button } from "@/shared/ui/button";
 import { Dialog } from "@/shared/ui/dialog";
 import { useT } from "@/shared/i18n/provider";
 
-// Die Rückfrage vor einer Aktion, auf `Dialog`. Beim Öffnen liegt der Fokus auf "Abbrechen", dem sicheren Knopf.
-// Solange `busy` gilt, schliesst weder Escape noch ein Klick daneben: die laufende Aktion lässt sich nicht
-// unterbrechen.
+// The confirmation before an action, on `Dialog`. On opening the focus lies on "Cancel", the safe button. While `busy` holds,
+// neither Escape nor a click outside closes: the running action can't be interrupted.
 export function ConfirmDialog({
   open,
   title,
@@ -27,9 +26,8 @@ export function ConfirmDialog({
   busyLabel: string;
   busy?: boolean;
   /**
-   * "danger" (Vorgabe): eine unumkehrbare Aktion, roter Knopf, Warnzeichen.
-   * "neutral": eine Zustimmung oder Bestätigung ohne Verlust, etwa die
-   * Einwilligung zum Sprachmodus; Schild statt Warnzeichen, normaler Knopf.
+   * "danger" (default): an irreversible action, red button, warning sign. "neutral": a consent or confirmation without loss, such as
+   * the consent to voice mode; shield instead of warning sign, normal button.
    */
   tone?: "danger" | "neutral";
   onConfirm: () => void;

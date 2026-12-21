@@ -2,17 +2,14 @@ import type { ComponentProps } from "react";
 import { cn } from "@/shared/lib/utils";
 
 /**
- * Einstieg für Inhalt, der im ersten Bild schon lesbar sein muss.
+ * Entry for content that must already be readable in the first frame.
  *
- * Das Gegenstück zu `FadeIn`, mit einem Unterschied, der zählt: `FadeIn` ist
- * eine Client-Komponente und liefert `opacity: 0` im HTML aus, der Inhalt
- * erscheint erst nach dem Hydrieren. Für alles unterhalb des ersten Bildes
- * ist das richtig (es blendet beim Scrollen ein). Für die Überschrift und den
- * ersten Absatz einer Seite hält es genau den Text zurück, auf den der
- * Besucher wartet, und den Lighthouse als grösstes Element misst.
+ * The counterpart to `FadeIn`, with a difference that matters: `FadeIn` is a client component and delivers `opacity: 0` in the
+ * HTML, the content appears only after hydration. For everything below the first frame that is right (it fades in on scroll). For
+ * the heading and the first paragraph of a page it holds back exactly the text the visitor waits for and that Lighthouse measures
+ * as the largest element.
  *
- * `Rise` ist reines CSS (`.enter-rise` in globals.css): sichtbar ab dem
- * ersten Bild, auch ohne JavaScript, und eine Server-Komponente.
+ * `Rise` is pure CSS (`.enter-rise` in globals.css): visible from the first frame, also without JavaScript, and a server component.
  */
 export function Rise({
   delay = 0,

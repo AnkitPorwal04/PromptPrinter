@@ -1,31 +1,29 @@
 /**
- * Zentrale Betreiber- und Rechtsangaben für Impressum, Datenschutz und AGB, dazu für Kontaktseite, Hilfe und
- * `llms.txt`. Alle Seiten sind englisch, die Werte also auch.
+ * Central operator and legal details for the legal notice, privacy policy and terms, plus for the contact page, help and
+ * `llms.txt`. All pages are English, so the values are too.
  *
- * Es stehen keine Platzhalter drin, und das hält `legal.test.ts` fest: diese Werte werden IN DEN RECHTSTEXTEN
- * GERENDERT, ein `[PLATZHALTER]` stünde also wörtlich auf einer öffentlichen Seite und machte die Angabe
- * rechtlich wertlos, statt nur unschön auszusehen.
+ * No placeholders stand in it, and `legal.test.ts` pins that: these values are RENDERED IN THE LEGAL TEXTS, so a `[PLACEHOLDER]`
+ * would stand literally on a public page and make the statement legally worthless instead of merely looking unsightly.
  */
 export const LEGAL = {
-  /** Vollständiger Name oder Firma des Betreibers. */
+  /** Full name or company of the operator. */
   operator: "Kasum Bajrami",
   street: "Riehenstrasse 80",
   postalCity: "4058 Basel",
   country: "Switzerland",
-  /** Kontakt-E-Mail für Nutzer- und Datenschutzanfragen. */
+  /** Contact email for user and data-protection requests. */
   email: "kasumbajrami7@gmail.com",
-  /** Optional: Handelsregister-/UID-Nummer. Leer lassen ⇒ Zeile entfällt. */
+  /** Optional: commercial register / UID number. Leave empty ⇒ the line is omitted. */
   companyId: "",
-  /** Region, in der Supabase die Daten speichert: das Projekt liegt in `eu-west-1`, also AWS Irland. */
+  /** Region in which Supabase stores the data: the project lives in `eu-west-1`, so AWS Ireland. */
   dataRegion: "EU (Ireland)",
-  /** Anbieter, der die App hostet. */
+  /** Provider that hosts the app. */
   appHost: "Vercel Inc., USA",
-  /** Gerichtsstand für die AGB. */
+  /** Place of jurisdiction for the terms. */
   jurisdiction: "Basel-Stadt",
   /**
-   * Letzte Aktualisierung der Rechtstexte (gilt für alle fünf gemeinsam, inkl. /cookies und /acceptable-use),
-   * britisch geschrieben wie die Seiten. Die Sitemap liest das Datum über `isoFromEnglishDate`
-   * (shared/lib/english-date.ts), ein anderes Format bricht den Test der Sitemap.
+   * Last update of the legal texts (applies to all five together, incl. /cookies and /acceptable-use), written British-style like the
+   * pages. The sitemap reads the date through `isoFromEnglishDate` (shared/lib/english-date.ts), another format breaks the sitemap's test.
    */
   lastUpdated: "30 November 2026",
 } as const;

@@ -4,23 +4,23 @@ import { ThemeProvider as NextThemesProvider } from "next-themes";
 import type { ComponentProps } from "react";
 
 /**
- * next-themes, gemountet **nur im eingeloggten Bereich** (`(app)/layout.tsx`).
+ * next-themes, mounted **only in the signed-in area** (`(app)/layout.tsx`).
  *
- * Nicht im Root-Layout: das Anti-Flash-Inline-Script braucht den CSP-Nonce, und der kommt über `headers()`. Dort
- * gelesen, machte er den ganzen Routenbaum dynamisch, die öffentlichen Seiten sollen aber statisch vom CDN kommen.
- * Sie haben keine Theme-Wahl und sind hell, weil `:root` in globals.css der helle Satz ist und dort keine
- * Theme-Klasse gesetzt wird. Weil es den Provider nur unter `(app)` gibt, braucht es keine Liste der App-Routen.
+ * Not in the root layout: the anti-flash inline script needs the CSP nonce, and that comes through `headers()`. Read there, it
+ * would make the whole route tree dynamic, but the public pages should come statically from the CDN. They have no theme choice and
+ * are light, because `:root` in globals.css is the light set and no theme class is set there. Because the provider exists only
+ * under `(app)`, no list of the app routes is needed.
  *
- * MotionConfig sitzt im Root-Layout (`motion-shell.tsx`): reduced-motion ist eine Einstellung zur
- * Barrierefreiheit und gilt auch auf den öffentlichen Seiten.
+ * MotionConfig sits in the root layout (`motion-shell.tsx`): reduced motion is an accessibility setting and applies on the public
+ * pages too.
  */
 export function ThemeProvider({
   children,
   ...props
 }: ComponentProps<typeof NextThemesProvider>) {
-  // React meldet jedes `<script>`, das es selbst im Browser rendert, als Fehler, und Next legt dafür im Dev-Modus
-  // sein Fehlerfenster über die Seite, das auch Klicks abfängt. Das Script von next-themes wirkt nur aus dem HTML
-  // des Servers; im Browser bekommt es deshalb einen Datentyp, den React weder ausführt noch meldet.
+  // React reports every `<script>` it renders itself in the browser as an error, and for that Next puts its error window over the
+  // page in dev mode, which also swallows clicks. next-themes' script works only from the server's HTML; in the browser it therefore
+  // gets a data type that React neither runs nor reports.
   const scriptProps = typeof window === "undefined" ? undefined : { type: "application/json" };
 
   return (

@@ -54,8 +54,7 @@ describe("TurnstileWidget", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  // M-9 (Audit 06.09.2026): der haeufigste Fall — ein Werbe-/Skriptblocker
-  // verhindert das Laden des Skripts selbst, das feuert "error", nie "load".
+  // The most frequent case: an ad or script blocker prevents the script itself from loading, which fires "error", never "load".
   it("shows an error message when the script fails to load (blocked)", async () => {
     const { TurnstileWidget } = await importWidget("site-key-1");
     render(<TurnstileWidget onToken={() => {}} />);
@@ -68,8 +67,7 @@ describe("TurnstileWidget", () => {
     );
   });
 
-  // Der Rueckfall fuer jeden anderen stillen Ausfall: das Skript laedt,
-  // aber render() erscheint nie (z.B. eine haengende Cloudflare-Pruefung).
+  // The fallback for every other silent failure: the script loads, but render() never appears (e.g. a hanging Cloudflare check).
   it("shows an error message after the load timeout when nothing ever renders", async () => {
     vi.useFakeTimers();
     const { TurnstileWidget } = await importWidget("site-key-1");
@@ -82,12 +80,9 @@ describe("TurnstileWidget", () => {
     );
   });
 
-  // Nachtrag zu M-9 (Audit 06.09.2026, zweiter Durchgang): ein SPAETES "load"
-  // (nach dem Timeout, z.B. ein langsames Firmennetzwerk) durfte den Knoten,
-  // den React bereits durch die Fehlermeldung ersetzt hatte, nicht doch noch
-  // per render() bespielen — der Nutzer haette dann eine permanente
-  // Fehlermeldung gesehen, waehrend das echte Widget unsichtbar irgendwo
-  // gerendert wurde.
+  // A LATE "load" (after the timeout, e.g. a slow company network) must not populate with render() the node that React has already
+  // replaced with the error message: the user would then see a permanent error message while the real widget was rendered
+  // invisibly somewhere.
   it("ignores a load event that fires after the timeout already gave up", async () => {
     vi.useFakeTimers();
     const { TurnstileWidget } = await importWidget("site-key-1");

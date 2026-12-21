@@ -4,8 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { ApiKeyField } from "./api-key-field";
 import { de } from "@/shared/i18n/messages/de";
 
-// Das Key-Feld in Einstellungen und Chat: bei einem Fehlschlag steht im Toast ein verständlicher Satz, nie die
-// Meldung des Browsers (#408), und eine Antwort, die nicht von der Route stammt, zählt nicht als gespeichert.
+// The key field in settings and chat: on failure the toast carries an understandable sentence, never the browser's message (#408),
+// and an answer that doesn't come from the route doesn't count as saved.
 
 const refresh = vi.fn();
 const toast = vi.fn();

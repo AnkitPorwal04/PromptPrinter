@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { HoverPrefetchLink } from "./hover-prefetch-link";
 
-// next/link ersetzt durch einen Anker, der den `prefetch`-Wert sichtbar macht: der Test prueft, was die
-// Huelle an Next weitergibt, nicht Nexts eigenes Prefetchen.
+// next/link replaced by an anchor that makes the `prefetch` value visible: the test checks what the wrapper passes to Next, not
+// Next's own prefetching.
 vi.mock("next/link", () => ({
   default: ({
     prefetch,

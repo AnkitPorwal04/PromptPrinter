@@ -4,13 +4,13 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event";
 import { Dialog, isModalOpen, useModal } from "./dialog";
 
-// #368: die Tastatur-Seite von `aria-modal`. Tab bleibt im Dialog, Escape meldet sich beim obersten Fenster, und der
-// Fokus kehrt beim Schliessen zum Auslöser zurück.
+// #368: the keyboard side of `aria-modal`. Tab stays in the dialog, Escape reports to the topmost window, and the focus returns to
+// the trigger on closing.
 
 type HarnessProps = {
   onClose?: () => void;
   returnFocus?: () => boolean;
-  /** Der Fokus soll beim Öffnen auf den zweiten Knopf statt auf das erste Element. */
+  /** The focus should go to the second button on opening instead of the first element. */
   startOnSecond?: boolean;
   disableSecond?: boolean;
 };
@@ -51,7 +51,7 @@ async function open(props: HarnessProps = {}) {
   const user = userEvent.setup();
   const view = render(<Harness {...props} />);
   await user.click(trigger());
-  // Der Fokus kommt erst einen Moment nach dem Öffnen. Eine Taste davor ginge noch an den Auslöser.
+  // The focus comes only a moment after opening. A key before that would still go to the trigger.
   const target = props.startOnSecond && !props.disableSecond ? button("Zweites") : field();
   await waitFor(() => expect(target).toHaveFocus());
   return { user, ...view };
@@ -70,7 +70,7 @@ describe("Dialog: Gerüst", () => {
     await open({ onClose });
     const backdrop = screen.getByRole("dialog").parentElement as HTMLElement;
 
-    // `false`: preventDefault. Sonst setzt der Browser den Fokus nach dem Zurückgeben auf <body>.
+    // `false`: preventDefault. Otherwise the browser sets the focus to <body> after it is returned.
     expect(fireEvent.mouseDown(backdrop)).toBe(false);
     expect(onClose).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(trigger()).toHaveFocus());
@@ -139,7 +139,7 @@ describe("Dialog: Tab bleibt drinnen", () => {
   ])("geht von einem inzwischen gesperrten Knopf %s weiter", async (_direction, shiftKey, next) => {
     const { rerender } = await open({ startOnSecond: true });
     rerender(<Harness startOnSecond disableSecond />);
-    // Der gesperrte Knopf hält den Fokus noch. `userEvent` stellte das als <body> dar, deshalb das rohe Ereignis.
+    // The disabled button still holds the focus. `userEvent` rendered that as <body>, hence the raw event.
     expect(button("Zweites")).toHaveFocus();
 
     expect(fireEvent.keyDown(button("Zweites"), { key: "Tab", shiftKey })).toBe(false);
@@ -207,7 +207,7 @@ describe("Dialog: Escape und Rückgabe", () => {
   });
 });
 
-// Zwei Fenster übereinander, wie "Neues Projekt" aus dem Drawer der Mobile-Navigation.
+// Two windows on top of each other, like "New project" from the mobile navigation's drawer.
 function Stacked({ onOuter, onInner }: { onOuter: () => void; onInner: () => void }) {
   const [inner, setInner] = useState(false);
   const ref = useRef<HTMLDivElement>(null);

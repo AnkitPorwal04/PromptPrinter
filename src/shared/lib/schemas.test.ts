@@ -129,8 +129,7 @@ describe("chatRequestSchema", () => {
   });
 });
 
-// Anhänge (2026-10-02). Das Schema prüft nur die Form, den Inhalt prüft die
-// Route (attachment-store.ts). Wichtig ist auch, was NICHT scheitern darf.
+// Attachments. The schema checks only the shape, the route checks the content (attachment-store.ts). What must NOT fail matters too.
 describe("chatRequestSchema, attachments", () => {
   const png = { name: "screen.png", mediaType: "image/png", data: "iVBORw0KGgo=" };
 
@@ -176,8 +175,7 @@ describe("chatRequestSchema, attachments", () => {
     expect(parsed.messages[0]).toMatchObject({ id });
   });
 
-  // Nachrichten aus dieser Sitzung tragen kurz eine clientseitige ID. Die darf
-  // nie die ganze Anfrage kippen, sie heisst nur "keine Anhänge zum Nachschlagen".
+  // Messages from this session briefly carry a client-side ID. It must never topple the whole request, it only means "no attachments to look up".
   it("turns a malformed message id into no id instead of failing the request", () => {
     const parsed = chatRequestSchema.safeParse(
       request({ messages: [{ role: "user", content: "x", id: "not-a-uuid" }] })

@@ -4,42 +4,40 @@ import {
   MAX_ATTACHMENT_TEXT_BYTES,
 } from "@/shared/lib/chat-limits";
 
-// Grössenangaben der Anhänge: dieselbe Funktion wie überall in der App.
+// Size figures of the attachments: the same function as everywhere in the app.
 export { formatBytes } from "@/shared/lib/utils";
 
-// Anhänge einer Chat-Nachricht: was Browser und Server über sie teilen.
+// Attachments of a chat message: what browser and server share about them.
 //
-// Zwei Arten, mehr nicht ("Fotos oder Dateien hinzufügen"):
-//   * "image": png/jpeg/webp. Geht als Bild an ein sehendes Modell.
-//   * "text":  alles aus der Dateiliste (file-kinds.ts), das Klartext ist,
-//              also Doku, Konfiguration und Code. Geht als Text ins Gespräch.
-// Lockfiles zählen hier als Text und bekommen die Textgrenze: ein 800-KB-
-// package-lock ist als Chat-Anhang nutzlos (Finn liest ohnehin nur den Anfang,
-// siehe ATTACHMENT_TEXT_CHARS_PER_FILE) und gehört in ein Projekt.
+// Two kinds, no more ("Add photos or files"):
+//   * "image": png/jpeg/webp. Goes to a sighted model as an image.
+//   * "text":  everything from the file list (file-kinds.ts) that is plain text, so docs, configuration and code. Goes into the
+//              conversation as text.
+// Lockfiles count as text here and get the text limit: an 800 KB package-lock is useless as a chat attachment (Finn only reads the
+// beginning anyway, see ATTACHMENT_TEXT_CHARS_PER_FILE) and belongs in a project.
 
 export type AttachmentKind = "image" | "text";
 
 export const IMAGE_MEDIA_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
 export type ImageMediaType = (typeof IMAGE_MEDIA_TYPES)[number];
 
-/** Textanhänge werden immer als Klartext abgelegt, nie mit dem Typ, den der Browser behauptet. */
+/** Text attachments are always stored as plain text, never with the type the browser claims. */
 export const TEXT_MEDIA_TYPE = "text/plain";
 
-/** Was der Browser in der Dateiauswahl anbietet: alle Endungen plus die drei Bildtypen. */
+/** What the browser offers in the file picker: all extensions plus the three image types. */
 export const ATTACHMENT_ACCEPT = [...ALLOWED_FILE_EXTENSIONS, ...IMAGE_MEDIA_TYPES].join(",");
 
-/** Ein Anhang, wie ihn der Browser mit der neuen Nachricht mitschickt. */
+/** An attachment as the browser sends it with the new message. */
 export type AttachmentUpload = {
   name: string;
   mediaType: string;
-  /** Base64, ohne `data:`-Präfix. */
+  /** Base64, without the `data:` prefix. */
   data: string;
 };
 
 /**
- * Ein gespeicherter Anhang, wie ihn die Oberfläche zeigt. `url` ist bei
- * geladenen Nachrichten eine signierte Adresse (läuft ab), bei Nachrichten
- * aus dieser Sitzung eine `data:`-Adresse der schon vorhandenen Bytes.
+ * A stored attachment as the interface shows it. `url` is a signed address for loaded messages (it expires), a `data:` address of
+ * the bytes already at hand for messages from this session.
  */
 export type AttachmentView = {
   id: string;
@@ -62,10 +60,8 @@ export function maxBytesForAttachment(kind: AttachmentKind): number {
 }
 
 /**
- * Ein Dateiname, den man ohne Bedenken anzeigen, speichern und dem Modell
- * zeigen kann: nur der letzte Pfadteil, keine Steuerzeichen, einfache
- * Leerzeichen, höchstens 255 Zeichen (die Spaltengrenze). Der Name ist die
- * einzige Nutzereingabe an einem Anhang, die als Text bis zum Modell läuft.
+ * A file name one can show, store and show the model without worry: only the last path part, no control characters, plain spaces, at
+ * most 255 characters (the column limit). The name is the only user input on an attachment that runs as text all the way to the model.
  */
 export function sanitizeAttachmentName(name: string): string {
   const base = name.split(/[\\/]/).pop() ?? name;
@@ -74,7 +70,7 @@ export function sanitizeAttachmentName(name: string): string {
   return capped || "Datei";
 }
 
-/** Länge der dekodierten Bytes, ohne zu dekodieren. */
+/** Length of the decoded bytes, without decoding. */
 export function base64DecodedLength(base64: string): number {
   const len = base64.length;
   if (len === 0) return 0;

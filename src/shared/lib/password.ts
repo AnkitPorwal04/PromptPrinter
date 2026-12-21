@@ -1,6 +1,6 @@
 import { COMMON_BASE_WORDS, COMMON_PASSWORDS } from "@/shared/lib/common-passwords";
 
-// The one place the password rule lives (Security-Audit finding M-5).
+// The one place the password rule lives.
 //
 // It used to be the literal 8 repeated in four places — the signup zod schema,
 // the signup input's minLength, the reset form's inline length check, and the
@@ -35,32 +35,23 @@ export function isPasswordLongEnough(password: string): boolean {
   return password.length >= MIN_PASSWORD_LENGTH;
 }
 
-// ─── Bekannte und naheliegende Passwörter ──────────────────────────────────
-// (Betriebs-Audit 04.10.2026)
+// Known and obvious passwords
 //
-// Der Abschnitt oben nennt MIN_PASSWORD_LENGTH = 10 als Ausgleich dafür, dass
-// Supabases Prüfung gegen geleakte Passwörter aus ist. Mit der Zeit ist daraus
-// ein Dauerzustand geworden: der Schalter gehört zu einem bezahlten Tarif
-// (Free hier), und eine eigene Abfrage bei HaveIBeenPwned hätte einen
-// Drittdienst in den Anmeldeweg gehängt, der in der Datenschutzerklärung stehen
-// müsste. Zehn Zeichen halten "password123" aber nicht auf: das sind elf.
+// The section above names MIN_PASSWORD_LENGTH = 10 as compensation for Supabase's check against leaked passwords being off. That
+// has become a permanent state: the switch belongs to a paid plan (Free here), and our own query at HaveIBeenPwned would have hung
+// a third-party service in the sign-in path that would have to be named in the privacy policy. Ten characters don't stop
+// "password123", though: that is eleven.
 //
-// Deshalb eine zweite, lokale Hürde, ohne Drittdienst: ein Passwort verlässt das
-// Haus dabei nie. Sie fängt die offensichtlichen Fälle, nicht alle (dafür bräuchte
-// es die echte Prüfung, Supabase Pro). Was sie fängt:
-//   - bekannte ganze Werte und Zahlenreihen (common-passwords.ts),
-//   - ein bekanntes Wort mit Ziffern/Zeichen an den Rändern, auch als Leetspeak
-//     ("Password2024!", "P@ssw0rd!!"),
-//   - Muster: ein Zeichen wiederholt, eine Folge (abcdef…, 3456789…), ein
-//     wiederholter Block,
-//   - das Passwort enthält die eigene E-Mail-Adresse.
+// So a second, local hurdle, without a third-party service: a password never leaves the house with it. It catches the obvious
+// cases, not all (that would need the real check, Supabase Pro). What it catches:
+//   - known whole values and number runs (common-passwords.ts),
+//   - a known word with digits/characters at the edges, also as leetspeak ("Password2024!", "P@ssw0rd!!"),
+//   - patterns: a character repeated, a sequence (abcdef…, 3456789…), a repeated block,
+//   - the password contains the user's own email address.
 //
-// Durchgesetzt wird sie serverseitig bei der Registrierung (api/auth/route.ts),
-// als Sofort-Rückmeldung in den Formularen, damit der einmalig gültige
-// Captcha-Token nicht verbrennt. Beim Zurücksetzen läuft die Prüfung im Browser
-// (die Eingabe geht dort direkt an Supabase), bindet also nur die App, nicht
-// jemanden, der die Supabase-API selbst aufruft; dasselbe gilt schon für die
-// Mindestlänge.
+// It is enforced on the server on sign-up (api/auth/route.ts), as immediate feedback in the forms so the once-valid captcha token
+// doesn't burn. On reset the check runs in the browser (the input goes straight to Supabase there), so it binds only the app, not
+// someone who calls the Supabase API themselves; the same already holds for the minimum length.
 
 export type WeakPasswordReason = "common" | "personal";
 
@@ -73,7 +64,7 @@ export function weakPasswordMessage(reason: WeakPasswordReason): string {
   return reason === "personal" ? PASSWORD_PERSONAL_MESSAGE : PASSWORD_COMMON_MESSAGE;
 }
 
-// Die gängigen Ersetzungen von Buchstaben durch Ziffern und Zeichen.
+// The usual substitutions of letters by digits and characters.
 const LEET: Record<string, string> = {
   "@": "a",
   "4": "a",
@@ -91,7 +82,7 @@ function undoLeet(text: string): string {
   return [...text].map((char) => LEET[char] ?? char).join("");
 }
 
-/** Eine Folge, in der jedes Zeichen das nächste (oder vorige) im Alphabet/Zahlenstrahl ist. */
+/** A sequence in which every character is the next (or previous) in the alphabet/number line. */
 function isSequence(text: string): boolean {
   if (text.length < 6) return false;
   const steps = new Set<number>();
@@ -100,45 +91,36 @@ function isSequence(text: string): boolean {
 }
 
 function isRepetition(text: string): boolean {
-  // Ein Zeichen (aaaaaaaaaa) oder ein kurzer Block, der sich wiederholt (abcabcabc).
+  // One character (aaaaaaaaaa) or a short block that repeats (abcabcabc).
   return /^(.{1,6})\1+$/.test(text);
 }
 
 /**
- * Der Namensteil der Adresse, ohne Satzzeichen, und zusätzlich ohne angehängte
- * Ziffern: bei "kasumbajrami7@…" ist die 7 fast immer nur der Zähler, den der
- * Anbieter vergeben hat ("kasumbajrami" war schon weg), und das Passwort enthält
- * den Namen, nicht den Zähler.
+ * The name part of the address, without punctuation, and additionally without appended digits: with "kasumbajrami7@…" the 7 is almost
+ * always just the counter the provider assigned ("kasumbajrami" was already taken), and the password contains the name, not the counter.
  */
 function emailNameParts(email: string | undefined): string[] {
   const local = ((email ?? "").split("@")[0] ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
   return [...new Set([local, local.replace(/[0-9]+$/, "")])];
 }
 
-/**
- * Warum dieses Passwort zu schwach ist, oder null, wenn es die lokale Prüfung
- * besteht. Die Länge prüft isPasswordLongEnough getrennt.
- */
+/** Why this password is too weak, or null if it passes the local check. The length is checked separately by isPasswordLongEnough. */
 export function weakPasswordReason(password: string, email?: string): WeakPasswordReason | null {
   const lower = password.toLowerCase();
 
   if (COMMON_PASSWORDS.has(lower)) return "common";
   if (isRepetition(lower) || isSequence(lower)) return "common";
 
-  // Kern des Passworts, zwei Lesarten:
-  //  - ohne Ziffern und Zeichen an den Rändern: "Password2024!" und
-  //    "123password" werden "password";
-  //  - erst den Anhang hinten abschneiden, dann Leetspeak auflösen: "P@ssw0rd!!"
-  //    und auch "$ecret1" werden "password" bzw. "secret". Die Reihenfolge ist
-  //    Absicht: hinten angehängte Ziffern sind fast immer Anhang, nicht
-  //    Buchstabe (aus "Password1" soll nicht "passwordi" werden), vorn und in der
-  //    Mitte stehen sie dagegen oft für einen Buchstaben.
+  // The password's core, two readings:
+  //  - without digits and characters at the edges: "Password2024!" and "123password" become "password";
+  //  - first cut off the suffix at the back, then resolve leetspeak: "P@ssw0rd!!" and also "$ecret1" become "password" and "secret".
+  //    The order is deliberate: digits appended at the back are almost always a suffix, not a letter (from "Password1" shouldn't
+  //    come "passwordi"), at the front and in the middle they often stand for a letter.
   const strip = (text: string) => text.replace(/^[^a-z]+|[^a-z]+$/g, "");
   const cores = [strip(lower), strip(undoLeet(lower.replace(/[^a-z]+$/, "")))];
   if (cores.some((core) => core !== "" && COMMON_BASE_WORDS.has(core))) return "common";
 
-  // Die eigene Adresse im Passwort. Erst ab vier Zeichen im Namensteil, sonst
-  // träfe "ab@…" jedes Passwort, das "ab" enthält.
+  // The own address in the password. Only from four characters in the name part, otherwise "ab@…" would hit every password that contains "ab".
   const alnum = lower.replace(/[^a-z0-9]/g, "");
   if (emailNameParts(email).some((name) => name.length >= 4 && alnum.includes(name))) {
     return "personal";
