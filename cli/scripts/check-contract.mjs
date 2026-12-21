@@ -1,13 +1,11 @@
-// Vergleicht die Dateien des Web-Teils, auf denen dieses Programm aufbaut, mit den festgehaltenen
-// Prüfsummen. Jede Änderung schlägt an, auch ein Kommentar: lieber einmal zu oft lesen als einen
-// geänderten Vertrag erst bei einem Nutzer merken. `--update` schreibt den heutigen Stand fest.
-// Gelesen wird der Stand im selben Checkout (cli/ liegt im Haupt-Repo); jeder Lauf von `npm run test`
-// im Haupt-Repo prüft dasselbe (tests/guards/cli-contract.test.ts).
+// Compares the web files this program builds on against the recorded checksums. Every change trips it, even a comment:
+// better to read once too often than to find out about a changed contract from a user. `--update` records the current state.
+// It reads from the same checkout (cli/ lives in the main repo); every `npm run test` in the main repo checks the same
+// (tests/guards/cli-contract.test.ts).
 //
-// Dazu die Quelle von src/context.mjs, das Skript des Skills in skill/pp/scripts/context.mjs
-// (contract/context-pin.json). Ändert sie sich, wird die Datei neu kopiert und der Pin von Hand
-// nachgezogen; `--update` fasst ihn nicht an, denn ohne neue Kopie stimmte er nicht mehr mit
-// src/context.mjs überein.
+// Also covers the source of src/context.mjs, the skill's script in skill/pp/scripts/context.mjs
+// (contract/context-pin.json). When it changes, the file is copied again and the pin updated by hand; `--update` does not
+// touch it, because without a fresh copy it would no longer match src/context.mjs.
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -31,9 +29,9 @@ const FILES = [
   "src/app/api/cli/prompts/[id]/route.ts",
   "src/server/cli-login/saved-prompts.ts",
   "src/server/cli-login/messages.ts",
-  // isUuid entscheidet in api/cli/prompts/[id], welche Kennungen das Programm abrufen kann (UUID in src/mcp.mjs).
+  // isUuid decides in api/cli/prompts/[id] which ids the program can fetch (UUID in src/mcp.mjs).
   "src/shared/lib/uuid.ts",
-  // Quelle von src/finn-prompt.mjs: ändert sie sich, dort neu kopieren.
+  // Source of src/finn-prompt.mjs: when it changes, copy it there again.
   "src/server/system-prompt.ts",
 ];
 

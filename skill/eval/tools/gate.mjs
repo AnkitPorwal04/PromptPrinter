@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Lässt nach einem Lauf das Gate des Repos im Worktree laufen und hält je Schritt Exit-Code und Dauer fest.
-//   node eval/tools/gate.mjs --tag A-01 [--date 2026-10-26] [--eval-dir <Ordner>] [--steps typecheck,test]
+// After a run, runs the repo's gate in the worktree and records exit code and duration per step.
+//   node eval/tools/gate.mjs --tag A-01 [--date 2026-10-26] [--eval-dir <folder>] [--steps typecheck,test]
 //
-// "Gate grün" heisst im Eval typecheck, lint, test und build (eval/README.md, "Festlegung zum Gate").
-// `audit:gate` läuft nicht mit: es hängt vom Tag ab und sagt nichts über die Änderung des Agenten.
-// Kein Schritt wird durch `tail` oder `head` geleitet; der Exit-Code ist der des Schritts selbst.
+// "Gate green" in the eval means typecheck, lint, test and build (eval/README.md, "Festlegung zum Gate"). `audit:gate` does
+// not run: it depends on the day and says nothing about the agent's change. No step is piped through `tail` or `head`;
+// the exit code is the step's own.
 
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -69,9 +69,8 @@ async function main() {
     if (wanted && !wanted.includes(name)) continue;
     let r = await run(worktree, command, env);
     let text = plain(r.output);
-    // Unter Windows scheitert `next build` am Schluss gelegentlich mit EBUSY beim Kopieren nach `.next/standalone`,
-    // obwohl alles übersetzt ist (am 2026-10-26 auf unverändertem `main` beobachtet). Ein Fehler des Codes ist das
-    // nicht: einmal wiederholen, den Versuch aber festhalten.
+    // On Windows `next build` occasionally fails at the end with EBUSY while copying to `.next/standalone` although everything
+    // compiled. That is not a code error: retry once, but record the attempt.
     let versuche = 1;
     if (name === "build" && r.code !== 0 && text.includes("EBUSY")) {
       writeFileSync(join(outDir, "gate-build-versuch1.log"), text);
@@ -84,7 +83,7 @@ async function main() {
     results.push({ schritt: name, exit: r.code, sekunden: r.seconds, tests, versuche });
     console.log(JSON.stringify(results.at(-1)));
   }
-  // Mit --steps wird nur wiederholt: die übrigen Schritte aus dem früheren Lauf bleiben stehen, der neue Eintrag ersetzt den alten.
+  // With --steps only those are repeated: the other steps from the earlier run stay, and the new entry replaces the old one.
   let merged = results;
   if (wanted && existsSync(join(outDir, "gate.json"))) {
     const earlier = JSON.parse(readFileSync(join(outDir, "gate.json"), "utf8")).schritte;

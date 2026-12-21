@@ -3,7 +3,7 @@ dist/
 *.log
 .DS_Store
 
-# Eval-Kopien und lokale Läufe liegen nie im Repo
+# Eval copies and local runs never lie in the repo
 eval-kopie*/
 .promptprinter/
 mutation-backup.tmp

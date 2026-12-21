@@ -1,16 +1,16 @@
 #!/usr/bin/env node
-// Prüft die Pfade eines Auftrags (bei B eines Plans) gegen den geprüften Commit des Repos der Aufgabe. Das ist die
-// maschinelle Hälfte von K2 (Erfundenes): jeder genannte Pfad muss in diesem Stand existieren.
-//   node eval/tools/check-paths.mjs --tag C-01 [--date 2026-10-26] [--file auftrag.md] [--eval-dir <Ordner>]
+// Checks the paths of an order (of a plan, for B) against the checked commit of the task's repo. This is the machine half
+// of K2 (invented things): every named path must exist in that state.
+//   node eval/tools/check-paths.mjs --tag C-01 [--date 2026-10-26] [--file order.md] [--eval-dir <folder>]
 //
-// Gelesen werden `results-roh/<datum>/<tag>/meta.json` (Repo und Commit) und der Text (Standard: `auftrag.md`, sonst
-// `plan.md`). Das Ergebnis steht auf der Konsole und als `pfade.json` neben dem Text. Ein fehlender Pfad ist ein
-// Hinweis, kein Urteil: nennt der Auftrag ihn ausdrücklich als neu anzulegen (eine neue Migration, eine neue Datei),
-// ist er nicht erfunden. Das entscheidet, wer bewertet, mit der Zeile aus `fehlend`. Der Exit-Code ist immer 0.
+// Reads `results-roh/<date>/<tag>/meta.json` (repo and commit) and the text (default `auftrag.md`, otherwise `plan.md`).
+// The result goes to the console and to `pfade.json` next to the text. A missing path is a hint, not a verdict: if the order
+// explicitly names it as new (a new migration, a new file), it is not invented. Whoever grades decides that, using the line
+// from `fehlend`. The exit code is always 0.
 //
-// Als Pfad zählt ein Token mit Schrägstrich, dessen letztes Stück eine Dateiendung trägt oder dessen erstes Stück ein
-// Eintrag der obersten Ebene des Repos ist, und ein Dateiname mit bekannter Endung. Adressen (`//host/...`) und
-// Schrägstrich-Wörter wie `fr/it/es` oder `Pro/Team` zählen nicht.
+// A token counts as a path if it has a slash and its last part carries a file extension or its first part is a top-level
+// entry of the repo, or if it is a file name with a known extension. Addresses (`//host/...`) and slash words such as
+// `fr/it/es` or `Pro/Team` do not count.
 
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -35,7 +35,7 @@ function args() {
 
 const git = (cwd, ...params) => execFileSync("git", params, { cwd, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 }).trim();
 
-/** Entfernt Satzzeichen am Rand, die nicht zum Pfad gehören (`.` `,` `;` am Ende, nicht geschlossene Klammern). */
+/** Strips punctuation at the edge that is not part of the path (`.` `,` `;` at the end, unclosed brackets). */
 function clean(token) {
   let t = token.replace(/[.,;]+$/, "");
   if (t.startsWith("(") && t.endsWith(")") && t.indexOf(")") === t.length - 1) t = t.slice(1, -1); // "(src/a.ts)" in Klammern gesetzt
@@ -88,7 +88,7 @@ function main() {
     } else if (files.has(bare) || dirs.has(bare)) {
       vorhanden.push(path);
     } else {
-      // Nur ein Dateiname oder ein zu kurzer Pfad: gibt es ihn irgendwo im Baum?
+      // Only a file name or a too-short path: does it exist anywhere in the tree?
       const hit = [...files].find((f) => f === bare || f.endsWith(`/${bare}`));
       if (hit) (bare.includes("/") ? teilpfad : vorhanden).push(bare.includes("/") ? { pfad: path, treffer: hit } : path);
       else fehlend.push({ pfad: path, zeile: zeile.trim() });

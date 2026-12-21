@@ -1,7 +1,7 @@
-// Das Startbild. Nur volle Blöcke (█) und Leerzeichen: Rahmenlinien (╔═╝) zerfallen in Windows Terminal und in
-// manchen Schriften zu einzelnen Strichen, volle Blöcke zeichnet jedes Terminal als geschlossene Fläche. Fünf
-// Zeilen hoch; ab 71 Spalten auf einer Zeile, darunter in zwei Zeilen, unter 60 nur der Name. Ab 101 Spalten und mit
-// Farbe steht Finn links daneben. Schrift und Bild stehen fest im Programm: für ein Bild keine Abhängigkeit.
+// The start banner. Only full blocks (█) and spaces: box-drawing characters (╔═╝) fall apart into single strokes in
+// Windows Terminal and some fonts, while full blocks render as a solid area in every terminal. Five rows high; on one
+// line from 71 columns, in two lines below that, only the name under 60. From 101 columns and with colour, Finn sits to
+// the left. The font and image are built into the program: no dependency for a picture.
 const FONT = {
   P: ["####", "#  #", "####", "#   ", "#   "],
   R: ["####", "#  #", "####", "# # ", "#  #"],
@@ -27,16 +27,16 @@ const width = (lines) => Math.max(...lines.map((line) => [...line].length));
 export const BANNER_WIDTH = width(PROMPT) + WORD_GAP.length + width(PRINTER);
 const MIN_COLUMNS = 60;
 
-// Finn, das Maskottchen, aus Halbblöcken: je Zeichen zwei Bildpunkte, oben die Vordergrund-, unten die
-// Hintergrundfarbe. Nach dem Maskottchen im Haupt-Repo: hellblauer Körper, heller Bauch, Rückenflosse oben links,
-// Schwanz unten links, Schnauze nach rechts, grosses Auge mit Glanzpunkt, Wange. Nur mit Farbe, ohne ist es ein Klecks.
+// Finn, the mascot, from half blocks: two pixels per character, foreground colour on top, background below. Modelled on the
+// mascot in the main repo: light-blue body, light belly, dorsal fin top left, tail bottom left, snout to the right, big
+// eye with a highlight, cheek. Colour only; without it, it is a blob.
 const FINN_COLORS = {
   O: "31;61;115", // Umriss
-  B: "104;178;226", // Körper
-  L: "160;214;242", // Glanz auf dem Kopf
+  B: "104;178;226", // body
+  L: "160;214;242", // highlight on the head
   W: "236;246;251", // Bauch
   E: "18;34;68", // Auge
-  H: "255;255;255", // Glanzpunkt im Auge
+  H: "255;255;255", // eye highlight
   C: "168;190;220", // Wange
   D: "62;130;192", // Flossen
 };
@@ -87,9 +87,9 @@ function finnRows() {
 }
 
 /**
- * Das Bild passt nur in ein echtes Terminal, das Unicode zeigt und mindestens 60 Spalten hat; sonst nur Name und
- * Version. "PROMPT" in Finns Blau, "PRINTER" in der Grundfarbe, wie im Logo. Mit Finn steht der Schriftzug mittig
- * auf seiner Höhe, die Version darunter.
+ * The image only fits a real terminal that shows Unicode and has at least 60 columns; otherwise only name and version.
+ * "PROMPT" in Finn's blue, "PRINTER" in the base colour, as in the logo. With Finn, the lettering is centred at his
+ * height, the version below it.
  */
 export function banner(term, version) {
   const plain = `PromptPrinter ${version}`;

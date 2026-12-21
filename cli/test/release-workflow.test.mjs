@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-// Veröffentlichen ist Kasums Entscheid (CLAUDE.md). Der Workflow darf deshalb nur auf einen Tag hin laufen, den jemand von
-// Hand setzt, meldet sich bei npm per OIDC an (ein Token im Repo wäre ein zweiter Weg an ihm vorbei) und legt die Fassung
-// nur gestuft ab: erschienen ist sie erst mit seiner Freigabe auf npmjs.com.
+// Publishing is Kasum's decision (CLAUDE.md). So the workflow may only run on a tag someone sets by hand, signs in to npm
+// via OIDC (a token in the repo would be a second way around him) and only stages the release: it is only out once he
+// approves on npmjs.com.
 const workflow = readFileSync(new URL("../../.github/workflows/cli-release.yml", import.meta.url), "utf8");
-/** Ohne Kommentarzeilen, damit eine Erklärung im Text nichts erfüllt und nichts verletzt. */
+/** Without comment lines, so an explanation in the text neither satisfies nor violates anything. */
 const code = workflow.split(/\r?\n/).filter((line) => !line.trimStart().startsWith("#")).join("\n");
 
 test("der Release-Workflow startet nur mit einem Versions-Tag", () => {

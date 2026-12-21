@@ -28,7 +28,7 @@ import { runRepl } from "../src/repl.mjs";
 import { detectTerminal } from "../src/terminal.mjs";
 import { chunk, completion, startModelStub } from "./support/model-stub.mjs";
 
-// Ohne Konto (`--local`): das Programm spricht selbst mit einem OpenAI-kompatiblen Modell-Server.
+// Without an account (`--local`): the program talks to an OpenAI-compatible model server itself.
 const BIN = fileURLToPath(new URL("../bin/promptprinter.mjs", import.meta.url));
 const t = translator("de");
 const temps = [];
@@ -61,7 +61,7 @@ async function turnWith(parts, options = {}) {
   return { result, deltas, conversation };
 }
 
-/** Ein Port, auf dem sicher niemand lauscht. */
+/** A port nobody is listening on, for sure. */
 async function closedPort() {
   const server = createServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -292,8 +292,8 @@ describe("Eingabezeile ohne Konto", () => {
     assert.fail(`nicht eingetreten: ${what}`);
   }
 
-  // Ohne `tty` wie aus einer Pipe: jede Zeile eine Nachricht. Mit `tty` wie im Terminal (Tasten als Bytes,
-  // Enter als \r), das braucht /pp --kontext.
+  // Without `tty` like from a pipe: every line is a message. With `tty` like in the terminal (keys as bytes, Enter as \r),
+  // which /pp --kontext needs.
   function start({ cwd, tty = false, settings = settingsFor() } = {}) {
     const input = new PassThrough();
     input.isTTY = tty;
@@ -381,7 +381,7 @@ describe("das echte Programm", () => {
 
   test("--local: das einzige Modell wird genommen, Finn antwortet, kein PromptPrinter-Server nötig", async () => {
     stub.state.replies = [completion(["Wer liest den Brief?"])];
-    // Eine kaputte PROMPTPRINTER_URL stört nicht: ohne Konto wird sie nie gelesen.
+    // A broken PROMPTPRINTER_URL does not matter: without an account it is never read.
     const result = await run(["--local", "--base-url", stub.url], ["Brief an den Vermieter"], { PROMPTPRINTER_URL: "http://example.com" });
     assert.equal(result.code, 0, result.out);
     assert.match(result.out, /Ohne Konto: Finn läuft mit finn-test über http:\/\/127\.0\.0\.1:\d+\/v1 auf diesem Rechner/);

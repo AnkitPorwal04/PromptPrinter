@@ -8,16 +8,16 @@ import { after, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { buildPack, findGit, findSecrets, isDeniedPath, redactText, renderPack, searchRepo } from "../src/context.mjs";
 
-// src/context.mjs ist eine Kopie von skill/pp/scripts/context.mjs. Die Fälle hier sind aus skill/test/context.test.mjs
-// übernommen, so weit das Programm die Teile nutzt: Schwärzen, Sperrliste, pack und search als Modul.
-// check, save und doctor ruft das Programm nie auf, ihre Fälle stehen dort.
+// src/context.mjs is a copy of skill/pp/scripts/context.mjs. The cases here are taken from skill/test/context.test.mjs as
+// far as the program uses the parts: redaction, deny list, pack and search as a module. The program never calls check,
+// save and doctor; their cases live there.
 const SOURCE = new URL("../src/context.mjs", import.meta.url);
 const temps = [];
 after(() => {
   for (const dir of temps) rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
-// Werte, die wie Geheimnisse aussehen, aber erfunden sind. Sie dürfen in keiner Ausgabe stehen.
+// Values that look like secrets but are made up. They must not appear in any output.
 const FAKE = {
   anthropic: "sk-ant-api03-FAKEFAKEFAKEFAKEFAKE1234",
   github: "ghp_FAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKE12",
@@ -48,7 +48,7 @@ function fixture(files, { commit = true, init = true } = {}) {
   return dir;
 }
 
-// Wie emit im Skript: jede Zeile durch das Schwärzen.
+// Like emit in the script: every line through redaction.
 const emitted = (text) => text.split("\n").map(redactText).join("\n");
 
 describe("Herkunft", () => {
@@ -58,7 +58,7 @@ describe("Herkunft", () => {
     assert.ok(local.includes(pin.commit), "Commit im Kopf");
     assert.ok(local.includes(`Skill ${pin.skill}`), "Version im Kopf");
     const restored = local
-      .replace(/^\/\/ ---- Kopie: hier nicht ändern -+\n[\s\S]*?^\/\/ ---- Ende der Herkunft -+\n/m, "")
+      .replace(/^\/\/ ---- Copy: do not edit here -+\n[\s\S]*?^\/\/ ---- End of origin -+\n/m, "")
       .replace("\nexport function renderPack(", "\nfunction renderPack(");
     assert.equal(createHash("sha256").update(restored).digest("hex"), pin.sha256);
   });
@@ -109,7 +109,7 @@ describe("Schwärzen", () => {
       'password = "': "$ecretPassw0rd123",
       "": "sb_secret_abcdefghijklmnopqrstuvwxyz",
     };
-    // Zusammengesetzt, damit die Push Protection von GitHub die erfundenen Werte nicht als echte Token sperrt.
+    // Assembled so GitHub's push protection does not block the made-up values as real tokens.
     const tokens = [
       "sbp_" + "0123456789abcdef".repeat(2) + "01234567",
       "npm_" + "abcdefghijklmnopqrstuvwxyz0123456789",
@@ -169,7 +169,7 @@ describe("Schwärzen", () => {
       assert.ok(!redactText(line).includes(value), `Wert noch da: ${line}`);
       assert.equal(findSecrets(line).length, 1, line);
     }
-    // Wörter, die auf pass enden, Adressen ohne Passwort oder mit Platzhalter und Code ohne Anführungszeichen bleiben.
+    // Words ending in pass, addresses without a password or with a placeholder, and code without quotes stay.
     const fine = [
       "bypass: skip-the-cache-for-now",
       'compass = "north-north-west"',
@@ -184,7 +184,7 @@ describe("Schwärzen", () => {
   test("lange Zeilen bleiben schnell", () => {
     const started = Date.now();
     redactText("a".repeat(200 * 1024));
-    // Viele Wortgrenzen in einer Folge aus Zeichen eines URL-Schemas: ohne Grenze für das Schema quadratisch.
+    // Many word boundaries in a run of URL-scheme characters: quadratic without a limit on the scheme.
     redactText("a.".repeat(100 * 1024));
     findSecrets("a_".repeat(100 * 1024));
     assert.ok(Date.now() - started < 2000, `${Date.now() - started} ms`);
@@ -288,9 +288,9 @@ describe("pack und search als Modul", () => {
   });
 
   test("erst schwärzen, dann kürzen: ein Geheimnis am Schnitt bleibt ganz verborgen", async () => {
-    // Das @ der Adresse steht hinter dem Schnitt bei 160 Zeichen, der Anfang des Passworts davor.
+    // The @ of the address lies behind the cut at 160 characters, the start of the password before it.
     const dir = fixture({ "config.ts": `${"x".repeat(120)} DATABASE_URL=postgres://admin:hunter2hunter2hunter2@db.example.com/app\n` });
-    // Ebenso das Token im Betreff, der bei 72 Zeichen gekürzt wird.
+    // Likewise the token in the subject, which is cut at 72 characters.
     git(dir, "commit", "-q", "--allow-empty", "-m", `Commit ${"y".repeat(56)} ${FAKE.github}`);
     const result = await searchRepo(dir, "DATABASE_URL", "S");
     result.hints.length = 0;
@@ -331,7 +331,7 @@ describe("git nie aus dem Projektordner", () => {
     const sub = join(dir, "sub");
     mkdirSync(sub);
     for (const folder of [dir, sub]) writeFileSync(join(folder, gitName), "", { mode: 0o755 });
-    // Leere und relative Einträge, die vom Arbeitsordner aus genau dorthin zeigen, wo git liegt: trotzdem nicht.
+    // Empty and relative entries that point from the working directory exactly where git lies: still not found.
     const before = process.cwd();
     process.chdir(dir);
     try {
@@ -347,12 +347,12 @@ describe("git nie aus dem Projektordner", () => {
     const dir = fixture({ "package.json": "{}", "src/a.ts": "needle\n" });
     const marker = join(dir, "gepflanzt.txt");
     if (process.platform === "win32") {
-      // Harmlos: eine Kopie von cmd.exe. Liefe sie, stünden ihre Ausgaben statt der Fakten von git im Ergebnis.
+      // Harmless: a copy of cmd.exe. If it ran, its output would be in the result instead of git's facts.
       copyFileSync(join(process.env.SystemRoot ?? "C:\\Windows", "System32", "cmd.exe"), join(dir, "git.exe"));
     } else {
       writeFileSync(join(dir, "git"), `#!/bin/sh\necho gepflanzt > '${marker}'\n`, { mode: 0o755 });
     }
-    // Ohne die Variable, mit der Windows den Arbeitsordner überspringt; anderswo meint ein leerer Eintrag im PATH ihn.
+    // Without the variable that makes Windows skip the working directory; elsewhere an empty PATH entry means it.
     const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => key.toLowerCase() !== "nodefaultcurrentdirectoryinexepath"));
     if (process.platform !== "win32") env.PATH = `${delimiter}${process.env.PATH}`;
     const json = (...args) => {

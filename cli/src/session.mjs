@@ -6,21 +6,21 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
 import { ApiError } from "./api.mjs";
 
-/** Niemand ist (mehr) angemeldet. */
+/** Nobody is (or is no longer) signed in. */
 export class NotLoggedInError extends Error {}
-/** Ein anderes Fenster hält die Sperre zu lange. */
+/** Another window holds the lock for too long. */
 export class SessionBusyError extends Error {}
 
 const FILE = "session.json";
 const LOCK = "session.lock";
-// Das Access-Token gilt eine Stunde. Mit dieser Reserve läuft es nicht mitten in einer Anfrage ab.
+// The access token is valid for an hour. With this margin it does not expire in the middle of a request.
 const EXPIRY_MARGIN_S = 60;
 const LOCK_STALE_MS = 30_000;
 const LOCK_WAIT_MS = 10_000;
 
 /**
- * Die Sitzung auf der Platte. Eine Datei, nur für diesen Nutzer lesbar (`0600`, unter Windows eine eigene
- * Zugriffsliste, `restrictToUser`). Sie enthält keine Schlüssel eines Anbieters, aber Zugang zum Konto.
+ * The session on disk. One file, readable by this user only (`0600`, on Windows its own access list, `restrictToUser`).
+ * It contains no provider keys, but access to the account.
  */
 export function createSessionStore({ dir, server, now = () => Date.now() }) {
   const path = join(dir, FILE);
@@ -40,15 +40,14 @@ export function createSessionStore({ dir, server, now = () => Date.now() }) {
     ) {
       return null;
     }
-    // Eine Anmeldung gehört zu dem Server, der sie ausgestellt hat. Zeigt PROMPTPRINTER_URL woanders hin,
-    // darf das Token dieses Servers dort nie ankommen.
+    // A login belongs to the server that issued it. If PROMPTPRINTER_URL points elsewhere, this server's token must never
+    // arrive there.
     return parsed.server === server ? parsed : null;
   }
 
   /**
-   * Erst in eine eigene Datei, dann umbenennen: ein Absturz hinterlässt die alte oder die neue Sitzung,
-   * nie eine halbe. Das Refresh-Token ist nach jeder Erneuerung ein anderes, eine halbe Datei wäre eine
-   * verlorene Anmeldung.
+   * First into a separate file, then rename: a crash leaves the old or the new session, never half of one. The refresh token
+   * is different after every renewal, so a half-written file would be a lost login.
    */
   async function save(session) {
     await mkdir(dir, { recursive: true, mode: 0o700 });
@@ -80,7 +79,7 @@ export function createSessionStore({ dir, server, now = () => Date.now() }) {
     await rm(path, { force: true });
   }
 
-  /** Zwei Fenster dürfen nicht gleichzeitig erneuern: das zweite läse sonst ein verbrauchtes Token. */
+  /** Two windows must not renew at the same time: the second would read a used token. */
   async function withLock(fn) {
     await mkdir(dir, { recursive: true, mode: 0o700 });
     const deadline = now() + LOCK_WAIT_MS;
@@ -113,16 +112,15 @@ const run = promisify(execFile);
 let userSid;
 
 /**
- * Unter Windows gibt es kein `0700`: der Ordner erbt die Rechte von %APPDATA%, und die lassen auf manchen
- * Rechnern weitere Konten lesen (gemessen: zwei lokale Konten der Sandbox eines KI-Agenten). Deshalb keine
- * geerbten Rechte, nur dieser Nutzer; die Dateien darin erben genau das. Ausdrückliche Einträge bleiben: die gibt
- * Windows einem neuen Ordner nur, wo nichts zu erben ist, und dann für SYSTEM und Administratoren, die ohnehin an
- * jede Datei kommen. Bei jedem Speichern, damit auch ein älterer Ordner es bekommt. Scheitert es (ein Laufwerk
- * ohne Zugriffslisten), bleiben die geerbten Rechte wie ohne diesen Schritt: eine Anmeldung, die an einem
- * Werkzeug scheitert, schützt niemanden.
+ * Windows has no `0700`: the folder inherits the rights of %APPDATA%, which on some machines let other accounts read
+ * (measured: two local accounts in an AI agent's sandbox). So no inherited rights, only this user; the files inside
+ * inherit exactly that. Explicit entries stay: Windows only gives them to a new folder where there is nothing to inherit,
+ * and then for SYSTEM and administrators, who can reach every file anyway. On every save, so an older folder gets it too.
+ * If it fails (a drive without access lists), the inherited rights stay as without this step: a login that fails on a tool
+ * protects nobody.
  */
 async function restrictToUser(dir) {
-  // Mit festem Pfad: in Git Bash steht ein anderes `whoami` vorn im PATH, das /user nicht kennt.
+  // With a fixed path: in Git Bash another `whoami` comes first on PATH and does not know /user.
   const system32 = join(process.env.SystemRoot ?? "C:\\Windows", "System32");
   try {
     userSid ??= run(join(system32, "whoami.exe"), ["/user", "/fo", "csv", "/nh"], { windowsHide: true }).then(
@@ -132,7 +130,6 @@ async function restrictToUser(dir) {
     if (!sid) return;
     await run(join(system32, "icacls.exe"), [dir, "/inheritance:r", "/grant:r", `*${sid}:(OI)(CI)F`, "/q"], { windowsHide: true });
   } catch {
-    // Siehe oben: dann gelten die Rechte des Benutzerordners.
   }
 }
 
@@ -144,7 +141,7 @@ async function isStale(lockPath, now) {
   }
 }
 
-// Unter Windows scheitert das Umbenennen kurz, solange ein anderer Prozess die Datei gerade liest.
+// On Windows, renaming briefly fails while another process is reading the file.
 async function renameWithRetry(from, to) {
   for (let attempt = 0; ; attempt++) {
     try {
@@ -158,9 +155,8 @@ async function renameWithRetry(from, to) {
 }
 
 /**
- * Hält eine gültige Anmeldung bereit. In Produktion erkennt der Auth-Server wiederverwendete
- * Refresh-Tokens, deshalb: unter der Sperre neu lesen (ein anderes Fenster kann längst erneuert haben)
- * und das neue Token speichern, BEVOR es jemand benutzt.
+ * Keeps a valid login ready. In production the auth server detects reused refresh tokens, so: re-read under the lock
+ * (another window may have renewed long ago) and save the new token BEFORE anyone uses it.
  */
 export function createAuth({ store, api, nowSeconds = () => Date.now() / 1000 }) {
   const isFresh = (session) => session.expires_at - nowSeconds() > EXPIRY_MARGIN_S;
@@ -191,8 +187,8 @@ export function createAuth({ store, api, nowSeconds = () => Date.now() / 1000 })
   }
 
   /**
-   * Führt eine Anfrage mit gültigem Token aus. Ein 401 trotz frischem Token kann eine falsche Uhr sein:
-   * einmal erneuern und wiederholen. Ein zweites 401 heisst, die Sitzung gibt es nicht mehr.
+   * Runs a request with a valid token. A 401 despite a fresh token can be a wrong clock: renew once and retry. A second 401
+   * means the session no longer exists.
    */
   async function withToken(fn) {
     const token = await accessToken();

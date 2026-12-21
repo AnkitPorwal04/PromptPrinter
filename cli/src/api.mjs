@@ -1,6 +1,6 @@
 import { sanitize } from "./text.mjs";
 
-/** Eine Absage des Servers, in der Form von `problem()` im Haupt-Repo (`kind`, `detail`, `retryAfter`). */
+/** A refusal from the server, in the shape of `problem()` in the main repo (`kind`, `detail`, `retryAfter`). */
 export class ApiError extends Error {
   constructor(status, body = {}) {
     super(typeof body.detail === "string" ? sanitize(body.detail) : `HTTP ${status}`);
@@ -11,19 +11,19 @@ export class ApiError extends Error {
   }
 }
 
-/** Der Server war nicht erreichbar oder hat nicht geantwortet. Sagt nichts über das Konto. */
+/** The server was unreachable or did not answer. Says nothing about the account. */
 export class NetworkError extends Error {}
 
 const REQUEST_TIMEOUT_MS = 20_000;
 
 /**
- * Der Zugang zum Server, eine Methode je Route. `redirect: "error"`: dieses Programm schickt ein Token im
- * Kopf und folgt deshalb keiner Umleitung, wohin auch immer sie führt.
+ * Access to the server, one method per route. `redirect: "error"`: this program sends a token in the header and so never
+ * follows a redirect, wherever it leads.
  */
 export function createApi({ server, version, lang, fetch: doFetch = globalThis.fetch }) {
   const baseHeaders = {
     "user-agent": `promptprinter-cli/${version}`,
-    // Die Sprache der Fehlertexte: der Server liest nur dieses Cookie, es meldet niemanden an.
+    // Language of the error texts: the server only reads this cookie; it signs nobody in.
     cookie: `pp-locale=${lang}`,
   };
 
@@ -59,14 +59,14 @@ export function createApi({ server, version, lang, fetch: doFetch = globalThis.f
     refresh: (refreshToken) => json("POST", "/api/cli/refresh", { body: { refreshToken } }),
     logout: (token) => json("POST", "/api/cli/logout", { token }),
     me: (token) => json("GET", "/api/cli/me", { token }),
-    /** Gespeicherte Prompts, neueste zuerst (für den MCP-Server). */
+    /** Saved prompts, newest first (for the MCP server). */
     savedPrompts: (token, { query = "", limit = 20 } = {}) => {
       const params = new URLSearchParams({ limit: String(limit) });
       if (query) params.set("q", query);
       return json("GET", `/api/cli/prompts?${params}`, { token });
     },
     savedPrompt: (token, id) => json("GET", `/api/cli/prompts/${encodeURIComponent(id)}`, { token }),
-    /** Gibt die Antwort mit offenem Strom zurück. Eine Absage wirft, bevor ein Wort gelesen wird. */
+    /** Returns the response with the stream still open. A refusal throws before a word is read. */
     async chat(token, body, signal) {
       const res = await send("POST", "/api/chat", { token, body, signal });
       if (!res.ok) throw new ApiError(res.status, await res.json().catch(() => ({})));

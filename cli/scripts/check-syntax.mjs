@@ -1,4 +1,4 @@
-// `node --check` für alle Quellen, plattformunabhängig (die Shell von npm kennt unter Windows keine Globs).
+// `node --check` for all sources, platform-independent (npm's shell has no globs on Windows).
 import { spawnSync } from "node:child_process";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";

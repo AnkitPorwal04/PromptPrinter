@@ -1,15 +1,15 @@
 import { parseSse, readChatEvent } from "./sse.mjs";
 import { sanitize } from "./text.mjs";
 
-// Grenzen des Servers (shared/lib/chat-limits.ts im Haupt-Repo).
+// Server limits (shared/lib/chat-limits.ts in the main repo).
 export const MAX_USER_MESSAGE_CHARS = 8000;
 const MAX_ASSISTANT_MESSAGE_CHARS = 40_000;
 const MAX_TRANSCRIPT_MESSAGES = 24;
-// Kommt so lange gar nichts, zählt die Verbindung als abgerissen. Ein Anbieter kann vor dem ersten Wort
-// lange still sein (der Server wiederholt dann), danach kommen die Stücke in kurzen Abständen.
+// If nothing at all arrives for this long, the connection counts as dropped. A provider can be silent for a long time
+// before the first word (the server then retries); after that the chunks arrive in short intervals.
 const IDLE_TIMEOUT_MS = 120_000;
 
-/** Der Verlauf eines Gesprächs. Der Server speichert jeden Zug, schickt aber nichts zurück. */
+/** The history of a conversation. The server stores every turn but sends nothing back. */
 export function createConversation() {
   let id;
   let messages = [];
@@ -38,9 +38,9 @@ export function createConversation() {
 }
 
 /**
- * Ein Zug: fragt, liest den Strom und meldet jedes Stück Text. Gibt immer ein Ergebnis zurück, ausser wenn
- * der Server schon vor dem Strom absagt (dann wirft `chat`, der Aufrufer zeigt die passende Meldung).
- * Text wird beim Lesen bereinigt und bleibt so im Verlauf.
+ * One turn: asks, reads the stream and reports each piece of text. Always returns a result, except when the server refuses
+ * before the stream (then `chat` throws and the caller shows the matching message). Text is sanitised while reading and
+ * stays that way in the history.
  */
 export async function runTurn({ auth, api, conversation, text, onDelta, onStatus, signal }) {
   const controller = new AbortController();
@@ -74,7 +74,7 @@ export async function runTurn({ auth, api, conversation, text, onDelta, onStatus
       } else if (parsed.event === "done") {
         if (parsed.data.conversationId) conversation.id = parsed.data.conversationId;
         conversation.commit(text, reply);
-        // Die Antwort ist nicht zu Ende (Ausgabegrenze oder ohne Abschluss des Anbieters): der Aufrufer sagt es.
+        // The answer is incomplete (output limit or no finish from the provider): the caller says so.
         const truncated = parsed.data.truncated === true;
         const persistError = parsed.data.persistError ?? null;
         return { kind: "done", text: reply, persistError, ...(truncated ? { truncated } : {}) };

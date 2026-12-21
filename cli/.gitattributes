@@ -1,2 +1,2 @@
-# LF überall: mit CRLF liefe die erste Zeile von bin/promptprinter.mjs unter Linux und macOS nicht.
+# LF everywhere: with CRLF the first line of bin/promptprinter.mjs wouldn't run on Linux and macOS.
 * text=auto eol=lf

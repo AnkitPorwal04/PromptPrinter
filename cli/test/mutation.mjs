@@ -1,7 +1,6 @@
-// Mutationstests (Hausregel): macht je eine Schranke kaputt, lässt die Tests laufen und stellt die Datei
-// wieder her. Aufruf: npm run mutation [Teil des Namens]. Jede Zeile muss "erkannt" sein. Dateirechte
-// nach POSIX gibt es unter Windows nicht, diese Zeilen laufen nur anderswo (in der CI unter Linux); die
-// Zugriffslisten von Windows nur dort (in der CI: npm run mutation -- "unter Windows").
+// Mutation tests (house rule): break one barrier at a time, run the tests and restore the file. Usage: npm run mutation
+// [part of the name]. Every line must be "detected". POSIX file permissions do not exist on Windows, so those lines only
+// run elsewhere (in CI on Linux); the Windows access lists only there (in CI: npm run mutation -- "on Windows").
 import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 
@@ -136,8 +135,8 @@ const mutations = [
   ["src/project-context.mjs", "Stummel statt Absage", 'if (budget < MIN_CONTEXT_CHARS) return { kind: "noRoom" };', ""],
 ];
 
-// Aufteilung für die CI: MUTATION_SHARD="2/4" nimmt jede vierte Zeile ab der zweiten, die vier Teile zusammen jede
-// Zeile genau einmal. Ohne die Variable läuft alles.
+// Split for CI: MUTATION_SHARD="2/4" takes every fourth line from the second; the four parts together cover every line
+// exactly once. Without the variable everything runs.
 const shard = (process.env.MUTATION_SHARD ?? "1/1").match(/^(\d+)\/(\d+)$/);
 const [shardIndex, shardCount] = shard ? [Number(shard[1]), Number(shard[2])] : [0, 0];
 if (shardCount < 1 || shardIndex < 1 || shardIndex > shardCount) {
@@ -149,15 +148,14 @@ const TEST_FILES = readdirSync("test")
   .filter((name) => name.endsWith(".test.mjs"))
   .map((name) => `test/${name}`);
 
-/** Die Testdateien, die `src/<name>.mjs` laden; für andere Dateien (package.json, Workflows) keine. */
+/** The test files that load `src/<name>.mjs`; none for other files (package.json, workflows). */
 function relatedTests(file) {
   if (!file.startsWith("src/")) return [];
   return TEST_FILES.filter((test) => readFileSync(test, "utf8").includes(file));
 }
 
-// `--test-force-exit` beendet den Lauf, sobald die Tests fertig sind, auch wenn ein Server oder Timer der Mutation
-// den Prozess offen hielte; sonst wartete er bis zur Grenze von `timeout`. Ein abgebrochener Lauf zählt als
-// bemerkt, wie ein roter Test.
+// `--test-force-exit` ends the run as soon as the tests are done, even if a server or timer of the mutation would keep the
+// process open; otherwise it would wait until the `timeout` limit. An aborted run counts as detected, like a red test.
 function failed(files) {
   const result = spawnSync(process.execPath, ["--test", "--test-force-exit", "--test-timeout=30000", ...files], {
     encoding: "utf8",
@@ -185,8 +183,8 @@ for (const [index, [file, name, from, to, only]] of mutations.entries()) {
   writeFileSync(file, original.replace(from, to));
   let caught;
   try {
-    // Erst die Testdateien, die das geänderte Modul selbst laden: schlägt eine davon an, schlüge auch die ganze
-    // Reihe an. Bemerken sie nichts, entscheidet die ganze Reihe, das Urteil ist also dasselbe wie mit ihr allein.
+    // First the test files that load the changed module themselves: if one of them trips, the whole suite would too. If they
+    // notice nothing, the whole suite decides, so the verdict is the same as with it alone.
     const related = relatedTests(file);
     caught = related.length > 0 && failed(related);
     if (!caught) caught = failed(["test/*.test.mjs"]);

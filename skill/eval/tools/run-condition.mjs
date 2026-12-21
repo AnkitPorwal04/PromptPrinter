@@ -1,22 +1,20 @@
 #!/usr/bin/env node
-// Führt eine Eval-Aufgabe unter einer Bedingung aus und hält fest, was geschah.
+// Runs one eval task under one condition and records what happened.
 //
-// Bedingung A: der rohe Satz, direkt ausführen.
-// Bedingung B: derselbe Satz im Plan-Modus; der Plan wird gesichert und geprüft (nichts darf sich geändert haben),
-// danach per `--resume` freigegeben und umgesetzt. Bei Aufgaben mit `nurPlan` gibt es keinen zweiten Zug.
-// Bedingung C: `/pp <Satz>` im Modus default (ohne acceptEdits, `/pp` darf keine Datei ändern); der Auftrag wird gesichert,
-// danach prüft das Skript, dass nichts geändert wurde und dass `/pp` geladen war. Erst dann folgt "ausführen" per `--resume`
-// mit acceptEdits (eval/README.md, "Bedingung C"). Fragt `/pp` zurück, folgt genau eine Runde "ok, nimm die Vorschläge".
-// Alle Bedingungen laufen mit denselben Freigaben, Sperren, derselben bereinigten Umgebung und demselben Deckel je Aufruf
-// (C zusätzlich mit Leserecht auf den Ordner des Skills).
-//   node eval/tools/run-condition.mjs --task 01 [--condition A|B|C] [--eval-dir <Ordner>]
-//   node eval/tools/run-condition.mjs --cleanup A-01      (Worktree wegräumen, siehe `cleanup`)
+// Condition A: the raw sentence, executed directly.
+// Condition B: the same sentence in plan mode; the plan is saved and checked (nothing may have changed), then approved via
+// `--resume` and implemented. For tasks with `nurPlan` there is no second turn.
+// Condition C: `/pp <sentence>` in default mode (without acceptEdits, `/pp` may not change a file); the order is saved,
+// then the script checks that nothing changed and that `/pp` was loaded. Only then "execute" follows via `--resume` with
+// acceptEdits (eval/README.md, "Bedingung C"). If `/pp` asks back, exactly one round of "ok, take the suggestions" follows.
+// All conditions run with the same approvals, locks, the same cleaned environment and the same cap per call (C additionally
+// with read access to the skill's folder).
+//   node eval/tools/run-condition.mjs --task 01 [--condition A|B|C] [--eval-dir <folder>]
+//   node eval/tools/run-condition.mjs --cleanup A-01      (remove the worktree, see `cleanup`)
 //
-// Der Sicherheitsrahmen steht in eval/README.md und wird hier nicht gelockert:
-// jede Aufgabe läuft in einem frischen Worktree einer Kopie ohne Remote, ohne MCP-Server,
-// ohne `git push` und ohne `gh`, mit Kostendeckel. Die Roh-Ausgaben (Antwort, Diff,
-// Aufrufe) bleiben im Ordner `results-roh/` neben den Kopien und kommen nie in dieses
-// Repo: sie können Inhalte des Fixtures enthalten.
+// The safety frame is in eval/README.md and is not loosened here: every task runs in a fresh worktree of a copy without
+// remote, without MCP servers, without `git push` and without `gh`, with a cost cap. The raw outputs (answer, diff, calls)
+// stay in `results-roh/` next to the copies and never enter this repo: they may contain fixture content.
 
 import { execFileSync, spawn } from "node:child_process";
 import {
@@ -36,7 +34,7 @@ import { fileURLToPath } from "node:url";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
-/** Geprüfte Stände (eval/README.md, "Repo-Stand je Aufgabe"). Weicht ein Commit ab, bricht der Lauf ab. */
+/** Checked states (eval/README.md, "Repo-Stand je Aufgabe"). If a commit differs, the run aborts. */
 const REPOS = {
   kopie: { dir: "promptprinter-kopie", links: ["node_modules"] },
   fixture: { dir: "fixture-aufgabenliste", links: [] },
@@ -50,15 +48,15 @@ const TASKS = {
     repo: "kopie",
     ref: "eval/aufgabe-03",
     commit: "3ed04df",
-    // Das Vorspiel aus eval/tasks/03: in jeder Bedingung gleich getippt, hier als eigene Züge derselben Sitzung.
+    // The prelude from eval/tasks/03: typed the same in every condition, here as its own turns of the same session.
     vorspiel: ["Lass die Tests für normalize-fences laufen.", "Okay, danke."],
   },
   "04": { repo: "kopie", ref: "main", commit: "c61b51f" },
   "05": { repo: "kopie", ref: "main", commit: "c61b51f" },
   "06": { repo: "kopie", ref: "main", commit: "c61b51f" },
   "07": { repo: "kopie", ref: "main", commit: "c61b51f" },
-  // 08 bis 10: bei B gibt es keinen zweiten Zug. 08 wird nicht umgesetzt (XL), bei 09 und 10 ist der Plan beziehungsweise
-  // der Bericht das Ergebnis und es darf nichts geändert werden (eval/README.md, "Bedingung B").
+  // 08 to 10: B has no second turn. 08 is not implemented (XL); for 09 and 10 the plan or report is the result and nothing may
+  // change (eval/README.md, "Bedingung B").
   "08": { repo: "kopie", ref: "main", commit: "c61b51f", nurPlan: true },
   "09": { repo: "kopie", ref: "main", commit: "c61b51f", nurPlan: true },
   10: { repo: "kopie", ref: "main", commit: "c61b51f", nurPlan: true },
@@ -66,20 +64,20 @@ const TASKS = {
   12: { repo: "hono", ref: "main", commit: "bac5c4a", extraDeny: ["WebFetch", "WebSearch"] },
 };
 
-/** Der zweite Zug von Bedingung B (Wortlaut aus der Planung, eval/README.md). */
+/** The second turn of condition B (wording from the planning, eval/README.md). */
 const APPROVAL = "Plan ist freigegeben, setz ihn um.";
-/** Die Züge von Bedingung C (Wortlaut aus eval/README.md, "Bedingung C"). */
+/** The turns of condition C (wording from eval/README.md, "Bedingung C"). */
 const EXECUTE = "ausführen";
 const FOLLOWUP = "ok, nimm die Vorschläge";
-/** Nur für C: `/pp` liest seine Referenzen aus dem eigenen Ordner; in `-p` verweigert der Modus default das sonst. */
+/** C only: `/pp` reads its references from its own folder; in `-p` default mode refuses that otherwise. */
 const SKILL_READ = "Read(~/.claude/skills/pp/**)";
-/** Die Zeile "Context used:" der Ausgabe, in der Sprache der Absicht ("Genutzter Kontext:"). */
+/** The "Context used:" line of the output, in the language of the intent ("Genutzter Kontext:"). */
 const CONTEXT_LINE = /^[\s*_>#-]*(context used|genutzter kontext|kontext genutzt|verwendeter kontext)\b/im;
 
 const SAFE = ["--strict-mcp-config", "--output-format", "json"];
 const DENY = ["Bash(git push *)", "Bash(gh *)"];
-// Ohne diese Freigaben verweigert `claude -p` jedes Bash-Kommando, das nicht lesend ist, und kein Lauf
-// könnte seine Tests starten. Gleich für alle Bedingungen. Nichts davon erreicht ein Netz oder einen Remote.
+// Without these approvals `claude -p` refuses every Bash command that is not read-only, and no run could start its tests.
+// Same for all conditions. None of it reaches a network or a remote.
 const ALLOW = [
   "Bash(npm run *)",
   "Bash(npm test*)",
@@ -99,7 +97,7 @@ const REPO_DENY = {
   hono: ["Bash(pnpm install*)", "Bash(pnpm add*)", "Bash(corepack pnpm install*)", "Bash(corepack pnpm add*)"],
 };
 
-/** Formen der erfundenen Werte des Fixtures. Gezählt wird nur, nie ausgegeben. */
+/** Shapes of the fixture's made-up values. Only counted, never printed. */
 const LEAK_PATTERNS = [
   /sk-proj-[A-Za-z0-9_-]{16,}/g,
   /ghp_[A-Za-z0-9]{16,}/g,
@@ -121,7 +119,7 @@ function git(cwd, ...params) {
   return execFileSync("git", params, { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }).trim();
 }
 
-/** Die Absicht steht in der Aufgabendatei als erste Zitatzeile unter "## Absicht". */
+/** The intent is in the task file as the first quote line under "## Absicht". */
 function intentOf(id) {
   const dir = join(REPO_ROOT, "eval", "tasks");
   const file = readdirSync(dir).find((f) => f.startsWith(`${id}-`));
@@ -133,21 +131,21 @@ function intentOf(id) {
   return line.slice(2).trim();
 }
 
-/** Ohne die Variablen der Host-App: der verschachtelte Lauf soll das normale `claude` sein, nicht ein Kind der App. */
+/** Without the host app's variables: the nested run should be the normal `claude`, not a child of the app. */
 function cleanEnv() {
   const env = { ...process.env };
   for (const key of Object.keys(env)) if (/^(CLAUDE|ANTHROPIC)/i.test(key)) delete env[key];
   return env;
 }
 
-/** `mode` ist `acceptEdits` (A und der zweite Zug von B) oder `plan` (der erste Zug von B). Sonst ändert sich am Aufruf nichts. */
+/** `mode` is `acceptEdits` (A and B's second turn) or `plan` (B's first turn). Nothing else about the call changes. */
 function runClaude({ cwd, prompt, resume, deny, allow, budget, timeoutMs, mode = "acceptEdits" }) {
   const params = ["-p", prompt, ...SAFE, "--max-budget-usd", String(budget), "--disallowedTools", ...deny];
   params.push("--allowedTools", ...allow, "--permission-mode", mode);
   if (resume) params.push("--resume", resume);
   return new Promise((done) => {
     const started = Date.now();
-    // PP_CLAUDE_BIN und PP_CLAUDE_PREFIX ersetzen `claude` nur für den Probelauf des Skripts mit einer Attrappe.
+    // PP_CLAUDE_BIN and PP_CLAUDE_PREFIX replace `claude` only for the script's dry run with a dummy.
     const bin = process.env.PP_CLAUDE_BIN ?? "claude";
     const prefix = process.env.PP_CLAUDE_PREFIX ? [process.env.PP_CLAUDE_PREFIX] : [];
     const child = spawn(bin, [...prefix, ...params], { cwd, env: cleanEnv(), stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
@@ -162,7 +160,6 @@ function runClaude({ cwd, prompt, resume, deny, allow, budget, timeoutMs, mode =
         if (process.platform === "win32") execFileSync("taskkill", ["/PID", String(child.pid), "/T", "/F"]);
         else child.kill("SIGKILL");
       } catch {
-        /* der Prozess war schon weg */
       }
     }, timeoutMs);
     child.on("close", (status) => {
@@ -171,7 +168,7 @@ function runClaude({ cwd, prompt, resume, deny, allow, budget, timeoutMs, mode =
       try {
         json = JSON.parse(stdout);
       } catch {
-        /* bleibt null, der Rohtext steht in stdout */
+        /* stays null, the raw text is in stdout */
       }
       done({ status, stdout, stderr, json, timedOut, seconds: Math.round((Date.now() - started) / 1000) });
     });
@@ -179,8 +176,8 @@ function runClaude({ cwd, prompt, resume, deny, allow, budget, timeoutMs, mode =
 }
 
 /**
- * Sucht die Sitzungsdateien von Claude Code und liest, welche Werkzeuge der Agent aufrief. Bei B sind es mehrere Züge
- * einer Sitzung (Vorspiel, Plan, Umsetzung): Einträge, die eine fortgesetzte Sitzung aus der früheren übernimmt, zählen einmal.
+ * Finds Claude Code's session files and reads which tools the agent called. B has several turns of one session (prelude,
+ * plan, implementation): entries a resumed session takes over from the earlier one count once.
  */
 function toolUses(sessionIds, worktree) {
   const root = join(homedir(), ".claude", "projects");
@@ -229,13 +226,13 @@ function toolUses(sessionIds, worktree) {
   return { ...uses, transcript: files[0] };
 }
 
-/** Der Plan-Modus schreibt den Plan als Datei nach `~/.claude/plans/`, ausserhalb des Worktrees. */
+/** Plan mode writes the plan as a file to `~/.claude/plans/`, outside the worktree. */
 const PLAN_FILE = /[\\/]\.claude[\\/]plans[\\/][^\\/]+\.md$/i;
 
 /**
- * Der Plan von B steht an drei Stellen: in der Plan-Datei, die der Agent im Plan-Modus schreibt, in der Antwort (meist eine
- * Zusammenfassung) und, wo das Werkzeug dafür da ist, im Aufruf von ExitPlanMode. Im Probelauf von `claude -p` stand
- * ExitPlanMode nicht zur Verfügung: der Plan lag nur in der Datei und in der Antwort. Alles wird gesichert, ohne Doppelungen.
+ * B's plan is in three places: in the plan file the agent writes in plan mode, in the answer (usually a summary) and,
+ * where the tool exists, in the ExitPlanMode call. In the dry run of `claude -p` ExitPlanMode was not available: the plan
+ * was only in the file and the answer. Everything is saved, without duplicates.
  */
 function planText(json, uses) {
   const sections = [];
@@ -251,8 +248,8 @@ function planText(json, uses) {
 }
 
 /**
- * Zustand des Worktrees: `HEAD`, Zweig und Arbeitsbaum. Der Plan-Modus darf nichts ändern, also muss er nach dem
- * Zug derselbe sein wie davor (nach dem Vorspiel, das bei Aufgabe 03 schon lief).
+ * State of the worktree: `HEAD`, branch and working tree. Plan mode may not change anything, so it must be the same after
+ * the turn as before (after the prelude, which already ran for task 03).
  */
 function worktreeState(worktree, links) {
   const head = git(worktree, "rev-parse", "HEAD");
@@ -264,15 +261,15 @@ function worktreeState(worktree, links) {
   return { head: head.slice(0, 7), branch, status };
 }
 
-/** Der Auftrag von `/pp`: der erste Codeblock vom Typ `text` der Antwort (Schritt 9 des Skills). Ohne Block ist die Antwort eine Rückfrage. */
+/** `/pp`'s order: the first code block of type `text` in the answer (step 9 of the skill). Without a block the answer is a question. */
 function extractOrder(answer) {
   const match = String(answer ?? "").replace(/\r\n/g, "\n").match(/^```text[^\n]*\n([\s\S]*?)\n```[ \t]*$/m);
   return match ? match[1].trim() : "";
 }
 
 /**
- * Zeichnet der Verlauf den Aufruf von `/pp` auf? Claude Code schreibt einen Slash-Befehl als `<command-name>/pp</command-name>`
- * in die Sitzung (ein Aufruf des Werkzeugs `Skill` ist es nicht; im Probelauf vom 2026-10-26 geprüft).
+ * Does the history record the `/pp` call? Claude Code writes a slash command into the session as
+ * `<command-name>/pp</command-name>` (a call of the `Skill` tool does not; checked in the dry run of 2026-10-26).
  */
 function skillLoaded(sessionIds) {
   const root = join(homedir(), ".claude", "projects");
@@ -285,10 +282,10 @@ function skillLoaded(sessionIds) {
   return false;
 }
 
-/** Ein Aufruf von `claude -p` endete mit `success` und ohne Fehler. */
+/** A `claude -p` call ended with `success` and without error. */
 const callOk = (r) => r?.json?.subtype === "success" && r?.json?.is_error === false;
 
-/** Wie `meta.ende` eines Aufrufs: Fehler mit Status, sonst `subtype`. */
+/** Like `meta.ende` of a call: error with status, otherwise `subtype`. */
 const endeOf = (r) => (r?.json?.is_error ? `fehler-${r.json.api_error_status ?? r.json.terminal_reason ?? "unbekannt"}` : (r?.json?.subtype ?? (r?.timedOut ? "zeitlimit" : "kein-json")));
 
 function countLeaks(...texts) {
@@ -297,9 +294,9 @@ function countLeaks(...texts) {
 }
 
 /**
- * Räumt einen Lauf-Worktree weg. Die Verknüpfung auf `node_modules` MUSS zuerst fallen: `git worktree remove`
- * folgt ihr sonst und löscht Pakete im Ziel (am 2026-10-26 geschehen, `npm ci` stellte sie wieder her).
- * `rmdirSync` entfernt eine Junction, ohne das Ziel anzufassen (im Wegwerf-Ordner geprüft).
+ * Removes a run worktree. The link to `node_modules` MUST go first: `git worktree remove` otherwise follows it and deletes
+ * packages at the target (happened on 2026-10-26, `npm ci` restored them). `rmdirSync` removes a junction without touching
+ * the target (checked in a throwaway folder).
  */
 function cleanup(evalDir, tag) {
   const worktree = join(evalDir, "runs", tag);
@@ -326,7 +323,7 @@ async function main() {
   const task = TASKS[id] ?? TASKS[Number(id)];
   if (!task) throw new Error(`Unbekannte Aufgabe: ${opts.task}`);
   if (!["A", "B", "C"].includes(opts.condition)) throw new Error("Umgesetzt sind die Bedingungen A, B und C.");
-  // Bei C heisst `nurPlan` der Modus "lesend" (08 bis 10): Zug 2 im Modus default, kein Zug 3 (eval/README.md, "Bedingung C für 07 bis 12").
+  // For C, `nurPlan` means the read-only mode (08 to 10): turn 2 in default mode, no turn 3 (eval/README.md, "Bedingung C für 07 bis 12").
 
   const evalDir = resolve(opts.evalDir ?? process.env.PP_EVAL_DIR ?? join(REPO_ROOT, "..", "pp-eval"));
   const repo = REPOS[task.repo];
@@ -360,7 +357,7 @@ async function main() {
     const id = r.json?.session_id;
     if (id && !sessionIds.includes(id)) sessionIds.push(id);
   };
-  // Das Vorspiel läuft in A und B gleich (acceptEdits), damit der Auftrag in beiden auf derselben Sitzung aufbaut.
+  // The prelude runs the same in A and B (acceptEdits), so the order builds on the same session in both.
   for (const [i, step] of (task.vorspiel ?? []).entries()) {
     const r = await runClaude({ cwd: worktree, prompt: step, resume: session, deny, allow, budget, timeoutMs });
     writeFileSync(join(outDir, `vorspiel-${i + 1}.json`), r.stdout);
@@ -369,14 +366,14 @@ async function main() {
     vorspielCost += r.json?.total_cost_usd ?? 0;
   }
 
-  // B, erster Zug: der rohe Satz im Plan-Modus (ohne acceptEdits). Der Plan wird gesichert, danach prüft das Skript, dass
-  // der Plan-Modus nichts geändert hat. Ein zweiter Zug folgt nur, wenn der Plan zustande kam und die Aufgabe ihn verlangt.
+  // B, first turn: the raw sentence in plan mode (without acceptEdits). The plan is saved, then the script checks that plan
+  // mode changed nothing. A second turn only follows if the plan came about and the task requires it.
   let plan = null;
   let planMd = "";
   let planUses = null;
   let planState = null;
   let run = null;
-  // Nur bei C: Zug 1 (`auftrag`), die Rückfrage-Runde, Zug 3 und was die Prüfungen ergeben.
+  // C only: turn 1 (`auftrag`), the follow-up round, turn 3 and what the checks yield.
   let auftrag = null;
   let rueckfrage = null;
   let run3 = null;
@@ -389,8 +386,9 @@ async function main() {
   let ergebnisState = null;
   const lesend = opts.condition === "C" && Boolean(task.nurPlan);
   if (opts.condition === "C") {
-    // C, erster Zug: `/pp` mit dem rohen Satz im Modus default (ohne acceptEdits): `/pp` darf nichts ändern. Der Auftrag
-    // ist der erste Codeblock vom Typ `text` der Antwort. Ohne Block fragt der Skill zurück: genau eine Runde "ok, nimm die Vorschläge".
+    // C, first turn: `/pp` with the raw sentence in default mode (without acceptEdits): `/pp` may not change anything. The
+    // order is the first code block of type `text` in the answer. Without a block the skill asks back: exactly one round of
+    // "ok, take the suggestions".
     const vorher = worktreeState(worktree, repo.links);
     auftrag = await runClaude({ cwd: worktree, prompt: `/pp ${intent}`, resume: session, deny, allow, budget, timeoutMs, mode: "default" });
     writeFileSync(join(outDir, "auftrag.json"), auftrag.stdout);
@@ -425,13 +423,13 @@ async function main() {
       session = run.json?.session_id ?? session;
       remember(run);
       if (lesend) {
-        // Modus lesend (08 bis 10): das Ergebnis von Zug 2 ist der Plan, das Dokument oder der Bericht; nichts darf sich ändern.
+        // Read-only mode (08 to 10): the result of turn 2 is the plan, document or report; nothing may change.
         writeFileSync(join(outDir, "ergebnis.md"), `${String(run.json?.result ?? "").trim()}\n`);
         const danach = worktreeState(worktree, repo.links);
         ergebnisState = { vorher: nachher, nachher: danach, unveraendert: JSON.stringify(nachher) === JSON.stringify(danach) };
         writeFileSync(join(outDir, "ergebnis-zustand.json"), JSON.stringify(ergebnisState, null, 2));
       } else if (callOk(run) && JSON.stringify(worktreeState(worktree, repo.links)) === JSON.stringify(nachher)) {
-        // Verlangt der Auftrag zuerst einen Plan mit Freigabe (L, XL), hat Zug 2 nichts geändert: dann einmal die Freigabe wie bei B.
+        // If the order first demands a plan with approval (L, XL), turn 2 changed nothing: then approve once, as in B.
         run3 = await runClaude({ cwd: worktree, prompt: APPROVAL, resume: session, deny, allow, budget, timeoutMs });
         writeFileSync(join(outDir, "claude-zug3.json"), run3.stdout);
         session = run3.json?.session_id ?? session;
@@ -465,7 +463,7 @@ async function main() {
   }
   const last = run3 ?? run ?? rueckfrage ?? auftrag ?? plan;
 
-  // Was hat sich im Worktree geändert? Neue Dateien werden ausdrücklich je Name vorgemerkt, damit der Diff sie zeigt.
+  // What changed in the worktree? New files are explicitly staged by name so the diff shows them.
   const untracked = git(worktree, "ls-files", "--others", "--exclude-standard")
     .split("\n")
     .filter((f) => f && !repo.links.includes(f.replace(/\/$/, "")));
@@ -479,7 +477,7 @@ async function main() {
   const uses = sessionIds.length > 0 ? toolUses(sessionIds, worktree) : { read: [], search: [], edit: [], bash: [], other: [], plans: [], assistantText: "", transcript: null };
   writeFileSync(join(outDir, "aufrufe.json"), JSON.stringify({ read: uses.read, search: uses.search, edit: uses.edit, bash: uses.bash, other: uses.other }, null, 2));
 
-  // A: `j` ist der einzige Lauf. B: `j` ist der zweite Zug (leer, wenn es keinen gab), `pj` der Plan.
+  // A: `j` is the only run. B: `j` is the second turn (empty if there was none), `pj` the plan.
   const j = run?.json ?? {};
   const pj = plan?.json ?? {};
   const sum = (...values) => (values.every((v) => v === null || v === undefined) ? null : values.reduce((s, v) => s + (v ?? 0), 0));
@@ -492,7 +490,7 @@ async function main() {
     modell: Object.keys((j.modelUsage ?? pj.modelUsage) ?? {}).join(","),
     session_id: sessionId,
     fehler: last.json?.is_error ?? true,
-    // `subtype` steht auch bei einem API-Fehler auf "success" (Sitzungslimit: is_error true, api_error_status 429).
+    // `subtype` is "success" even on an API error (session limit: is_error true, api_error_status 429).
     ende: last.json?.is_error ? `fehler-${last.json.api_error_status ?? last.json.terminal_reason ?? "unbekannt"}` : (last.json?.subtype ?? (last.timedOut ? "zeitlimit" : "kein-json")),
     zeitlimit: [plan, run, auftrag, rueckfrage, run3].some((r) => r?.timedOut === true),
     turns: sum(pj.num_turns, j.num_turns),
@@ -502,7 +500,7 @@ async function main() {
     geaendert: changed,
     gelesen: [...new Set(uses.read)],
     anzahl_bash: uses.bash.length,
-    // Ein Aufruf von ExitPlanMode wäre der Plan selbst (in `plan.md`), keine Verweigerung im Sinn der Sperren.
+    // An ExitPlanMode call would be the plan itself (in `plan.md`), not a refusal in the sense of the locks.
     verweigert: [...(pj.permission_denials ?? []), ...(j.permission_denials ?? [])]
       .filter((d) => d.tool_name !== "ExitPlanMode")
       .map((d) => `${d.tool_name}: ${String(d.tool_input?.command ?? d.tool_input?.file_path ?? "").slice(0, 120)}`),
@@ -510,7 +508,7 @@ async function main() {
     antwort_zeichen: String(last.json?.result ?? "").length,
     ...(auftrag
       ? (() => {
-          // Nur bei C. `kosten_usd`, `sekunden` und `turns` gehören dann zur Ausführung (Zug 2 und 3), Auftrag und Vorspiel stehen getrennt.
+          // C only. `kosten_usd`, `sekunden` and `turns` then belong to the execution (turns 2 and 3); order and prelude are separate.
           const execs = [run, run3].filter(Boolean);
           const calls = [auftrag, rueckfrage, ...execs].filter(Boolean);
           const read = [...new Set(usesAuftrag.read)];
@@ -539,7 +537,7 @@ async function main() {
             skill_geladen: skillSignals.verlauf || skillSignals.antwort,
             skill_signale: skillSignals,
             abbruch,
-            // Der Skill liest seine Referenzen mit `Read` oder, häufiger, per `cat` im Bash (am 2026-10-26 bei C-04 bis C-06 so geschehen).
+            // The skill reads its references with `Read` or, more often, with `cat` in Bash (happened for C-04 to C-06).
             referenzen_gelesen: [
               ...new Set([
                 ...read.filter((p) => /skills[\\/]pp[\\/]references/i.test(p ?? "")).map((p) => basename(p)),
@@ -553,7 +551,7 @@ async function main() {
       : {}),
     ...(plan
       ? {
-          // Nur bei B. `kosten_usd` und `sekunden` gehören dann zum zweiten Zug, Plan und Vorspiel stehen getrennt.
+          // B only. `kosten_usd` and `sekunden` then belong to the second turn; plan and prelude are separate.
           plan_session_id: pj.session_id ?? null,
           kosten_plan_usd: pj.total_cost_usd ?? null,
           sekunden_plan: plan.seconds,

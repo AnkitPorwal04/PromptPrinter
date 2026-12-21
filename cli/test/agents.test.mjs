@@ -5,9 +5,9 @@ import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 import { findOnPath, fitsCommandLine, launchPlan, runAgent } from "../src/agents.mjs";
 
-// Ein Prompt mit allem, was eine Shell als Befehl läse: cmd.exe (& | % ^ < > "), sh ($ ` ; '), dazu Zeilenumbrüche und
-// ein Anfang mit "-", der ohne "--" eine Option des Agenten wäre. Die Befehle darin sind harmlos und legen nur eine
-// Markierungsdatei an: unter der Mutation "über eine Shell" laufen sie wirklich, auch in der CI.
+// A prompt with everything a shell would read as a command: cmd.exe (& | % ^ < > "), sh ($ ` ; '), plus line breaks and a
+// start with "-" that would be an agent option without "--". The commands in it are harmless and only create a marker
+// file: under the "via a shell" mutation they really run, in CI too.
 const HOSTILE = [
   "--dangerously-skip-permissions",
   'Sag "Hallo" & echo GEHACKT > gehackt-cmd.txt | more',
@@ -23,12 +23,12 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
 
-// Ein Agent, der nur aufschreibt, was er bekommen hat.
+// An agent that only writes down what it received.
 function fakeAgentScript(path, out) {
   writeFileSync(path, `require("node:fs").writeFileSync(${JSON.stringify(out)}, JSON.stringify(process.argv.slice(2)));\n`);
 }
 
-// Die `.cmd`-Datei, wie `npm install -g` sie unter Windows anlegt (cmd-shim).
+// The `.cmd` file as `npm install -g` creates it on Windows (cmd-shim).
 function npmShim(name, target) {
   return `@ECHO off
 GOTO start
@@ -64,7 +64,7 @@ test("/an: ein npm-Shim unter Windows wird aufgelöst, der Prompt kommt ohne She
   assert.equal(plan.command, process.execPath);
   assert.deepEqual(plan.args.slice(1), ["--", HOSTILE]);
 
-  // Wirklich starten: kommt ein "&" oder "|" bei einer Shell vorbei, fehlt die Datei oder sie enthält anderes.
+  // Really start it: if a "&" or "|" slips past a shell, the file is missing or contains something else.
   const code = await runAgent(plan, { stdio: "ignore", cwd: dir });
   assert.equal(code, 0);
   assert.deepEqual(marks(dir), [], "kein Befehl aus dem Prompt ist gelaufen");
@@ -92,14 +92,14 @@ test("/an: eine .exe startet direkt, eine unbekannte .cmd gar nicht", async () =
   writeFileSync(odd, "@echo off\r\ncodex-real.exe %*\r\n");
   assert.equal((await launchPlan(odd, "p", { platform: "win32" })).kind, "unsupported");
 
-  // Ein Shim, dessen Ziel ausserhalb seines Ordners liegt, wird nicht gestartet.
+  // A shim whose target lies outside its folder is not started.
   const outside = join(dir, "sub");
   mkdirSync(outside);
   writeFileSync(join(dir, "evil.js"), "");
   writeFileSync(join(outside, "codex.cmd"), npmShim("codex", "..\\evil.js"));
   assert.equal((await launchPlan(join(outside, "codex.cmd"), "p", { platform: "win32" })).kind, "unsupported");
 
-  // Die Datei ohne Endung, die npm für sh daneben legt, startet unter Windows nicht.
+  // The extensionless file npm places next to it for sh does not start on Windows.
   writeFileSync(join(dir, "codex"), "#!/bin/sh\n");
   assert.equal((await launchPlan(join(dir, "codex"), "p", { platform: "win32" })).kind, "unsupported");
 });
@@ -108,7 +108,7 @@ test("/an: gesucht wird nur in absoluten PATH-Ordnern, nicht im aktuellen Ordner
   writeFileSync(join(dir, "claude.exe"), "");
   mkdirSync(join(dir, "sub"));
   writeFileSync(join(dir, "sub", "claude.exe"), "");
-  // Relative Einträge, die vom aktuellen Ordner aus genau dorthin zeigen, wo claude.exe liegt: trotzdem nicht.
+  // Relative entries that point from the current folder exactly where claude.exe lies: still not found.
   const env = { PATH: `.;;sub;${join(dir, "fehlt")}`, PATHEXT: ".EXE" };
   const before = process.cwd();
   process.chdir(dir);

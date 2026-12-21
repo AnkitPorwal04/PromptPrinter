@@ -1,4 +1,4 @@
-// Tests für pp/scripts/context.mjs. Fixture-Repos entstehen im Temp-Ordner mit `git init`.
+// Tests for pp/scripts/context.mjs. Fixture repos are created in the temp folder with `git init`.
 //   node --test test/*.test.mjs
 
 import assert from "node:assert/strict";
@@ -40,7 +40,7 @@ after(() => {
   for (const dir of temps) rmSync(dir, { recursive: true, force: true });
 });
 
-// Werte, die wie Geheimnisse aussehen, aber erfunden sind. Sie dürfen in keiner Ausgabe stehen.
+// Values that look like secrets but are made up. They must not appear in any output.
 const FAKE = {
   anthropic: "sk-ant-api03-FAKEFAKEFAKEFAKEFAKE1234",
   github: "ghp_FAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKE12",
@@ -133,7 +133,7 @@ describe("Schwärzen", () => {
       'password = "': "$ecretPassw0rd123",
       "": "sb_secret_abcdefghijklmnopqrstuvwxyz",
     };
-    // Zusammengesetzt, damit die Push Protection von GitHub die erfundenen Werte nicht als echte Token sperrt.
+    // Assembled so GitHub's push protection does not block the made-up values as real tokens.
     const tokens = [
       "sbp_" + "0123456789abcdef".repeat(2) + "01234567",
       "npm_" + "abcdefghijklmnopqrstuvwxyz0123456789",
@@ -196,7 +196,7 @@ describe("Schwärzen", () => {
       assert.ok(!redactText(line).includes(value), `Wert noch da: ${line}`);
       assert.equal(findSecrets(line).length, 1, line);
     }
-    // Wörter, die auf pass enden, Adressen ohne Passwort oder mit Platzhalter und Code ohne Anführungszeichen bleiben.
+    // Words ending in pass, addresses without a password or with a placeholder, and code without quotes stay.
     const fine = [
       "bypass: skip-the-cache-for-now",
       'compass = "north-north-west"',
@@ -211,7 +211,7 @@ describe("Schwärzen", () => {
   test("lange Zeilen bleiben schnell", () => {
     const started = Date.now();
     redactText("a".repeat(200 * 1024));
-    // Viele Wortgrenzen in einer Folge aus Zeichen eines URL-Schemas: ohne Grenze für das Schema quadratisch.
+    // Many word boundaries in a run of URL-scheme characters: quadratic without a limit on the scheme.
     redactText("a.".repeat(100 * 1024));
     findSecrets("a_".repeat(100 * 1024));
     assert.ok(Date.now() - started < 2000, `${Date.now() - started} ms`);
@@ -440,7 +440,7 @@ describe("search", () => {
     const source = result.results.find((r) => r.path === "src/lib/util.ts");
     assert.ok(test.score < source.score);
     assert.deepEqual(result.shared, [{ term: "FooBar", files: 4 }]);
-    // Die Zählung ist wie `git grep -F` ohne -i: andere Schreibweise und unbekannte Bezeichner zählen nicht.
+    // The count is like `git grep -F` without -i: other spelling and unknown identifiers do not count.
     assert.deepEqual((await searchRepo(dir, "fooBar,some_ident", "M")).shared, []);
   });
 
@@ -453,7 +453,7 @@ describe("search", () => {
 
   test("zugehörige Tests: gleicher Stamm, allgemeine Stämme nur im selben Baum", async () => {
     const files = ["src/lib/util.ts", "src/lib/util.test.ts", "tests/util.spec.ts", "src/a/route.ts", "src/a/route.test.ts", "src/b/route.test.ts", "pkg/foo.py", "tests/test_foo.py", "x/bar.go", "x/bar_test.go"];
-    assert.deepEqual(relatedTests("src/lib/util.ts", files), ["src/lib/util.test.ts"]); // "util" ist ein allgemeiner Stamm: tests/ liegt in einem anderen Baum
+    assert.deepEqual(relatedTests("src/lib/util.ts", files), ["src/lib/util.test.ts"]); // "util" is a generic stem: tests/ lies in a different tree
     assert.deepEqual(relatedTests("src/a/route.ts", files), ["src/a/route.test.ts"]);
     assert.deepEqual(relatedTests("pkg/foo.py", files), ["tests/test_foo.py"]);
     assert.deepEqual(relatedTests("x/bar.go", files), ["x/bar_test.go"]);
@@ -499,9 +499,9 @@ describe("search", () => {
   });
 
   test("erst schwärzen, dann kürzen: ein Geheimnis am Schnitt bleibt ganz verborgen", async () => {
-    // Das @ der Adresse steht hinter dem Schnitt bei 160 Zeichen, der Anfang des Passworts davor.
+    // The @ of the address lies behind the cut at 160 characters, the start of the password before it.
     const dir = fixture({ "config.ts": `${"x".repeat(120)} DATABASE_URL=postgres://admin:hunter2hunter2hunter2@db.example.com/app\n` });
-    // Ebenso das Token im Betreff, der bei 72 Zeichen gekürzt wird.
+    // Likewise the token in the subject, which is cut at 72 characters.
     git(dir, "commit", "-q", "--allow-empty", "-m", `Commit ${"y".repeat(56)} ${FAKE.github}`);
     const lines = (await searchRepo(dir, "DATABASE_URL", "S")).results.flatMap((r) => r.lines.map((l) => l.text));
     assert.match(lines.join("\n"), /DATABASE_URL=/);
@@ -635,7 +635,7 @@ describe("save", () => {
     run(["save", "--cwd", dir, "--slug", "Mein Auftrag!"], { input: order });
     const names = readdirSync(join(dir, ".promptprinter", "prompts")).sort();
     assert.equal(names.length, 3);
-    // Der Name trägt die Minute: über eine Minutengrenze hinweg gibt es keinen Zusatz, die drei Dateien bleiben.
+    // The name carries the minute: across a minute boundary there is no suffix, the three files stay.
     if (new Set(names.map((n) => n.slice(0, 15))).size === 1) {
       assert.ok(names.some((n) => n.endsWith("-2.md")) && names.some((n) => n.endsWith("-3.md")));
     }
@@ -746,7 +746,7 @@ describe("git nie aus dem Projektordner", () => {
     const sub = join(dir, "sub");
     mkdirSync(sub);
     for (const folder of [dir, sub]) writeFileSync(join(folder, gitName), "", { mode: 0o755 });
-    // Leere und relative Einträge, die vom Arbeitsordner aus genau dorthin zeigen, wo git liegt: trotzdem nicht.
+    // Empty and relative entries that point from the working directory exactly where git lies: still not found.
     const before = process.cwd();
     process.chdir(dir);
     try {
@@ -762,12 +762,12 @@ describe("git nie aus dem Projektordner", () => {
     const dir = fixture({ "package.json": "{}", "src/a.ts": "needle\n" });
     const marker = join(dir, "gepflanzt.txt");
     if (process.platform === "win32") {
-      // Harmlos: eine Kopie von cmd.exe. Liefe sie, stünden ihre Ausgaben statt der Fakten von git im Ergebnis.
+      // Harmless: a copy of cmd.exe. If it ran, its output would be in the result instead of git's facts.
       copyFileSync(join(process.env.SystemRoot ?? "C:\\Windows", "System32", "cmd.exe"), join(dir, "git.exe"));
     } else {
       writeFileSync(join(dir, "git"), `#!/bin/sh\necho gepflanzt > '${marker}'\n`, { mode: 0o755 });
     }
-    // Ohne die Variable, mit der Windows den Arbeitsordner überspringt; anderswo meint ein leerer Eintrag im PATH ihn.
+    // Without the variable that makes Windows skip the working directory; elsewhere an empty PATH entry means it.
     const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => key.toLowerCase() !== "nodefaultcurrentdirectoryinexepath"));
     if (process.platform !== "win32") env.PATH = `${delimiter}${process.env.PATH}`;
     const json = (...args) => {

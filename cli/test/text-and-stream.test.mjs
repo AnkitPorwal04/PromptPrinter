@@ -108,7 +108,7 @@ test("Startbild: Blockschrift ohne Rahmenlinien, eine Zeile ab 71 Spalten, zwei 
   const wide = banner(plainTerm({ columns: BANNER_WIDTH + 2 }), "1.2.3");
   assert.equal(art(wide).length, 5);
   assert.match(wide, /PromptPrinter 1\.2\.3$/);
-  // Nur volle Blöcke und Leerzeichen: Rahmenlinien zerfallen in Windows Terminal.
+  // Only full blocks and spaces: box-drawing characters fall apart in Windows Terminal.
   assert.match(art(wide).join(""), /^[█ ]+$/);
   for (const line of art(wide)) assert.ok([...line].length <= BANNER_WIDTH, line);
   assert.ok(BANNER_WIDTH <= 78, "passt in 80 Spalten");
@@ -120,7 +120,7 @@ test("Startbild: Blockschrift ohne Rahmenlinien, eine Zeile ab 71 Spalten, zwei 
 
   assert.equal(banner(plainTerm({ columns: 59 }), "1.2.3"), plain);
 
-  // Finn nur mit Farbe und ab FINN_WIDTH + 2 + BANNER_WIDTH + 2 Spalten, sonst dasselbe Bild wie ohne ihn.
+  // Finn only with colour and from FINN_WIDTH + 2 + BANNER_WIDTH + 2 columns, otherwise the same picture as without him.
   const finnAt = FINN_WIDTH + 2 + BANNER_WIDTH + 2;
   const withFinn = banner(plainTerm({ color: true, columns: finnAt }), "1.2.3");
   assert.match(withFinn, /\u001b\[38;2;104;178;226[;m]/, "Finns Körperfarbe");

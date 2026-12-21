@@ -12,8 +12,8 @@ import { createAuth, createSessionStore } from "../src/session.mjs";
 import { detectTerminal } from "../src/terminal.mjs";
 import { session, sse, startStub, turn } from "./support/stub-server.mjs";
 
-// Die Eingabezeile im Terminalmodus von readline: Tasten kommen als Bytes, Strg+C als \x03. Das ist es,
-// was eine Pipe im Programmtest nicht zeigen kann.
+// The input line in readline's terminal mode: keys arrive as bytes, Ctrl+C as \x03. That is what a pipe cannot show in
+// the program test.
 const CTRL_C = "\u0003";
 let stub;
 let dir;
@@ -77,7 +77,7 @@ test("Strg+C bricht einen laufenden Zug ab, das Programm läuft weiter, Strg+C a
 
   repl.input.write("weiter\r");
   await until(() => repl.screen().includes("zweiter Zug"), "nächster Zug läuft");
-  // Erst wenn die Eingabezeile wieder da ist, gilt Strg+C dem Programm und nicht mehr dem Zug.
+  // Only once the input line is back does Ctrl+C belong to the program rather than the turn.
   await until(() => {
     const screen = repl.screen();
     return screen.slice(screen.lastIndexOf("zweiter Zug")).includes("> ");

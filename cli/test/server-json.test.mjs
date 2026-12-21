@@ -6,9 +6,9 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-// server.json ist der Eintrag im MCP-Register (registry.modelcontextprotocol.io), den mcp-publisher aus diesem Ordner
-// veröffentlicht. Das Register nimmt ihn nur an, wenn das Paket auf npm denselben Namen in "mcpName" trägt, und ein
-// veröffentlichter Eintrag lässt sich je Version nicht mehr ändern: Name, Version und Befehl müssen vorher stimmen.
+// server.json is the entry in the MCP registry (registry.modelcontextprotocol.io) that mcp-publisher publishes from this
+// folder. The registry only accepts it if the npm package carries the same name in "mcpName", and a published entry cannot
+// be changed per version: name, version and command must be right beforehand.
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const readJson = (name) => JSON.parse(readFileSync(join(ROOT, name), "utf8"));
 const pkg = readJson("package.json");
@@ -16,7 +16,7 @@ const server = readJson("server.json");
 
 test("der Name im Register steht als mcpName im Paket, im Namensraum des GitHub-Kontos", () => {
   assert.equal(server.name, pkg.mcpName);
-  // Die Anmeldung über GitHub erlaubt nur Namen unter dem Kontonamen, Gross- und Kleinschreibung zählen.
+  // Login via GitHub only allows names under the account name, and case matters.
   assert.match(server.name, /^io\.github\.BajKasum\/[a-zA-Z0-9._-]+$/);
 });
 
@@ -49,7 +49,7 @@ test("die Argumente aus dem Eintrag starten den MCP-Server", () => {
     input: `${JSON.stringify(request)}\n`,
     encoding: "utf8",
     timeout: 20_000,
-    // Weder die eigene Anmeldung noch ein anderer Server soll in den Test hineinwirken.
+    // Neither the own login nor another server should leak into the test.
     env: { ...process.env, PROMPTPRINTER_URL: "", PROMPTPRINTER_CONFIG_DIR: join(tmpdir(), "promptprinter-server-json") },
   });
   assert.equal(result.status, 0, result.stderr);

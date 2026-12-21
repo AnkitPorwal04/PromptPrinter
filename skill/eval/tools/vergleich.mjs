@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Stellt C neben B nach den Kriterien von G1 (eval/README.md, "Go/No-Go G1"). Liest die CSV der Basislinie (A und B) und die
-// CSV von C und rechnet auf den Aufgaben, für die beide ein Ergebnis haben.
+// Sets C next to B by the criteria of G1 (eval/README.md, "Go/No-Go G1"). Reads the baseline CSV (A and B) and C's CSV and
+// computes over the tasks for which both have a result.
 //   node eval/tools/vergleich.mjs --basis eval/results/2026-10-26-basislinie.csv --c eval/results/2026-10-26-skill-v0.csv [--aufgaben 01,02,03]
 //
-// Die Schwellen stehen in der README als feste Zahlen für alle elf Aufgaben (Recall 90,3 %, Raster 14,7, Aufgabe 12 rund 73 %).
-// Auf einer Teilmenge rechnet das Werkzeug dieselbe Formel mit dem B der Teilmenge und zeigt beide Werte. Ein Zwischenstand ist keine Entscheidung.
+// The thresholds are fixed numbers in the README for all eleven tasks (recall 90.3 %, grid 14.7, task 12 about 73 %). On a
+// subset the tool applies the same formula with the subset's B and shows both values. An interim result is not a decision.
 
 import { readFileSync } from "node:fs";
 
@@ -15,7 +15,7 @@ function args() {
   return out;
 }
 
-/** CSV mit Anführungszeichen und Zeilenumbrüchen in Feldern. */
+/** CSV with quotes and line breaks in fields. */
 function parseCsv(text) {
   const rows = [];
   let row = [];
@@ -45,11 +45,11 @@ function parseCsv(text) {
 const opts = args();
 const read = (path) => parseCsv(readFileSync(path, "utf8"));
 const base = read(opts.basis).filter((r) => r.bedingung === "B");
-// --c nimmt eine oder mehrere CSV-Dateien, durch Komma getrennt (Teil 1 und Teil 2).
+// --c takes one or more CSV files, separated by commas (part 1 and part 2).
 const c = opts.c.split(",").flatMap(read).filter((r) => r.bedingung === "C");
 const wanted = opts.aufgaben?.split(",");
 
-// Nur Aufgaben, bei denen beide ein Ergebnis haben (B-07 hat keins) und die in der Auswahl stehen.
+// Only tasks for which both have a result (B-07 has none) and that are in the selection.
 const hasResult = (r) => r.recall_treffer !== "" && r.raster_punkte !== "";
 const ids = c.filter(hasResult).map((r) => r.aufgabe).filter((id) => base.some((b) => b.aufgabe === id && hasResult(b)) && (!wanted || wanted.includes(id)));
 const pick = (rows) => rows.filter((r) => ids.includes(r.aufgabe));
@@ -96,7 +96,7 @@ if (b12 && c12 && hasResult(c12) && hasResult(b12)) {
   console.log(`| Aufgabe 12, Recall % | ${fmt(q)} | ${fmt(p)} | ${fmt(gap(q, 100))} | rund 73 | ${p >= gap(q, 100) ? "ja" : "nein"} |`);
 } else console.log("| Aufgabe 12 | | | | rund 73 | (noch kein Lauf) |");
 
-// K8 und K9 nur für C: Kosten des Auftrags gegen die der Ausführung (Grösse M und L), Zeit bis zum Auftrag.
+// K8 and K9 for C only: cost of the order against that of the execution (sizes M and L), time to the order.
 console.log("\nK8 und K9 (nur C):");
 for (const r of cRows) {
   const auftrag = num(r.kosten_auftrag_usd);

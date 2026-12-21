@@ -3,12 +3,12 @@ import { wrapLine } from "./text.mjs";
 const OPENING_FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
 
 /**
- * Schreibt eine Antwort, während sie ankommt. Fliesstext geht sofort raus, ein Codeblock wird gerahmt und
- * zeilenweise ausgegeben, damit der Umbruch den Rahmen nicht zerreisst. Gehalten wird am Fliesstext nur
- * der Zeilenanfang, solange er noch der Beginn eines Blocks sein könnte.
+ * Writes an answer as it arrives. Running text goes out at once; a code block is framed and written line by line so
+ * wrapping does not tear the frame. Only the start of a line is held back in running text, while it could still be the
+ * start of a block.
  *
- * Der Abschluss eines Blocks darf am Ende einer Inhaltszeile stehen, glm-4.5-air schreibt ihn oft so
- * (wie normalizeFences im Haupt-Repo): sonst stünden die Backticks sichtbar im Prompt.
+ * A block's closing fence may sit at the end of a content line; glm-4.5-air often writes it that way (like
+ * normalizeFences in the main repo): otherwise the backticks would show up in the prompt.
  */
 export class ReplyRenderer {
   constructor({ write, term, labels }) {

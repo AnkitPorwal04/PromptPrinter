@@ -3,7 +3,7 @@ import { DEFAULT_SERVER } from "./config.mjs";
 import { NotLoggedInError } from "./session.mjs";
 import { sanitize } from "./text.mjs";
 
-/** Eine Zeile zum Konto und, wenn der nächste Zug nicht laufen könnte, der Weg dorthin. */
+/** One line about the account and, if the next turn could not run, the way to fix that. */
 export function describeAccount(me, { t, server }) {
   const key = me.hasOwnKey ? t("keyOwn") : me.needsOwnKey ? t("keyNone") : t("keyServer");
   const line = t("account", {
@@ -18,9 +18,9 @@ export function describeAccount(me, { t, server }) {
 }
 
 /**
- * Welcher Text nennt vor `/pp --kontext` den Empfänger? Mit eigenem Key dessen Anbieter. Auf dem Server-Key nennt er
- * Z.ai nur, wenn der voreingestellte Server es selbst sagt (`serverModel`). Ein anderer Server (eigene Installation,
- * lokales Modell) oder eine Antwort ohne die Angabe ergibt den neutralen Satz: hier darf nichts behauptet werden.
+ * Which text names the recipient before `/pp --kontext`? With an own key, that key's provider. On the server key it names
+ * Z.ai only if the default server says so itself (`serverModel`). Any other server (own installation, local model) or an
+ * answer without that field gives the neutral sentence: nothing may be claimed here.
  */
 export function recipientMessage(me, server) {
   if (me.hasOwnKey) return "kontextToOwn";
@@ -28,9 +28,8 @@ export function recipientMessage(me, server) {
 }
 
 /**
- * Meldet dieses Gerät ab: die eine Sitzung auf dem Server, dann die Datei. Die Datei geht auch dann, wenn
- * der Server nicht erreichbar ist, denn wer sich abmeldet, will das Token los sein; das Ergebnis `local`
- * sagt dem Aufrufer, dass die Sitzung auf dem Server noch lebt.
+ * Signs this device out: the one session on the server, then the file. The file goes even if the server is unreachable,
+ * because whoever signs out wants the token gone; the `local` result tells the caller the server session is still alive.
  */
 export async function signOut({ auth, api, store }) {
   if (!(await store.load())) return "none";
@@ -44,7 +43,7 @@ export async function signOut({ auth, api, store }) {
   return result;
 }
 
-/** Das Konto, oder `null`, wenn dieser Server die Route noch nicht kennt. Andere Fehler gehen weiter. */
+/** The account, or `null` if this server does not know the route yet. Other errors propagate. */
 export async function fetchAccount({ auth, api }) {
   try {
     return await auth.withToken((token) => api.me(token));

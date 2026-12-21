@@ -50,16 +50,15 @@ test("unter Windows liest ausser dem Nutzer niemand Ordner und Datei, nichts ist
   await s.save(record("a", "r"));
   const system32 = join(process.env.SystemRoot ?? "C:\\Windows", "System32");
   const me = /"(S-1-[\d-]+)"/.exec(execFileSync(join(system32, "whoami.exe"), ["/user", "/fo", "csv", "/nh"], { encoding: "utf8" }))[1];
-  // Die Zugriffsliste als SDDL, die Konten als SID: unabhängig von der Sprache von Windows. SYSTEM (SY) und Administratoren
-  // (BA) gibt Windows einem neuen Ordner ohne erbbare Rechte ausdrücklich mit (so auf den Rechnern der CI); an jede Datei
-  // kommen sie ohnehin.
+  // The access list as SDDL, accounts as SIDs: independent of the Windows language. SYSTEM (SY) and administrators (BA) are
+  // explicitly given to a new folder without inheritable rights (so on the CI machines); they reach every file anyway.
   const sddl = (path) => {
     const file = join(dir, `acl-${randomUUID()}.txt`);
     execFileSync(join(system32, "icacls.exe"), [path, "/save", file, "/q"]);
     return readFileSync(file, "utf16le").split(/\r?\n/)[1];
   };
   const trustees = (text) => new Set([...text.matchAll(/\(A;[^;]*;[^;]*;;;([^)]+)\)/g)].map((ace) => ace[1]));
-  // Das eingebaute Administratorkonto (RID 500, so auf den Rechnern der CI) schreibt SDDL als LA.
+  // The built-in administrator account (RID 500, so on the CI machines) writes SDDL as LA.
   const self = /-500$/.test(me) ? "LA" : me;
   const allowed = new Set([self, "SY", "BA"]);
   for (const path of [join(dir, "cfg"), s.path]) {
@@ -98,7 +97,7 @@ test("die Sperre lässt nur einen zugleich durch", async () => {
       order.push(`${name}-end`);
     });
   await Promise.all([holder("a"), holder("b")]);
-  // Wer zuerst dran ist, ist offen. Sicher ist nur: keiner beginnt, bevor der andere fertig ist.
+  // Who goes first is open. Only this is certain: nobody starts before the other is done.
   const first = order[0].split("-")[0];
   const second = first === "a" ? "b" : "a";
   assert.deepEqual(order, [`${first}-start`, `${first}-end`, `${second}-start`, `${second}-end`]);

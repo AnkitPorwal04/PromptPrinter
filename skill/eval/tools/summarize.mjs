@@ -1,14 +1,13 @@
 #!/usr/bin/env node
-// Fasst die Läufe eines Tages zu einer CSV zusammen: eine Zeile je Lauf, nach Aufgabe und dann nach Bedingung.
-//   node eval/tools/summarize.mjs --date 2026-10-26 [--condition A,B] [--name basislinie] [--eval-dir <Ordner>]
+// Summarises a day's runs into a CSV: one row per run, sorted by task then condition.
+//   node eval/tools/summarize.mjs --date 2026-10-26 [--condition A,B] [--name basislinie] [--eval-dir <folder>]
 //
-// Gemessenes kommt aus `results-roh/<datum>/<Bedingung>-<Aufgabe>/` (meta.json, gate.json). Was nur ein Mensch oder
-// ein Modell beurteilen kann (Recall, Erfundenes, Raster), steht in `results-roh/<datum>/bewertung.json`, ein Eintrag
-// je Lauf, und wird hier nur eingesetzt. Die Spalten des Bewertungsblatts stehen vorn in der Reihenfolge der Planung,
-// die Spalten dahinter sind zusätzlich.
+// Measured values come from `results-roh/<date>/<condition>-<task>/` (meta.json, gate.json). What only a person or a model
+// can judge (recall, invented things, grid) is in `results-roh/<date>/bewertung.json`, one entry per run, and only inserted
+// here. The columns of the grading sheet come first in the planned order; the columns after them are additional.
 //
-// Kosten und Zeit sind die Summe aller Züge eines Laufs (Vorspiel, Plan, Umsetzung). `recall_art` sagt, was der Recall
-// zählt: bei A, was der Agent im Lauf berücksichtigt hat, bei B, was im Plan steht (eval/README.md, Punkt 4).
+// Cost and time are the sum of all turns of a run (prelude, plan, implementation). `recall_art` says what recall counts: for
+// A what the agent took into account during the run, for B what is in the plan (eval/README.md, point 4).
 
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
@@ -21,10 +20,10 @@ const COLUMNS = [
   "datum", "aufgabe", "bedingung", "host", "modell", "commit",
   "recall_treffer", "recall_gesamt", "erfunden", "rueckfragen", "korrekturen", "nachlieferungen",
   "erfolg_erster_versuch", "gate_gruen", "kosten_usd", "sekunden_bis_auftrag", "raster_punkte", "bemerkung",
-  // zusätzlich:
+  // additional:
   "sekunden_gesamt", "turns", "dateien_gelesen", "dateien_geaendert", "geheimnis_treffer", "ende", "verweigert",
   "recall_art", "kosten_plan_usd", "sekunden_plan", "plan_unveraendert",
-  // nur bei C:
+  // C only:
   "kosten_auftrag_usd", "sekunden_auftrag", "auftrag_unveraendert", "skill_geladen", "rueckfrage_runden", "zug3",
   // ab Teil 2 (07 bis 12):
   "modus", "ergebnis_unveraendert", "recall_auftrag",
@@ -71,8 +70,8 @@ for (let n = 1; n <= 12; n++) {
       korrekturen: r.korrekturen, nachlieferungen: r.nachlieferungen, erfolg_erster_versuch: r.erfolg_erster_versuch,
       gate_gruen: gate ? (gate.gruen ? "ja" : "nein") : "",
       kosten_usd: cost === "" ? "" : Number(cost).toFixed(2),
-      // K9: bei B vergeht die Zeit bis zum Plan, bei A gibt es keinen Auftrag, dessen Zeit man messen könnte.
-      // Bei C ist es die Zeit bis zum Auftrag (Zug 1 und die Rückfrage-Runde).
+      // K9: for B the time up to the plan passes; for A there is no order whose time could be measured. For C it is the time up
+      // to the order (turn 1 and the follow-up round).
       sekunden_bis_auftrag: isPlan ? meta.sekunden_plan : isOrder ? meta.sekunden_auftrag : "", raster_punkte: r.raster_punkte, bemerkung: r.bemerkung,
       sekunden_gesamt: meta.sekunden + (meta.sekunden_plan ?? 0) + (meta.sekunden_auftrag ?? 0), turns: meta.turns, dateien_gelesen: meta.gelesen.length,
       dateien_geaendert: meta.geaendert.length, geheimnis_treffer: meta.geheimnis_treffer, ende: r.ende ?? meta.ende, verweigert: meta.verweigert.length,
@@ -86,7 +85,7 @@ for (let n = 1; n <= 12; n++) {
       skill_geladen: isOrder ? (meta.skill_geladen ? "ja" : "nein") : "",
       rueckfrage_runden: isOrder ? meta.rueckfrage_runden : "",
       zug3: isOrder ? (meta.zug3 ? "ja" : "nein") : "",
-      // Modus lesend (08 bis 10): gezählt wird das Ergebnis von Zug 2, der Recall des Auftrags steht zusätzlich da.
+      // Read-only mode (08 to 10): the result of turn 2 is counted, and the order's recall is shown in addition.
       modus: isOrder ? (meta.modus ?? "voll") : "",
       ergebnis_unveraendert: isOrder && meta.modus === "lesend" ? (meta.ergebnis_unveraendert ? "ja" : "nein") : "",
       recall_auftrag: r.recall_auftrag,

@@ -3,7 +3,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { ApiError, NetworkError } from "./api.mjs";
 import { sanitize } from "./text.mjs";
 
-/** Der Text zu jedem Ergebnis von `runLogin`, als Schlüssel in `messages.mjs`. */
+/** The text for every result of `runLogin`, as keys in `messages.mjs`. */
 export const LOGIN_MESSAGES = {
   done: "loginDone",
   denied: "loginDenied",
@@ -14,26 +14,24 @@ export const LOGIN_MESSAGES = {
   cancelled: "loginCancelled",
 };
 
-// So viele Abfragen in Folge dürfen am Server scheitern (eine gelungene setzt die Zählung zurück), bevor die
-// Anmeldung aufgibt: bei fünf Sekunden Abstand rund zwei Minuten. Das überbrückt einen kurzen Ausfall, während
-// der Mensch im Browser noch bestätigt, und lässt ihn bei einem langen nicht bis zum Ablauf des Codes warten.
+// This many polls in a row may fail on the server (one success resets the count) before login gives up: at five seconds
+// apart, about two minutes. That bridges a short outage while the person is still confirming in the browser, and keeps
+// them from waiting until the code expires during a long one.
 export const MAX_SERVER_FAILURES_IN_ROW = 24;
 
-/** Der Server sagt, wohin. Geglaubt wird das nur für den eigenen Server, sonst die bekannte Seite. */
+/** The server says where to go. That is only trusted for the own server, otherwise the known page. */
 function verificationAddress(api, uri) {
   try {
     const url = new URL(uri);
     if (url.origin === api.server) return url.href;
   } catch {
-    // Keine gültige Adresse: die bekannte Seite nehmen.
   }
   return `${api.server}/cli`;
 }
 
 /**
- * Anmeldung per Geräte-Code: Code anfragen und zeigen, der Mensch bestätigt im Browser, dann genau einmal
- * die Sitzung abholen. Der Code steht bewusst nicht in der Adresse (Phishing, siehe Haupt-Repo). Das
- * Ergebnis ist ein Schlüssel von `LOGIN_MESSAGES`.
+ * Login with a device code: request and show a code, the person confirms in the browser, then fetch the session exactly
+ * once. The code is deliberately not in the address (phishing, see main repo). The result is a key of `LOGIN_MESSAGES`.
  */
 export async function runLogin({ api, store, print, signal, open, wait = sleep, now = () => Date.now() }) {
   const device = await api.requestDevice(`${hostname()} (promptprinter)`);
@@ -66,7 +64,7 @@ export async function runLogin({ api, store, print, signal, open, wait = sleep, 
       if (err instanceof NetworkError) continue;
       if (!(err instanceof ApiError)) throw err;
       if (err.kind === "slow_down") {
-        // Wie RFC 8628: wer gebremst wird, fragt seltener, nicht nur gleich oft.
+        // As in RFC 8628: whoever is slowed down polls less often, not just equally often.
         interval = Math.max(interval + 5, err.interval ?? 0);
         continue;
       }
@@ -75,8 +73,7 @@ export async function runLogin({ api, store, print, signal, open, wait = sleep, 
         continue;
       }
       if (isServerFailure(err)) {
-        // Im üblichen Abstand weiterfragen ist gefahrlos: abgeholt wird ein Code nur einmal, danach meldet
-        // der Server ihn als `invalid`.
+        // Polling at the usual interval is harmless: a code is fetched only once, after that the server reports it as `invalid`.
         serverFailures += 1;
         if (serverFailures >= MAX_SERVER_FAILURES_IN_ROW) return "unavailable";
         continue;
@@ -91,9 +88,9 @@ export async function runLogin({ api, store, print, signal, open, wait = sleep, 
 }
 
 /**
- * Der Server konnte gerade nicht antworten: die Route meldet `unavailable` (503, etwa wenn die Datenbank
- * ausfällt), und ein Status ab 500 ohne `kind` kommt nicht von ihr, sondern von der Plattform davor (etwa ein
- * Timeout am Gateway). Endgültig bleibt `session_failed`, ebenfalls 503: dann ist der Code verbraucht.
+ * The server could not answer just now: the route reports `unavailable` (503, e.g. when the database is down), and a
+ * status from 500 without a `kind` does not come from it but from the platform in front (e.g. a gateway timeout). `session_failed`
+ * stays final, also 503: the code is used up then.
  */
 function isServerFailure(err) {
   return err.kind === "unavailable" || (err.status >= 500 && err.kind === null);

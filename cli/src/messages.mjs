@@ -1,4 +1,4 @@
-// Die Texte des Programms, deutsch und englisch. Antworten des Modells kommen in der Sprache des Nutzers.
+// The program's texts, German and English. The model's answers come in the user's language.
 const MESSAGES = {
   de: {
     help: `Befehle im Programm:

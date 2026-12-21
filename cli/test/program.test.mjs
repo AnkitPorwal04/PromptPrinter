@@ -8,7 +8,7 @@ import { afterEach, beforeEach, test } from "node:test";
 import { createSessionStore } from "../src/session.mjs";
 import { session, startStub, turn } from "./support/stub-server.mjs";
 
-// Das echte Programm als eigener Prozess gegen den Stub, mit Eingabe über eine Pipe.
+// The real program as its own process against the stub, with input through a pipe.
 const BIN = fileURLToPath(new URL("../bin/promptprinter.mjs", import.meta.url));
 let stub;
 let dir;
@@ -44,7 +44,7 @@ function run(args, lines = [], extraEnv = {}) {
     child.stderr.on("data", (d) => (out += d));
     child.on("error", reject);
     child.on("close", (code) => resolve({ code, out }));
-    // --version liest nichts und ist oft schon weg, bevor die Eingabe ankommt.
+    // --version reads nothing and is often gone before the input arrives.
     child.stdin.on("error", () => {});
     child.stdin.end(lines.length ? `${lines.join("\n")}\n` : "");
   });

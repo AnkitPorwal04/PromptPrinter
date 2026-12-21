@@ -1,4 +1,4 @@
-// Tests für install.mjs, immer mit einem Wegwerf-Home (--home), nie mit dem echten.
+// Tests for install.mjs, always with a throwaway home (--home), never the real one.
 //   node --test test/*.test.mjs
 
 import assert from "node:assert/strict";

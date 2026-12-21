@@ -58,7 +58,7 @@ test("MCP älterer Art: initialize, initialized, ping, tools/list", async () => 
   assert.deepEqual(list.result.tools.map((tool) => tool.name), ["create_prompt", "list_saved_prompts", "get_saved_prompt"]);
   for (const tool of list.result.tools) assert.equal(tool.inputSchema.type, "object");
 
-  // Eine Version, die der Server nicht kennt: er antwortet mit seiner neuesten älteren.
+  // A version the server does not know: it answers with its newest older one.
   const other = await mcp.handle({ jsonrpc: "2.0", id: 4, method: "initialize", params: { protocolVersion: "2099-01-01" } });
   assert.equal(other.result.protocolVersion, LEGACY_VERSIONS[0]);
 });

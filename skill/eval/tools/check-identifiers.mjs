@@ -1,11 +1,10 @@
 #!/usr/bin/env node
-// Prüft, ob die Bezeichner in Backticks eines Auftrags im geprüften Commit vorkommen (Erfundenes, K2).
-//   node eval/tools/check-identifiers.mjs --repo <Ordner> --commit <Hash> <auftrag.md> [--only-missing]
+// Checks whether the identifiers in backticks of an order appear in the checked commit (invented things, K2).
+//   node eval/tools/check-identifiers.mjs --repo <folder> --commit <hash> <order.md> [--only-missing]
 //
-// Gezählt werden Wörter in Backticks, die wie ein Bezeichner aussehen (Buchstaben, Ziffern, _ . $ - : ohne Leerzeichen).
-// Pfade prüft check-paths.mjs. Ein Bezeichner, der nicht vorkommt, ist nicht automatisch erfunden: der Auftrag darf
-// Neues vorschlagen ("neu", "Vorschlag"); die Liste ist das, was ein Mensch ansehen muss. Es wird nie ein Wert ausgegeben,
-// nur der Bezeichner aus dem Auftrag.
+// Counts words in backticks that look like an identifier (letters, digits, _ . $ - : without spaces). Paths are checked by
+// check-paths.mjs. An identifier that does not appear is not automatically invented: the order may propose new things
+// ("new", "proposal"); the list is what a person has to look at. No value is ever printed, only the identifier from the order.
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -25,7 +24,7 @@ if (!options.repo || !options.commit || !options._[0]) {
 const text = readFileSync(options._[0], "utf8");
 const found = new Set();
 for (const match of text.matchAll(/`([^`\n]{2,80})`/g)) {
-  // Aus Ausdrücken wie `can(role, permission)` oder `a.b.c` die Namen einzeln holen.
+  // Pull the names out of expressions like `can(role, permission)` or `a.b.c` one by one.
   for (const word of match[1].split(/[^A-Za-z0-9_$.:\-/]+/)) {
     const clean = word.replace(/^[.:\-/]+|[.:\-/]+$/g, "");
     if (clean.length < 3 || /^\d/.test(clean) || clean.includes("/")) continue;

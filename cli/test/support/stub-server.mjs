@@ -1,8 +1,7 @@
 import { createServer } from "node:http";
 
-// Ein Server wie das Haupt-Repo, so weit das Programm ihn sieht: dieselben Routen, Statuscodes und `kind`.
-// Echtes HTTP, damit fetch, Kopfzeilen und Strom wirklich laufen. Die Tests stellen `state` ein und lesen
-// in `requests`, was angekommen ist.
+// A server like the main repo, as far as the program sees it: the same routes, status codes and `kind`. Real HTTP, so
+// fetch, headers and the stream really run. Tests set `state` and read what arrived in `requests`.
 export async function startStub(overrides = {}) {
   const state = {
     tokenSteps: [{ status: 200, body: { status: "approved", session: session("a1", "r1") } }],
@@ -128,7 +127,7 @@ export function sse(event, data) {
   return `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
 }
 
-/** Ein vollständiger Zug: meta, Text als Stücke, done. */
+/** A complete turn: meta, text as chunks, done. */
 export function turn(chunks, { conversationId = "c0000000-0000-4000-8000-000000000001" } = {}) {
   return {
     raw: [

@@ -2,18 +2,18 @@ import { spawn as nodeSpawn } from "node:child_process";
 import { writeFile } from "node:fs/promises";
 import { basename, extname, resolve, win32 } from "node:path";
 
-// Dieselbe Markierung wie beim Markdown-Download im Web (shared/lib/ai-marker.ts im Haupt-Repo).
+// The same marker as the Markdown download on the web (shared/lib/ai-marker.ts in the main repo).
 const AI_GENERATED_MARKER = "<!-- ai-generated: true; generator: PromptPrinter (Finn) -->";
-// Grosszügig: ein kalter Start von PowerShell dauerte auf einem CI-Rechner über zehn Sekunden.
+// Generous: a cold PowerShell start took over ten seconds on a CI machine.
 const CLIPBOARD_TIMEOUT_MS = 30_000;
 
-// Unter Windows mit festem Pfad: ein Programm ohne Pfad sucht Node dort zuerst im Arbeitsordner, und in dem kann
-// ein fremdes powershell.exe oder rundll32.exe liegen (das Programm läuft oft in einem fremden Projekt).
+// On Windows with a fixed path: a program without a path is looked up by Node in the working directory first, and a
+// foreign powershell.exe or rundll32.exe can sit there (the program often runs in someone else's project).
 const system32 = (env) => win32.join(env.SystemRoot ?? "C:\\Windows", "System32");
 
-// Windows über PowerShell statt clip.exe: clip behält ein Byte-Order-Mark als unsichtbares Zeichen im
-// Prompt und errät ohne es die Kodierung falsch (ein einzelnes "ä" kommt kaputt an). Der Text steht nie im
-// Befehl, er kommt als UTF-8 über stdin.
+// Windows via PowerShell instead of clip.exe: clip keeps a byte-order mark as an invisible character in the prompt, and
+// without it guesses the encoding wrong (a single "ä" arrives broken). The text is never in the command; it comes as UTF-8
+// over stdin.
 const WINDOWS_SET_CLIPBOARD = [
   "-NoProfile",
   "-NonInteractive",
@@ -30,7 +30,7 @@ function clipboardCandidates(platform, env) {
     ...(env.WAYLAND_DISPLAY ? [{ command: "wl-copy", args: [] }] : []),
     { command: "xclip", args: ["-selection", "clipboard"] },
     { command: "xsel", args: ["--clipboard", "--input"] },
-    // WSL: Linux, aber die Zwischenablage gehört Windows.
+    // WSL: Linux, but the clipboard belongs to Windows.
     { command: "powershell.exe", args: WINDOWS_SET_CLIPBOARD },
   ];
 }
@@ -44,7 +44,7 @@ function pipeTo(candidate, data, spawn) {
       clearTimeout(timer);
       resolvePromise(ok);
     };
-    // Kein `shell`: der Prompt geht nur über stdin, nichts daran wird als Befehl gelesen.
+    // No `shell`: the prompt only goes through stdin, none of it is read as a command.
     const child = spawn(candidate.command, candidate.args, { stdio: ["pipe", "ignore", "ignore"], windowsHide: true });
     const timer = setTimeout(() => {
       child.kill();
@@ -65,9 +65,8 @@ export async function copyToClipboard(text, { platform = process.platform, env =
 }
 
 /**
- * Speichert einen Prompt als Markdown. Ohne Namen entsteht einer aus Datum und Uhrzeit, wobei eine
- * vorhandene Datei nie überschrieben wird (`wx`): mit Namen bekommt der Aufrufer `exists` zurück, ohne
- * Namen wird weitergezählt.
+ * Saves a prompt as Markdown. Without a name one is made from date and time, and an existing file is never overwritten
+ * (`wx`): with a name the caller gets `exists` back, without one it counts on.
  */
 export async function savePrompt(prompt, { name, cwd = process.cwd(), now = new Date() } = {}) {
   const content = `${AI_GENERATED_MARKER}\n\n${prompt}\n`;
@@ -94,7 +93,7 @@ export async function savePrompt(prompt, { name, cwd = process.cwd(), now = new 
   return { kind: "failed", reason: "too many files" };
 }
 
-/** Öffnet eine Adresse im Browser. Scheitert still: die Adresse steht ohnehin im Terminal. */
+/** Opens an address in the browser. Fails silently: the address is in the terminal anyway. */
 export function openBrowser(url, { platform = process.platform, env = process.env, spawn = nodeSpawn } = {}) {
   const parsed = new URL(url);
   if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return false;

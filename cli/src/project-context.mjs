@@ -1,16 +1,16 @@
 import { buildPack, redactText, renderPack, searchRepo } from "./context.mjs";
 import { sanitize } from "./text.mjs";
 
-// Was `/pp --kontext` aus dem aktuellen Ordner mitschickt: Git-Stand und Regeldateien aus `pack`, dazu
-// Trefferzeilen aus `search`, beide aus context.mjs. Die Absicht bleibt immer ganz; was neben ihr nicht in
-// die Grenze des Servers passt, fällt am Kontext weg.
+// What `/pp --kontext` sends along from the current folder: git state and rule files from `pack`, plus hit lines from
+// `search`, both from context.mjs. The intent always stays whole; whatever does not fit the server's limit next to it is
+// dropped from the context.
 
-// Darunter passen nicht einmal Repo, Branch und Status: dann lieber gar kein Kontext als ein Stummel.
+// Below this not even repo, branch and status fit: better no context at all than a stub.
 const MIN_CONTEXT_CHARS = 500;
 const MAX_TERMS = 8;
 const PACK_LEVELS = [0, 1, 2, 3];
 const CUT_MARKER = "(cut)";
-// Häufige Wörter einer Idee, die in jedem Repo treffen und nichts finden.
+// Common words of an idea that match in every repo and find nothing.
 const STOPWORDS = new Set(
   (
     "aber alle allen alles also ändere ändern auch auf aus bauen baue beim bitte dann dass dein deine diese " +
@@ -24,7 +24,7 @@ const STOPWORDS = new Set(
   ).split(" ")
 );
 
-/** Suchbegriffe aus der Idee: Bezeichner zuerst (Pfade, snake_case, camelCase), dann längere Wörter. */
+/** Search terms from the idea: identifiers first (paths, snake_case, camelCase), then longer words. */
 export function deriveTerms(idea) {
   const tokens = String(idea)
     .split(/[^\p{L}\p{N}_.\-/]+/u)
@@ -41,8 +41,8 @@ export function deriveTerms(idea) {
   return terms;
 }
 
-// Text aus dem Ordner ist fremd wie Text vom Server: er landet in der Vorschau im Terminal. Erst bereinigen,
-// dann schwärzen, sonst setzte eine Steuerfolge mitten im Wert die Teile erst nach dem Schwärzen zusammen.
+// Text from the folder is as foreign as text from the server: it ends up in the preview in the terminal. Sanitise first,
+// then redact, otherwise a control sequence in the middle of a value would only join the parts after redaction.
 const clean = (text) => sanitize(text).split("\n").map(redactText).join("\n");
 
 function searchChunks(search) {
@@ -75,9 +75,9 @@ function cutLines(text, max) {
 }
 
 /**
- * Baut die Nachricht: Absicht, Trennlinie, `intro` (sagt Finn, was folgt), Kontext. Höchstens `max` Zeichen.
- * Ergebnis `noRoom`, wenn neben der Absicht kein Kontext mehr Platz hat. Gekürzt wird zuerst der Umfang
- * von `pack`, dann fallen Trefferdateien von hinten weg (die schwächsten zuerst).
+ * Builds the message: intent, divider, `intro` (tells Finn what follows), context. At most `max` characters. Result
+ * `noRoom` if no context fits next to the intent. The size of `pack` is cut first, then hit files drop from the back
+ * (weakest first).
  */
 export async function buildContextMessage({ cwd, idea, intro, max }) {
   const head = `${idea}\n\n---\n${intro}\n\n`;
@@ -119,7 +119,7 @@ export async function buildContextMessage({ cwd, idea, intro, max }) {
       denied: pack.skipped.filter((s) => s.reason.startsWith("deny list")).length,
     };
   } finally {
-    // context.mjs sammelt Hinweise in einer Liste je Prozess, das Programm lebt länger als ein Aufruf.
+    // context.mjs collects hints in one list per process, and the program outlives a single call.
     pack.hints.length = 0;
   }
 }

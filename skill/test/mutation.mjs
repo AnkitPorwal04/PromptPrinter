@@ -1,5 +1,5 @@
-// Mutationstests für context.mjs und den Text des Skills (Hausregel): sichert die Quelle, macht je eine Schranke kaputt,
-// lässt die Tests laufen, stellt den Quelltext wieder her. Aufruf: npm run mutation. Jede Zeile muss "erkannt" sein.
+// Mutation tests for context.mjs and the skill text (house rule): saves the source, breaks one barrier at a time, runs the
+// tests, restores the source. Usage: npm run mutation. Every line must be "detected".
 import { spawnSync } from "node:child_process";
 import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
 
@@ -75,7 +75,7 @@ const text = [
 const results = [];
 function runAll(list, defaultFile, testFile) {
   for (const [name, from, to, file = defaultFile] of list) {
-    // Git legt die Dateien unter Windows mit CRLF ab, die Textstellen hier enthalten \n.
+    // Git stores the files with CRLF on Windows; the text passages here contain \n.
     const original = readFileSync(file, "utf8").replaceAll("\r\n", "\n");
     if (!original.includes(from)) {
       results.push([name, "NICHT ANGEWENDET (Textstelle fehlt)"]);

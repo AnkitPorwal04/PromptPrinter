@@ -317,7 +317,7 @@ test("Konto: Zeile und Hinweise je Zustand, Text vom Server bereinigt", () => {
   assert.equal(none.line, "Angemeldet als a@b.ch, Free, kein Key");
   assert.match(none.hints[0], /https:\/\/promptprinter\.app\/settings/);
 
-  // Ein alter Wert "pro" aus der Datenbank ist Free: einen anderen Plan gibt es nicht.
+  // An old "pro" value from the database is Free: there is no other plan.
   const pro = describeAccount({ email: "a@b.ch", plan: "pro", hasOwnKey: false, needsOwnKey: false, needsConsent: true }, { t, server });
   assert.equal(pro.line, "Angemeldet als a@b.ch, Free, Server-Key");
   assert.match(pro.hints[0], /chats\/new/);
@@ -401,8 +401,8 @@ test("Zwischenablage: Windows bekommt den Text als UTF-8 über stdin, nie im Bef
   assert.deepEqual([...calls[0].chunks[0].subarray(0, 2)].includes(0xff), false, "kein Byte-Order-Mark");
 });
 
-// Nur in der CI: auf einem Entwicklerrechner überschriebe der Test die echte Zwischenablage. Ein Ersatzprogramm
-// hätte das unsichtbare Zeichen von clip.exe nie gezeigt, deshalb hier das echte Windows.
+// CI only: on a developer machine the test would overwrite the real clipboard. A stand-in program would never have shown
+// clip.exe's invisible character, hence real Windows here.
 test(
   "Zwischenablage: der Text kommt unter Windows Zeichen für Zeichen an",
   { skip: !(process.platform === "win32" && process.env.CI) },
@@ -473,7 +473,8 @@ test("Browser: nur http und https, jede Plattform mit ihrem Programm, ohne Shell
   assert.equal(calls.every((c) => c.options.shell === undefined), true);
 });
 
-// Ohne Pfad sucht Node unter Windows zuerst im Arbeitsordner: ein powershell.exe oder rundll32.exe im Projekt liefe mit.
+// Without a path Node looks in the working directory first on Windows: a powershell.exe or rundll32.exe in the project
+// would run.
 test("Windows: PowerShell und rundll32 kommen mit festem Pfad aus System32, nie über den Namen", async () => {
   const env = { SystemRoot: "D:\\Win" };
   const clipboard = fakeSpawn(() => 0);

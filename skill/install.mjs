@@ -1,10 +1,9 @@
 #!/usr/bin/env node
-// Installiert den Skill /pp: kopiert pp/ nach ~/.claude/skills/pp und ~/.agents/skills/pp.
-//   node install.mjs [--target claude|agents|all] [--update] [--force] [--uninstall] [--dry-run] [--home <ordner>]
+// Installs the skill /pp: copies pp/ to ~/.claude/skills/pp and ~/.agents/skills/pp.
+//   node install.mjs [--target claude|agents|all] [--update] [--force] [--uninstall] [--dry-run] [--home <folder>]
 //
-// Fasst nie ein Projekt an und schreibt nie außerhalb der zwei Skill-Ordner. Ein fremder `pp`
-// (anderer Autor) wird nur mit --force ersetzt oder entfernt, nach Anzeige, was ersetzt wird.
-// Der Ordner .promptprinter/ in den Projekten bleibt bei --uninstall stehen.
+// Never touches a project and never writes outside the two skill folders. A foreign `pp` (another author) is only replaced
+// or removed with --force, after showing what would be replaced. The .promptprinter/ folder in projects stays on --uninstall.
 
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { homedir } from "node:os";
@@ -33,7 +32,7 @@ function frontmatterValue(dir, key) {
   }
 }
 
-// Vergleich von "0.2.0" mit "0.10.1" nach Zahlen, nicht nach Zeichen.
+// Compares "0.2.0" with "0.10.1" by number, not by characters.
 export function isOlder(a, b) {
   const x = String(a).split(".").map(Number);
   const y = String(b).split(".").map(Number);

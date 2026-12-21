@@ -10,15 +10,15 @@ import { ReplyRenderer } from "./render.mjs";
 import { NotLoggedInError } from "./session.mjs";
 import { sanitize, wrapLine } from "./text.mjs";
 
-// Eingefügter Text kommt als viele Zeilen in einem Atemzug. Im Terminal werden sie zu einer Nachricht
-// zusammengefasst, sonst ginge jede Zeile einzeln an Finn. Aus einer Pipe zählt jede Zeile einzeln.
+// Pasted text arrives as many lines in one breath. In a terminal they are merged into one message, otherwise every line
+// would go to Finn separately. From a pipe every line counts on its own.
 const PASTE_WINDOW_MS = 30;
 const CONTEXT_FLAG = /^--(?:kontext|context)(?:\s+|$)/i;
 
 /**
- * Die Eingabezeile. Kennt die Befehle und zeichnet die Züge, die Arbeit steckt in den anderen Modulen.
- * Alles von aussen kommt über `ctx`, deshalb läuft sie im Test auch ohne echtes Terminal. Mit `ctx.local`
- * (`{ settings, endpoint }`) läuft sie ohne Konto: kein `api`, kein `auth`, die Züge gehen an den Endpunkt.
+ * The input line. Knows the commands and draws the turns; the work lives in the other modules. Everything from outside
+ * comes through `ctx`, so it also runs in tests without a real terminal. With `ctx.local` (`{ settings, endpoint }`) it
+ * runs without an account: no `api`, no `auth`, the turns go to the endpoint.
  */
 export function runRepl(ctx) {
   const { input, output, term, t, api, auth, store, login, copy, save, local } = ctx;
@@ -122,7 +122,7 @@ export function runRepl(ctx) {
     say(t({ none: "notLoggedIn", out: "loggedOut", local: "logoutLocalOnly" }[result]));
   }
 
-  // Eine Frage an der Eingabezeile. Strg+C (über `turn`) und das Ende der Eingabe gelten als Nein.
+  // A question at the input line. Ctrl+C (via `turn`) and the end of input count as no.
   function ask(query) {
     if (closed) return Promise.resolve(null);
     return new Promise((resolve) => {
@@ -163,14 +163,14 @@ export function runRepl(ctx) {
     say(term.dim(t("kontextWarning")));
   }
 
-  /** Empfänger und Nachricht für `/pp --kontext`, oder eine Absage als Text. Sendet nichts. */
+  /** Recipient and message for `/pp --kontext`, or a refusal as text. Sends nothing. */
   async function prepareContext(idea) {
     if (!idea) return { refusal: t("kontextAsk") };
     if (!term.isTTY || !input.isTTY) return { refusal: t("kontextNoTerminal") };
     if (idea.length > MAX_USER_MESSAGE_CHARS) {
       return { refusal: t("tooLong", { length: idea.length, max: MAX_USER_MESSAGE_CHARS }) };
     }
-    // Ohne Konto steht der Empfänger schon fest: der Endpunkt, den der Nutzer genannt hat.
+    // Without an account the recipient is already fixed: the endpoint the user named.
     let me = null;
     if (!local) {
       try {
@@ -193,9 +193,9 @@ export function runRepl(ctx) {
     }
   }
 
-  // `/pp --kontext <Idee>`: der Text verlässt den Rechner und bleibt im Chat-Verlauf. Deshalb erst Vorschau
-  // und Empfänger, dann nur ein getipptes "j"; aus einer Pipe wird weder gesammelt noch gesendet, denn
-  // dort könnte das "j" schon in der Eingabe stehen, bevor jemand die Vorschau gesehen hat.
+  // `/pp --kontext <idea>`: the text leaves the machine and stays in the chat history. So preview and recipient first, then
+  // only a typed "j"; from a pipe nothing is collected or sent, because there the "j" could already be in the input before
+  // anyone saw the preview.
   async function ppWithContext(idea) {
     const { refusal, built, me } = await prepareContext(idea);
     if (refusal) {
@@ -213,8 +213,8 @@ export function runRepl(ctx) {
     await send(built.message);
   }
 
-  // `/an claude`, `/an codex`: der Agent übernimmt das Terminal, bis er endet. Solange liest diese Eingabezeile nichts,
-  // und Strg+C gehört dem Agenten (der Prozess bekommt es auch, darf daran aber nicht enden).
+  // `/an claude`, `/an codex`: the agent takes over the terminal until it ends. This input line reads nothing meanwhile, and
+  // Ctrl+C belongs to the agent (the process gets it too but must not end because of it).
   async function handOver(rest) {
     const agent = AGENTS[rest.toLowerCase()];
     if (!agent) {
@@ -264,7 +264,7 @@ export function runRepl(ctx) {
     const space = line.search(/\s/);
     const name = (space === -1 ? line : line.slice(0, space)).toLowerCase();
     const rest = space === -1 ? "" : line.slice(space + 1).trim();
-    // Vor dem switch: mit Kontext beginnt das neue Gespräch erst nach dem "j".
+    // Before the switch: with context, the new conversation only begins after the "j".
     if (name === "/pp" && CONTEXT_FLAG.test(rest)) {
       await ppWithContext(rest.replace(CONTEXT_FLAG, "").trim());
       return;
@@ -307,7 +307,7 @@ export function runRepl(ctx) {
           noAccount();
           return;
         }
-        // Strg+C läuft hier über die Eingabezeile (rl, SIGINT) und bricht das Warten ab.
+        // Ctrl+C goes through the input line here (rl, SIGINT) and cancels the wait.
         turn = new AbortController();
         try {
           await login(turn.signal);
@@ -361,7 +361,7 @@ export function runRepl(ctx) {
         void drain();
       }, PASTE_WINDOW_MS);
     });
-    // Strg+C bricht einen laufenden Zug ab, an der leeren Eingabezeile beendet es das Programm.
+    // Ctrl+C aborts a running turn; at an empty input line it ends the program.
     rl.on("SIGINT", () => {
       if (turn) turn.abort();
       else rl.close();

@@ -7,11 +7,11 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
-// Was `npm publish` hochladen würde, fragt npm selbst: dieselbe Liste wie beim Veröffentlichen, ohne etwas zu schreiben.
-// Ins Paket gehört nur, was das Programm zum Laufen braucht. Tests, Skripte, die Abnahme und erst recht eine .env-Datei
-// gehören nicht hinein, und npm lässt eine .env in einem der Ordner aus "files" nicht von sich aus weg.
+// npm itself says what `npm publish` would upload: the same list as when publishing, without writing anything. Only what
+// the program needs to run belongs in the package. Tests, scripts, the acceptance test and above all an .env file do not,
+// and npm does not leave out an .env in one of the "files" folders by itself.
 function packedFiles() {
-  // Über die Shell, weil npm unter Windows eine .cmd-Datei ist. Der Befehl ist fest, nichts wird eingesetzt.
+  // Via the shell, because npm is a .cmd file on Windows. The command is fixed; nothing is interpolated.
   const result = spawnSync("npm pack --dry-run --json --ignore-scripts", { cwd: ROOT, encoding: "utf8", shell: true, timeout: 60_000 });
   assert.equal(result.status, 0, result.stderr);
   const [pack] = JSON.parse(result.stdout);

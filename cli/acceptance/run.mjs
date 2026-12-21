@@ -1,5 +1,5 @@
-// Startet die Abnahme im Haupt-Repo: kopiert program.spec.ts nach e2e/tmp/ (dort von Git ignoriert), lässt Playwright
-// gegen den lokalen Stack laufen und räumt danach auf. Voraussetzungen und Aufruf: acceptance/README.md.
+// Runs the acceptance test in the main repo: copies program.spec.ts to e2e/tmp/ (git-ignored there), runs Playwright
+// against the local stack and cleans up afterwards. Prerequisites and usage: acceptance/README.md.
 import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -16,7 +16,7 @@ if (!existsSync(playwright)) {
 
 const tmpDir = join(repo, "e2e", "tmp");
 const target = join(tmpDir, "cli-program.spec.ts");
-// Der Dev-Server von Next legt beim Start eine AGENTS.md ins Repo. Die gehört nicht dazu, wenn sie vorher nicht da war.
+// Next's dev server writes an AGENTS.md into the repo on start. Remove it if it was not there before.
 const agents = join(repo, "AGENTS.md");
 const leftovers = [existsSync(tmpDir) ? target : tmpDir, ...(existsSync(agents) ? [] : [agents])];
 

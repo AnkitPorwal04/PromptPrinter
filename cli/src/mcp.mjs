@@ -7,19 +7,18 @@ import { NotLoggedInError } from "./session.mjs";
 import { sanitize } from "./text.mjs";
 
 /**
- * `promptprinter mcp`: ein MCP-Server über stdio, ohne Abhängigkeit. JSON-RPC 2.0, eine Nachricht je Zeile; stdout gehört
- * nur dem Protokoll, alles andere geht nach stderr.
+ * `promptprinter mcp`: an MCP server over stdio, without dependencies. JSON-RPC 2.0, one message per line; stdout belongs
+ * to the protocol alone, everything else goes to stderr.
  *
- * Spezifikation: https://modelcontextprotocol.io/specification/2026-07-28 (gelesen am 08.11.2026). Seit dieser Version
- * gibt es keinen Handschlag mehr: jede Anfrage nennt Version und Fähigkeiten des Clients in `params._meta`
- * (`io.modelcontextprotocol/protocolVersion`, `…/clientCapabilities`), Ergebnisse tragen `resultType`, und `server/discover`
- * nennt die unterstützten Versionen. Claude Code, Claude Desktop und andere Clients sprechen heute oft noch die älteren
- * Versionen mit `initialize` und `notifications/initialized` (bis 2025-11-25). Dieser Server kann beides ("dual-era" in der
- * Spezifikation): ein `initialize` wählt die ältere Art für diesen Prozess, eine Anfrage mit `_meta` wird nach der neuen
- * beantwortet.
+ * Specification: https://modelcontextprotocol.io/specification/2026-07-28. Since this version there is no handshake:
+ * every request names the client's version and capabilities in `params._meta` (`io.modelcontextprotocol/protocolVersion`,
+ * `…/clientCapabilities`), results carry `resultType`, and `server/discover` lists the supported versions. Claude Code,
+ * Claude Desktop and other clients often still speak the older versions with `initialize` and `notifications/initialized`
+ * (up to 2025-11-25). This server handles both ("dual-era" in the specification): an `initialize` picks the older style for
+ * this process, a request with `_meta` is answered in the new one.
  *
- * Angemeldet wird nie hier: der Server nimmt die Sitzung, die `promptprinter` im Terminal gespeichert hat, und erneuert sie
- * wie dort. Ohne Sitzung meldet jedes Werkzeug einen Fehler, der sagt, was zu tun ist.
+ * Login never happens here: the server takes the session `promptprinter` saved in the terminal and renews it the same way.
+ * Without a session every tool reports an error that says what to do.
  */
 export const MODERN_VERSIONS = ["2026-07-28"];
 export const LEGACY_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"];
@@ -100,7 +99,7 @@ export const TOOLS = [
   },
 ];
 
-/** Ein Fehler, der als JSON-RPC-Fehler zurückgeht (nicht als Werkzeugfehler). */
+/** An error that goes back as a JSON-RPC error (not as a tool error). */
 class RpcError extends Error {
   constructor(code, message, data) {
     super(message);
@@ -109,12 +108,12 @@ class RpcError extends Error {
   }
 }
 
-/** Ein Werkzeugfehler: das Modell bekommt den Text und kann damit weitermachen oder dem Nutzer sagen, was fehlt. */
+/** A tool error: the model gets the text and can continue with it or tell the user what is missing. */
 class ToolError extends Error {}
 
 /**
- * Der Server ohne Ein- und Ausgabe: `handle(message)` gibt die Antwort zurück oder `null` (Benachrichtigung, Antwort eines
- * Clients). So lässt er sich im Test Nachricht für Nachricht prüfen.
+ * The server without input and output: `handle(message)` returns the response or `null` (notification, a client's
+ * response). That way tests can check it message by message.
  */
 export function createMcpServer({ api, auth, t, version, log = () => {} }) {
   const serverInfo = { name: "promptprinter", title: "PromptPrinter", version };
@@ -152,7 +151,7 @@ export function createMcpServer({ api, auth, t, version, log = () => {} }) {
     const reply = result.text.trim();
     const prompt = extractPrompt(reply);
     const id = conversation.id ?? null;
-    // Eine abgeschnittene Antwort sagt das dem Client in Text und Daten.
+    // A truncated answer says so to the client, in text and data.
     const cut = result.truncated ? `\n${t("mcpTruncated")}` : "";
     const flag = result.truncated ? { truncated: true } : {};
     if (prompt) {
@@ -223,7 +222,7 @@ export function createMcpServer({ api, auth, t, version, log = () => {} }) {
     }
   }
 
-  // Welche Art der Anfrage: mit `_meta`-Version die neue, nach `initialize` die ältere, sonst ein Fehler.
+  // Which kind of request: with an `_meta` version the new one, after `initialize` the older one, otherwise an error.
   function eraOf(method, params) {
     const meta = params?._meta;
     const requested = meta && typeof meta === "object" ? meta[META_VERSION] : undefined;
@@ -276,7 +275,7 @@ export function createMcpServer({ api, auth, t, version, log = () => {} }) {
       return reply(message?.id ?? null, null, new RpcError(INVALID_REQUEST, "Invalid request"));
     }
     const { id, method, params } = message;
-    if (typeof method !== "string") return null; // eine Antwort des Clients: dieser Server fragt nie etwas
+    if (typeof method !== "string") return null; // a response from the client: this server never asks anything
     if (id === undefined) {
       if (method === "notifications/cancelled") running.get(params?.requestId)?.abort();
       return null;
@@ -288,7 +287,7 @@ export function createMcpServer({ api, auth, t, version, log = () => {} }) {
     running.set(id, controller);
     try {
       const { era, result } = await dispatch(method, params, controller.signal);
-      if (controller.signal.aborted) return null; // abgebrochen: keine Nachricht mehr dazu
+      if (controller.signal.aborted) return null; // aborted: no further message for it
       return reply(id, era === "modern" ? { resultType: "complete", ...result, _meta: { [META_SERVER]: serverInfo } } : result);
     } catch (err) {
       if (controller.signal.aborted) return null;
@@ -313,8 +312,8 @@ function reply(id, result, error) {
 }
 
 /**
- * Liest Zeilen von `input`, schreibt Antworten nach `output`. Anfragen laufen nebeneinander (ein langer create_prompt hält
- * kein ping auf). Endet, wenn die Eingabe endet und alle Antworten geschrieben sind.
+ * Reads lines from `input`, writes responses to `output`. Requests run side by side (a long create_prompt does not hold
+ * up a ping). Ends when the input ends and all responses are written.
  */
 export function serveStdio({ input, output, server, log }) {
   const rl = createInterface({ input, crlfDelay: Infinity, terminal: false });

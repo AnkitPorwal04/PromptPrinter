@@ -7,16 +7,16 @@ import { test, adminClient, makeAdmin, signIn } from "../support/fixtures";
 import { E2E_ORIGIN } from "../support/env";
 import { totpCode } from "../support/totp";
 
-// Abnahme mit dem echten Programm: es läuft als eigener Prozess gegen den lokalen Stack des Haupt-Repos, bestätigt wird in
-// der echten Seite /cli. Die Datei liegt bei der CLI, läuft aber nur mit den Fixtures in e2e/, deshalb kopiert acceptance/run.mjs sie nach
-// e2e/tmp/ und löscht sie danach wieder. Das Modell ist der Stub des Servers ("Demo-Antwort"), kein Anbieter.
+// Acceptance test with the real program: it runs as its own process against the main repo's local stack, and the code is
+// confirmed on the real /cli page. The file lives with the CLI but only runs with the fixtures in e2e/, so
+// acceptance/run.mjs copies it to e2e/tmp/ and deletes it afterwards. The model is the server's stub ("Demo-Antwort"), not a provider.
 
 const BIN = process.env.PROMPTPRINTER_CLI_BIN ?? join(process.cwd(), "cli", "bin", "promptprinter.mjs");
 const USER_CODE = /[BCDFGHJKLMNPQRSTVWXZ2-9]{4}-[BCDFGHJKLMNPQRSTVWXZ2-9]{4}/;
 
 type Run = { code: number | null; out: string };
 
-/** Ein Ordner für die Sitzung, einer als Arbeitsordner, und das Programm als Prozess mit Eingabe über stdin. */
+/** One folder for the session, one as working directory, and the program as a process with input via stdin. */
 function program() {
   const dir = mkdtempSync(join(tmpdir(), "pp-accept-"));
   const cwd = mkdtempSync(join(tmpdir(), "pp-accept-cwd-"));
@@ -44,14 +44,14 @@ function program() {
   return { start, accessToken, cleanup };
 }
 
-/** Startet `promptprinter login` und wartet, bis der Code auf dem Bildschirm steht. */
+/** Starts `promptprinter login` and waits until the code is on screen. */
 async function requestCode(start: ReturnType<typeof program>["start"]) {
   const login = start(["login"]);
   await expect.poll(() => login.output(), { timeout: 30_000 }).toMatch(USER_CODE);
   return { login, code: login.output().match(USER_CODE)![0] };
 }
 
-/** Tippt den Code in /cli ein und gibt das Terminal frei, wie ein Mensch. */
+/** Types the code into /cli and releases the terminal, like a person would. */
 async function approveInBrowser(page: Page, code: string) {
   await page.getByLabel("Code aus dem Terminal").fill(code);
   await page.getByRole("button", { name: "Weiter" }).click();
@@ -72,7 +72,7 @@ test("Programm: anmelden im Browser, Konto, Prompt mit Rückfrage, speichern, ab
     expect(loggedIn.code, loggedIn.out).toBe(0);
     expect(loggedIn.out).toContain("Angemeldet.");
 
-    // Ein Konto auf Free ohne Key: das Programm sagt, was fehlt, und wo.
+    // A Free account without a key: the program says what is missing and where.
     const free = await start(["whoami"]).done;
     expect(free.code, free.out).toBe(0);
     expect(free.out).toContain(`Angemeldet als ${account.email}, Free, kein Key`);
@@ -90,7 +90,7 @@ test("Programm: anmelden im Browser, Konto, Prompt mit Rückfrage, speichern, ab
     const token = accessToken();
     expect(pro.out).not.toContain(token);
 
-    // Beide Züge stehen im selben Gespräch, also auch im Browser.
+    // Both turns are in the same conversation, so they show up in the browser too.
     const { data: rows } = await adminClient().from("messages").select("role, conversation_id").eq("user_id", account.id);
     expect(rows?.filter((row) => row.role === "user")).toHaveLength(2);
     expect(new Set(rows?.map((row) => row.conversation_id)).size).toBe(1);
@@ -112,14 +112,14 @@ test("Programm mit zweitem Faktor: /cli verlangt erst den Code aus der App, dana
 }) => {
   test.setTimeout(180_000);
   await makeAdmin(account);
-  // Den Faktor einrichten wie die Einstellungen: Schlüssel holen, mit einem Code aus ihm bestätigen.
+  // Set up the factor like the settings page does: fetch the secret, confirm with a code derived from it.
   const enrolled = await page.request.post("/api/auth/mfa", { data: { action: "enroll" } });
   expect(enrolled.status(), await enrolled.text()).toBe(200);
   const { factorId, secret } = await enrolled.json();
   const activated = await page.request.post("/api/auth/mfa", { data: { action: "activate", factorId, code: totpCode(secret) } });
   expect(activated.status(), await activated.text()).toBe(200);
 
-  // Ein zweiter Browser, nur mit dem Passwort angemeldet: so steht man vor /cli, wenn das Terminal den Link öffnet.
+  // A second browser signed in with the password only: this is what you see at /cli when the terminal opens the link.
   const context = await browser.newContext({ baseURL: E2E_ORIGIN });
   const second = await context.newPage();
   await signIn(second, account);
@@ -127,7 +127,7 @@ test("Programm mit zweitem Faktor: /cli verlangt erst den Code aus der App, dana
   try {
     const { login, code } = await requestCode(start);
 
-    // Ohne den Code aus der App gibt es weder die Seite noch die Freigabe über die Route.
+    // Without the code from the app there is neither the page nor approval through the route.
     await second.goto("/cli");
     await expect(second).toHaveURL(/\/login\/second-factor\?next=%2Fcli/);
     await expect(second.getByRole("heading", { name: "One more step", level: 1 })).toBeVisible();

@@ -22,7 +22,7 @@ export async function main(
   const t = translator(detectLang(env));
   const say = (text) => output.write(`${text}\n`);
 
-  // Ohne Konto braucht es keinen PromptPrinter-Server, auch keine gültige PROMPTPRINTER_URL.
+  // Without an account no PromptPrinter server is needed, not even a valid PROMPTPRINTER_URL.
   if (argv[0] === "--local") return runLocal(argv.slice(1), { env, input, output, t, say });
 
   let server;
@@ -51,8 +51,8 @@ export async function main(
   const store = createSessionStore({ dir: configDir(env), server });
   const auth = createAuth({ store, api });
 
-  // Aus dem Programm heraus und als eigener Befehl derselbe Weg. Strg+C beendet das Warten, nicht mehr:
-  // ausserhalb der Eingabezeile kommt es als Signal an den Prozess, in ihr über `signal` vom Aufrufer.
+  // The same path from inside the program and as its own command. Ctrl+C ends the wait, nothing more: outside the input line
+  // it arrives as a signal to the process, inside it via `signal` from the caller.
   async function login(signal) {
     if (await store.load()) {
       say(t("alreadyIn"));
@@ -89,7 +89,7 @@ export async function main(
     for (const hint of hints) say(hint);
   }
 
-  // MCP: stdout gehört dem Protokoll. Kein Startbild, keine Anmeldung, Meldungen nur nach stderr.
+  // MCP: stdout belongs to the protocol. No banner, no login, messages to stderr only.
   if (command === "mcp") {
     if (extra.length > 0) {
       say(t("usage"));
@@ -134,7 +134,7 @@ export async function main(
   say(banner(term, VERSION));
   say(term.dim(t("disclosure")));
 
-  // Ohne Anmeldung geht nichts: im Terminal gleich anmelden, aus einer Pipe nur sagen, was fehlt.
+  // Nothing works without a login: in a terminal, sign in right away; from a pipe, only say what is missing.
   if (!(await store.load())) {
     if (!term.isTTY) {
       say(t("loginRequired"));
@@ -177,8 +177,8 @@ export async function main(
 }
 
 /**
- * `promptprinter --local`: Finn ohne Konto, direkt an einem Modell. Kein Server, keine Sitzung, nichts wird
- * gespeichert ausser dem, was `/save` ausdrücklich schreibt.
+ * `promptprinter --local`: Finn without an account, straight to a model. No server, no session; nothing is stored except
+ * what `/save` explicitly writes.
  */
 async function runLocal(args, { env, input, output, t, say }) {
   const flags = parseLocalArgs(args);

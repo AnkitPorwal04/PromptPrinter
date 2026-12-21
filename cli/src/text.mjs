@@ -1,9 +1,9 @@
-// Alles, was vom Server kommt, ist Text eines Sprachmodells und landet in einem Terminal. Ein Terminal
-// führt Steuerfolgen aus: damit liesse sich die Ausgabe überschreiben, der Fenstertitel setzen, in
-// manchen Terminals die Zwischenablage füllen. Deshalb geht nur bereinigter Text auf den Bildschirm.
+// Everything from the server is language-model text and ends up in a terminal. A terminal executes control sequences:
+// they could overwrite the output, set the window title, or fill the clipboard in some terminals. So only sanitised text
+// reaches the screen.
 const ESCAPE_SEQUENCE = /\u001b(?:\[[0-?]*[ -/]*[@-~]|\][^\u0007\u001b]*(?:\u0007|\u001b\\)?|[@-Z\\^_][^\u001b]*\u001b\\|[ -/]*[0-~])/g;
-// Steuerzeichen ausser Zeilenumbruch und Tabulator, C1, und die Richtungszeichen, die Text anders
-// anzeigen, als er dasteht.
+// Control characters except newline and tab, C1, and the direction marks that display text differently from how it is
+// written.
 const UNSAFE = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f‎‏‪-‮⁦-⁩]/g;
 
 export function sanitize(text) {
@@ -13,7 +13,7 @@ export function sanitize(text) {
     .replace(UNSAFE, "");
 }
 
-/** Bricht eine Zeile an Wortgrenzen um. Ein Wort, das nicht passt, wird hart geteilt. */
+/** Wraps a line at word boundaries. A word that does not fit is split hard. */
 export function wrapLine(line, width) {
   if (!Number.isFinite(width) || width < 1) return [line];
   if ([...line].length <= width) return [line];

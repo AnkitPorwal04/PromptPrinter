@@ -1,8 +1,8 @@
 import { createServer } from "node:http";
 
-// Ein Modell-Server mit der Chat-Schnittstelle von OpenAI, wie Ollama, LM Studio oder OpenRouter sie anbieten:
-// GET /v1/models und POST /v1/chat/completions mit Strom. Echtes HTTP, damit fetch und Strom wirklich laufen.
-// Die Tests stellen `state` ein und lesen in `requests`, was angekommen ist.
+// A model server with OpenAI's chat interface, as Ollama, LM Studio or OpenRouter offer it: GET /v1/models and
+// POST /v1/chat/completions with a stream. Real HTTP, so fetch and the stream really run. Tests set `state` and read
+// what arrived in `requests`.
 export async function startModelStub(overrides = {}) {
   const state = {
     models: ["finn-test"],
@@ -65,12 +65,12 @@ export async function startModelStub(overrides = {}) {
   };
 }
 
-/** Ein Stück des Stroms, wie es OpenAI-kompatible Server schicken. */
+/** A chunk of the stream, as OpenAI-compatible servers send it. */
 export function chunk(delta, finishReason = null) {
   return `data: ${JSON.stringify({ object: "chat.completion.chunk", choices: [{ index: 0, delta, finish_reason: finishReason }] })}\n\n`;
 }
 
-/** Eine ganze Antwort: Rolle, Text in Stücken, Ende mit finish_reason und [DONE]. */
+/** A whole answer: role, text in chunks, end with finish_reason and [DONE]. */
 export function completion(parts, { done = true } = {}) {
   return {
     raw: [

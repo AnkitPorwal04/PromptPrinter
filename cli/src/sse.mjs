@@ -1,7 +1,7 @@
-// Liest den Antwort-Strom von POST /api/chat: `event: <name>\ndata: <JSON>\n\n`. Bytes kommen in
-// beliebigen Stücken, auch mitten in einem Zeichen oder einer Zeile, deshalb der eine Decoder im
-// Stream-Modus und der Puffer. Ein am Ende unvollständiges Ereignis fällt weg: ohne Leerzeile ist
-// es nicht fertig, und der Aufrufer merkt am fehlenden `done`, dass die Verbindung abriss.
+// Reads the response stream of POST /api/chat: `event: <name>\ndata: <JSON>\n\n`. Bytes arrive in arbitrary pieces, even
+// in the middle of a character or a line, hence the single decoder in stream mode and the buffer. An event that is
+// incomplete at the end is dropped: without a blank line it is not finished, and the caller notices the missing `done`
+// and knows the connection dropped.
 export async function* parseSse(stream) {
   const decoder = new TextDecoder();
   let buffer = "";
@@ -36,9 +36,9 @@ function parseBlock(block) {
   return data.length > 0 ? { event, data: data.join("\n") } : null;
 }
 
-// Der Vertrag steht im Haupt-Repo (shared/lib/chat-stream.ts), scripts/check-contract.mjs merkt, wenn
-// er sich ändert. Wie dort: Unbekanntes ist `unknown` und wird übergangen, damit der Server Ereignisse
-// ergänzen kann, ohne alte Programme zu brechen; Kaputtes ist `invalid`, ein Protokollfehler.
+// The contract lives in the main repo (shared/lib/chat-stream.ts); scripts/check-contract.mjs flags when it changes. As
+// there: unknown is `unknown` and skipped, so the server can add events without breaking old programs; malformed is
+// `invalid`, a protocol error.
 const READERS = {
   meta: (d) => optionalStrings(d, ["conversationId", "userMessageId"]),
   status: (d) => typeof d.phase === "string" && optionalCounts(d, ["attempt", "maxAttempts"]),
@@ -56,9 +56,9 @@ function optionalBooleans(data, fields) {
   return fields.every((field) => data[field] === undefined || typeof data[field] === "boolean");
 }
 
-// Die Versuche im `status` gehen als Text ins Terminal ("neuer Versuch (2 von 3)"). Der Vertrag sagt nur
-// Zahl, hier gilt strenger eine kleine ganze Zahl: JSON kennt auch Brüche, Riesenzahlen und 1e999
-// (Infinity), und der Server zählt nur eine Handvoll Versuche.
+// The attempts in `status` go to the terminal as text ("retry (2 of 3)"). The contract only says number; here a small
+// whole number is required: JSON also allows fractions, huge numbers and 1e999 (Infinity), and the server only counts a
+// handful of attempts.
 const MAX_COUNT = 100;
 
 function optionalCounts(data, fields) {

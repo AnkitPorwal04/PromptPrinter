@@ -17,7 +17,7 @@ import { createAuth, createSessionStore } from "../src/session.mjs";
 import { detectTerminal } from "../src/terminal.mjs";
 import { session, startStub, turn } from "./support/stub-server.mjs";
 
-// `/pp --kontext`: was aus dem Ordner an den Server geht, und dass ohne ein getipptes "j" nichts geht.
+// `/pp --kontext`: what goes from the folder to the server, and that nothing goes without a typed "j".
 const BIN = fileURLToPath(new URL("../bin/promptprinter.mjs", import.meta.url));
 const CTRL_C = "\u0003";
 const t = translator("de");
@@ -60,8 +60,8 @@ function fixture(files, { commit = true } = {}) {
   return root;
 }
 
-// Eingepflanzte Geheimnisse, erfunden. Zusammengesetzt, damit die Push Protection von GitHub sie nicht als
-// echte Werte sperrt. Kein einziger darf in einer Anfrage stehen.
+// Planted secrets, made up. Assembled so GitHub's push protection does not block them as real values. Not a single one may
+// appear in a request.
 const JWT_PAYLOAD = "eyJyb2xlIjoic2VydmljZV9yb2xlIiwiaXNzIjoic3VwYWJhc2UifQ";
 const JWT_SIGNATURE = "FAKEsig_nature_FAKE_signature_1234567890ab";
 const SECRET = {
@@ -71,7 +71,7 @@ const SECRET = {
   jwt: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9." + JWT_PAYLOAD + "." + JWT_SIGNATURE,
   keyBody: "MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSj" + "AgEAAoIBAQC7FAKEFAKEFAKE",
   stripe: "sk_" + "live_" + "FAKEFAKEFAKEFAKE1234",
-  // Kurz und ohne Muster: das Schwärzen fände es nicht, nur die Sperrliste hält .env zurück.
+  // Short and without a pattern: redaction would not find it, only the deny list holds .env back.
   sessionSecret: "Kurz-2026!",
 };
 const LEAKS = [SECRET.aws, SECRET.awsSecret, SECRET.dbPassword, JWT_PAYLOAD, JWT_SIGNATURE, SECRET.keyBody, SECRET.stripe, SECRET.sessionSecret];
@@ -105,8 +105,8 @@ async function until(check, what, ms = 30_000) {
 }
 
 /**
- * Die Eingabezeile wie im echten Terminal (Tasten als Bytes), im Ordner `cwd`. `server` ist die Adresse, mit der das
- * Programm spricht; auch eine andere als die des Stubs (etwa die voreingestellte) landet beim Stub, nie im Netz.
+ * The input line as in a real terminal (keys as bytes), in the folder `cwd`. `server` is the address the program talks to;
+ * even a different one than the stub's (e.g. the default) ends up at the stub, never on the network.
  */
 async function start({ cwd, inputIsTTY = true, server = stub.url, lang = "de" } = {}) {
   const store = createSessionStore({ dir, server });
@@ -236,7 +236,7 @@ describe("Vorschau und Ja", () => {
     await repl.finished;
   });
 
-  /** Die Vorschau bis zur Frage zeigen, absagen, beenden und den Bildschirm zurückgeben. */
+  /** Show the preview up to the question, decline, quit and return the screen. */
   async function preview(options, me, question = "[j/N]") {
     stub.state.me = { ...stub.state.me, hasOwnKey: false, ...me };
     const repl = await start({ cwd: fixture({ "a.ts": "needle\n" }), ...options });
@@ -293,7 +293,7 @@ describe("Vorschau und Ja", () => {
       repl.input.write(answer);
       await until(() => repl.screen().split("Nichts gesendet.").length === before + 1, `Absage für ${JSON.stringify(answer)}`);
     }
-    // Die abgebrochene Frage nimmt die nächste Zeile nicht mehr an, ein Befehl läuft wieder.
+    // The cancelled question no longer takes the next line; a command runs again.
     repl.input.write("/whoami\r");
     await until(() => repl.screen().includes("Angemeldet als du@beispiel.ch"), "nächster Befehl");
     assert.equal(chats().length, 0);

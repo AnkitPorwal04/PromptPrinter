@@ -3,21 +3,21 @@ import { FINN_SYSTEM_PROMPT } from "./finn-prompt.mjs";
 import { parseSse } from "./sse.mjs";
 import { sanitize } from "./text.mjs";
 
-// Ohne Konto (`--local`): das Programm spricht selbst mit einem Modell, über die Chat-Schnittstelle von OpenAI
-// (`/chat/completions`), die Ollama, LM Studio, llama.cpp, vLLM und OpenRouter gleich anbieten. Finns Regeln
-// kommen aus finn-prompt.mjs, PromptPrinter ist nicht beteiligt.
+// Without an account (`--local`): the program talks to a model itself, through OpenAI's chat interface
+// (`/chat/completions`), which Ollama, LM Studio, llama.cpp, vLLM and OpenRouter all offer. Finn's rules come from
+// finn-prompt.mjs; PromptPrinter is not involved.
 export const DEFAULT_LOCAL_URL = "http://localhost:11434/v1";
 const REQUEST_TIMEOUT_MS = 20_000;
-// Ein Modell auf dem eigenen Rechner lädt beim ersten Zug erst und liest dann Finns Regeln, auf einer CPU
-// dauert das Minuten. Danach kommen die Stücke in kurzen Abständen.
+// A model on the own machine first loads on the first turn and then reads Finn's rules, which takes minutes on a CPU.
+// After that the chunks arrive in short intervals.
 const IDLE_TIMEOUT_MS = 300_000;
 const OPEN = "<think>";
 const CLOSE = "</think>";
 
-/** Der Endpunkt hat nicht geantwortet (läuft nicht, falsche Adresse, Umleitung). */
+/** The endpoint did not answer (not running, wrong address, redirect). */
 export class LocalUnreachableError extends Error {}
 
-/** Der Endpunkt hat abgesagt, mit HTTP-Status. Der Text kommt von fremd und ist bereinigt. */
+/** The endpoint refused, with an HTTP status. The text comes from a third party and is sanitised. */
 export class LocalModelError extends Error {
   constructor(status, detail) {
     super(detail ? sanitize(detail) : `HTTP ${status}`);
@@ -26,9 +26,9 @@ export class LocalModelError extends Error {
 }
 
 /**
- * Adresse, Modell und Key aus `--base-url`, `--model` und der Umgebung. Der Key nur aus
- * PROMPTPRINTER_API_KEY: als Argument stünde er in der Shell-Historie und in der Prozessliste. https ist
- * Pflicht, http nur auf dem eigenen Rechner, denn mit dem Text geht oft ein Key mit.
+ * Address, model and key from `--base-url`, `--model` and the environment. The key only from PROMPTPRINTER_API_KEY: as an
+ * argument it would show up in shell history and the process list. https is required, http only on the own machine,
+ * because a key often travels with the text.
  */
 export function localSettings(flags = {}, env = process.env) {
   const raw = (flags.baseUrl ?? env.PROMPTPRINTER_BASE_URL ?? "").trim() || DEFAULT_LOCAL_URL;
@@ -55,8 +55,8 @@ export function localSettings(flags = {}, env = process.env) {
 }
 
 /**
- * `--local [--model <Name>] [--base-url <Adresse>]`, auch als `--model=<Name>`. Alles andere (auch ein
- * `--api-key`) ist ein Fehler: dann null, und der Aufrufer zeigt die Hilfe.
+ * `--local [--model <name>] [--base-url <address>]`, also as `--model=<name>`. Anything else (including `--api-key`) is an
+ * error: null, and the caller shows the help.
  */
 export function parseLocalArgs(args) {
   const flags = {};
@@ -73,8 +73,8 @@ export function parseLocalArgs(args) {
 }
 
 /**
- * Der Zugang zum Endpunkt. `redirect: "error"`: mit der Anfrage geht ein Key und Finns ganzer Verlauf, beides
- * nur an die Adresse, die der Nutzer genannt hat. Den Key bekommt nur dieser Endpunkt, und nur wenn es einen gibt.
+ * Access to the endpoint. `redirect: "error"`: the request carries a key and Finn's whole history, both only for the
+ * address the user named. Only this endpoint gets the key, and only if there is one.
  */
 export function createLocalModel({ baseUrl, model = null, apiKey = null, version, fetch: doFetch = globalThis.fetch }) {
   const headers = { "user-agent": `promptprinter-cli/${version}` };
@@ -103,7 +103,6 @@ export function createLocalModel({ baseUrl, model = null, apiKey = null, version
       const error = json?.error;
       detail = typeof error === "string" ? error : (error?.message ?? json?.detail ?? json?.message ?? text);
     } catch {
-      // kein JSON: der Text selbst
     }
     return new LocalModelError(res.status, String(detail).slice(0, 300));
   }
@@ -111,7 +110,7 @@ export function createLocalModel({ baseUrl, model = null, apiKey = null, version
   return {
     baseUrl,
     model,
-    /** Die Namen der Modelle, die der Endpunkt anbietet. */
+    /** Names of the models the endpoint offers. */
     async listModels() {
       const res = await send("GET", "/models", { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
       if (!res.ok) throw await failure(res);
@@ -122,7 +121,7 @@ export function createLocalModel({ baseUrl, model = null, apiKey = null, version
         .filter((id) => typeof id === "string" && id.trim() !== "")
         .map((id) => sanitize(id));
     },
-    /** Gibt die Antwort mit offenem Strom zurück. Eine Absage wirft, bevor ein Wort gelesen wird. */
+    /** Returns the response with the stream still open. A refusal throws before a word is read. */
     async chat(messages, signal) {
       const body = { model, stream: true, messages: [{ role: "system", content: FINN_SYSTEM_PROMPT }, ...messages] };
       const res = await send("POST", "/chat/completions", { body, signal });
@@ -132,7 +131,7 @@ export function createLocalModel({ baseUrl, model = null, apiKey = null, version
   };
 }
 
-/** Das genannte Modell, sonst das einzige, das der Endpunkt anbietet. Bei mehreren entscheidet der Nutzer. */
+/** The named model, otherwise the only one the endpoint offers. With several, the user decides. */
 export async function chooseModel(endpoint, settings) {
   if (settings.model) return { kind: "ok", model: settings.model };
   const models = await endpoint.listModels();
@@ -140,18 +139,17 @@ export async function chooseModel(endpoint, settings) {
   return models.length === 0 ? { kind: "none" } : { kind: "many", models };
 }
 
-// `finish_reason`, wie im Haupt-Repo (server/llm/finish.ts): abgeschnitten, oder vom Server gestoppt (Inhaltsfilter,
-// Fehler). Alles andere ist ein normales Ende.
+// `finish_reason`, as in the main repo (server/llm/finish.ts): cut off, or stopped by the server (content filter, error).
+// Anything else is a normal end.
 const CUT_OFF = new Set(["length", "max_tokens", "model_length", "model_context_window_exceeded"]);
 const STOPPED = new Set(["content_filter", "sensitive", "error", "network_error", "insufficient_system_resource"]);
 
 const ending = (reason) => (reason && CUT_OFF.has(reason) ? { kind: "done", truncated: true } : { kind: "done" });
 
 /**
- * Liest den Strom von `/chat/completions`: je Stück `data: {json}`, am Ende `data: [DONE]`. Nur `content` ist
- * Antwort; Denken, das ein Server getrennt schickt (`reasoning`), bleibt weg. Fehlt `[DONE]`, zählt ein
- * gemeldetes `finish_reason` als Ende, sonst ist die Verbindung abgerissen. Ein Grund aus `CUT_OFF` meldet
- * `truncated`, einer aus `STOPPED` ist ein Fehler.
+ * Reads the `/chat/completions` stream: one `data: {json}` per chunk, `data: [DONE]` at the end. Only `content` is the
+ * answer; thinking a server sends separately (`reasoning`) is dropped. Without `[DONE]`, a reported `finish_reason` counts
+ * as the end, otherwise the connection dropped. A reason from `CUT_OFF` reports `truncated`, one from `STOPPED` is an error.
  */
 export async function* readCompletion(stream) {
   let reason = null;
@@ -188,9 +186,9 @@ export async function* readCompletion(stream) {
 }
 
 /**
- * Denkende Modelle (Qwen3, DeepSeek-R1) schreiben bei manchen Servern ihr Denken als `<think>…</think>` vor
- * die Antwort. Das ist nicht Finns Antwort und geht nicht auf den Bildschirm. Die Marke kann über mehrere
- * Stücke verteilt kommen, deshalb hält der Filter zurück, was noch zu einer werden könnte.
+ * Thinking models (Qwen3, DeepSeek-R1) on some servers write their thinking as `<think>…</think>` before the answer.
+ * That is not Finn's answer and does not go to the screen. The tag can arrive split across chunks, so the filter holds
+ * back whatever could still become one.
  */
 export function createThinkFilter() {
   let state = "start";
@@ -230,7 +228,7 @@ export function createThinkFilter() {
         state = "open";
       }
     },
-    /** Am Ende: was am Anfang zurückgehalten wurde und doch keine Marke war, ist Antwort. */
+    /** At the end: whatever was held back at the start and turned out not to be a tag is answer. */
     flush() {
       const out = state === "start" ? buffer : "";
       buffer = "";
@@ -240,8 +238,8 @@ export function createThinkFilter() {
 }
 
 /**
- * Ein Zug ohne Konto, mit denselben Ergebnissen wie `runTurn` in chat.mjs. Dazu `empty`: das Modell hat
- * nichts geschrieben (oder nur gedacht). Text wird beim Lesen bereinigt und bleibt so im Verlauf.
+ * A turn without an account, with the same results as `runTurn` in chat.mjs, plus `empty`: the model wrote nothing (or only
+ * thought). Text is sanitised while reading and stays that way in the history.
  */
 export async function runLocalTurn({ endpoint, conversation, text, onDelta, signal }) {
   const controller = new AbortController();
@@ -288,7 +286,7 @@ export async function runLocalTurn({ endpoint, conversation, text, onDelta, sign
   }
 }
 
-/** Aus einer Absage des Endpunkts ein Satz, der weiterhilft. */
+/** Turns an endpoint refusal into a sentence that helps. */
 export function describeLocalError(err, { t, settings }) {
   const url = settings.baseUrl;
   if (err instanceof LocalUnreachableError) {

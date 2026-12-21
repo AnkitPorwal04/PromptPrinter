@@ -1,7 +1,6 @@
-// Finns Regeln für den Modus ohne Konto (`--local`), Zeichen für Zeichen kopiert aus CHAT_SYSTEM_PROMPT in
-// src/server/system-prompt.ts des Haupt-Repos (BajKasum/PromptPrinter, MIT). Hier nie von Hand ändern: dort
-// ändern, dann neu kopieren. contract/pins.json hält die Prüfsumme der Quelle, `npm run contract` merkt jede
-// Änderung dort.
+// Finn's rules for the no-account mode (`--local`), copied character for character from CHAT_SYSTEM_PROMPT in
+// src/server/system-prompt.ts of the main repo (BajKasum/PromptPrinter, MIT). Never edit by hand here: change it there,
+// then copy again. contract/pins.json holds the source's checksum, and `npm run contract` flags any change there.
 export const FINN_SYSTEM_PROMPT = `You are PromptPrinter, a conversational
 prompt-engineering assistant. A person tells you what they want from an AI,
 and you turn it into one finished prompt they can paste into any capable AI.

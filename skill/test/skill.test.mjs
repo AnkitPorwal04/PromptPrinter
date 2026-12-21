@@ -1,4 +1,4 @@
-// Tests für den Text des Skills: die Stellen, an denen ein falscher Satz das Verhalten des Agenten ändert.
+// Tests for the skill text: the passages where a wrong sentence changes the agent's behaviour.
 //   node --test test/*.test.mjs
 
 import assert from "node:assert/strict";
@@ -15,7 +15,7 @@ const frontmatter = skill.split("---")[1];
 
 describe("SKILL.md", () => {
   test("allowed-tools gibt nur das Skript aus dem Skill-Ordner frei", () => {
-    // Ein * vor dem Skript-Pfad passte auch auf `node -e "..." context.mjs` und auf eine context.mjs aus dem Repo.
+    // A * before the script path would also match `node -e "..." context.mjs` and a context.mjs from the repo.
     const rule = frontmatter.match(/^allowed-tools: (.*)$/m)[1];
     assert.ok(rule.startsWith('Bash(node "${CLAUDE_SKILL_DIR}/scripts/context.mjs" *)'), rule);
     assert.equal(rule.match(/Bash\(/g).length, 1);

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Einstieg. Die Versionsprüfung steht vor dem Laden des Programms: eine zu alte Node-Version soll
-// einen klaren Satz bekommen und keinen Syntaxfehler aus einer Datei, die niemand kennt.
+// Entry point. The version check comes before loading the program, so an outdated Node gets a clear sentence instead of a
+// syntax error from a file nobody knows.
 const major = Number(process.versions.node.split(".")[0]);
 if (major < 22) {
   console.error(`PromptPrinter needs Node 22 or newer, this is Node ${process.versions.node}.`);

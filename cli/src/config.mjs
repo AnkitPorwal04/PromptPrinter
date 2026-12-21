@@ -7,15 +7,14 @@ export class ConfigError extends Error {}
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
-/** Der eigene Rechner: nur dorthin darf das Programm unverschlüsselt sprechen. */
+/** The own machine: the only place the program may talk to unencrypted. */
 export function isLocalHost(hostname) {
   return LOCAL_HOSTS.has(hostname) || hostname.endsWith(".localhost");
 }
 
 /**
- * Die Adresse des Servers. Ihm schickt das Programm das Token der Sitzung, deshalb nur https, und http
- * ausschliesslich auf dem eigenen Rechner (Entwicklung und Tests). Ein Tippfehler in der Variable soll
- * scheitern und nicht ein Token im Klartext übers Netz tragen.
+ * The server address. The program sends it the session token, so https only, and http solely on the own machine
+ * (development and tests). A typo in the variable should fail rather than carry a token in clear text over the network.
  */
 export function serverUrl(env = process.env) {
   const raw = env.PROMPTPRINTER_URL?.trim();
@@ -33,7 +32,7 @@ export function serverUrl(env = process.env) {
   return url.origin;
 }
 
-/** Der Ordner für die Sitzung: %APPDATA% unter Windows, sonst XDG_CONFIG_HOME oder ~/.config. */
+/** The session folder: %APPDATA% on Windows, otherwise XDG_CONFIG_HOME or ~/.config. */
 export function configDir(env = process.env, platform = process.platform) {
   if (env.PROMPTPRINTER_CONFIG_DIR) return env.PROMPTPRINTER_CONFIG_DIR;
   if (platform === "win32" && env.APPDATA) return join(env.APPDATA, "promptprinter");

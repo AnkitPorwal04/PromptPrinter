@@ -2,8 +2,8 @@ import { ApiError, NetworkError } from "./api.mjs";
 import { NotLoggedInError, SessionBusyError } from "./session.mjs";
 
 /**
- * Aus einer Absage wird ein Satz, der weiterhilft. Das Programm schreibt seine eigenen Texte und nennt die
- * Adresse, an der es weitergeht; den Text des Servers zeigt es nur, wenn es den Fall nicht kennt.
+ * Turns a refusal into a sentence that helps. The program writes its own texts and names the address where to continue;
+ * it only shows the server's text when it does not know the case.
  */
 export function describeError(err, { t, server }) {
   const settings = `${server}/settings`;

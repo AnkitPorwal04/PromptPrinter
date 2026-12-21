@@ -1,22 +1,21 @@
 #!/usr/bin/env node
-// ---- Kopie: hier nicht ändern -----------------------------------------------------------------------
-// Herkunft: skill/pp/scripts/context.mjs in diesem Repo (BajKasum/PromptPrinter), Skill 0.4.1, Skript 0.2.1, MIT.
-// Stand: Commit f9624e703eef0ede179cca568137f4fed2f3b243 und die Commits danach, die diese Kopie ändern; Quelle und
-// Kopie ändern sich immer im selben Commit. Nie eine ältere Fassung: Skill 0.3.0 liess Geheimnisse durch. Gegenüber
-// der Quelle geändert sind nur dieser Kopf und `export` vor renderPack, damit das Programm den Kontext ohne
-// Kindprozess baut. Die Prüfsumme der Quelle steht in contract/context-pin.json: test/context.test.mjs prüft, dass
-// diese Datei bis auf die zwei Stellen der Quelle entspricht, `npm run contract` meldet, wenn sich die Quelle im
-// Checkout ändert.
-// ---- Ende der Herkunft -------------------------------------------------------------------------------
-// Kontext-Skript des Skills /pp: sammelt Fakten aus Git und Dateien, prüft einen Auftrag, legt ihn ab.
-//   node context.mjs <pack|search|check|save|doctor> [Optionen]
-//
-// Regeln, die der Test festhält:
-//   - keine Abhängigkeiten, kein Netzwerk (kein Import von net, http, https, dns, kein fetch)
-//   - Git nur über execFileSync mit Argumentliste, nie über eine Shell, und nur mit dem Pfad aus findGit
-//   - jede Ausgabezeile läuft durch das Schwärzen (emit)
-//   - schreibt nur bei `save`, und nur unter <Wurzel>/.promptprinter/prompts/
-//   - endet immer mit Exit-Code 0; ein Fehler ist eine Zeile "hint: ..."
+// ---- Copy: do not edit here -------------------------------------------------------------------------
+// Origin: skill/pp/scripts/context.mjs in this repo (BajKasum/PromptPrinter), Skill 0.4.1, script 0.2.1, MIT.
+// State: commit f9624e703eef0ede179cca568137f4fed2f3b243 and the commits after it that change this copy; source and
+// copy always change in the same commit. Never an older version: skill 0.3.0 let secrets through. Compared with
+// the source only this header and the `export` before renderPack are changed, so the program builds the context without
+// a child process. The source's checksum stands in contract/context-pin.json: test/context.test.mjs checks that
+// this file matches the source except for those two places, `npm run contract` reports when the source changes in the
+// checkout.
+// ---- End of origin -----------------------------------------------------------------------------------
+// Context script of the /pp skill: collects facts from git and files, checks an order, files it away.
+//   node context.mjs <pack|search|check|save|doctor> [options]
+// Rules the test pins:
+//   - no dependencies, no network (no import of net, http, https, dns, no fetch)
+//   - git only through execFileSync with an argument list, never through a shell, and only with the path from findGit
+//   - every output line runs through the redaction (emit)
+//   - writes only on `save`, and only under <root>/.promptprinter/prompts/
+//   - always ends with exit code 0; an error is a line "hint: ..."
 
 import { execFile, execFileSync } from "node:child_process";
 import {
@@ -57,9 +56,9 @@ function dbg(...parts) {
   if (state.debug) process.stderr.write(`${parts.join(" ")}\n`);
 }
 
-// ---------------------------------------------------------------- Schwärzen
+// ---------------------------------------------------------------- Redaction
 
-// Reihenfolge zählt: der Anthropic-Schlüssel vor dem allgemeinen sk-.
+// Order counts: the Anthropic key before the general sk-.
 const SECRET_PATTERNS = [
   ["private key", /-----BEGIN [A-Z ]*PRIVATE KEY-----/g],
   ["anthropic key", /\bsk-ant-[A-Za-z0-9_-]{20,}/g],
@@ -77,23 +76,23 @@ const SECRET_PATTERNS = [
   ["gitlab token", /\bglpat-[A-Za-z0-9_-]{20,}/g],
   ["webhook secret", /\bwhsec_[A-Za-z0-9+/=_-]{20,}/g],
   ["hugging face token", /\bhf_[A-Za-z0-9]{30,}/g],
-  // Die Ziffer trennt ein Token von einem langen Bezeichner im Fliesstext ("Bearer createClientForRequest").
+  // The digit separates a token from a long identifier in running text ("Bearer createClientForRequest").
   ["bearer token", /\bBearer\s+(?=[^\s]*\d)[A-Za-z0-9._~+/-]{20,}=*/gi],
-  // Platzhalter wie user:password@ und ${PASS} sind kein Geheimnis, der Benutzer darf fehlen (redis://:geheim@host).
-  // Das Schema hat höchstens 64 Zeichen: ohne Grenze liefe das Muster auf einer langen Zeile wie a.a.a.… quadratisch.
+  // Placeholders like user:password@ and ${PASS} are no secret, the user may be missing (redis://:secret@host).
+  // The scheme has 64 characters at most: without a limit the pattern would run quadratically on a long line like a.a.a.….
   ["url credentials", /\b[a-z][a-z0-9+.-]{0,63}:\/\/[^\s/:@"']*:(?![$<{[%]|(?:pass|password|changeme|secret|x+)@)[^\s/@"']+@/gi],
 ];
-// Der Schlüsselname muss auf das Stichwort enden: AWS_SECRET_ACCESS_KEY zählt, TOKEN_URL und max_tokens nicht. pass
-// zählt nur als eigenes Wort im Namen (SMTP_PASS, pass:), nicht als Ende von bypass oder compass.
+// The key name must end on the keyword: AWS_SECRET_ACCESS_KEY counts, TOKEN_URL and max_tokens don't. pass
+// counts only as a word of its own in the name (SMTP_PASS, pass:), not as the end of bypass or compass.
 const ASSIGNMENT = /((?:secret(?:[_-]?(?:access[_-]?)?key)?(?:[_-]?base)?|token|password|passwd|pwd|(?<![a-z])pass|credentials?|api[_-]?key|private[_-]?key|access[_-]?key|encryption[_-]?key|service[_-]?role[_-]?key|signing[_-]?key|auth[_-]?key)["']?\s*[:=]\s*["']?)([^\s"']{12,})/gi;
-// Werte, die auf eine Quelle zeigen, und kein Geheimnis. Ein Passwort kann mit $ beginnen, deshalb zählen nur ${...}
-// und $NAME_IN_GROSS als Verweis.
+// Values that point to a source, and no secret. A password can begin with $, so only ${...}
+// and $NAME_IN_CAPS count as a reference.
 const NOT_A_VALUE = /^(?:\$\{|\$[A-Z_][A-Z0-9_]*[;,)]*$|<|\[|\{|%|process\.env|os\.environ|(?:env|ENV)\.|import\.meta)/;
-// Ein Wert mit Klammer ist Code (resolveKey(request)), ausser er steht in Anführungszeichen: dann ist er ein Wert.
+// A value with a parenthesis is code (resolveKey(request)), unless it stands in quotation marks: then it is a value.
 const isSecretValue = (head, value) => !NOT_A_VALUE.test(value) && (/["']$/.test(head) || !value.includes("("));
 
-// Der Körper eines privaten Schlüssels und ähnliche Blöcke: lang, gemischt aus Gross, Klein und Ziffern. Git-Hashes
-// haben keine Grossbuchstaben, Pfade haben viele Schrägstriche; beide bleiben stehen.
+// The body of a private key and similar blocks: long, mixed of upper case, lower case and digits. Git hashes
+// have no capital letters, paths have many slashes; both stay.
 const LONG_ENCODED = /[A-Za-z0-9+/]{40,}={0,2}/g;
 const looksEncoded = (value) =>
   /[A-Z]/.test(value) && /[a-z]/.test(value) && /\d/.test(value) && (value.match(/\//g)?.length ?? 0) * 16 <= value.length;
@@ -107,13 +106,13 @@ export function redactText(text) {
   return out.replace(LONG_ENCODED, (value) => (looksEncoded(value) ? "[redacted: long encoded value]" : value));
 }
 
-// Nur Art und Zeile, nie der Wert.
+// Only kind and line, never the value.
 export function findSecrets(text) {
   const found = [];
   String(text)
     .split(/\r?\n/)
     .forEach((line, index) => {
-      // Ein Fund je Zeile genügt: der Fehler nennt Art und Zeile, nie den Wert.
+      // One finding per line is enough: the error names kind and line, never the value.
       const hit = SECRET_PATTERNS.find(([, pattern]) => {
         pattern.lastIndex = 0;
         return pattern.test(line);
@@ -145,7 +144,7 @@ export function isDeniedPath(path, config) {
   return (config?.denyPaths ?? []).some((prefix) => clean.startsWith(prefix));
 }
 
-// Pathspecs für `git grep`, damit gesperrte Dateien gar nicht erst gelesen werden.
+// Pathspecs for `git grep`, so blocked files aren't read at all.
 const DENY_PATHSPECS = [
   "**/.env", "**/.env.*", "**/*.pem", "**/*.key", "**/*.p12", "**/*.pfx", "**/id_rsa*",
   "**/id_ed25519*", "**/.npmrc", "**/.pypirc", "**/.netrc", "**/credentials*", "**/secrets.*",
@@ -189,8 +188,8 @@ function parseArgs(argv) {
 
 const toPosix = (p) => String(p).replaceAll("\\", "/");
 
-// Git meldet die Wurzel mit aufgelösten Links (macOS: /private/var statt /var, Windows: lange statt kurzer Namen).
-// Der Arbeitsordner wird genauso aufgelöst, sonst lässt sich der Weg von der Wurzel zu ihm nicht berechnen.
+// Git reports the root with resolved links (macOS: /private/var instead of /var, Windows: long instead of short names).
+// The working folder is resolved the same way, otherwise the way from the root to it can't be computed.
 function real(path) {
   try {
     return realpathSync.native(path);
@@ -210,13 +209,13 @@ const gitOptions = (cwd, timeoutMs) => ({
   env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GIT_OPTIONAL_LOCKS: "0" },
 });
 
-// Ein Programm ohne Pfad sucht Node unter Windows zuerst im Arbeitsordner, und der ist hier das fremde Projekt: eine
-// git.exe darin liefe mit. Ein leerer oder relativer Eintrag im PATH zeigt auf jedem System in den Arbeitsordner.
-// Deshalb wird git vorher gesucht, nur in absoluten Ordnern, unter Windows wie bei Node mit .com und .exe.
+// A program without a path is searched by Node on Windows first in the working folder, and that is the foreign project here: a
+// git.exe in it would run along. An empty or relative entry in PATH points to the working folder on every system.
+// So git is looked up beforehand, only in absolute folders, on Windows as with Node with .com and .exe.
 export function findGit(env = process.env, platform = process.platform) {
   const windows = platform === "win32";
   for (const entry of String(env.PATH ?? env.Path ?? "").split(windows ? ";" : ":")) {
-    // Windows lässt Einträge in Anführungszeichen zu.
+    // Windows allows entries in quotation marks.
     const dir = entry.replace(/^"(.*)"$/, "$1");
     if (!dir || !isAbsolute(dir)) continue;
     for (const name of windows ? ["git.com", "git.exe"] : ["git"]) {
@@ -225,7 +224,7 @@ export function findGit(env = process.env, platform = process.platform) {
         accessSync(file, constants.X_OK);
         if (statSync(file).isFile()) return file;
       } catch {
-        /* nicht in diesem Ordner */
+        /* not in this folder */
       }
     }
   }
@@ -238,7 +237,7 @@ function gitNotFound() {
   return null;
 }
 
-// Der Pfad zu git, einmal je Prozess gesucht.
+// The path to git, looked up once per process.
 function gitCommand() {
   if (state.gitMissing) return null;
   state.gitPath ??= findGit();
@@ -255,7 +254,7 @@ function gitFailed(error, args, cwd) {
     hint(`git ${args[0]} timed out and was skipped`);
     return null;
   }
-  // Ausstieg ungleich 0 ist bei `git grep` ohne Treffer normal.
+  // An exit other than 0 is normal for `git grep` without a hit.
   return typeof error.stdout === "string" ? error.stdout : null;
 }
 
@@ -271,7 +270,7 @@ function git(cwd, args, timeoutMs = GIT_TIMEOUT_MS) {
   }
 }
 
-// Unabhängige Git-Aufrufe der Suche laufen nebeneinander: der Prozessstart kostet unter Windows je rund 100 ms.
+// Independent git calls of the search run side by side: starting a process costs about 100 ms each on Windows.
 async function gitAsync(cwd, args, timeoutMs = GIT_TIMEOUT_MS) {
   const command = gitCommand();
   if (!command) return null;
@@ -332,7 +331,7 @@ function walk(root, limit = 20000) {
   return files;
 }
 
-// Alle Dateien, die Git kennt oder die neu und nicht ignoriert sind (neue Dateien zählen).
+// All files that git knows or that are new and not ignored (new files count).
 const LS_FILES = ["ls-files", "--cached", "--others", "--exclude-standard", "-z"];
 
 function listFiles(root, isGit) {
@@ -374,7 +373,7 @@ function localIso(date = new Date()) {
   return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}T${p(date.getHours())}:${p(date.getMinutes())}:${p(date.getSeconds())}${sign}${p(Math.floor(abs / 60))}:${p(abs % 60)}`;
 }
 
-// Erst schwärzen, dann kürzen: fiele das Ende eines Geheimnisses hinter den Schnitt, träfe kein Muster mehr.
+// Redact first, then cut: if the end of a secret fell behind the cut, no pattern would match any more.
 function cut(text, max) {
   const clean = redactText(text).replace(/\s+/g, " ").trim();
   return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean;
@@ -421,7 +420,7 @@ function readStdin() {
   return Buffer.concat(chunks).toString("utf8").slice(0, MAX_STDIN);
 }
 
-// Wie extractPrompt im Haupt-Repo: der beste ```text-Block, sonst der ganze Text.
+// As extractPrompt in the main repo: the best ```text block, otherwise the whole text.
 export function extractOrder(text) {
   const blocks = [...String(text).matchAll(/^```text[^\n]*\n([\s\S]*?)^```[ \t]*$/gm)].map((m) => m[1]);
   if (!blocks.length) return String(text).trim();
@@ -621,7 +620,7 @@ const isTestFile = (path) => TEST_FILE.test(path);
 const TEST_COMMANDS = { npm: "npm run test", pnpm: "pnpm test", yarn: "yarn test", bun: "bun run test" };
 const LOCKFILES = [["pnpm-lock.yaml", "pnpm"], ["yarn.lock", "yarn"], ["bun.lock", "bun"], ["bun.lockb", "bun"], ["package-lock.json", "npm"]];
 
-// Der Eintrag `packageManager` in package.json geht vor dem Lockfile; ohne beides bleibt npm.
+// The entry `packageManager` in package.json goes before the lockfile; without both it stays npm.
 function packageManager(root) {
   const text = readText(join(root, "package.json"));
   if (text == null) return null;
@@ -629,7 +628,7 @@ function packageManager(root) {
     const declared = String(JSON.parse(text).packageManager ?? "").split("@")[0];
     if (TEST_COMMANDS[declared]) return declared;
   } catch {
-    /* kaputtes package.json meldet schon manifestDeps */
+    /* a broken package.json is already reported by manifestDeps */
   }
   return LOCKFILES.find(([file]) => existsSync(join(root, file)))?.[1] ?? "npm";
 }
@@ -923,7 +922,7 @@ function parseGrepCount(out) {
   return counts;
 }
 
-// Führt Aufgaben mit höchstens n gleichzeitig aus, Ergebnisse in Eingabereihenfolge.
+// Runs tasks with at most n at a time, results in input order.
 async function pool(tasks, n = 6) {
   const results = new Array(tasks.length);
   let next = 0;
@@ -937,8 +936,8 @@ async function pool(tasks, n = 6) {
   return results;
 }
 
-// Tests, die zu einer Quelldatei gehören: gleicher Stamm im Namen (foo.ts, foo.test.ts, test_foo.py, foo_test.go).
-// Allgemeine Stämme (index, route, page ...) zählen nur im selben Ordnerbaum, sonst hängt jeder Test an jeder Datei.
+// Tests that belong to a source file: the same stem in the name (foo.ts, foo.test.ts, test_foo.py, foo_test.go).
+// Generic stems (index, route, page ...) count only in the same folder tree, otherwise every test hangs on every file.
 const GENERIC_STEMS = new Set(["index", "route", "page", "layout", "main", "mod", "utils", "util", "types", "config", "lib"]);
 const testStem = (path) =>
   basename(path).replace(/\.(test|spec)(?=\.)/, "").replace(/\.[^.]+$/, "").replace(/^test_/, "").replace(/_test$/, "").toLowerCase();
@@ -983,7 +982,7 @@ export async function searchRepo(cwd, rawTerms, size = "M", task = null) {
   const sharedCounts = new Map();
 
   if (isGit) {
-    // Alles, was nicht voneinander abhängt, läuft in einer Welle.
+    // Everything that doesn't depend on each other runs in one wave.
     const counted = (term) => () => gitAsync(root, ["grep", "--untracked", "-I", "-i", "-c", "-z", "-F", "-e", term, "--", ".", ...grepExcludes()], left());
     const listed = (term) => () => gitAsync(root, ["grep", "--untracked", "-I", "-l", "-z", "-F", "-e", term, "--", ".", ...grepExcludes()], left());
     const outputs = await pool([
@@ -1006,7 +1005,7 @@ export async function searchRepo(cwd, rawTerms, size = "M", task = null) {
       sharedCounts.set(term, used.length);
     });
   } else {
-    // Ohne Git: Durchlauf mit fester Ignorierliste, Dateien über 200 KB und Binärdateien übersprungen.
+    // Without git: a walk with a fixed ignore list, files over 200 KB and binary files skipped.
     files = none ? [] : listFiles(root, false);
     for (const path of files) {
       if (Date.now() - started > SEARCH_BUDGET_MS) {
@@ -1031,7 +1030,7 @@ export async function searchRepo(cwd, rawTerms, size = "M", task = null) {
     for (const term of sharedTerms) sharedCounts.set(term, [...perFile].filter(([, counts]) => counts.has(term)).length);
   }
 
-  // Dateien, deren Pfad einen Begriff trägt, zählen auch ohne Treffer im Inhalt.
+  // Files whose path carries a term count even without a hit in the content.
   for (const path of files) {
     if (isDeniedPath(path, config) || NOISE_FILE.test(path)) continue;
     if (lower.some((t) => path.toLowerCase().includes(t)) && !perFile.has(path)) perFile.set(path, new Map());
@@ -1069,7 +1068,7 @@ export async function searchRepo(cwd, rawTerms, size = "M", task = null) {
     }
   }
   result.results = top;
-  // Geteilte Bezeichner: in wie vielen Dateien steht der Begriff? Der Auftrag muss sagen, ob alle Stellen gemeint sind.
+  // Shared identifiers: in how many files does the term stand? The order must say whether all places are meant.
   for (const [term, used] of sharedCounts) if (used) result.shared.push({ term, files: used });
   if (Date.now() - started > SEARCH_BUDGET_MS) hint(`search took ${Date.now() - started} ms, above the target of ${SEARCH_BUDGET_MS} ms`);
   return result;

@@ -1,6 +1,6 @@
-// Wie `extractPrompt` im Haupt-Repo (shared/lib/saved-prompts.ts), damit /copy und /save im Terminal
-// denselben Text liefern wie "Prompt speichern" im Browser: bevorzugt der letzte Block vom Typ `text`,
-// sonst der längste. Der Abschluss darf mitten in der Zeile stehen, glm-4.5-air schreibt ihn oft so.
+// Like `extractPrompt` in the main repo (shared/lib/saved-prompts.ts), so /copy and /save in the terminal yield the same
+// text as "Save prompt" in the browser: the last block of type `text` is preferred, otherwise the longest. The closing
+// fence may sit mid-line; glm-4.5-air often writes it that way.
 const FENCE = /```([^\n`]*)\n([\s\S]*?)```/g;
 
 export function extractPrompt(markdown) {
