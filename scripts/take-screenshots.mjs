@@ -66,8 +66,12 @@ async function waitReady(page) {
   await delay(800);
 }
 
+// Counted as they are saved, so the closing message always matches the files.
+let saved = 0;
+
 async function shot(page, name) {
   await page.screenshot({ path: join(OUT, `${name}.png`), fullPage: false });
+  saved++;
   console.log(`  ✓  ${name}.png`);
 }
 
@@ -157,24 +161,24 @@ async function setTheme(page, theme) {
     await shot(ap, "05-login-light");
     await ap.close();
 
-    // ── 3. Dashboard ────────────────────────────────────────────────────────
-    console.log("\n── Dashboard ──");
-    const dp = await newPage(1440, 900);
-    await go(dp, `${APP}/dashboard`);
-    await setTheme(dp, "dark");
-    await shot(dp, "06-dashboard-dark");
-    await setTheme(dp, "light");
-    await shot(dp, "07-dashboard-light");
-    await dp.close();
+    // ── 3. New chat (where a signed-in user lands) ──────────────────────────
+    console.log("\n── New chat ──");
+    const np = await newPage(1440, 900);
+    await go(np, `${APP}/chats/new`);
+    await setTheme(np, "dark");
+    await shot(np, "06-new-chat-dark");
+    await setTheme(np, "light");
+    await shot(np, "07-new-chat-light");
+    await np.close();
 
-    // ── 4. Chat ─────────────────────────────────────────────────────────────
-    console.log("\n── Chat ──");
+    // ── 4. Chats (the list of the account's chats) ──────────────────────────
+    console.log("\n── Chats ──");
     const cp = await newPage(1440, 900);
-    await go(cp, `${APP}/chat`);
+    await go(cp, `${APP}/chats`);
     await setTheme(cp, "dark");
-    await shot(cp, "08-chat-dark");
+    await shot(cp, "08-chats-dark");
     await setTheme(cp, "light");
-    await shot(cp, "09-chat-light");
+    await shot(cp, "09-chats-light");
     await cp.close();
 
     // ── 5. Projects ─────────────────────────────────────────────────────────
@@ -203,10 +207,10 @@ async function setTheme(page, theme) {
     await go(mp, `${APP}/`);
     await setTheme(mp, "dark");
     await shot(mp, "14-mobile-landing-dark");
-    await go(mp, `${APP}/dashboard`); // dark persists
-    await shot(mp, "15-mobile-dashboard-dark");
-    await go(mp, `${APP}/chat`); // dark persists
-    await shot(mp, "16-mobile-chat-dark");
+    await go(mp, `${APP}/chats/new`); // dark persists
+    await shot(mp, "15-mobile-new-chat-dark");
+    await go(mp, `${APP}/chats`); // dark persists
+    await shot(mp, "16-mobile-chats-dark");
     await go(mp, `${APP}/`);
     await setTheme(mp, "light");
     await shot(mp, "17-mobile-landing-light");
@@ -215,7 +219,7 @@ async function setTheme(page, theme) {
     await browser.close();
   }
 
-  console.log(`\n✅  All 17 screenshots saved to: ${OUT}`);
+  console.log(`\n✅  All ${saved} screenshots saved to: ${OUT}`);
 })().catch((e) => {
   console.error("Error:", e);
   process.exit(1);
