@@ -68,7 +68,11 @@ npm run docker:prod
   `UPSTASH_*`), the start aborts instead of coming up in a functionally dead state. The same applies to a
   `NEXT_PUBLIC_APP_URL` without https (see below).
 - Self-hosted with your own model and without Upstash: `SELF_HOSTED=1` in `.env`, steps in
-  [SETUP.md](SETUP.md), "Self-hosting". Then `.env` alone is enough, for the build args too.
+  [SETUP.md](SETUP.md), "Self-hosting". Note that `npm run docker:prod` still needs **both** files
+  in that setup too: the env check always requires `.env.local`, and the command passes it with
+  `--env-file`. If you only want to maintain `.env`, start the stack directly with Compose instead:
+  `docker compose -f docker-compose.prod.yml up --build -d` (no `--env-file`, no env check; then
+  `.env` alone is enough, for the build args too).
 
 Directly without a check: `docker compose -f docker-compose.prod.yml --env-file .env.local up --build -d`
 
@@ -133,7 +137,8 @@ Red means: the documented commands above no longer work like that. The container
 |---|---|
 | Start dev (with env check) | `npm run docker:dev` |
 | Stop dev | `Ctrl + C`, then `docker compose down` |
-| Start prod (with env check) | `npm run docker:prod` |
+| Start prod (with env check, needs `.env` and `.env.local`) | `npm run docker:prod` |
+| Start prod self-hosted (only `.env`) | `docker compose -f docker-compose.prod.yml up --build -d` |
 | Stop prod | `docker compose -f docker-compose.prod.yml down` |
 | Check env files only | `node scripts/check-env.mjs dev` or `... prod` |
 | Running containers | `docker ps` |
