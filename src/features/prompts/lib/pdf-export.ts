@@ -45,8 +45,8 @@ export function markdownToPdf(title: string, markdown: string): jsPDF {
     y += gapAfter;
   }
 
-  function paragraph(text: string, indent = 0) {
-    doc.setFont("helvetica", "normal");
+  function paragraph(text: string, indent = 0, font = "helvetica") {
+    doc.setFont(font, "normal");
     doc.setFontSize(FONT.body);
     const lines = doc.splitTextToSize(text, contentWidth - indent) as string[];
     for (const line of lines) {
@@ -58,8 +58,27 @@ export function markdownToPdf(title: string, markdown: string): jsPDF {
 
   heading(title, FONT.h1, 4);
 
+  let openFence: string | undefined;
   for (const raw of markdown.split("\n")) {
     const line = raw.replace(/\r$/, "");
+    const fence = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+    if (openFence) {
+      if (
+        fence &&
+        fence[1][0] === openFence[0] &&
+        fence[1].length >= openFence.length &&
+        /^[ \t]*$/.test(fence[2])
+      ) {
+        openFence = undefined;
+      } else {
+        paragraph(line, 0, "courier");
+      }
+      continue;
+    }
+    if (fence && (fence[1][0] === "~" || !fence[2].includes("`"))) {
+      openFence = fence[1];
+      continue;
+    }
     if (line.trim() === "") {
       y += LINE_HEIGHT * 0.5;
       continue;
