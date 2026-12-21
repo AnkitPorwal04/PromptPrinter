@@ -14,44 +14,38 @@ import { sourceDigest, type BrainSource } from "@/shared/lib/project-brain";
 import type { createClient } from "@/server/supabase/server";
 import { orThrow } from "@/server/supabase/query";
 
-// Sammelt alles, woraus sich das Projekt-Gedächtnis ableiten lässt: die
-// hochgeladenen Projektdateien und, falls hinterlegt, den aktuellen Stand des
-// GitHub-Repos.
+// Collects everything the project memory can be derived from: the uploaded project files and, if stored, the current state of the
+// GitHub repo.
 //
-// WARUM DAS HIER LIEGT UND NICHT IN server/brain/: das Modul kennt die
-// Projektdateien (features/projects) UND den GitHub-Import (server/brain).
-// Die Schichtregel erlaubt features → server, nicht umgekehrt (siehe
-// tests/guards/layer-boundaries.test.ts), also ist das der einzige Ort, an
-// dem beides zusammenkommen darf. server/brain/analyze.ts bekommt deshalb
-// fertige Daten übergeben und weiss von Supabase nichts.
+// WHY THIS LIVES HERE AND NOT IN server/brain/: the module knows the project files (features/projects) AND the GitHub import
+// (server/brain). The layer rule allows features → server, not the other way round (see tests/guards/layer-boundaries.test.ts), so
+// this is the only place where both may meet. server/brain/analyze.ts therefore gets finished data handed over and knows nothing
+// of Supabase.
 
-/** Dieses Gesamtvolumen darf der Request an Bilddaten nicht überschreiten. */
+/** The request's image data may not exceed this total volume. */
 const MAX_ANALYSIS_IMAGE_BYTES = 6 * 1024 * 1024;
 
 type SupabaseClient = NonNullable<Awaited<ReturnType<typeof createClient>>>;
 
 export type CollectedSources = {
-  /** Was an das Modell geht. */
+  /** What goes to the model. */
   input: BrainAnalysisInput;
-  /** Was gespeichert und in der Rail angezeigt wird. */
+  /** What is stored and shown in the rail. */
   sources: BrainSource[];
-  /** Fingerabdruck derselben Quellen, für „hat sich seither etwas geändert?". */
+  /** Fingerprint of the same sources, for "has anything changed since?". */
   digest: string;
-  /** Analysierter Repo-Stand (Branch), falls ein Repo dabei war. */
+  /** Analysed repo state (branch), if a repo was included. */
   repoRef: string | null;
-  /** Kanonische Repo-URL, falls eine gültige angegeben war. */
+  /** Canonical repo URL, if a valid one was given. */
   repoUrl: string | null;
 };
 
 /**
- * Der Fingerabdruck der aktuellen Quellenlage — ohne irgendetwas
- * herunterzuladen.
+ * The fingerprint of the current source situation, without downloading anything.
  *
- * Getrennt von collectBrainSources(), weil die Leseseite (Workspace-Layout,
- * bei JEDEM Seitenaufruf) nur wissen muss, ob sich etwas geändert hat. Dafür
- * einen kompletten Storage- und GitHub-Durchlauf zu starten wäre absurd.
- * Datei-ID und -Grösse reichen: storage_path ist unveränderlich, eine
- * geänderte Datei ist immer eine neue Zeile (siehe project-file-cache.ts).
+ * Separate from collectBrainSources() because the reading side (workspace layout, on EVERY page view) only needs to know whether
+ * something changed. Starting a complete storage and GitHub pass for that would be absurd. File ID and size suffice: storage_path
+ * is immutable, a changed file is always a new row (see project-file-cache.ts).
  */
 export function digestOfSources(
   files: { id: string; sizeBytes: number }[],
@@ -63,13 +57,11 @@ export function digestOfSources(
 }
 
 /**
- * Lädt Dateien und Repo und formt daraus die Analyse-Eingabe.
+ * Loads files and repo and shapes the analysis input from them.
  *
- * Ein fehlgeschlagener Repo-Import wirft (GithubImportError) — er ist eine
- * ausdrückliche Nutzerangabe, und stillschweigend ohne das Repo weiterzurechnen
- * würde ein Ergebnis liefern, das jemand für „das Repo wurde analysiert" hält.
- * Eine einzelne nicht lesbare Datei wird dagegen übersprungen: sie war nicht
- * ausdrücklich Gegenstand der Anfrage.
+ * A failed repo import throws (GithubImportError): it is an explicit statement by the user, and quietly carrying on without the
+ * repo would deliver a result someone takes for "the repo was analysed". A single unreadable file is skipped instead: it wasn't
+ * explicitly the subject of the request.
  */
 export async function collectBrainSources(
   supabase: SupabaseClient,
@@ -92,8 +84,7 @@ export async function collectBrainSources(
 
   const ref = options.repoUrl ? parseGithubRepoUrl(options.repoUrl) : null;
 
-  // Repo und Dateien parallel: keins hängt vom anderen ab, und beide liegen
-  // auf dem kritischen Pfad einer Analyse, auf die der Nutzer sichtbar wartet.
+  // Repo and files in parallel: neither depends on the other, and both lie on the critical path of an analysis the user visibly waits for.
   const [snapshot, texts, images] = await Promise.all([
     ref ? fetchRepoSnapshot(ref, options.signal) : Promise.resolve(null),
     downloadTextFiles(supabase, files),
@@ -103,16 +94,15 @@ export async function collectBrainSources(
   const sources: BrainSource[] = [];
   const documents: BrainAnalysisInput["documents"] = [];
 
-  // Repo zuerst: es ist die verlässlichste Quelle (echte Manifeste statt
-  // dessen, was jemand für erwähnenswert hielt) und bekommt deshalb den
-  // ersten Zugriff auf das Textbudget.
+  // Repo first: it is the most reliable source (real manifests instead of what someone thought worth mentioning) and therefore gets
+  // the first access to the text budget.
   if (snapshot) {
     sources.push({ kind: "repo", name: `${snapshot.ref.owner}/${snapshot.ref.repo}`, ref: snapshot.sha });
     documents.push(...repoDocuments(snapshot));
   }
 
   for (const file of texts) {
-    // Die Zeile schreibt der Browser: der Name geht begrenzt an das Modell und in die gespeicherten Quellen.
+    // The browser writes the row: the name goes to the model and into the stored sources, so it is capped.
     const name = truncate(file.name, FILE_NAME_CAP);
     sources.push({ kind: "file", name });
     documents.push({ label: name, text: file.text });
@@ -122,10 +112,8 @@ export async function collectBrainSources(
   for (const image of usedImages) {
     sources.push({ kind: "image", name: image.name });
   }
-  // Die nicht analysierten Bilder bleiben trotzdem in `sources` NICHT
-  // aufgeführt — sonst behauptet die Rail, ein Screenshot sei eingeflossen,
-  // der es nicht ist. Sie liegen weiter im Projekt und sind über die
-  // Dateiliste sichtbar.
+  // The images not analysed are deliberately NOT listed in `sources`: otherwise the rail would claim a screenshot flowed in that
+  // didn't. They stay in the project and are visible through the file list.
 
   const budgeted = applyTextBudget(documents);
 
@@ -155,7 +143,7 @@ export async function collectBrainSources(
   };
 }
 
-/** Die Repo-Dateien als Dokumente, mit dem Repo-Pfad als Label. */
+/** The repo files as documents, with the repo path as label. */
 function repoDocuments(snapshot: RepoSnapshot): BrainAnalysisInput["documents"] {
   return snapshot.files.map((file) => ({
     label: `${snapshot.ref.repo}/${file.path}`,
@@ -164,13 +152,11 @@ function repoDocuments(snapshot: RepoSnapshot): BrainAnalysisInput["documents"] 
 }
 
 /**
- * Verteilt das gemeinsame Textbudget in Reihenfolge.
+ * Distributes the shared text budget in order.
  *
- * Sequenziell und nicht anteilig, weil die Reihenfolge bereits die Priorität
- * ist (Repo-Manifeste vor hochgeladenen Notizen). Was nicht mehr passt, wird
- * weggelassen statt anteilig gekürzt — ein zu einem Viertel übertragenes
- * package.json ist schlechter als gar keins, weil das Modell den Rest dann
- * ergänzt statt es offenzulassen.
+ * Sequentially and not proportionally, because the order is already the priority (repo manifests before uploaded notes). What no
+ * longer fits is left out instead of cut proportionally: a package.json transferred a quarter of the way is worse than none, because
+ * the model then fills in the rest instead of leaving it open.
  */
 function applyTextBudget(documents: BrainAnalysisInput["documents"]): BrainAnalysisInput["documents"] {
   const out: BrainAnalysisInput["documents"] = [];
@@ -246,8 +232,7 @@ async function downloadImageFiles(
     })
   );
 
-  // Volumen erst nach dem Laden begrenzen: `size_bytes` ist ein vom Client
-  // geschriebener Wert, die tatsächliche Bytezahl ist die verlässliche.
+  // Limit the volume only after loading: `size_bytes` is a value written by the client, the actual byte count is the reliable one.
   const out: { name: string; mediaType: string; base64: string }[] = [];
   let remaining = MAX_ANALYSIS_IMAGE_BYTES;
   for (const result of results) {

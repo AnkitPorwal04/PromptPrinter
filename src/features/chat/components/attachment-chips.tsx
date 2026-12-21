@@ -7,9 +7,8 @@ import { LOCALE_TAGS } from "@/shared/i18n/locales";
 import { useLocale, useT } from "@/shared/i18n/provider";
 import { fmt } from "@/shared/i18n/format";
 
-// Wie ein Anhang aussieht: einmal als Entwurf im Composer (mit Entfernen-Knopf),
-// einmal an einer abgeschickten Nachricht (zum Anschauen). Beide teilen sich
-// die Form eines Bildes (Vorschau) und einer Datei (Name und Grösse).
+// How an attachment looks: once as a draft in the composer (with a remove button), once on a sent message (to look at). Both share
+// the form of an image (preview) and a file (name and size).
 
 const THUMB = "h-14 w-14";
 
@@ -30,10 +29,9 @@ function FileChip({ name, sizeBytes, kind }: { name: string; sizeBytes: number; 
 }
 
 /**
- * Die Anhänge im Composer, über dem Textfeld. Bilder als Vorschau, Dateien mit
- * Name und Grösse, jeder mit einem Knopf zum Entfernen. Während Dateien noch
- * verkleinert werden, steht für jede ein Platzhalter da: sonst wirkte der
- * Moment zwischen "Datei gewählt" und "Vorschau da" wie ein verschluckter Klick.
+ * The attachments in the composer, above the text field. Images as previews, files with name and size, each with a remove button.
+ * While files are still being scaled down a placeholder stands for each: otherwise the moment between "file chosen" and "preview
+ * there" would look like a swallowed click.
  */
 export function AttachmentTray({
   items,
@@ -52,8 +50,8 @@ export function AttachmentTray({
       {items.map((a) => (
         <li key={a.id} className="relative">
           {a.kind === "image" && a.previewUrl ? (
-            // Eine data:-Adresse der schon vorhandenen Bytes: kein Netzwerk, und
-            // der Bildoptimierer von next/image kann damit ohnehin nichts anfangen.
+            // A data: address of the bytes already there: no network, and
+            // next/image's image optimiser can't do anything with it anyway.
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={a.previewUrl}
@@ -88,9 +86,8 @@ export function AttachmentTray({
 }
 
 /**
- * Die Anhänge einer abgeschickten Nachricht, über ihrer Sprechblase. Ein Bild
- * mit Adresse öffnet in voller Grösse in einem neuen Tab, ohne Adresse (die
- * Vorschau liess sich nicht erzeugen) bleibt es ein Chip mit dem Namen.
+ * The attachments of a sent message, above its bubble. An image with an address opens at full size in a new tab; without an address
+ * (the preview could not be created) it stays a chip with the name.
  */
 export function MessageAttachments({ attachments }: { attachments: AttachmentView[] }) {
   const t = useT();

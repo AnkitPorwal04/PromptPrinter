@@ -7,10 +7,8 @@ import { LOCALE_TAGS } from "@/shared/i18n/locales";
 import { fmt } from "@/shared/i18n/format";
 
 /**
- * Die Zustimmung zur Übermittlung an Z.ai in den Einstellungen: ansehen,
- * erteilen, widerrufen (server/consent.ts, Rechts-Audit R-1). Widerrufen muss so
- * leicht sein wie Zustimmen; der Chat fragt beim nächsten Zug auf dem
- * Server-Key neu. Eigene Keys sind davon nie betroffen.
+ * The consent to the transfer to Z.ai in the settings: view, give, revoke (server/consent.ts). Revoking must be as easy as
+ * consenting; the chat asks again on the next turn on the server key. Own keys are never affected.
  */
 export function ZaiConsent({ consentAt }: { consentAt: string | null }) {
   const t = useT();

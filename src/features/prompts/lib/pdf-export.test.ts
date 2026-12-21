@@ -24,7 +24,7 @@ Ein durchdachter Habit-Tracker.
     const raw = doc.output();
 
     expect(raw).toContain("ai-generated");
-    // Klammern stehen in PDF-Zeichenketten maskiert, deshalb nur der Anfang des Betreffs.
+    // Parentheses stand escaped in PDF strings, so only the start of the subject.
     expect(raw).toMatch(/\/Subject \(Made with AI/);
     expect(raw).toContain("made with AI");
   });

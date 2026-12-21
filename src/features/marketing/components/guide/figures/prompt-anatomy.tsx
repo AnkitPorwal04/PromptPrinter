@@ -1,7 +1,7 @@
 import { Figure } from "@/features/marketing/components/guide/guide-blocks";
 
-// Ein Prompt, in seine Teile zerlegt. Die Teile sind nummeriert und benannt, sie unterscheiden sich also nicht nur
-// über die Farbe. Der zusammengesetzte Text steht zum Kopieren im Kapitel (ANATOMY_PROMPT).
+// A prompt split into its parts. The parts are numbered and named, so they don't differ by colour alone. The composed text is in the
+// chapter for copying (ANATOMY_PROMPT).
 
 const PARTS = [
   { name: "Role", hint: "sets the voice", text: "You are a friendly organiser who writes short, clear notices." },

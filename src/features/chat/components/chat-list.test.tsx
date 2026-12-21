@@ -8,8 +8,7 @@ const refresh = vi.fn();
 const toast = vi.fn();
 const update = vi.fn();
 const del = vi.fn();
-// Aufraeumen der Anhaenge: die Pfade, die die Abfrage liefert, und der Aufruf,
-// der die Objekte entfernt.
+// Cleaning up attachments: the paths the query returns and the call that removes the objects.
 const attachmentRange = vi.fn();
 const storageRemove = vi.fn();
 
@@ -169,8 +168,7 @@ describe("ChatList", () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
-  // Fotos und Dateien (2026-10-02): die Zeilen der Anhaenge gehen per Kaskade
-  // mit dem Chat, die Objekte im Bucket nicht. Genau dafuer ist dieser Schritt.
+  // The attachment rows go with the chat by cascade, the objects in the bucket don't. That is exactly what this step is for.
   describe("attachments of a deleted chat", () => {
     async function deleteChat() {
       const user = userEvent.setup();
@@ -201,7 +199,7 @@ describe("ChatList", () => {
       expect(storageRemove).not.toHaveBeenCalled();
     });
 
-    // Schlaegt das Loeschen fehl, stehen die Zeilen noch und zeigen auf die Dateien.
+    // If deleting fails, the rows are still there and point to the files.
     it("keeps the objects when the chat itself could not be deleted", async () => {
       attachmentRange.mockResolvedValue({ data: [{ storage_path: "u1/chat-1/a.png" }], error: null });
       del.mockReturnValue(failedWrite());

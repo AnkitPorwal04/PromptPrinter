@@ -1,6 +1,5 @@
-// Ziffer 5 der Datenschutzerklärung, Übermittlung in Drittländer. Eigene Datei, damit die Seite unter der
-// Dateigrenze von 400 Zeilen bleibt (tests/guards/file-size.test.ts). LEGAL.appHost kommt wie auf der Seite aus
-// shared/lib/legal.ts.
+// Item 5 of the privacy policy, transfers to third countries. Its own file so the page stays under the 400-line limit
+// (tests/guards/file-size.test.ts). LEGAL.appHost comes from shared/lib/legal.ts as on the page.
 import { LEGAL } from "@/shared/lib/legal";
 
 export function DatenschutzDrittlaender() {

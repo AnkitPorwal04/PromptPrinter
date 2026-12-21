@@ -10,8 +10,8 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace, refresh }),
 }));
 
-// Der Key-Hinweis enthaelt das Key-Feld, das Rueckmeldungen als Toast gibt.
-// In der App steht der ToastProvider im (app)-Layout, in diesem Test nicht.
+// The key notice contains the key field, which reports back as a toast. In the app the ToastProvider sits in the (app) layout, not
+// in this test.
 vi.mock("@/shared/ui/toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
 // Pre-flight failures (400/401/403/429) still return a plain JSON problem
@@ -65,8 +65,7 @@ describe("Chat", () => {
     expect(screen.getByText("Woran arbeiten wir, Kasum?")).toBeInTheDocument();
   });
 
-  // "Als Ausgangspunkt nutzen" (?from=): der Starttext steht im Feld, der Cursor am Ende der ersten Zeile, gesendet
-  // wird erst auf Wunsch.
+  // "Use as starting point" (?from=): the starting text is in the field, the cursor at the end of the first line, sending only on request.
   it("setzt einen Starttext ins Eingabefeld, ohne ihn zu senden", async () => {
     vi.stubGlobal("fetch", vi.fn());
     const start = "Pass diesen Prompt an: \n\nSchreib eine Einladung.";
@@ -78,7 +77,7 @@ describe("Chat", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  // Startideen im leeren Chat (#156): ein Tipp füllt das Feld, gesendet wird nichts.
+  // Starting ideas in the empty chat (#156): a tap fills the field, nothing is sent.
   describe("Startideen im leeren Chat", () => {
     it("füllt das Eingabefeld mit der gewählten Idee, setzt den Fokus und sendet nicht", async () => {
       vi.stubGlobal("fetch", vi.fn());
@@ -147,7 +146,7 @@ describe("Chat", () => {
     expect(refresh).toHaveBeenCalled();
   });
 
-  // K-1 (Audit 2026-09-06): the route sends `meta` — carrying the fresh
+  // K-1: the route sends `meta` — carrying the fresh
   // conversationId — well before the reply is done, since openTurn creates
   // the conversation before ever calling the model. Navigating to the
   // canonical URL right there used to unmount this very component
@@ -321,9 +320,8 @@ describe("Chat", () => {
     expect(screen.queryByText("Teilweise")).not.toBeInTheDocument();
   });
 
-  // #210: das Protokoll hat ein gemeinsames Schema (shared/lib/chat-stream.ts). Eine kaputte Nutzlast ist
-  // ein Protokollfehler mit eigener Meldung, keine abgerissene Verbindung: es gibt keine Warnung
-  // "Verbindung unterbrochen", und der Teiltext wird nicht als Antwort stehen gelassen.
+  // #210: the protocol has a shared schema (shared/lib/chat-stream.ts). A broken payload is a protocol error with its own message, not
+  // a dropped connection: there is no "connection interrupted" warning, and the partial text is not left standing as the reply.
   it.each([
     ["kein JSON", "event: delta\ndata: {kaputt\n\n"],
     ["falscher Typ", sseFrame("delta", { text: 5 })],
@@ -366,7 +364,7 @@ describe("Chat", () => {
     await user.type(screen.getByPlaceholderText("Beschreib, woran wir arbeiten…"), "Hi");
     await user.click(screen.getByRole("button", { name: /Senden/ }));
 
-    // Der Zug lief bis zum done durch: erst dort navigiert der erste Zug eines neuen Chats.
+    // The turn ran through to done: only there does the first turn of a new chat navigate.
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/chats/conv-3", { scroll: false }), {
       timeout: 10_000,
     });
@@ -448,11 +446,9 @@ describe("Chat", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
-  // K-2 (Audit 06.09.2026): der Client erfand fuer jede selbst erzeugte
-  // Nachricht eine eigene UUID und schickte genau die als replaceMessageId
-  // an die Route. Die Route loescht damit eine Zeile, die es nie gab —
-  // live nachgezaehlt: aus 4 Nachrichten wurden 5, beide Antworten standen
-  // nach einem Reload untereinander.
+  // The client used to invent its own UUID for every message it generated and sent exactly that as replaceMessageId to the route. The
+  // route then deleted a row that never existed: counted live, 4 messages became 5, and both replies stood one below the other after a
+  // reload.
   it("regeneriert mit der echten, vom Server vergebenen ID — nicht mit einer erfundenen", async () => {
     mockStreamingFetch(["Antwort eins"], {
       conversationId: "conv-1",
@@ -582,8 +578,8 @@ describe("Chat", () => {
 
       await userEvent.click(screen.getByRole("button", { name: /Erneut senden/ }));
 
-      // Im Verlauf gesucht: vor dem Senden steht derselbe Text im Eingabefeld, und ein <textarea> trägt seinen Wert als
-      // Textknoten. Eine Suche im ganzen Dokument träfe das Feld und bliebe grün, auch wenn der Knopf nichts sendet.
+      // Searched in the history: before sending, the same text is in the input, and a <textarea> carries its value as a text node. A search
+      // in the whole document would hit the field and stay green even if the button sends nothing.
       const log = await screen.findByRole("log");
       expect(await within(log).findByText("Baue mir eine Todo-App")).toBeInTheDocument();
       expect(screen.getByRole("textbox")).toHaveValue("");
@@ -610,15 +606,14 @@ describe("Chat", () => {
       expect(
         screen.getByRole("link", { name: "Anderer Anbieter? Zu den Einstellungen" })
       ).toHaveAttribute("href", "/settings#api-keys");
-      // Es gibt nichts zu kaufen: der Hinweis führt nur zum eigenen Key, nie zu einer Abrechnung.
+      // There is nothing to buy: the notice only leads to the own key, never to billing.
       expect(screen.queryByRole("link", { name: /\bPro\b/ })).not.toBeInTheDocument();
       expect(screen.queryByText(/\bPro\b/)).not.toBeInTheDocument();
       const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
       expect(hrefs).not.toContain("/billing");
     });
 
-    // Audit 23.09.2026, P-1: der Weg zu einem Key war ein Raetselraten. Jetzt
-    // steht die Anleitung im Hinweis, und das Feld sitzt gleich darunter.
+    // The way to a key used to be guesswork. Now the instructions are in the notice and the field sits right below.
     it("explains how to get a free Gemini key and takes the key right there", () => {
       render(<Chat needsKey />);
       const aiStudio = screen.getByRole("link", { name: /Google AI Studio öffnen/ });
@@ -734,7 +729,7 @@ describe("Chat", () => {
       await userEvent.click(screen.getByRole("button", { name: /Senden/ }));
       await screen.findByRole("button", { name: /Senden/ });
 
-      // Genau EIN Bereich trägt den Status: zwei mit demselben Text liest ein Bildschirmleser doppelt vor (#444).
+      // Exactly ONE region carries the status: a screen reader reads two with the same text twice (#444).
       const regions = container.querySelectorAll("[aria-live='polite'][aria-atomic='true']");
       expect(regions).toHaveLength(1);
       const [live] = regions;
@@ -760,8 +755,7 @@ describe("Chat", () => {
     });
   });
 
-  // Fotos und Dateien (2026-10-02): vom "+" über die Vorschau im Composer bis
-  // zur Anfrage, und was danach mit den Dateien passiert.
+  // Photos and files: from the "+" via the preview in the composer to the request, and what happens to the files afterwards.
   describe("attachments", () => {
     const NOTES = () => new File(["# Anforderungen"], "notes.md", { type: "text/markdown" });
     const NOTES_BASE64 = Buffer.from("# Anforderungen").toString("base64");
@@ -770,8 +764,7 @@ describe("Chat", () => {
 
     async function attach(user: ReturnType<typeof userEvent.setup>, file: File) {
       await user.upload(screen.getByTestId("attachment-input"), file);
-      // Auf den NAMEN warten, nicht auf die Liste: die erscheint schon mit dem
-      // Platzhalter, solange die Datei noch aufbereitet wird.
+      // Wait for the NAME, not the list: the list already appears with the placeholder while the file is still being processed.
       await screen.findByText(file.name);
     }
     const textbox = () => screen.getByRole("textbox");
@@ -815,8 +808,7 @@ describe("Chat", () => {
       await user.type(textbox(), "Bau das nach");
       await user.click(screen.getByRole("button", { name: /Senden/ }));
 
-      // Genau EINE Liste "Anhänge" bleibt: die an der Sprechblase. Die im
-      // Composer ist leer geräumt.
+      // Exactly ONE list "Attachments" remains: the one on the bubble. The one in the composer is emptied.
       const lists = await screen.findAllByRole("list", { name: "Anhänge" });
       expect(lists).toHaveLength(1);
       expect(within(screen.getByRole("log")).getByText("notes.md")).toBeInTheDocument();
@@ -848,10 +840,10 @@ describe("Chat", () => {
       await user.click(screen.getByRole("button", { name: /Senden/ }));
       await screen.findByText("Zweite");
 
-      // Die zweite Nachricht trägt keine Dateien: die gingen mit der ersten raus.
+      // The second message carries no files: they went out with the first.
       const second = sentBody(0);
       expect(second.messages.at(-1)).not.toHaveProperty("attachments");
-      // Und die erste, bereits verschickte, wird nicht noch einmal mitgeschickt.
+      // And the first, already sent, is not sent again.
       expect(second.messages[0]).not.toHaveProperty("attachments");
     });
 
@@ -868,7 +860,7 @@ describe("Chat", () => {
       expect(textbox()).toHaveValue("Bau das nach");
       expect(screen.getByRole("list", { name: "Anhänge" })).toBeInTheDocument();
       expect(screen.getByText("notes.md")).toBeInTheDocument();
-      // Und aus dem Verlauf ist die Nachricht samt Datei wieder weg.
+      // And the message with its file is gone from the history again.
       expect(screen.queryByRole("log")).not.toBeInTheDocument();
     });
 
@@ -944,14 +936,13 @@ describe("Chat", () => {
         const body = sentBody();
         expect(body.inheritAttachmentsFrom).toBe(USER_ID);
         expect(body.supersededMessageIds).toEqual([USER_ID, REPLY_ID]);
-        // Die Bytes werden NICHT noch einmal geschickt.
+        // The bytes are NOT sent again.
         expect(body.messages.at(-1)).not.toHaveProperty("attachments");
-        // Und die neue Fassung zeigt die Datei weiterhin.
+        // And the new version still shows the file.
         expect(within(screen.getByRole("log")).getByText("entwurf.md")).toBeInTheDocument();
       });
 
-      // Ohne echte Zeilen-ID liesse sich die Datei nicht an die neue Fassung
-      // umhängen und ginge mit der alten verloren.
+      // Without a real row id the file couldn't be moved to the new version and would be lost with the old one.
       it("offers no edit while the message's real id is not known yet", () => {
         render(<Chat initialMessages={withFile("client-side-id")} initialConversationId="conv-1" />);
         expect(screen.queryByRole("button", { name: "Nachricht bearbeiten" })).not.toBeInTheDocument();

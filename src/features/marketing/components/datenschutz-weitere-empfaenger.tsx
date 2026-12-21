@@ -1,7 +1,6 @@
-// Ziffer 4 der Datenschutzerklärung, Teil 2: die Empfänger, die nicht in unserem Auftrag handeln oder die jemand
-// selbst wählt (Spracherkennung im Browser, Anmeldung über Google und GitHub, eigener API-Schlüssel), samt dem Satz
-// zu Werbung und Training. Eigene Datei, damit die Seite unter der Dateigrenze von 400 Zeilen bleibt
-// (tests/guards/file-size.test.ts).
+// Item 4 of the privacy policy, part 2: the recipients that don't act on our behalf or that someone chooses themselves (speech
+// recognition in the browser, sign-in with Google and GitHub, own API key), with the sentence on advertising and training. Its own
+// file so the page stays under the 400-line limit (tests/guards/file-size.test.ts).
 export function DatenschutzWeitereEmpfaenger() {
   return (
     <>

@@ -87,21 +87,15 @@ export type Transcript = {
 /**
  * Live dictation, wrapped so the component only sees `{ final, interim }`.
  *
- * ⚠️ Privacy, and the reason this is worth a second look before shipping: in
- * Chrome and Edge this API is not on-device. The browser streams the captured
- * audio to the vendor's own speech service and returns text. That makes the
- * browser vendor an additional processor for anything spoken here, which is not
- * currently named in the Datenschutzerklärung (src/app/privacy) — that page
- * lists Z.ai, Gemini and Supabase. Safari transcribes on-device for short
- * utterances. Nothing about this is hidden from the user by the browser (the
- * recording indicator is on), but the privacy page needs a line before this
- * goes live.
+ * ⚠️ Privacy: in Chrome and Edge this API is not on-device. The browser streams the captured audio to the vendor's own speech
+ * service and returns text. That makes the browser vendor an additional processor for anything spoken here, which the privacy
+ * policy names (see use-voice-consent.ts). Safari transcribes on-device for short utterances. The browser doesn't hide any of this
+ * from the user (the recording indicator is on).
  *
- * `interimResults` is what produces the word-by-word effect: the engine emits a
- * growing best guess for the current utterance, then replaces it with a final
- * result once the phrase settles.
+ * `interimResults` is what produces the word-by-word effect: the engine emits a growing best guess for the current utterance, then
+ * replaces it with a final result once the phrase settles.
  */
-/** Warum die Erkennung nicht läuft, als Code; den Text wählt VoiceBar (t.voice.errors). */
+/** Why recognition isn't running, as a code; VoiceBar picks the text (t.voice.errors). */
 export type SpeechError =
   | "sttNotAllowed"
   | "sttBrave"
@@ -141,9 +135,8 @@ export function useSpeechRecognition({
     const Ctor = getRecognitionCtor();
     if (!Ctor) return;
 
-    // A previous session may have failed with "not-allowed"; that message must
-    // not outlive the attempt it describes, or granting the permission and
-    // reopening still shows "Ich darf nicht mithören" forever.
+    // A previous session may have failed with "not-allowed"; that message must not outlive the attempt it describes, or granting the
+    // permission and reopening would still show the denial forever.
     setError(null);
 
     const recognition = new Ctor();
@@ -152,9 +145,9 @@ export function useSpeechRecognition({
     recognition.lang = lang;
     recognition.maxAlternatives = 1;
 
-    // Gesetzt, wenn die Sitzung nicht weiterlaufen soll: beim Abbau und nach einem Fehler, der beim nächsten Versuch
-    // wiederkäme. Sonst startet `onend` neu: Chrome beendet die Sitzung nach einer Weile Stille auch mit
-    // `continuous = true`, und ohne Neustart bliebe das Mikrofon offen, während die Erkennung still aufgehört hat.
+    // Set when the session shouldn't continue: on teardown and after an error that would come back on the next attempt. Otherwise
+    // `onend` restarts: Chrome ends the session after a while of silence even with `continuous = true`, and without a restart the
+    // microphone would stay open while recognition has quietly stopped.
     let stopping = false;
 
     recognition.onresult = (event) => {
@@ -178,9 +171,9 @@ export function useSpeechRecognition({
       // must not surface as failures — showing an error every time someone
       // thinks for two seconds is worse than showing nothing.
       if (event.error === "no-speech" || event.error === "aborted") return;
-      // Alles andere käme beim nächsten Versuch wieder (kein Recht, kein Dienst, kein Mikrofon, Sprache fehlt): ein
-      // Neustart in `onend` liefe Start, Fehler, Ende, Start ohne Pause, bis die Leiste zugeht (#423). Die Sitzung
-      // endet hier, `error` sagt warum; erst das nächste Zuhören versucht es wieder.
+      // Everything else would come back on the next attempt (no permission, no service, no microphone, language missing): a restart in
+      // `onend` would run start, error, end, start without a pause until the bar closes (#423). The session ends here, `error` says why;
+      // only the next listening tries again.
       stopping = true;
       if (event.error === "not-allowed" || event.error === "service-not-allowed") {
         setError("sttNotAllowed");

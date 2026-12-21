@@ -4,12 +4,12 @@ import { Figure } from "@/features/marketing/components/guide/guide-blocks";
 import { guideChapter } from "@/features/marketing/lib/guide-nav";
 import { cn } from "@/shared/lib/utils";
 
-// Die Meta-Prompting-Pyramide: von unten nach oben gelesen, in der Liste wie am Bild (flex-col-reverse). Die Stufen
-// sind HTML, damit die Beschriftung scharf bleibt, in beiden Farbschemen lesbar und für Screenreader eine Liste.
-// Unter `sm` stehen sie als Stapel gleich breiter Blöcke, sonst würde die Schrift in der Spitze zu eng.
+// The meta-prompting pyramid: read from bottom to top, in the list as in the picture (flex-col-reverse). The levels are HTML so the
+// labels stay sharp, readable in both colour schemes and a list for screen readers. Below `sm` they stand as a stack of equally wide
+// blocks, otherwise the text in the top would be too tight.
 
-// width: Breite der Stufe, inset: wie weit die Oberkante je Seite eingerückt ist (in % der Stufe). Zusammen ergeben
-// die Werte eine durchgehende Schräge.
+// width: width of the level, inset: how far the upper edge is indented on each side (in % of the level). Together the values form a
+// continuous slope.
 const LEVELS = [
   { name: "Goal", text: "What a good result does", width: 100, inset: 8, tone: "bg-accent/10" },
   { name: "Draft", text: "Your own first prompt", width: 82, inset: 9.8, tone: "bg-accent/15" },

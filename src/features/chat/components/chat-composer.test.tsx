@@ -202,9 +202,8 @@ describe("ChatComposer", () => {
   });
 });
 
-// Fotos und Dateien hinzufügen (2026-10-02): ein "+" links im Composer, direkt
-// zur Dateiauswahl, kein Menü. Die Tests prüfen, was der Nutzer sieht und was
-// beim Composer ankommt: der Rest (Aufbereiten, Limits) gehört dem Hook.
+// Adding photos and files: a "+" at the left of the composer, straight to the file picker, no menu. The tests check what the user
+// sees and what arrives at the composer; the rest (processing, limits) belongs to the hook.
 describe("ChatComposer, attachments", () => {
   const draft = (id: string, name = `${id}.md`, kind: "image" | "text" = "text"): DraftAttachment => ({
     id,
@@ -236,7 +235,7 @@ describe("ChatComposer, attachments", () => {
 
   it("also shows that name as a tooltip", () => {
     setupAttach();
-    // Das Tooltip ist aria-hidden, der Knopf trägt den Namen selbst.
+    // The tooltip is aria-hidden, the button carries the name itself.
     expect(screen.getByText("Fotos oder Dateien hinzufügen")).toHaveAttribute("aria-hidden", "true");
   });
 

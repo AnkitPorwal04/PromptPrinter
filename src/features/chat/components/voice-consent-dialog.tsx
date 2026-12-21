@@ -4,9 +4,8 @@ import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { useT } from "@/shared/i18n/provider";
 
 /**
- * Die Frage vor dem ersten Diktat: der Browser schickt die Aufnahme zur
- * Erkennung an Google bzw. Microsoft (Chrome, Edge) oder behält sie auf dem
- * Gerät (Safari). Ablehnen ändert nichts, der Chat läuft weiter über die Tastatur.
+ * The question before the first dictation: the browser sends the recording to Google or Microsoft for recognition (Chrome, Edge) or
+ * keeps it on the device (Safari). Declining changes nothing, the chat keeps working by keyboard.
  */
 export function VoiceConsentDialog({
   open,

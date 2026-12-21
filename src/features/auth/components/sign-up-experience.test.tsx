@@ -10,8 +10,8 @@ const refresh = vi.fn();
 const postAuthAction = vi.fn();
 const visit = (url: string) => window.history.replaceState(null, "", url);
 
-// Ohne `useSearchParams`: die Seite liest die Adresse selbst (lib/location-search.ts). Liest die Komponente es doch
-// wieder, scheitert hier jeder Test, weil die Attrappe es nicht anbietet.
+// Without `useSearchParams`: the page reads the address itself (lib/location-search.ts). If the component reads it after all, every
+// test here fails because the stand-in doesn't offer it.
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push, refresh }),
 }));
@@ -20,10 +20,9 @@ const getUser = vi.fn();
 const profileUpdate = vi.fn();
 const profileSelect = vi.fn();
 
-// Signup and resend go through POST /api/auth so the Turnstile token is
-// redeemed in the same request (app/api/auth/route.ts). Die Anmeldung selbst
-// schreibt nichts ins Profil; der Browser-Client ist hier nur nachgebildet, damit
-// ein Schreibversuch im Test sichtbar würde.
+// Sign-up and resend go through POST /api/auth so the Turnstile token is redeemed in the same request (app/api/auth/route.ts).
+// Signing up itself writes nothing to the profile; the browser client is only imitated here so an attempt to write would show in
+// the test.
 vi.mock("@/shared/lib/auth-client", () => ({
   postAuthAction: (...args: unknown[]) => postAuthAction(...args),
 }));
@@ -109,9 +108,8 @@ describe("SignUpExperience", () => {
     expect(postAuthAction).not.toHaveBeenCalled();
   });
 
-  // Betriebs-Audit 04.10.2026: bekannte Passwörter werden schon im Formular
-  // abgewiesen, vor dem Captcha und vor dem Netz, damit der einmalig gültige
-  // Token nicht verbrennt. Die Route prüft dasselbe noch einmal.
+  // Known passwords are rejected in the form already, before the captcha and before the network, so the single-use token isn't
+  // burned. The route checks the same again.
   it.each(["Password123456", "P@ssw0rd2024!", "qwertyuiop"])(
     "weist das bekannte Passwort %s ab, ohne die Route zu rufen",
     async (password) => {
@@ -232,7 +230,7 @@ describe("SignUpExperience", () => {
     await userEvent.setup().click(await screen.findByRole("button", { name: "weiter" }));
     expect(push).toHaveBeenCalledWith("/chats/new");
   });
-  // Es gibt nichts zu kaufen: ein alter Link mit ?plan=pro meldet kein Interesse an und zeigt keinen Pro-Hinweis.
+  // There is nothing to buy: an old link with ?plan=pro signals no interest and shows no Pro notice.
   describe("ein alter Link mit ?plan=pro", () => {
     beforeEach(() => {
       getUser.mockReset();
@@ -279,8 +277,8 @@ describe("SignUpExperience", () => {
     expect(postAuthAction).toHaveBeenLastCalledWith(expect.objectContaining({ action: "resend", next: "/projects/42" }), null);
   });
 
-  // /signup ist statisch vorgerendert (lib/location-search.ts): das Formular steht im HTML, und was bis zum Hydrieren
-  // eingetragen wurde, übernimmt die Seite danach (lib/prefilled-input.ts).
+  // /signup is statically prerendered (lib/location-search.ts): the form is in the HTML, and what was entered before hydration is
+  // adopted afterwards (lib/prefilled-input.ts).
   describe("statisch vorgerendert", () => {
     it("liefert das Formular im Server-HTML, ohne die Adresse zu kennen", () => {
       const html = serverHtml(<SignUpExperience />, "/signup");

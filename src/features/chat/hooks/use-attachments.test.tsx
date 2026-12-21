@@ -8,10 +8,8 @@ import {
 } from "@/shared/lib/chat-limits";
 import { testImage } from "@tests/support/test-images";
 
-// Die Bild-Fähigkeiten des Browsers gibt es in jsdom nicht, hier reichen
-// Textdateien: sie laufen durch dieselbe Aufbereitung, nur ohne Canvas. Wo ein
-// Test steuern will, WANN eine Datei fertig wird, kommt ein Bild mit einem
-// Decoder, den der Test selbst auflöst.
+// The browser's image capabilities don't exist in jsdom, text files are enough here: they go through the same processing, just
+// without a canvas. Where a test wants to control WHEN a file finishes, an image with a decoder that the test resolves itself is used.
 
 const deps: PrepareDeps = {
   decodeImage: vi.fn(),
@@ -52,7 +50,7 @@ describe("useAttachments", () => {
 
     let done!: Promise<void>;
     act(() => {
-      // Ein echtes Bild: eines, das sich nicht zerlegen lässt, ginge über das Canvas, und das gibt es hier nicht.
+      // A real image: one that can't be decoded would go through the canvas, and there is none here.
       done = result.current.add([new File([testImage("plain.png")], "slow.png", { type: "image/png" })]);
     });
     expect(result.current.pending).toBe(1);
@@ -108,7 +106,7 @@ describe("useAttachments", () => {
 
   it("refuses a file that would push the message over the total size", async () => {
     const { result, rejections } = setup();
-    // Zwei Dateien knapp unter der Textgrenze, dazu eine, die nicht mehr passt.
+    // Two files just below the text limit, plus one that no longer fits.
     const nearly = "x".repeat(190 * 1024);
     const needed = Math.ceil(MAX_ATTACHMENTS_REQUEST_BYTES / (190 * 1024));
     const files = Array.from({ length: Math.min(needed + 1, MAX_ATTACHMENTS_PER_MESSAGE) }, (_, i) =>

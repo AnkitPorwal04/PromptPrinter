@@ -11,17 +11,14 @@ import { NavWave } from "@/shared/ui/nav-wave";
 import { HeaderWater } from "@/features/marketing/components/header-water";
 import { cn } from "@/shared/lib/utils";
 
-// Alle Punkte stehen direkt im Kopf, ohne Untermenü und ohne Gruppe "Für
-// Entwickler" (Kasums Vorgabe): wer CLI oder MCP sucht, soll es mit einem Blick
-// finden. "Features" ist ein Anker auf der Landing Page (HowItWorks trägt
-// id="features"), die übrigen sind echte Seiten.
+// All items stand directly in the header, without a submenu and without a "For developers" group: whoever looks for CLI or MCP
+// should find it at a glance. "Features" is an anchor on the landing page (HowItWorks carries id="features"), the others are real
+// pages.
 //
-// `route` ist der Pfad, auf dem ein Punkt als aktuelle Seite gilt. Features
-// hat keinen: oben auf der Landing Page wäre er sonst markiert, obwohl man den
-// Abschnitt noch nicht erreicht hat.
+// `route` is the path on which an item counts as the current page. Features has none: at the top of the landing page it would
+// otherwise be marked although the section hasn't been reached.
 //
-// CLI zeigt auf /terminal, weil /cli die Bestätigungsseite der Geräte-Anmeldung
-// ist (app/(app)/cli/).
+// CLI points to /terminal because /cli is the confirmation page of the device sign-in (app/(app)/cli/).
 export const MARKETING_NAV = [
   { label: "Features", href: "/#features", route: null },
   { label: "Open Source", href: "/open-source", route: "/open-source" },
@@ -30,15 +27,15 @@ export const MARKETING_NAV = [
   { label: "MCP", href: "/mcp", route: "/mcp" },
 ] as const;
 
-// Ab dieser Breite stehen Links und Knöpfe in der Leiste, darunter öffnet der
-// Menüknopf das Blatt. Fünf Punkte plus Logo und zwei Knöpfe passen erst ab lg.
+// From this width links and buttons stand in the bar, below it the menu button opens the sheet. Five items plus logo and two buttons
+// fit only from lg.
 const DESKTOP_QUERY = "(min-width: 1024px)";
 
 export function Navbar() {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
 
-  // Kein Scroll mehr, solange das Menü offen ist.
+  // No scrolling while the menu is open.
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
     return () => {
@@ -46,8 +43,7 @@ export function Navbar() {
     };
   }, [open]);
 
-  // Wächst das Fenster über den Umbruch, während das Menü offen ist, schliesst
-  // es sich, sonst bliebe der Seiteninhalt gesperrt.
+  // If the window grows past the breakpoint while the menu is open, it closes, otherwise the page content would stay locked.
   useEffect(() => {
     const mq = window.matchMedia(DESKTOP_QUERY);
     const onChange = (e: MediaQueryListEvent) => {
@@ -58,11 +54,9 @@ export function Navbar() {
   }, []);
 
   return (
-    // Fest oben, und oben wie beim Scrollen gleich: keine Pille, keine
-    // auftauchende Linie, kein Abdunkeln. Die Fläche ist eine Spur dunkler als
-    // der Hero und leicht durchscheinend mit Blur, weil der Inhalt darunter
-    // durchläuft (globals.css, .site-header-surface). Die Seiten tragen ihren
-    // Abstand nach oben für diese 64 px selbst.
+    // Fixed at the top, and the same at the top as when scrolling: no pill, no appearing line, no darkening. The surface is a shade
+    // darker than the hero and slightly translucent with blur because the content runs underneath (globals.css,
+    // .site-header-surface). The pages carry their own spacing at the top for these 64 px.
     <header className="fixed inset-x-0 top-0 z-50">
       <a
         href="#main-content"
@@ -81,9 +75,7 @@ export function Navbar() {
         aria-label="Main navigation"
         className="relative mx-auto flex h-16 w-full max-w-container items-center justify-between gap-4 px-6 md:px-8 lg:grid lg:grid-cols-[1fr_auto_1fr]"
       >
-        {/* Drei Spalten ab lg: Logo links, die fünf Punkte wirklich mittig,
-            die Knöpfe rechts. Die äusseren Spalten sind gleich breit, damit
-            die Mitte die Mitte der Seite ist und nicht die des Restplatzes. */}
+        {/* Three columns from lg: logo left, the five items truly centred, the buttons right. The outer columns are equally wide so the middle is the page's middle and not that of the remaining space. */}
         <Link
           href="/"
           onClick={() => setOpen(false)}
@@ -91,12 +83,11 @@ export function Navbar() {
         >
           <Logo accentWordmark />
         </Link>
-        {/* Jeder Link trägt die Wasser-Pille und die Welle (globals.css,
-              .nav-pill / .nav-wave), die aktuelle Seite behält beide. */}
+        {/* Every link carries the water pill and the wave (globals.css, .nav-pill / .nav-wave), the current page keeps both. */}
         <div className="hidden items-center gap-2 lg:flex xl:gap-4">
           {MARKETING_NAV.map((item) => {
             const active = item.route !== null && pathname === item.route;
-            // Der Anker ist bewusst ein natives <a>, die Seiten sind <Link>.
+            // The anchor is deliberately a native <a>, the pages are <Link>.
             const Tag = item.route === null ? "a" : Link;
             return (
               <Tag
@@ -122,8 +113,7 @@ export function Navbar() {
           })}
         </div>
 
-        {/* Kein Themen-Schalter: die öffentliche Seite bleibt hell, die Wahl
-            liegt in den Einstellungen der App. */}
+        {/* No theme switch: the public site stays light, the choice lies in the app's settings. */}
         <div className="flex items-center gap-2 justify-self-end">
           <Button
             asChild
@@ -156,8 +146,7 @@ export function Navbar() {
         </div>
       </nav>
 
-      {/* Das Blatt unter der Leiste, ganze Höhe. Geschlossen per display:none
-          auch für Screenreader weg. */}
+      {/* The sheet below the bar, full height. Closed it is gone for screen readers too (display:none). */}
       <div
         id="mobile-menu"
         className={cn(
@@ -166,9 +155,7 @@ export function Navbar() {
         )}
       >
         <div className="flex h-full flex-col justify-between gap-y-2 p-6 motion-safe:animate-menu-in">
-          {/* Wie die Desktop-Links, auf eine volle Zeile übertragen: die Tönung
-              liegt auf der ganzen Zeile, ein Pfeil erscheint statt der Welle.
-              Nur Deckkraft, also nichts, was reduced-motion abfangen muss. */}
+          {/* Like the desktop links, carried over to a full row: the tint lies on the whole row, an arrow appears instead of the wave. Opacity only, so nothing that reduced-motion has to intercept. */}
           <nav aria-label="Mobile navigation" className="grid gap-y-1">
             {MARKETING_NAV.map((item) => {
               const active = item.route !== null && pathname === item.route;

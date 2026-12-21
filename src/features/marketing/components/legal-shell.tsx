@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
 import { Rise } from "@/shared/motion/rise";
 
-// Gemeinsamer Rahmen und Textstil der fünf Rechtstexte, damit sie einen Kopf und eine Typografie teilen, statt
-// auseinanderzulaufen.
+// Common frame and text style of the five legal texts, so they share a header and a typography instead of drifting apart.
 export function LegalShell({
   badge,
   title,

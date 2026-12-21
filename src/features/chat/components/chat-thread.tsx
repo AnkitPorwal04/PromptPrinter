@@ -18,14 +18,13 @@ import { useT } from "@/shared/i18n/provider";
 import { extractPrompt } from "@/shared/lib/saved-prompts";
 import { isUuid } from "@/shared/lib/uuid";
 
-// „Fertig, dein Prompt ist startklar.“ gilt nur, wenn die letzte Antwort einen fertigen Prompt trägt: nach Finns
-// Rückfrage gibt es noch nichts zu kopieren. Maßstab ist derselbe wie beim Titel „Dein Prompt“
-// (chat-result-panel.tsx). Die Bedingung steht hier und nicht an justFinished, das auch die Ansage „Antwort fertig.“
-// trägt (chat.tsx): die gilt jeder Antwort.
+// "Done, your prompt is ready." only applies if the last reply carries a finished prompt: after Finn's follow-up question there is
+// nothing to copy yet. The yardstick is the same as for the title "Your prompt" (chat-result-panel.tsx). The condition lives here
+// and not at justFinished, which also carries the announcement "Reply finished." (chat.tsx): that applies to every reply.
 const carriesPrompt = (reply: Msg | undefined) => reply !== undefined && extractPrompt(reply.content) !== null;
 
-// Die eigene Frage samt Weg zum Bearbeiten. Der Rückruf entsteht erst hier aus der ID, so bekommt `memo` für jede
-// Zeile gleiche Werte, solange sich an ihr nichts ändert.
+// The user's own question with the way to edit it. The callback is created here from the id, so `memo` gets equal values for every
+// row as long as nothing about it changes.
 const UserTurn = memo(function UserTurn({
   id,
   content,
@@ -48,12 +47,11 @@ const UserTurn = memo(function UserTurn({
   );
 });
 
-// Der Verlauf eines Chats: Begruessung oder Nachrichten, die aktuelle Antwort als Ergebnis, laufende Antwort,
-// "Neu erzeugen". Reine Darstellung, der Zustand steckt in useChatTurn. Aus chat.tsx herausgeloest (M7).
+// A chat's history: greeting or messages, the current reply as the result, the reply in progress, "Regenerate". Pure presentation;
+// the state lives in useChatTurn.
 //
-// Jedes Textstück zeichnet diese Komponente neu. Die Zeilen darunter sind deshalb `memo` und bekommen nur Werte, die
-// beim Schreiben gleich bleiben: wer eine neue Eigenschaft ergänzt, gibt ihr dieselbe Identität je Render
-// (chat.render.test.tsx).
+// This component redraws on every piece of text. The rows below are therefore `memo` and get only values that stay the same while
+// writing: whoever adds a property gives it the same identity per render (chat.render.test.tsx).
 export function ChatThread({
   messages,
   heading,
@@ -99,12 +97,12 @@ export function ChatThread({
   suggestionsLabel?: string;
   suggestions?: readonly string[];
   onPickSuggestion?: (text: string) => void;
-  /** Verfeinern per Tipp (#245): schickt die vorformulierte Nachricht. */
+  /** Refining by tap (#245): sends the prepared message. */
   onRefine?: (message: string) => void;
   onRefineOther?: () => void;
 }) {
   const t = useT();
-  // Was die Person selbst geschrieben hat: der Maßstab der Prompt-Prüfung für Links und Ziele.
+  // What the person wrote themselves: the yardstick of the prompt check for links and targets.
   const typed = useMemo(
     () => messages.filter((m) => m.role === "user").map((m) => m.content).join("\n"),
     [messages]
@@ -139,13 +137,9 @@ export function ChatThread({
                     id={m.id}
                     content={m.content}
                     attachments={m.attachments}
-                    // Kein Bearbeiten waehrend eines laufenden Zugs: die Frage
-                    // umzuschreiben, auf die gerade geantwortet wird, ergaebe
-                    // einen Verlauf, der nicht zusammenpasst. Auch nicht, wenn
-                    // die Nachricht Anhaenge traegt und ihre echte Zeilen-ID noch
-                    // nicht bekannt ist: ohne sie liessen sich die Dateien nicht
-                    // an die neue Fassung umhaengen und gingen mit der alten
-                    // verloren.
+                    // No editing while a turn runs: rewriting the question that is being answered would produce a history that doesn't fit together.
+                    // Neither when the message carries attachments and its real row id isn't known yet: without it the files couldn't be moved to the
+                    // new version and would be lost with the old one.
                     editable={!(busy || (m.attachments?.length && !isUuid(m.id)))}
                     onEdit={onEdit}
                   />
@@ -168,7 +162,7 @@ export function ChatThread({
                 ) : (
                   <Fragment key={m.id}>
                     <ChatAssistantBubble content={m.content} index={i} typed={typed} />
-                    {/* Der Abstand der Liste (gap-6) zählt hier nicht: der Hinweis gehört zur Antwort darüber. */}
+                    {/* The list's gap (gap-6) doesn't count here: the notice belongs to the reply above it. */}
                     {m.truncated && <TruncatedNote className="-mt-4 self-start rounded-md border px-3 py-2" />}
                   </Fragment>
                 )
@@ -181,19 +175,10 @@ export function ChatThread({
                   onRevealed={onRevealed}
                 />
               )}
-              {/* Erst wenn das letzte Zeichen eines Prompts steht: die Antwort auf „Ist er fertig, kann ich ihn
-                  jetzt kopieren?“. */}
+              {/* Only when the last character of a prompt is there: the answer to "Is it finished, can I copy it now?". */}
               {justFinished && pending === null && carriesPrompt(messages[lastAssistantIndex]) && <ChatFinishedMarker />}
 
-              {/* Neu erzeugen (Planpunkt C-2). Sitzt unter der letzten Antwort,
-                  weil es sich auf genau die bezieht — und nur im Ruhezustand,
-                  damit es waehrend eines laufenden Zugs nicht mit dem
-                  Stopp-Knopf im Composer konkurriert.
-
-                  Fuer ein Werkzeug, dessen Versprechen "nicht Credits
-                  verbrennen" ist, ist das der passende Weg zurueck: eine Antwort
-                  nachschaerfen, ohne einen neuen Chat aufzumachen und den ganzen
-                  Kontext noch einmal zu bezahlen. */}
+              {/* Regenerate. Sits below the last reply because it refers to exactly that one, and only when idle, so it doesn't compete with the stop button in the composer during a running turn. For a tool whose promise is "don't burn credits" that is the fitting way back: sharpen a reply without opening a new chat and paying for the whole context again. */}
               {lastAssistantIndex !== -1 && !busy && pending === null && (
                 <div className="flex justify-start">
                   <button

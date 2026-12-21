@@ -6,8 +6,8 @@ import { useActiveSection } from "@/features/marketing/hooks/use-active-section"
 import type { GuideSection } from "@/features/marketing/lib/guide-nav";
 import { cn } from "@/shared/lib/utils";
 
-// Die Abschnitte eines Kapitels im Inhaltsverzeichnis. Beim offenen Kapitel sind es gewöhnliche Sprunglinks, mit
-// JavaScript ist der gerade gelesene markiert; bei den anderen führen sie auf die andere Seite.
+// A chapter's sections in the table of contents. For the open chapter they are ordinary jump links, with JavaScript the one being
+// read is marked; for the others they lead to the other page.
 
 const itemClass = (current: boolean) =>
   cn(
@@ -21,7 +21,7 @@ function List({ children }: { children: ReactNode }) {
   return <ul className="mb-1.5 mt-1 space-y-0.5 border-l border-border">{children}</ul>;
 }
 
-/** Die Abschnitte des offenen Kapitels. */
+/** The open chapter's sections. */
 export function GuideSectionLinks({ sections }: { sections: GuideSection[] }) {
   const active = useActiveSection(sections.map((section) => section.id));
 

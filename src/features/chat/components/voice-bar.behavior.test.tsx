@@ -3,18 +3,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_USER_MESSAGE_CHARS } from "@/shared/lib/chat-limits";
 import { VoiceBar } from "./voice-bar";
 
-// Charakterisierungstests (Betriebs-Audit, Folgesitzung 2026-10-07, Teil E): halten das
-// Verhalten der Sprachleiste fest, BEVOR voice-bar.tsx unter die 400-Zeilen-Grenze zerlegt wird
-// (pickVoice und WordStream in eigene Dateien). Sie rufen nur die öffentliche Fläche
-// (<VoiceBar>) und müssen vor und nach dem Schnitt unverändert laufen.
+// Characterisation tests: they pin the voice bar's behaviour BEFORE voice-bar.tsx is split below the 400-line limit (pickVoice and
+// WordStream into their own files). They only call the public surface (<VoiceBar>) and must run unchanged before and after the cut.
 //
-// Mikrofon, Spracherkennung, Zeichenfläche und Sprachausgabe gibt es in jsdom nicht: die drei
-// Hooks und die Wellenform sind ersetzt, speechSynthesis und SpeechSynthesisUtterance sind
-// Attrappen, deren Aufrufe der Test liest.
+// Microphone, speech recognition, canvas and speech output don't exist in jsdom: the three hooks and the waveform are replaced,
+// speechSynthesis and SpeechSynthesisUtterance are stand-ins whose calls the test reads.
 
 const speech = { final: "", interim: "", supported: true, error: null as string | null, reset: vi.fn() };
 
-// Ob die Leiste das Mikrofon offen haben will: die Attrappe merkt sich das Argument.
+// Whether the bar wants the microphone open: the stand-in remembers the argument.
 const mic = vi.hoisted(() => ({ active: null as boolean | null }));
 vi.mock("@/features/chat/hooks/use-mic-analyser", () => ({
   useMicAnalyser: (active: boolean) => {
@@ -28,8 +25,7 @@ vi.mock("@/features/chat/hooks/use-speech-recognition", () => ({
 vi.mock("@/features/chat/hooks/use-visual-viewport-inset", () => ({
   useVisualViewportInset: () => 0,
 }));
-// Die Wellenform bekommt ihre Energie über eine Ref, die die Leiste Bild für Bild nachführt: die
-// Attrappe hält sie fest, damit der Test sie lesen kann.
+// The waveform gets its energy through a ref that the bar updates frame by frame: the stand-in holds it so the test can read it.
 const waveform = vi.hoisted(() => ({ energyRef: null as { current: number } | null, mode: "" }));
 vi.mock("@/features/chat/components/voice-waveform", () => ({
   VoiceWaveform: ({ energyRef, mode }: { energyRef: { current: number }; mode: string }) => {
@@ -38,7 +34,7 @@ vi.mock("@/features/chat/components/voice-waveform", () => ({
     return null;
   },
 }));
-// Finns Pose ist der Zustandsanzeiger (kein Text daneben): die Attrappe legt den `state` offen.
+// Finn's pose is the state indicator (no text beside it): the stand-in exposes the `state`.
 vi.mock("@/shared/brand/animated-mascot", () => ({
   AnimatedMascot: ({ state }: { state: string }) => <span data-testid="mascot" data-state={state} />,
 }));
@@ -83,13 +79,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** Der Haken rechts: "Absenden" beim Zuhören, "Überspringen" beim Sprechen. */
+/** The check mark on the right: "Send" while listening, "Skip" while speaking. */
 const primary = () => screen.getByRole("button", { name: /Absenden|Überspringen/ });
 const status = () => document.querySelector('[aria-live="polite"]')?.textContent;
 const pose = () => screen.getByTestId("mascot").getAttribute("data-state");
 const spokenUtterance = () => synth.speak.mock.calls[0]?.[0] as FakeUtterance;
 
-/** Rendert, sendet per Haken und wartet, bis die Antwort da ist (Vorlesen beginnt). */
+/** Renders, sends with the check mark and waits until the reply is there (reading aloud begins). */
 async function sendAndAnswer(answer: string | null, props: { lang?: string } = {}) {
   const onSubmit = vi.fn(async () => answer);
   const onClose = vi.fn();
@@ -137,7 +133,7 @@ describe("Auto-Senden", () => {
     render(<VoiceBar onClose={vi.fn()} onSubmit={onSubmit} />);
 
     await act(async () => {
-      fireEvent.click(primary()); // vor Ablauf der 1,5 s
+      fireEvent.click(primary()); // before the 1.5 s elapse
     });
     expect(onSubmit).toHaveBeenCalledTimes(1);
 
@@ -218,7 +214,7 @@ describe("Zustandsschleife und Vorlesen", () => {
     expect(status()).toBe("Finn denkt nach.");
     expect(pose()).toBe("thinking");
     expect(primary()).toBeDisabled();
-    // Der gesprochene Text bleibt stehen, bis die Antwort da ist (reset() leert ihn danach).
+    // The spoken text stays until the reply is there (reset() clears it afterwards).
     expect(screen.getByText("Hallo")).toBeInTheDocument();
 
     await act(async () => {
@@ -304,9 +300,8 @@ describe("Zustandsschleife und Vorlesen", () => {
   });
 });
 
-// Die Energie, die die Wellenform liest, führt die Leiste in jedem Bild nach (kein React-Zustand, sie
-// ändert sich pro Bild): Zuhören 0, Nachdenken ein stetiges Summen, Sprechen ein Impuls je Wort, der
-// zum Boden zurückfällt.
+// The energy the waveform reads is updated by the bar every frame (no React state, it changes per frame): listening 0, thinking a
+// steady hum, speaking one impulse per word that falls back to the floor.
 describe("Wellen-Energie", () => {
   const energy = () => waveform.energyRef!.current;
   const frames = async (ms: number) => {
@@ -371,7 +366,7 @@ describe("Wellen-Energie", () => {
     await frames(17);
     expect(energy()).toBeGreaterThan(0.9);
 
-    // Nach etwa 150 ms ist die Energie um rund 1,9 je Sekunde gefallen (nicht schneller, nicht langsamer).
+    // After about 150 ms the energy has fallen by roughly 1.9 per second (not faster, not slower).
     await frames(150);
     expect(energy()).toBeGreaterThan(0.62);
     expect(energy()).toBeLessThan(0.85);
@@ -448,7 +443,7 @@ describe("Fehler beim Senden", () => {
   });
 
   it("zeigt Hardware- und Erkennungsfehler anstelle des Textes, und der Browser-Hinweis hat Vorrang", () => {
-    // Am Absatz gesucht: nach einem Fehler der Erkennung steht dieselbe Meldung auch im Live-Bereich.
+    // Searched at the paragraph: after a recognition error the same message also stands in the live region.
     speech.error = "micDenied";
     const { unmount } = render(<VoiceBar onClose={vi.fn()} onSubmit={vi.fn(async () => null)} />);
     expect(screen.getByText(/Ich brauche Zugriff auf dein Mikrofon/, { selector: "p" })).toBeInTheDocument();
@@ -461,8 +456,8 @@ describe("Fehler beim Senden", () => {
   });
 });
 
-// #423: eine gescheiterte Erkennung startet nicht neu (use-speech-recognition.ts). Die Leiste hört dann nicht mehr
-// zu und sagt warum, statt so zu tun, als liefe alles weiter.
+// #423: a failed recognition doesn't restart (use-speech-recognition.ts). The bar then stops listening and says why, instead of
+// pretending everything continues.
 describe("Erkennung gescheitert (#423)", () => {
   it("ohne Fehler hört die Leiste zu, mit offenem Mikrofon", () => {
     render(<VoiceBar onClose={vi.fn()} onSubmit={vi.fn(async () => null)} />);

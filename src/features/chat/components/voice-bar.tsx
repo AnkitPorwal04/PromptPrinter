@@ -18,10 +18,7 @@ import { pickVoice } from "@/features/chat/lib/pick-voice";
 /** Silence after a committed phrase before the turn is sent on its own. */
 const AUTO_SEND_SILENCE_MS = 1500;
 
-/**
- * Die Leiste kennt keinen Pausenzustand (kein Stummschalter), nur die Schleife. „paused“ zeigt die Welle nur,
- * wenn die Erkennung gescheitert ist.
- */
+/** The bar knows no pause state (no mute switch), only the loop. "paused" shows the wave only if recognition has failed. */
 type SpokenMode = Extract<VoiceMode, "listening" | "thinking" | "speaking">;
 
 const MASCOT_FOR_MODE: Record<SpokenMode, MascotState> = {
@@ -56,11 +53,11 @@ export function VoiceBar({
   lang: langOverride,
 }: {
   onClose: () => void;
-  /** Nimmt die Zustimmung zur Spracherkennung zurück und schliesst den Sprachmodus. */
+  /** Withdraws the consent to speech recognition and closes voice mode. */
   onRevokeConsent?: () => void;
   /** Sends the spoken turn and resolves with Finn's reply (null if it failed). */
   onSubmit: (text: string) => Promise<string | null>;
-  /** Erkennungs- und Vorlesesprache; ohne Angabe die Sprache der App. */
+  /** Recognition and speech-output language; without it the app's language. */
   lang?: string;
 }) {
   const t = useT();
@@ -86,9 +83,9 @@ export function VoiceBar({
     active: listening,
     lang,
   });
-  // Eine gescheiterte Erkennung startet nicht neu (use-speech-recognition.ts), das Zuhören ist zu Ende: das Mikrofon
-  // geht aus (sonst leuchtet die Aufnahmeanzeige weiter), die Welle steht, Finn ist betreten, und die Meldung steht
-  // in der Leiste. Was schon gesprochen war, lässt sich noch absenden; das nächste Zuhören versucht es wieder.
+  // A failed recognition doesn't restart (use-speech-recognition.ts), listening is over: the microphone goes off (otherwise the
+  // recording indicator keeps glowing), the wave stands still, Finn is dejected, and the message appears in the bar. What was already
+  // spoken can still be sent; the next listening tries again.
   const recognitionFailed = sttError !== null;
   const ended = listening && recognitionFailed;
   const mic = useMicAnalyser(!recognitionFailed);
@@ -337,14 +334,7 @@ export function VoiceBar({
         </button>
       </div>
 
-      {/* Hinweis im Moment der Erhebung, nicht nur in der Datenschutzerklaerung:
-          Chrome und Edge erkennen Sprache nicht auf dem Geraet, sondern
-          streamen das Mikrofon an den Dienst ihres Herstellers. Das stand seit
-          dem Bau des Sprachmodus (30.07.2026) als offener Punkt im Changelog,
-          die Datenschutzerklaerung nennt es seit 06.09., hier fehlte es
-          (Rechts-Audit 28.09.2026). Nur wenn die Erkennung ueberhaupt laeuft;
-          ohne Unterstuetzung steht oben schon, dass nichts passiert. Neuer Tab,
-          damit der offene Sprachmodus nicht verloren geht. */}
+      {/* Notice at the moment of collection, not only in the privacy policy: Chrome and Edge don't recognise speech on the device but stream the microphone to their vendor's service. Only if recognition runs at all; without support the notice above already says nothing happens. New tab, so the open voice mode isn't lost. */}
       {supported && (
         <p className="mt-2 px-3 text-center text-[12px] leading-snug text-tertiary">
           {t.voice.privacyNotice}{" "}

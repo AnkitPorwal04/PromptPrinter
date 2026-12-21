@@ -17,7 +17,7 @@ import type { createClient } from "@/server/supabase/server";
 import { orThrow } from "@/server/supabase/query";
 
 // Builds the "PROJECT CONTEXT" block /api/chat appends to a project chat's
-// system instruction. Split out of route.ts (QA finding C-1) purely to shrink
+// system instruction. Split out of route.ts purely to shrink
 // that file and make this testable in isolation; no behavior change.
 
 // Workspace context v2 (REDESIGN.md, Phase 3+4): a project chat works from the
@@ -33,31 +33,21 @@ export async function buildProjectContext(
   userId: string,
   projectId: string
 ): Promise<string | null> {
-  // Explicit user_id alongside RLS on all three reads (Security-Audit finding
-  // L-3): `userId` was already a parameter here specifically to verify
-  // ownership (see the caller in api/chat/route.ts and this function's own
-  // "null return IS not found or not owned" contract), but wasn't actually
-  // applied — RLS alone was doing that job.
+  // Explicit user_id alongside RLS on all three reads: `userId` is a parameter here precisely to verify ownership (see the caller in
+  // api/chat/route.ts and this function's own "null return IS not found or not owned" contract), so it must actually be applied, RLS
+  // alone shouldn't be doing that job.
   //
-  // All three run in parallel. They used to be three serial awaits (project,
-  // then the saved prompt, then the whole file block), which put three sequential
-  // round trips on the critical path of EVERY turn of a project chat, before
-  // the model call can even start. None of them depends on another's result:
-  // each is scoped by the same (projectId, userId) pair that was already known
-  // on entry.
+  // All three run in parallel. Three serial awaits (project, then the saved prompt, then the whole file block) would put three
+  // sequential round trips on the critical path of EVERY turn of a project chat, before the model call can even start. None depends
+  // on another's result: each is scoped by the same (projectId, userId) pair that is known on entry.
   //
-  // The cost of parallelising is that a not-owned project also issues the
-  // other two reads instead of short-circuiting at the ownership check. That's
-  // acceptable and not a leak: both carry the same explicit user_id filter and
-  // sit behind the same RLS policies, so for a foreign project they return
-  // nothing, and the function still returns null below before using anything.
+  // The cost of parallelising is that a not-owned project also issues the other two reads instead of short-circuiting at the
+  // ownership check. That's acceptable and not a leak: both carry the same explicit user_id filter and sit behind the same RLS
+  // policies, so for a foreign project they return nothing, and the function still returns null below before using anything.
   //
-  // Das Brain kommt als vierter Leser dazu und muss VOR den Dateien bekannt
-  // sein, weil es deren Budget bestimmt (context-budgets.ts). Es wird
-  // trotzdem parallel gelesen und nicht davor: der Zeilenlesevorgang ist der
-  // billige Teil, die Storage-Downloads sind der teure — die vorzuziehen und
-  // hinterher weniger davon zu verwenden kostet nichts, sie zu serialisieren
-  // schon.
+  // The brain comes in as a fourth reader and must be known BEFORE the files, because it determines their budget
+  // (context-budgets.ts). It is still read in parallel rather than before: reading the row is the cheap part, the storage downloads
+  // are the expensive one; fetching those early and using less of them afterwards costs nothing, serialising them does.
   const [projectResult, savedResult, brainResult, files] = await Promise.all([
     supabase
       .from("projects")
@@ -81,8 +71,8 @@ export async function buildProjectContext(
       .maybeSingle(),
     loadProjectFiles(supabase, userId, projectId),
   ]);
-  // Ein Lesefehler ist NICHT "nicht gefunden oder nicht deins": der Chat liefe ohne Projektkontext weiter, und openTurn
-  // legte die Konversation mit project_id = null an, der Chat gehörte danach nicht mehr zum Projekt. Er wirft.
+  // A read error is NOT "not found or not yours": the chat would carry on without project context, and openTurn would create the
+  // conversation with project_id = null, so the chat would no longer belong to the project. It throws.
   const { data: project } = orThrow(projectResult, "projects");
   const { data: latestSaved } = orThrow(savedResult, "saved_prompts");
   const { data: brainRow } = orThrow(brainResult, "project_brains");
@@ -109,10 +99,9 @@ export async function buildProjectContext(
     project.context && typeof project.context === "object" && !Array.isArray(project.context)
       ? (project.context as Record<string, unknown>)
       : {};
-  // "target" war das Struktur-Feld "Ziel-KI", entfernt am 23.09.2026 samt
-  // Ziel-Tool-Auswahl im Chat (Migration 0044 raeumt die Altdaten). Bis die
-  // Migration ueberall gelaufen ist, wird der Schluessel hier ignoriert,
-  // damit kein Feld in den Prompt wandert, das der Nutzer nirgends mehr sieht.
+  // "target" was the structure field "Ziel-KI", removed together with the target-tool selection in the chat (migration 0044 cleans up
+  // the old data). Until the migration has run everywhere, the key is ignored here so no field travels into the prompt that the user
+  // no longer sees anywhere.
   const structureLines = Object.entries(context)
     .filter(([key]) => key !== "target")
     .filter((e): e is [string, string] => typeof e[1] === "string" && e[1].trim().length > 0)
@@ -121,10 +110,8 @@ export async function buildProjectContext(
     parts.push(`Structure:\n${structureLines.join("\n")}`);
   }
 
-  // Nach der Struktur, vor den Dateien: was der Nutzer selbst eingetragen hat,
-  // steht über dem, was aus seinen Quellen abgeleitet wurde. Wenn er
-  // „Frontend: Vue" tippt und das Brain aus dem Repo „React" ableitet,
-  // gewinnt seine Angabe — sie ist die Absicht, das Brain nur der Befund.
+  // After the structure, before the files: what the user entered themselves stands above what was derived from their sources. If they
+  // type "Frontend: Vue" and the brain derives "React" from the repo, their entry wins: it is the intent, the brain only the finding.
   if (brainBlock) parts.push(brainBlock);
 
   // Already resolved above, in parallel with the row reads.
@@ -147,14 +134,11 @@ ${parts.join("\n\n")}
 }
 
 /**
- * Der Brain-Block, aber nur für ein fertig analysiertes Projekt.
+ * The brain block, but only for a project that has been fully analysed.
  *
- * Ein laufender oder fehlgeschlagener Lauf darf nichts in den Prompt geben:
- * `facts` ist dann entweder leer oder der Stand von vorhin, und beides als
- * gesichertes Wissen zu verkaufen wäre schlimmer als zu schweigen. Die
- * gespeicherten Fakten laufen zusätzlich noch einmal durch das Schema — die
- * Zeile kommt aus der Datenbank, und was von dort in einen Systemprompt
- * wandert, wird geprüft, nicht geglaubt.
+ * A running or failed run must put nothing in the prompt: `facts` is then either empty or the earlier state, and selling either as
+ * established knowledge would be worse than staying silent. The stored facts also run through the schema once more: the row comes
+ * from the database, and what travels from there into a system prompt is checked, not believed.
  */
 function formatReadyBrain(row: { status?: unknown; facts?: unknown } | null): string {
   if (!row || row.status !== "ready") return "";
@@ -166,19 +150,17 @@ function formatReadyBrain(row: { status?: unknown; facts?: unknown } | null): st
 type StoredFile = { name: string; storage_path: string };
 type LoadedFile = { name: string; text: string | null };
 
-// Downloads the project's attached files. Storage reads happen through the
-// caller's request-scoped client, so RLS applies exactly as for the signed-in
-// owner, no service-role needed.
+// Downloads the project's attached files. Storage reads happen through the caller's request-scoped client, so RLS applies exactly
+// as for the signed-in owner, no service role needed.
 //
-// Getrennt vom Formatieren (renderFilesContext unten), seit das Budget davon
-// abhängt, ob ein Projekt-Gedächtnis existiert: das Laden kann parallel zum
-// Brain-Lesevorgang starten, die Budgetvergabe muss auf dessen Ergebnis warten.
+// Separate from formatting (renderFilesContext below) because the budget depends on whether a project memory exists: loading can
+// start in parallel with reading the brain, the budget allocation has to wait for its result.
 async function loadProjectFiles(
   supabase: NonNullable<Awaited<ReturnType<typeof createClient>>>,
   userId: string,
   projectId: string
 ): Promise<LoadedFile[]> {
-  // Explicit user_id alongside project_id (Security-Audit finding L-3): was
+  // Explicit user_id alongside project_id: was
   // RLS-only before, same as the two reads in the caller above.
   const { data: filesRaw } = orThrow(
     await supabase
@@ -192,10 +174,8 @@ async function loadProjectFiles(
   const files = (filesRaw as StoredFile[] | null) ?? [];
   if (files.length === 0) return [];
 
-  // Bilder fallen hier raus, bevor irgendetwas geladen wird: sie sind
-  // Analysequellen für das Projekt-Gedächtnis, kein Chat-Kontext. Ihre Bytes
-  // als Text zu dekodieren gäbe Müll im Systemprompt, und der Download wäre
-  // pro Zug bis zu 2 MB für nichts.
+  // Images drop out here before anything is loaded: they are analysis sources for the project memory, not chat context. Decoding
+  // their bytes as text would put garbage in the system prompt, and the download would be up to 2 MB per turn for nothing.
   const textFiles = files.filter((f) => fileKind(f.name) !== "image");
 
   const ordered = [
@@ -240,15 +220,13 @@ async function loadProjectFiles(
 }
 
 /**
- * Formatiert die geladenen Dateien innerhalb des Budgets.
+ * Formats the loaded files within the budget.
  *
- * `hasBrain` wählt die kleineren Budgets (context-budgets.ts): was Finn über
- * Stack und Aufbau wissen muss, steht dann im Brain-Block darüber.
+ * `hasBrain` picks the smaller budgets (context-budgets.ts): what Finn needs to know about stack and structure then stands in the
+ * brain block above.
  *
- * Bilder tauchen hier nicht auf — sie sind Analysequellen, kein Chat-Kontext.
- * Ihre Bytes als Text zu dekodieren gäbe Müll, und pro Zug ein Bild an das
- * Modell zu schicken wäre ein Kostenposten, den ein einmal abgeleiteter
- * Design-System-Satz überflüssig macht.
+ * Images don't appear here: they are analysis sources, not chat context. Decoding their bytes as text would give garbage, and
+ * sending an image to the model on every turn would be a cost item that a once-derived design-system sentence makes unnecessary.
  */
 function renderFilesContext(files: LoadedFile[], hasBrain: boolean): string {
   if (files.length === 0) return "";
@@ -261,15 +239,14 @@ function renderFilesContext(files: LoadedFile[], hasBrain: boolean): string {
   let remaining = totalBudget;
 
   for (const file of files) {
-    // Der Name zählt gegen kein Budget und wird deshalb selbst begrenzt: die Zeile schreibt der Browser.
+    // The name counts against no budget and is therefore capped itself: the browser writes the row.
     const name = truncate(file.name, FILE_NAME_CAP);
     if (remaining <= 0) {
       skipped.push(name);
       continue;
     }
-    // Nur Text zählt gegen das Budget. Der Inhalt kommt aus einem fremden Speicher (server/project-file-cache.ts),
-    // sein Typ ist nur eine Behauptung: ein Objekt ergäbe "[object Object]" im Prompt und ein Budget von NaN, an dem
-    // keine Grenze mehr greift.
+    // Only text counts against the budget. The content comes from foreign storage (server/project-file-cache.ts), its type is only a
+    // claim: an object would give "[object Object]" in the prompt and a budget of NaN, at which no limit takes hold any more.
     if (typeof file.text !== "string") {
       skipped.push(name);
       continue;

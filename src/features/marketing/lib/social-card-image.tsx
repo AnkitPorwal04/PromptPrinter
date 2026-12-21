@@ -1,26 +1,25 @@
 import { ImageResponse } from "next/og";
 
-// Die Vorschaukarte (1200 x 630) beim Teilen eines Links, gezeichnet für die Startseite (app/opengraph-image.tsx)
-// und für jede Hilfe-, Vergleichs- und Aufgabenseite (app/og/[kind]/[slug]/route.tsx). Beide Routen laufen auf der
-// Edge-Runtime, das Modul braucht deshalb nur next/og und keinen window-Zweig.
+// The preview card (1200 x 630) when sharing a link, drawn for the start page (app/opengraph-image.tsx) and for every help,
+// comparison and task page (app/og/[kind]/[slug]/route.tsx). Both routes run on the edge runtime, so the module needs only next/og
+// and no window branch.
 
 export const SOCIAL_CARD_SIZE = { width: 1200, height: 630 };
 
-// Die Karte wird als Bild gezeichnet, ohne die CSS-Variablen der App: die Markenfarben stehen hier als Werte.
+// The card is drawn as an image, without the app's CSS variables: the brand colours stand here as values.
 const BACKGROUND = "#0C0E12";
 const ACCENT = "#8FCDF2";
 const TEXT = "#E8EBEF";
-/** ACCENT als Zahlen, für die Stufen mit Deckkraft. */
+/** ACCENT as numbers, for the steps with opacity. */
 const ACCENT_RGB = "143,205,242";
 
-/** Der Titel einer Seite, oder der Slogan der Startseite in zwei Farben. */
+/** A page's title, or the start page's slogan in two colours. */
 export type SocialCardTitle = string | { lead: string; highlight: string };
 
 /**
- * Der Hostname unten rechts auf der Karte: NEXT_PUBLIC_APP_URL ohne Schema und Schrägstrich am Ende. Ein falscher
- * Wert fiele nur in geteilten Vorschauen auf, er steht in einem Bild. Ohne die Variable gilt localhost, in
- * Produktion verlangt sie der Start (server/env.ts). Nicht siteUrl(): dessen window-Zweig gehört nicht in den
- * Edge-Bundle.
+ * The hostname at the bottom right of the card: NEXT_PUBLIC_APP_URL without scheme and trailing slash. A wrong value would only show
+ * in shared previews, it is in an image. Without the variable localhost applies, in production the start requires it
+ * (server/env.ts). Not siteUrl(): its window branch doesn't belong in the edge bundle.
  */
 export function displayHost(): string {
   const raw = process.env.NEXT_PUBLIC_APP_URL;
@@ -33,7 +32,7 @@ export function renderSocialCard({
   title,
   headers,
 }: {
-  /** Die kleine Zeile über dem Titel. */
+  /** The small line above the title. */
   label: string;
   title: SocialCardTitle;
   headers?: Record<string, string>;
@@ -94,7 +93,7 @@ function titleBlock(title: SocialCardTitle) {
   const type = { fontWeight: 700, letterSpacing: "-0.03em" } as const;
 
   if (typeof title === "string") {
-    // Ein langer Titel bekommt eine kleinere Schrift, damit er auf die Karte passt.
+    // A long title gets a smaller font so it fits on the card.
     const fontSize = title.length > 48 ? 56 : 72;
     return <div style={{ ...type, display: "flex", fontSize, lineHeight: 1.1, color: TEXT }}>{title}</div>;
   }

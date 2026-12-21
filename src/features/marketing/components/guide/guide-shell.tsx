@@ -8,10 +8,9 @@ import { GuideSidebar } from "@/features/marketing/components/guide/guide-sideba
 import { guideChapterBySlug } from "@/features/marketing/lib/guide-nav";
 import { cn } from "@/shared/lib/utils";
 
-// Die Hülle der Prompting-Anleitung, vom Layout gerendert: am Handy der Balken "Contents" unter dem Kopf der Website,
-// ab `lg` die Seitenleiste am linken Fensterrand, rechts daneben die Seite (GuideArticle). Das offene Kapitel liest
-// sie aus der Adresse. Weil das Layout beim Wechsel zwischen den Kapiteln stehen bleibt, behält die Leiste ihren
-// Scrollstand und bleibt zugeklappt, ohne dass etwas gespeichert wird.
+// The prompting guide's shell, rendered by the layout: on a phone the "Contents" bar under the site's header, from `lg` the sidebar
+// at the left window edge, to its right the page (GuideArticle). It reads the open chapter from the address. Because the layout
+// stays when switching between chapters, the sidebar keeps its scroll position and stays collapsed without anything being stored.
 export function GuideShell({ children }: { children: ReactNode }) {
   const slug = useSelectedLayoutSegment() ?? undefined;
   const [open, setOpen] = useState(true);
@@ -19,13 +18,13 @@ export function GuideShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="pt-16 lg:pt-0">
-      {/* Neues Element je Kapitel: der Balken ist dann wieder zu, auch nach "Zurück" im Browser. */}
+      {/* New element per chapter: the bar is then closed again, also after "Back" in the browser. */}
       <GuideMobileContents key={slug ?? "start"} current={current}>
         <GuideContents slug={slug} />
       </GuideMobileContents>
       <div className="lg:flex">
         <GuideSidebar slug={slug} open={open} onToggle={() => setOpen((value) => !value)} />
-        {/* Ab 1536 px bleibt rechts fast so viel Platz frei, wie die Leiste links belegt: der Text steht dann mittig im Fenster. */}
+        {/* From 1536 px almost as much space stays free on the right as the sidebar takes on the left: the text then stands centred in the window. */}
         <div className={cn("min-w-0 flex-1", open ? "2xl:pr-72" : "2xl:pr-14")}>{children}</div>
       </div>
     </div>

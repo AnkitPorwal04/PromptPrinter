@@ -46,7 +46,7 @@ describe("WordStream", () => {
     const after = Array.from(container.querySelectorAll("span > span"));
 
     expect(after).toHaveLength(4);
-    // Die drei ersten Elemente sind dieselben DOM-Knoten (nicht neu erzeugt, also nicht neu eingeblendet).
+    // The first three elements are the same DOM nodes (not recreated, so not faded in again).
     expect(after.slice(0, 3)).toEqual(before);
   });
 });

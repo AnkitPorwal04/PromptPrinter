@@ -22,7 +22,7 @@ describe("Wasserkante des Kopfs", () => {
   });
 
   it("ist unregelmässig: kein Bogenmuster mit fester Periode wie eine Markise", () => {
-    // Bei einer einzigen Welle wären die Täler alle gleich tief; hier unterscheiden sie sich deutlich.
+    // With a single wave the troughs would all be equally deep; here they differ clearly.
     const layer = WATER_LAYERS[0];
     const ys = Array.from({ length: 289 }, (_, i) => waterY(layer, i * 5));
     const minima = ys.filter((y, i) => i > 0 && i < ys.length - 1 && y > ys[i - 1] && y > ys[i + 1]);

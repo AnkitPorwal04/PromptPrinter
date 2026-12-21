@@ -7,8 +7,8 @@ import { siteUrl } from "@/shared/lib/site-url";
 import { Button } from "@/shared/ui/button";
 import { JsonLd } from "@/shared/ui/json-ld";
 
-// Das gemeinsame Gerüst der Aufgabenseiten und der Vergleiche: strukturierte Daten, Zurück-Link, die Frage als h1
-// mit Antwort und Autorenzeile, darunter der Inhalt der Seite, am Ende die beiden Knöpfe und "Weiterlesen".
+// The common scaffold of the task pages and the comparisons: structured data, back link, the question as h1 with answer and byline,
+// below that the page's content, at the end the two buttons and "Keep reading".
 
 type ArticleLink = { href: string; label: string };
 
@@ -22,21 +22,21 @@ export function ArticleShell({
   children,
 }: {
   article: {
-    /** Kurzform für den Breadcrumb. */
+    /** Short form for the breadcrumb. */
     label: string;
     question: string;
     answer: string;
     summary: string;
     published: string;
-    /** Passende Hilfe-Artikel und Seiten. */
+    /** Matching help articles and pages. */
     related: ArticleLink[];
   };
   path: string;
-  /** ISO-Datum der letzten inhaltlichen Änderung. */
+  /** ISO date of the last change in content. */
   updated: string;
-  /** Die Übersicht darüber: Adresse, Name im Breadcrumb, Text des Zurück-Links. */
+  /** The overview above it: address, name in the breadcrumb, text of the back link. */
   overview: { href: string; crumb: string; back: string };
-  /** Die Fragen und Antworten für das FAQPage-JSON-LD, wörtlich wie auf der Seite. */
+  /** The questions and answers for the FAQPage JSON-LD, verbatim as on the page. */
   faq: { question: string; answer: string }[];
   /** Die anderen Seiten derselben Art. */
   more: { title: string; links: ArticleLink[] };

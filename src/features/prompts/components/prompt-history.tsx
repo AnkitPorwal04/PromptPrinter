@@ -16,19 +16,18 @@ import { LOCALE_TAGS } from "@/shared/i18n/locales";
 import { PublicRiskAlert } from "@/features/prompts/components/public-risk-alert";
 import { writeFailureToast } from "@/features/prompts/lib/write-failure";
 
-/** Zwei verglichene Fassungen samt Text: `from` ist die gewählte ältere, `to` die neuere. */
+/** Two compared versions with text: `from` is the chosen older one, `to` the newer. */
 type Pair = { from: number; to: number; older: string; newer: string };
 
 /**
- * Der Verlauf eines gespeicherten Prompts an der Karte: erscheint erst ab zwei Versionen, vergleicht zwei davon Wort
- * für Wort und stellt eine alte wieder her. Geladen wird, was gerade zu sehen ist: beim Aufklappen der Karte und nach
- * jeder neuen Fassung nur die Zahl der Versionen (eine Anfrage ohne Zeilen), beim Öffnen des Verlaufs Nummern und
- * Zeiten (die neuesten zuerst, seitenweise), den Text nur der beiden verglichenen Fassungen. Wiederherstellen schreibt
- * den alten Text als aktuelle Fassung zurück, die Datenbank legt ihn als neueste Version an (Migration 0061): nichts
- * geht verloren. Gelesen wird mit RLS und zusätzlich `user_id`. Bei einem Prompt, der geteilt sein kann, steht der
- * alte Text sofort unter dem Link; deshalb fragt Wiederherstellen vor Schlüsseln und persönlichen Angaben nach wie
- * Bearbeiten, nach genau dem Text, den es schreibt. Steht in der Zeile inzwischen ein anderer Text als an der Karte,
- * stellt es nichts wieder her (shared/lib/saved-prompt-write.ts). Ohne geladenen Text gibt es nichts wiederherzustellen.
+ * The history of a saved prompt on the card: appears only from two versions, compares two of them word by word and restores an old
+ * one. What is currently visible is loaded: on unfolding the card and after each new version only the number of versions (a request
+ * without rows), on opening the history numbers and times (newest first, page by page), the text only of the two compared versions.
+ * Restoring writes the old text back as the current version, the database creates it as the newest version (migration 0061):
+ * nothing is lost. Reading is with RLS and additionally `user_id`. For a prompt that may be shared the old text stands immediately
+ * under the link; so restoring asks before keys and personal details as editing does, after exactly the text it writes. If a
+ * different text stands in the row meanwhile than on the card, it restores nothing (shared/lib/saved-prompt-write.ts). Without a
+ * loaded text there is nothing to restore.
  */
 export function PromptHistory({
   promptId,
@@ -39,11 +38,11 @@ export function PromptHistory({
 }: {
   promptId: string;
   userId: string;
-  /** Die aktuelle Fassung; ändert sie sich (Bearbeiten, Wiederherstellen), lädt der Verlauf neu. */
+  /** The current version; if it changes (edit, restore), the history reloads. */
   content: string;
-  /** Der Stand der Freigabe aus der Karte (features/prompts/hooks/use-share-status.ts). */
+  /** The share state from the card (features/prompts/hooks/use-share-status.ts). */
   share: ShareStatus;
-  /** Setzt den wiederhergestellten Text in der Liste, erst wenn er geschrieben ist (sonst lüde der Verlauf zu früh nach). */
+  /** Puts the restored text in the list only once it is written (otherwise the history would reload too early). */
   onRestored: (content: string) => void;
 }) {
   const t = useT();
@@ -62,16 +61,15 @@ export function PromptHistory({
   const [restoring, setRestoring] = useState(false);
   // Die Version, deren Wiederherstellen gerade nachfragt.
   const [confirming, setConfirming] = useState<number | null>(null);
-  // "Neu laden", nachdem sich die Zahl nicht lesen liess.
+  // "Reload" after the count couldn't be read.
   const [countAttempt, setCountAttempt] = useState(0);
-  // Nur die zuletzt gestartete Abfrage einer Seite zählt: ein Nachladen von vor dem Wiederherstellen kommt sonst später
-  // an und zeigte den alten Stand.
+  // Only the most recently started query of a page counts: a reload from before the restore would otherwise arrive later and show the old state.
   const latestRequest = useRef(0);
-  // Eine Version ändert sich nie (Migration 0061: niemand darf sie ändern oder löschen, nur mit dem Prompt): ein
-  // geladener Text bleibt gültig und wird nicht noch einmal geholt.
+  // A version never changes (migration 0061: nobody may change or delete it, except with the prompt): a loaded text stays valid and
+  // isn't fetched again.
   const texts = useRef(new Map<string, string>());
 
-  // Beim Aufklappen der Karte und nach jeder neuen Fassung nur die Zahl, für den Knopf: eine Anfrage ohne Zeilen.
+  // On unfolding the card and after each new version only the count, for the button: a request without rows.
   useEffect(() => {
     let live = true;
     void (async () => {
@@ -111,7 +109,7 @@ export function PromptHistory({
     [promptId, userId]
   );
 
-  // Nummern und Zeiten erst, wenn der Verlauf offen ist, und nach jeder neuen Fassung neu.
+  // Numbers and times only once the history is open, and anew after each new version.
   useEffect(() => {
     if (!open) return;
     let live = true;
@@ -126,7 +124,7 @@ export function PromptHistory({
     };
   }, [open, loadPage, content]);
 
-  // Der Text der gewählten Fassungen; was schon geladen ist, kommt aus dem Speicher der Karte.
+  // The text of the chosen versions; what is already loaded comes from the card's memory.
   const loadTexts = useCallback(
     async (wanted: number[]) => {
       const key = (version: number) => `${promptId}:${version}`;
@@ -146,7 +144,7 @@ export function PromptHistory({
     [promptId, userId]
   );
 
-  // Kam ein Text nicht, steht die Meldung im Verlauf; wer die Fassung wieder wählt, lädt ihn neu.
+  // If a text didn't arrive, the message stands in the history; whoever chooses the version again reloads it.
   useEffect(() => {
     if (!open || from === null || to === null) return;
     let live = true;
@@ -163,13 +161,13 @@ export function PromptHistory({
   }, [open, from, to, loadTexts]);
 
   const latest = versions[0]?.version ?? null;
-  // Verglichen wird nur, was gewählt ist: bis der Text der gewählten Fassungen da ist, steht kein Vergleich.
+  // Only what is chosen is compared: until the text of the chosen versions is there, no comparison stands.
   const shown = pair && pair.from === from && pair.to === to ? pair : null;
   const parts = useMemo(() => (shown ? diffWords(shown.older, shown.newer) : []), [shown]);
-  // Wie beim Bearbeiten gilt "trotzdem" nur für das, was die Rückfrage zeigt.
+  // As with editing, "anyway" applies only to what the confirmation shows.
   const risks = shown && confirming === shown.from ? risksBeforeWriting(share, shown.older) : [];
 
-  // Ohne Zahl kein Knopf; liess sie sich nicht lesen, sagt das eine eigene Zeile, statt dass der Verlauf still fehlt.
+  // Without a count no button; if it couldn't be read, a line of its own says so instead of the history missing silently.
   if (countFailed && (count === null || count < 2)) {
     return (
       <div className="flex items-center justify-between gap-2 border-t border-border px-4 py-2">
@@ -197,7 +195,7 @@ export function PromptHistory({
     if (page) setVersions((list) => [...list, ...page.filter((v) => !list.some((o) => o.version === v.version))]);
   }
 
-  // Schreibt `text` und prüft vorher genau diesen Text: kein Weg führt am Prüfen vorbei zum Schreiben.
+  // Writes `text` and checks exactly that text beforehand: no path leads past the check to the write.
   async function restore(version: number, text: string, confirmed: boolean) {
     if (restoring) return;
     if (!confirmed && risksBeforeWriting(share, text).length > 0) {
@@ -213,7 +211,7 @@ export function PromptHistory({
       toast(writeFailureToast(t, written.status, t.prompts.history.restoreFailed, t.prompts.changedElsewhereBody));
       return;
     }
-    // Die neue Nummer für die Meldung; den Verlauf selbst lädt der neue Text nach (Effekte oben).
+    // The new number for the message; the history itself is reloaded by the new text (effects above).
     const page = await loadPage(0);
     setRestoring(false);
     onRestored(text);
@@ -245,7 +243,7 @@ export function PromptHistory({
           <div className="flex flex-wrap items-end gap-2">
             <VersionSelect label={t.prompts.history.from} value={from} versions={versions} format={label} onChange={setFrom} />
             <VersionSelect label={t.prompts.history.to} value={to} versions={versions} format={label} onChange={setTo} />
-            {/* Erst mit der ersten Seite: ohne sie hätte die Auswahl noch keine Vorgabe. */}
+            {/* Only with the first page: without it the selection would have no default yet. */}
             {versions.length > 0 && versions.length < count && (
               <button
                 type="button"
@@ -281,7 +279,7 @@ export function PromptHistory({
                   )}
             </div>
           )}
-          {/* Eine Fassung mit demselben Text wie die aktuelle legte die Datenbank nicht neu an: nichts anzubieten. */}
+          {/* A version with the same text as the current one wouldn't be created again by the database: nothing to offer. */}
           {shown && shown.from !== latest && shown.older !== content && (
             <div className="space-y-2">
               {share.status === "shared" && <p className="text-[12.5px] text-secondary">{t.prompts.history.sharedHint}</p>}

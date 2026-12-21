@@ -1,26 +1,25 @@
-// Die Wasserkante unter dem Kopf der öffentlichen Seite (navbar.tsx, HeaderWater). Jede Lage ist eine Summe
-// weniger Sinuswellen mit ganzzahliger Zahl an Perioden über eine Kachel: dadurch wirkt sie unregelmässig, schliesst
-// aber am Ende genau dort an, wo sie begonnen hat, und kann ohne Naht seitwärts ziehen. Zwei Kacheln stehen
-// nebeneinander, die Lage verschiebt sich um eine Kachel und beginnt von vorn.
+// The water edge under the public page's header (navbar.tsx, HeaderWater). Every layer is a sum of a few sine waves with a whole
+// number of periods per tile: that makes it look irregular, but it joins at the end exactly where it began and can drift sideways
+// without a seam. Two tiles stand side by side, the layer shifts by one tile and starts over.
 
 export const WATER_TILE_WIDTH = 1440;
 export const WATER_HEIGHT = 18;
 
 export type WaterLayer = {
-  /** Je Welle: Perioden über eine Kachel (ganzzahlig, sonst entsteht eine Naht), Höhe in px, Phase. */
+  /** Per wave: periods per tile (whole, otherwise a seam appears), height in px, phase. */
   waves: { cycles: number; amplitude: number; phase: number }[];
-  /** Mittlere Tiefe der Kante unter dem Kopf, in px. */
+  /** Mean depth of the edge under the header, in px. */
   depth: number;
 };
 
-/** Drei Lagen mit verschiedenen Perioden und Phasen; flach, damit es nach Oberfläche aussieht, nicht nach Markise. */
+/** Three layers with different periods and phases; flat, so it looks like a surface, not an awning. */
 export const WATER_LAYERS: WaterLayer[] = [
   { depth: 9, waves: [{ cycles: 2, amplitude: 2.6, phase: 0.4 }, { cycles: 5, amplitude: 1.3, phase: 1.9 }, { cycles: 11, amplitude: 0.5, phase: 0.2 }] },
   { depth: 7, waves: [{ cycles: 3, amplitude: 2.2, phase: 2.6 }, { cycles: 7, amplitude: 1.0, phase: 0.9 }, { cycles: 13, amplitude: 0.4, phase: 2.2 }] },
   { depth: 5, waves: [{ cycles: 1, amplitude: 1.8, phase: 1.2 }, { cycles: 4, amplitude: 1.2, phase: 3.0 }, { cycles: 9, amplitude: 0.5, phase: 1.4 }] },
 ];
 
-/** Die Höhe der Kante an der Stelle x (0 bis zwei Kacheln). */
+/** The height of the edge at position x (0 to two tiles). */
 export function waterY(layer: WaterLayer, x: number): number {
   let y = layer.depth;
   for (const w of layer.waves) {
@@ -29,7 +28,7 @@ export function waterY(layer: WaterLayer, x: number): number {
   return y;
 }
 
-/** Der SVG-Pfad einer Lage über zwei Kacheln: oben gerade, unten die Wasserlinie. */
+/** The SVG path of a layer over two tiles: straight on top, the waterline at the bottom. */
 export function waterPath(layer: WaterLayer, step = 12): string {
   const width = WATER_TILE_WIDTH * 2;
   const points: string[] = [];

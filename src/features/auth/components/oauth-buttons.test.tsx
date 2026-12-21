@@ -22,7 +22,7 @@ describe("OAuthButtons", () => {
     visit("/login");
   });
 
-  // Die Seite ist statisch gerendert: `next` kommt erst beim Klick aus der Adresse (lib/location-search.ts).
+  // The page is statically rendered: `next` is only read from the address at click time (lib/location-search.ts).
   it("starts the Google flow with the callback redirect carrying next", async () => {
     signInWithOAuth.mockResolvedValue({ error: null });
     visit("/login?next=/projects/42");

@@ -5,8 +5,8 @@ import { describe, expect, it } from "vitest";
 import { PUBLIC_PREFIXES } from "@/shared/lib/app-routes";
 import { SKILL_VERSION, SKILL_ZIP_FILENAME, SKILL_ZIP_SHA256, SKILL_ZIP_URL } from "./skill-data";
 
-// Der Download auf /skill führt zu Code, den Besucher auf ihrem Rechner ausführen (#240). Die Prüfsumme neben dem
-// Knopf gilt nur für genau diese Datei; Version, Datei und Prüfsumme ändern sich deshalb nur zusammen.
+// The download on /skill leads to code that visitors run on their machine (#240). The checksum next to the button applies only to
+// exactly this file; version, file and checksum therefore change only together.
 
 describe("Skill-Download", () => {
   it("liegt auf dieser Seite, mit der Version im Dateinamen", () => {
@@ -14,8 +14,8 @@ describe("Skill-Download", () => {
     expect(SKILL_ZIP_URL).toBe(`/skill/${SKILL_ZIP_FILENAME}`);
   });
 
-  // Der Proxy läuft auch für .zip (sein matcher nimmt nur Bilder aus): ein Pfad ausserhalb der öffentlichen
-  // Präfixe leitete Besucher ohne Konto auf /login statt zur Datei.
+  // The proxy also runs for .zip (its matcher excludes only images): a path outside the public prefixes would send visitors without an
+  // account to /login instead of to the file.
   it("liegt unter einem öffentlichen Pfad, braucht also keine Anmeldung", () => {
     expect(PUBLIC_PREFIXES.some((prefix) => SKILL_ZIP_URL.startsWith(`${prefix}/`))).toBe(true);
   });
@@ -26,8 +26,8 @@ describe("Skill-Download", () => {
     expect(createHash("sha256").update(bytes).digest("hex")).toBe(SKILL_ZIP_SHA256);
   });
 
-  // Hält das Paar fest, damit nicht ein Wert allein wandert. Wer die Version anhebt, legt die neue Datei nach
-  // public/skill/, ändert Version und Prüfsumme in skill-data.ts UND hier.
+  // Pins the pair so a single value doesn't wander. Whoever raises the version puts the new file in public/skill/ and changes version
+  // and checksum in skill-data.ts AND here.
   it("ändert Version und Prüfsumme nur zusammen", () => {
     expect({ version: SKILL_VERSION, sha256: SKILL_ZIP_SHA256 }).toEqual({
       version: "0.4.1",

@@ -1,17 +1,17 @@
 import { safeNextPath } from "@/shared/lib/site-url";
 
-// Anmelden, Registrieren und der zweite Faktor sind statisch vorgerendert und kommen mit fertigem Formular vom CDN.
-// Der Server kennt die Query dabei nicht: mit `useSearchParams` rendert Next die Seite ohne Formular vor (im HTML
-// stünde nur der Titel, auf langsamem 4G käme das Formular erst nach rund 5 s). Deshalb lesen diese Seiten
-// `next` und `error` erst im Browser, aus `window.location`, und nur in Handlern und Effekten, nie beim Rendern: so
-// rendern Server und Browser dasselbe, und es gibt keinen Unterschied beim Hydrieren.
+// Sign-in, sign-up and the second factor are statically prerendered and arrive from the CDN with the form ready. The server doesn't
+// know the query then: with `useSearchParams` Next prerenders the page without the form (the HTML would hold only the title, and
+// on slow 4G the form would come only after about 5 s). So these pages read `next` and `error` only in the browser, from
+// `window.location`, and only in handlers and effects, never while rendering: server and browser then render the same, and there is
+// no difference at hydration.
 
-/** Ein Wert aus der Query der aktuellen Adresse. Nur im Browser aufrufen, in Handlern und Effekten. */
+/** A value from the current address's query. Call only in the browser, in handlers and effects. */
 export function locationSearchParam(name: string): string | null {
   return new URLSearchParams(window.location.search).get(name);
 }
 
-/** Wohin es nach der Anmeldung geht (`?next=`), geprüft durch `safeNextPath`, sonst der Chat. */
+/** Where to go after signing in (`?next=`), checked by `safeNextPath`, otherwise the chat. */
 export function nextPathFromLocation(): string {
   return safeNextPath(locationSearchParam("next"));
 }

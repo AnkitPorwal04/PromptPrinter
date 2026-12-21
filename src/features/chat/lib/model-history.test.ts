@@ -25,7 +25,7 @@ beforeEach(() => {
 });
 
 describe("buildModelHistory: welche IDs an die Datenbank gehen", () => {
-  // Die IDs kommen aus der Anfrage. Postgres lehnte eine erfundene mit einem Fehler ab, und damit alle Anhänge des Zugs.
+  // The ids come from the request. Postgres would reject an invented one with an error, and with it all the turn's attachments.
   it("fragt nur nach IDs, die eine UUID sind", async () => {
     await history(["erfunden", ID]);
 

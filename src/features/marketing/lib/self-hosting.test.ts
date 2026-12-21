@@ -11,14 +11,14 @@ import {
   SELF_HOSTING_START_COMMAND,
 } from "./self-hosting";
 
-// Der Hilfe-Artikel "Self-hosting" ist die Kurzfassung von docs/SETUP.md. Jeder Befehl, den er zeigt, muss dort
-// in einem Codeblock des Abschnitts "Self-hosting" stehen, jeder Schlüssel auch in der Vorlage .env.example.
+// The help article "Self-hosting" is the short version of docs/SETUP.md. Every command it shows must stand there in a code block of
+// the "Self-hosting" section, every key also in the template .env.example.
 
 const ROOT = join(__dirname, "..", "..", "..", "..");
 const setup = readFileSync(join(ROOT, "docs/SETUP.md"), "utf8");
 const envExample = readFileSync(join(ROOT, ".env.example"), "utf8");
 
-/** Der Abschnitt "Self-hosting" bis zur nächsten Überschrift zweiter Ebene. */
+/** The "Self-hosting" section up to the next second-level heading. */
 function selfHostingSection(): string {
   const start = setup.indexOf("\n## Self-hosting\n");
   expect(start, "docs/SETUP.md hat keinen Abschnitt \"Self-hosting\"").toBeGreaterThan(-1);
@@ -26,7 +26,7 @@ function selfHostingSection(): string {
   return setup.slice(start, end === -1 ? undefined : end);
 }
 
-/** Alle Zeilen aus den Codeblöcken des Abschnitts. */
+/** All lines from the section's code blocks. */
 function codeLines(section: string): string[] {
   return [...section.matchAll(/```bash\n([\s\S]*?)```/g)].flatMap((m) => m[1].split("\n").map((l) => l.trim()));
 }

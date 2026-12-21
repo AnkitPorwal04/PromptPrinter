@@ -1,7 +1,7 @@
 import { ArrowDown } from "lucide-react";
 import { Figure } from "@/features/marketing/components/guide/guide-blocks";
 
-// Aufteilen und zusammenführen: jedes Teil bekommt dieselbe Anweisung, ein letzter Prompt fügt die Antworten zusammen.
+// Split and combine: every part gets the same instruction, a final prompt merges the answers.
 
 const PARTS = ["Chapter 1", "Chapter 2", "Chapter 3"];
 

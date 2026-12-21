@@ -23,8 +23,8 @@ describe("Vergleiche", () => {
     expect(comparisonHref(first.slug)).toBe(`/compare/${first.slug}`);
   });
 
-  // Die Seite ist als Frage gebaut: die h1 ist eine, und jede h2 darunter
-  // auch. Eine Überschrift ohne Fragezeichen wäre ein Rückfall in Stichworte.
+  // The page is built as a question: the h1 is one, and so is every h2 below. A heading without a question mark would be a relapse
+  // into keywords.
   it("stellt die Seite und jeden Abschnitt als Frage", () => {
     for (const comparison of COMPARISONS) {
       expect(comparison.question, comparison.slug).toMatch(/\?$/);
@@ -35,7 +35,7 @@ describe("Vergleiche", () => {
     }
   });
 
-  // Regel 2 aus comparisons.ts: jede Seite sagt, wann der andere Weg reicht.
+  // Rule 2 from comparisons.ts: every page says when the other way is enough.
   it("nennt auf jeder Seite, wann der andere Weg der bessere ist", () => {
     for (const comparison of COMPARISONS) {
       const questions = comparison.sections.map((section) => section.question).join(" ");
@@ -53,7 +53,7 @@ describe("Vergleiche", () => {
     }
   });
 
-  // Regel 3: PromptPrinter kostet nichts. Kein Euro-Betrag, kein Plan Pro und keine Preisseite, die nur noch umleitet.
+  // Rule 3: PromptPrinter costs nothing. No euro amount, no Pro plan and no pricing page that only redirects.
   it("nennt keinen Preis und keinen Plan, und sagt in der Zeile Cost, dass es nichts kostet", () => {
     const text = JSON.stringify(COMPARISONS);
 
@@ -80,7 +80,7 @@ describe("Vergleiche", () => {
     expect(COMPARISONS_UPDATED <= today).toBe(true);
   });
 
-  // #248: datePublished ist die erste Veröffentlichung, nicht der Stand der letzten Prüfung.
+  // #248: datePublished is the first publication, not the date of the last check.
   it("trägt je Vergleich ein Erscheinungsdatum, das nicht nach der letzten Prüfung liegt", () => {
     for (const comparison of COMPARISONS) {
       expect(comparison.published, comparison.slug).toMatch(/^\d{4}-\d{2}-\d{2}$/);

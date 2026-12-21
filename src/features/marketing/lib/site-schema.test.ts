@@ -12,8 +12,8 @@ import {
   websiteJsonLd,
 } from "./site-schema";
 
-// #248: die Knoten der Structured Data hängen über feste @id zusammen. Dieser Test hält fest, dass jeder Verweis
-// auf einen Knoten zeigt, den eine Seite wirklich führt, und dass keine @id verwaist oder doppelt vergeben ist.
+// #248: the structured data's nodes are linked by fixed @id. This test pins that every reference points to a node a page really
+// carries, and that no @id is orphaned or assigned twice.
 
 const ORIGIN = "https://staging.example.com";
 
@@ -37,7 +37,7 @@ function build() {
   return { organization, website, software, profile, article };
 }
 
-/** Jeder Wert eines `@id`-Schlüssels irgendwo im Baum. */
+/** Every value of an `@id` key anywhere in the tree. */
 function idsIn(value: unknown): string[] {
   if (Array.isArray(value)) return value.flatMap(idsIn);
   if (value && typeof value === "object") {
@@ -114,7 +114,7 @@ describe("Structured Data der öffentlichen Seiten", () => {
     expect(software.url).toBe(ORIGIN);
   });
 
-  // Die Kategorie hat Kasum in #127 so entschieden, sie bleibt. PromptPrinter kostet nichts: ein Angebot, Preis 0.
+  // Kasum decided the category in #127, it stays. PromptPrinter costs nothing: an offer, price 0.
   it("lässt die Kategorie unverändert und bietet die Software nur kostenlos an", () => {
     const { software } = build();
 
@@ -124,13 +124,13 @@ describe("Structured Data der öffentlichen Seiten", () => {
     expect(software.offers[0].description).toContain("open source");
   });
 
-  // Structured Data darf nichts behaupten, was keine Seite zeigt: sameAs nennt nur das Repository, das der Footer
-  // auf jeder öffentlichen Seite verlinkt, und steht nur an der Organisation.
+  // Structured data may not claim anything no page shows: sameAs names only the repository the footer links on every public page, and
+  // stands only at the organisation.
   it("nennt als sameAs genau das Repository aus dem Footer", () => {
     const { organization, website, software, profile } = build();
 
     expect(organization.sameAs).toEqual([REPO_URL]);
-    // Der Footer führt das Repository als ersten seiner Knöpfe (FOOTER_BUTTONS).
+    // The footer carries the repository as the first of its buttons (FOOTER_BUTTONS).
     expect(readFileSync(join(process.cwd(), "src/features/marketing/components/footer.tsx"), "utf8")).toContain(
       '{ href: REPO_URL, label: "GitHub"'
     );

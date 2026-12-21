@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { FRESH_OTP_WINDOW_MS, isRecoverySession } from "./recovery-session";
 
-// Die Schranke der Seite "Neues Passwort" (Audit M-7): getestet wird vor allem,
-// was sie NICHT durchlassen darf. Ein Test, der nur zeigt, dass der Reset-Link
-// funktioniert, ließe jede zu großzügige Änderung unbemerkt.
+// The barrier of the "New password" page: what matters most is what it must NOT let through. A test that only shows the reset link
+// works would let any too-generous change go unnoticed.
 
 const NOW = Date.UTC(2026, 9, 6, 12, 0, 0);
 const sec = (ms: number) => Math.floor(ms / 1000);
@@ -46,7 +45,7 @@ describe("isRecoverySession: was NICHT durchgelassen wird", () => {
 
   it("otp ohne Zeitpunkt, oder mit etwas, das keine Zahl ist: Alter nicht belegbar", () => {
     expect(isRecoverySession([{ method: "otp" }], NOW)).toBe(false);
-    // Als Text, aber frisch: nur die Typprüfung darf das abweisen, nicht das Alter.
+    // As text, but fresh: only the type check may reject this, not the age.
     expect(isRecoverySession([{ method: "otp", timestamp: String(sec(NOW)) }], NOW)).toBe(false);
     expect(isRecoverySession([{ method: "otp", timestamp: Number.NaN }], NOW)).toBe(false);
     expect(isRecoverySession([{ method: "otp", timestamp: null }], NOW)).toBe(false);

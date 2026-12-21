@@ -1,7 +1,6 @@
 /**
- * Der Schreibweg von "Prompt speichern" im Chat (components/save-prompt-button.tsx): als neue Version eines
- * gespeicherten Prompts oder als neuer Prompt, der Projekt und Chat vermerkt. Geschrieben wird mit dem Browser-Client
- * unter RLS.
+ * The write path of "Save prompt" in the chat (components/save-prompt-button.tsx): as a new version of a saved prompt or as a new
+ * prompt that records project and chat. Written with the browser client under RLS.
  */
 import { derivePromptTitle } from "@/shared/lib/saved-prompts";
 import { writeSavedPrompt, type SavedPromptWrite } from "@/shared/lib/saved-prompt-write";
@@ -20,7 +19,7 @@ export async function saveChatPrompt(
   }: {
     userId: string;
     prompt: string;
-    /** Der Prompt, dessen neue Version entsteht; null legt einen neuen an. */
+    /** The prompt whose new version is created; null creates a new one. */
     versionOf: VersionTarget | null;
     projectId?: string | null;
     conversationId?: string | null;
@@ -28,8 +27,7 @@ export async function saveChatPrompt(
   }
 ): Promise<SavedPromptWrite["status"]> {
   if (versionOf) {
-    // Die neue Version ersetzt den Text, den dieser Chat kennt. Steht inzwischen ein anderer in der Zeile, wird
-    // nichts geschrieben.
+    // The new version replaces the text this chat knows. If a different one stands in the row meanwhile, nothing is written.
     const change = { id: versionOf.id, userId, patch: { prompt }, expectedPrompt: versionOf.prompt };
     return (await writeSavedPrompt(supabase, change)).status;
   }

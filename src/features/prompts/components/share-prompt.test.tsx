@@ -11,7 +11,7 @@ import { useShareStatus } from "@/features/prompts/hooks/use-share-status";
 
 const TOKEN = "abcdefghijABCDEFGHIJ0123456789_-";
 
-// Wie in der Karte: den Stand lädt useShareStatus, die Leiste zeigt ihn und meldet Teilen und Widerrufen zurück.
+// As in the card: useShareStatus loads the state, the bar shows it and reports sharing and revoking back.
 function SharePromptCard({ title = "Einladung", content }: { title?: string; content: string }) {
   const { share, setShare, reload } = useShareStatus("p1", true);
   return <SharePrompt promptId="p1" title={title} content={content} share={share} onShareChange={setShare} onReload={reload} />;
@@ -40,7 +40,7 @@ describe("SharePrompt", () => {
 
     expect(screen.getByText(de.share.confirmBody)).toBeInTheDocument();
     expect(screen.queryByText(new RegExp(de.share.riskIntro))).toBeNull();
-    expect(fetchMock).toHaveBeenCalledTimes(1); // nur der Stand, noch nichts geteilt
+    expect(fetchMock).toHaveBeenCalledTimes(1); // only the state, nothing shared yet
 
     fetchMock.mockReturnValueOnce(answer(TOKEN));
     fireEvent.click(screen.getByRole("button", { name: de.share.confirm }));
@@ -57,7 +57,7 @@ describe("SharePrompt", () => {
     expect(screen.getByText(new RegExp(de.share.riskIntro))).toBeInTheDocument();
   });
 
-  // Die Seite unter dem Link zeigt den Titel als Überschrift über dem Text: der Dialog prüft beides.
+  // The page under the link shows the title as a heading above the text: the dialog checks both.
   it("warnt im Dialog auch, wenn nur der Titel persönliche Angaben enthält", async () => {
     fetchMock.mockReturnValueOnce(answer(null));
     render(<SharePromptCard title="Angebot für Anna Muster, anna.muster@beispiel.ch" content="Schreibe ein freundliches Angebot." />);
@@ -80,7 +80,7 @@ describe("SharePrompt", () => {
     expect(await screen.findByText(`${window.location.origin}/shared/${TOKEN}`)).toBeInTheDocument();
   });
 
-  // Der Hook hätte seinen eigenen Fehlschlag-Toast: nach dem Teilen sagt es die Leiste allein, genau einmal.
+  // The hook would have its own failure toast: after sharing the bar says it alone, exactly once.
   it("sagt nicht 'kopiert', wenn die Zwischenablage ablehnt, und meldet es genau einmal", async () => {
     Object.assign(navigator, { clipboard: { writeText: vi.fn(async () => Promise.reject(new Error("denied"))) } });
     fetchMock.mockReturnValueOnce(answer(null));

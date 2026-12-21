@@ -14,13 +14,12 @@ import { PublicRiskAlert } from "@/features/prompts/components/public-risk-alert
 import { writeFailureToast } from "@/features/prompts/lib/write-failure";
 
 /**
- * Den Text eines gespeicherten Prompts an der Karte ändern. Gespeichert wird nur der Text in
- * `outputs`, der Titel bleibt; die Datenbank legt daraus die nächste Version an (Migration 0061). Die Grenze im Feld
- * ist die einer Antwort im Chat, so viel kann Speichern aus dem Chat ohnehin übernehmen. Wurde der Text inzwischen
- * anderswo geändert (shared/lib/saved-prompt-write.ts), schreibt Speichern nichts und lässt den Entwurf stehen. Ist der
- * Prompt geteilt, sagt ein Hinweis, dass die Änderung sofort unter dem Link steht. Kann er geteilt sein (geteilt, Stand
- * unbekannt oder noch unterwegs), fragt die Prüfung auf Schlüssel und persönliche Angaben vor dem Speichern nach.
- * Escape schliesst ohne Änderung sofort und fragt sonst, ob die Änderungen verworfen werden sollen.
+ * Change the text of a saved prompt on the card. Only the text in `outputs` is saved, the title stays; the database creates the next
+ * version from it (migration 0061). The limit in the field is that of a reply in the chat, as much as saving from the chat can take
+ * over anyway. If the text was changed elsewhere meanwhile (shared/lib/saved-prompt-write.ts), saving writes nothing and leaves the
+ * draft standing. If the prompt is shared, a hint says the change stands immediately under the link. If it may be shared (shared,
+ * state unknown or still on the way), the check for keys and personal details asks before saving. Escape closes without a change
+ * at once and otherwise asks whether the changes are to be discarded.
  */
 export function PromptTextEditor({
   promptId,
@@ -35,11 +34,11 @@ export function PromptTextEditor({
   userId: string;
   title: string;
   content: string;
-  /** Der Stand der Freigabe aus der Karte (features/prompts/hooks/use-share-status.ts). */
+  /** The share state from the card (features/prompts/hooks/use-share-status.ts). */
   share: ShareStatus;
   /**
-   * Setzt den neuen Text in der Liste, erst wenn er geschrieben ist: der Verlauf lädt bei einem neuen Text nach und
-   * sähe sonst noch die alte Zahl der Versionen.
+   * Puts the new text in the list only once it is written: the history reloads on a new text and would otherwise still see the old
+   * number of versions.
    */
   onSaved: (content: string) => void;
   onClose: () => void;
@@ -49,7 +48,7 @@ export function PromptTextEditor({
   const { toast } = useToast();
   const fieldId = useId();
   const fieldRef = useRef<HTMLTextAreaElement>(null);
-  // Der Text, den der Editor beim Öffnen übernommen hat: nur auf ihm beruht die Änderung.
+  // The text the editor took over when opening: the change is based on it alone.
   const [base] = useState(content);
   const [text, setText] = useState(content);
   const [confirmingRisks, setConfirmingRisks] = useState(false);
@@ -58,8 +57,8 @@ export function PromptTextEditor({
 
   const next = text.trim() ? text : "";
   const unchanged = next === base;
-  // Steht die Rückfrage, gilt "trotzdem" nur für das, was sie zeigt: wird der Prompt inzwischen als privat gemeldet,
-  // verschwindet sie, und Speichern ist wieder ein gewöhnliches Speichern.
+  // While the confirmation stands, "anyway" applies only to what it shows: if the prompt is reported as private meanwhile, it
+  // disappears, and saving is an ordinary save again.
   const risks = confirmingRisks ? risksBeforeWriting(share, next) : [];
 
   async function save(confirmed: boolean) {
@@ -83,13 +82,13 @@ export function PromptTextEditor({
   }
 
   function handleEscape(e: React.KeyboardEvent<HTMLTextAreaElement>) {
-    // Während einer Eingabehilfe (IME) bricht Escape nur die Zusammensetzung ab. Beim Speichern wartet der Editor.
+    // During an input method (IME) Escape only cancels the composition. While saving the editor waits.
     if (e.key !== "Escape" || e.nativeEvent.isComposing || saving) return;
     if (text === base) {
       onClose();
       return;
     }
-    // Das Ereignis endet hier: die Rückfrage hört selbst auf Escape und schlösse sich sonst sofort wieder.
+    // The event ends here: the confirmation listens to Escape itself and would otherwise close again at once.
     e.stopPropagation();
     setConfirmingDiscard(true);
   }

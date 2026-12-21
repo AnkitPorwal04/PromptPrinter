@@ -36,8 +36,10 @@ export function ChatList({
   basePath = "/chats",
 }: {
   chats: ChatListItem[];
-  /** Owner, fuer das explizite user_id neben RLS (Defense-in-depth). Reicht
-   *  die aufrufende Server-Komponente durch, die den Nutzer ohnehin kennt. */
+  /**
+   * Owner, for the explicit user_id next to RLS (defense in depth). Passed down by the calling server component, which knows the user
+   * anyway.
+   */
   userId: string;
   /** Where a row links to, "/chats" (global) or "/projects/[id]/chats". */
   basePath?: string;
@@ -105,8 +107,7 @@ function ChatRow({
     if (busy) return;
     setBusy(true);
     const supabase = createClient();
-    // Die Dateien der Anhaenge kaskadieren NICHT mit (nur ihre Zeilen), also
-    // die Pfade einsammeln, solange die Zeilen noch da sind.
+    // The attachments' files do NOT cascade (only their rows), so collect the paths while the rows are still there.
     const attachmentPaths = await attachmentPathsOfConversation(supabase, userId, chat.id);
     // Messages (and their attachment rows) cascade away with the conversation
     // (FK on delete cascade).
@@ -115,8 +116,7 @@ function ChatRow({
       .delete()
       .eq("id", chat.id)
       .eq("user_id", userId);
-    // Objekte erst entfernen, wenn die Zeilen wirklich weg sind: bei einem
-    // Fehler stehen sie noch und zeigen auf diese Dateien.
+    // Remove the objects only when the rows are really gone: on an error they are still there and point to these files.
     if (!error) await removeAttachmentObjects(supabase, attachmentPaths);
     setBusy(false);
     if (error) {

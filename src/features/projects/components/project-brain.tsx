@@ -22,24 +22,18 @@ import { BrainFacts, BrainStatus } from "@/features/projects/components/project-
 import { RepoStaleHint } from "@/features/projects/components/repo-stale-hint";
 import type { Messages } from "@/shared/i18n/messages/de";
 
-// Die Kontext-Rail-Karte des Projekt-Gedächtnisses.
+// The context rail card of the project memory.
 //
-// Seit 23.09.2026 die ERSTE Karte der Rail und optisch hervorgehoben (Audit
-// 23.09.2026, P-3): sie stand vorher als vierte Karte ganz unten, unter
-// Anweisungen, Struktur und Dateien, und war damit das am wenigsten sichtbare
-// Element — ausgerechnet das Feature, das PromptPrinter von einem normalen
-// Chat unterscheidet. Weil sie jetzt oben sitzt, bleibt sie im fertigen
-// Zustand kompakt (Zusammenfassung und Stack), die Einzelfelder klappen unter
-// "Details" auf, damit sie die Anweisungen nicht nach unten schiebt.
+// It is the FIRST card of the rail and visually emphasised: as the fourth card at the very bottom, under instructions, structure
+// and files, it would be the least visible element, of all things the feature that sets PromptPrinter apart from an ordinary chat.
+// Because it sits on top, it stays compact in the finished state (summary and stack), the single fields unfold under "Details" so
+// it doesn't push the instructions down.
 //
-// Anders als „Anweisungen" und „Struktur" schreibt diese Karte nicht direkt
-// über den Browser-Client in die Datenbank: project_brains hat nur ein
-// select-Grant (migration 0037), alles Schreibende läuft über
-// /api/projects/[id]/brain. Das ist genau die Grenze, die den Wert der
-// Tabelle ausmacht — die Fakten stammen aus echten Quellen, nicht aus einer
-// Behauptung des Clients.
+// Unlike "Instructions" and "Structure", this card doesn't write into the database directly through the browser client:
+// project_brains has only a select grant (migration 0037), everything that writes goes through /api/projects/[id]/brain. That is
+// exactly the boundary that gives the table its value: the facts come from real sources, not from a claim of the client.
 
-/** Fehlercodes der Route in Text, den ein Mensch lesen will. */
+/** The route's error codes as text a person wants to read. */
 function errorText(code: string | null, m: Messages["projects"]["brain"]): string {
   const errors: Record<string, string> = m.errors;
   return (code && errors[code]) || m.failed;
@@ -54,11 +48,11 @@ export function ProjectBrainCard({
 }: {
   projectId: string;
   brain: ProjectBrain;
-  /** Fingerabdruck der Quellen JETZT, für „hat sich seither etwas geändert?". */
+  /** Fingerprint of the sources NOW, for "has anything changed since?". */
   currentDigest: string;
-  /** Dateien + ggf. Repo, entscheidet ob es überhaupt etwas zu analysieren gibt. */
+  /** Files + repo if any, decides whether there is anything to analyse at all. */
   sourceCount: number;
-  /** Art des Projekts: ein Repository bietet nur ein Softwareprojekt an (#154). */
+  /** The project's kind: a repository is offered only for a software project (#154). */
   kind: ProjectKind;
 }) {
   const t = useT();
@@ -66,30 +60,23 @@ export function ProjectBrainCard({
   const { toast } = useToast();
 
   const [repoUrl, setRepoUrl] = useState(brain.repoUrl ?? "");
-  // Der Serverstatus regiert, solange die Seite frisch ist; `busy` deckt nur
-  // das Fenster zwischen Klick und router.refresh() ab.
+  // The server status rules while the page is fresh; `busy` covers only the window between click and router.refresh().
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
 
-  // Fuer die ANZEIGE (Panel, Hinweise): "sieht nach einer laufenden Analyse
-  // aus", bleibt bis zu BRAIN_ANALYZING_TIMEOUT_MS (10 Minuten) stehen, auch
-  // wenn der Request laengst abgerissen ist — rein informativ, klaert sich
-  // von selbst, sobald das Fenster ablaeuft oder die Seite neu laedt.
+  // For the DISPLAY (panel, hints): "looks like an analysis is running", stays up to BRAIN_ANALYZING_TIMEOUT_MS (10 minutes), even if
+  // the request broke off long ago: purely informative, clears itself as soon as the window expires or the page reloads.
   const running = busy || isAnalysisRunning(brain);
-  // M-12 (Audit 06.09.2026): NUR fuer Eingabefeld und Knopf — die Route
-  // selbst prueft den Status nie und erlaubt "Neu analysieren" bewusst
-  // jederzeit (kein Job-System im Projekt, siehe brain/route.ts). Der Knopf
-  // haengte bisher trotzdem an `running` und blieb dadurch bis zu 10 Minuten
-  // gesperrt, nachdem ein Request abgerissen war — obwohl ein sofortiger
-  // neuer Versuch laengst wieder funktioniert haette, und alle Projekt-Chats
-  // in der Zwischenzeit ohne Gedaechtnis liefen.
+  // ONLY for input field and button: the route itself never checks the status and deliberately allows "Analyse again" at any time (no
+  // job system in the project, see brain/route.ts). If the button hung on `running` it would stay locked for up to 10 minutes after a
+  // request broke off, although an immediate new attempt would work, and all project chats would run without memory meanwhile.
   const blocked = busy;
   const stale = isBrainStale(brain, currentDigest);
   const ready = brain.status === "ready";
   const hasSources = sourceCount > 0 || repoUrl.trim().length > 0;
-  // Ein schon hinterlegtes Repository bleibt sichtbar und entfernbar, auch wenn das Häkchen
-  // "Softwareprojekt" wieder aus ist: nichts verschwindet, was Quelle der Analyse ist.
+  // An already stored repository stays visible and removable even when the "Software project" tick is off again: nothing disappears
+  // that is a source of the analysis.
   const showRepo = kind === "software" || Boolean(brain.repoUrl);
   const general = kind !== "software";
 
@@ -108,8 +95,7 @@ export function ProjectBrainCard({
           code?: string;
           detail?: string;
         };
-        // `detail` ist bereits serverseitig übersetzt und leckt nichts (M-1),
-        // `code` nur als Rückfallebene, falls eine Antwort ohne detail kommt.
+        // `detail` is already translated on the server and leaks nothing, `code` only as a fallback if an answer arrives without detail.
         setError(body.detail ?? errorText(body.code ?? null, t.projects.brain));
         return;
       }
@@ -152,9 +138,7 @@ export function ProjectBrainCard({
       className="relative overflow-hidden rounded-2xl border border-accent/30 bg-surface-raised p-4"
       aria-label={t.projects.brain.label}
     >
-      {/* Ein leiser Akzentschimmer oben, damit die Karte als das Besondere
-          dieser Rail lesbar ist, ohne laut zu werden (DESIGN.md: felt, not
-          seen). */}
+      {/* A quiet accent shimmer on top so the card reads as the special one of this rail without getting loud (DESIGN.md: felt, not seen). */}
       <div
         aria-hidden
         className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-linear-to-b from-accent-subtle to-transparent"
@@ -183,7 +167,7 @@ export function ProjectBrainCard({
 
         {running ? (
           <div className="flex items-center gap-3 py-1">
-            {/* Finn liest sich ein — derselbe State wie beim Recherchieren. */}
+            {/* Finn reads himself in: the same state as when researching. */}
             <Mascot state="researching" size={36} className="shrink-0" />
             <div className="min-w-0">
               <p className="text-[12.5px] text-foreground">{t.projects.brain.reading}</p>
@@ -245,9 +229,7 @@ export function ProjectBrainCard({
               placeholder={t.projects.brain.repoPlaceholder}
               className="h-8 w-full rounded-md border border-border bg-surface px-2.5 text-[12.5px] text-foreground placeholder:text-tertiary transition-colors focus:border-ring focus:outline-hidden focus:ring-2 focus:ring-ring/20 disabled:opacity-60"
             />
-            {/* Nur oeffentliche Repos: alles andere braeuchte dauerhaften Zugriff
-                auf fremden Quellcode auf dem Server, das ist eine eigene
-                Vertrauensfrage und keine Erweiterung dieses Feldes. */}
+            {/* Public repos only: anything else would need permanent access to foreign source code on the server, that is a question of trust of its own and no extension of this field. */}
             <p className="text-[12px] leading-relaxed text-secondary">
               {t.projects.brain.repoHint}
             </p>
@@ -255,8 +237,7 @@ export function ProjectBrainCard({
         )}
 
         <Button
-          // Vor der ersten Analyse und bei veralteten Quellen ist das DIE
-          // Aktion der Karte, sonst ein ruhiges Nachladen.
+          // Before the first analysis and with outdated sources this is THE action of the card, otherwise a calm refresh.
           variant={ready && !stale ? "ghost" : "accent"}
           size="sm"
           onClick={() => void analyze()}

@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { ProductShowcase } from "./product-showcase";
 
 describe("Vorschau des Arbeitsplatzes", () => {
-  // FadeIn wartet mit whileInView auf einen IntersectionObserver, den jsdom nicht kennt.
+  // FadeIn waits with whileInView for an IntersectionObserver that jsdom doesn't have.
   beforeAll(() => {
     vi.stubGlobal(
       "IntersectionObserver",
@@ -21,7 +21,7 @@ describe("Vorschau des Arbeitsplatzes", () => {
     vi.unstubAllGlobals();
   });
 
-  // Den Umschalter gibt es zweimal, in der verkleinerten Sidebar und für schmale Bildschirme.
+  // The switcher exists twice, in the shrunken sidebar and for narrow screens.
   const pills = (name: string) => screen.getAllByRole("button", { name });
   const pressed = (name: string) => pills(name).map((pill) => pill.getAttribute("aria-pressed"));
 

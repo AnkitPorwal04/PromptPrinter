@@ -5,8 +5,8 @@ import { useT } from "@/shared/i18n/provider";
 import { cn } from "@/shared/lib/utils";
 
 /**
- * Der Hinweis an einer Antwort, die nicht zu Ende ist (`done.truncated`). `advice`: an der neuesten Antwort, dort sagt
- * er auch, was hilft. Ältere lassen sich nicht neu erzeugen.
+ * The notice on a reply that is not complete (`done.truncated`). `advice`: on the newest reply, where it also says what helps.
+ * Older ones can't be regenerated.
  */
 export function TruncatedNote({ advice = false, className }: { advice?: boolean; className?: string }) {
   const t = useT();

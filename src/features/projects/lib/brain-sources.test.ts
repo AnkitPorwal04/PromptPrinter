@@ -1,16 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { collectBrainSources, digestOfSources } from "@/features/projects/lib/brain-sources";
 
-// Das GitHub-Modul wird hier NICHT gemockt, sondern nur `fetch` gestubbt —
-// der echte fetchRepoSnapshot laeuft also mit, inklusive parseGithubRepoUrl,
-// Signal-Dateiauswahl und Fehlerabbildung.
+// The GitHub module is NOT mocked here, only `fetch` is stubbed: the real fetchRepoSnapshot runs along, including
+// parseGithubRepoUrl, signal file selection and error mapping.
 //
-// Das ist nicht nur realistischer, es umgeht auch ein Vitest-Artefakt in
-// diesem Setup: ein vi.fn(), dessen Implementierung ablehnt, wird bei
-// vorhandenem beforeEach-Hook als unbehandelte Rejection gemeldet, selbst
-// wenn der Aufrufer sie nachweislich faengt (mit einer instrumentierten
-// Reproduktion geprueft: ein Aufruf, Fehler korrekt gefangen, Test trotzdem
-// rot). Ein gestubbtes fetch hat das Problem nicht.
+// That is not only more realistic, it also avoids a vitest artefact in this setup: a vi.fn() whose implementation rejects is
+// reported as an unhandled rejection when a beforeEach hook exists, even if the caller demonstrably catches it (verified with an
+// instrumented reproduction: one call, error caught correctly, test red anyway). A stubbed fetch doesn't have the problem.
 
 type Row = { id: string; name: string; storage_path: string; size_bytes: number };
 
@@ -170,8 +166,8 @@ describe("collectBrainSources", () => {
     expect(result.input.images[0].mediaType).toBe("image/webp");
   });
 
-  // Bilder sind der teuerste Teil einer Analyse, und der Grenznutzen faellt
-  // schnell: der dritte Screenshot derselben App zeigt dieselbe Design-Sprache.
+  // Images are the most expensive part of an analysis, and the marginal benefit falls quickly: the third screenshot of the same app
+  // shows the same design language.
   it("caps how many screenshots enter one analysis", async () => {
     const rows: Row[] = Array.from({ length: 6 }, (_, i) => ({
       id: `${i}`,
@@ -186,7 +182,7 @@ describe("collectBrainSources", () => {
       options
     );
     expect(result.input.images).toHaveLength(3);
-    // Und behauptet nicht, die uebrigen seien eingeflossen.
+    // And doesn't claim the rest flowed in.
     expect(result.sources.filter((s) => s.kind === "image")).toHaveLength(3);
   });
 
@@ -231,7 +227,7 @@ describe("collectBrainSources", () => {
 
     const total = result.input.documents.reduce((sum, d) => sum + d.text.length, 0);
     expect(total).toBeLessThanOrEqual(60_000);
-    // Und jede Einzeldatei bleibt unter ihrer eigenen Grenze.
+    // And every single file stays under its own limit.
     for (const doc of result.input.documents) expect(doc.text.length).toBeLessThanOrEqual(12_000);
   });
 
@@ -261,17 +257,14 @@ describe("collectBrainSources", () => {
       "proj1",
       { projectName: "Demo", repoUrl: "https://evil.com/a/b" }
     );
-    // Kein einziger Netzzugriff: die URL scheitert schon an
-    // parseGithubRepoUrl, es wird gar nicht erst versucht.
+    // Not a single network access: the URL already fails at parseGithubRepoUrl, no attempt is made.
     expect(fetchMock).not.toHaveBeenCalled();
     expect(result.input.repo).toBeNull();
     expect(result.repoUrl).toBeNull();
   });
 
-  // Ein fehlgeschlagener Repo-Import ist etwas anderes als eine nicht lesbare
-  // Datei: das Repo war eine ausdrueckliche Nutzerangabe. Still ohne es
-  // weiterzurechnen wuerde ein Ergebnis liefern, das jemand fuer "das Repo
-  // wurde analysiert" haelt.
+  // A failed repo import is something other than an unreadable file: the repo was an explicit statement by the user. Quietly
+  // carrying on without it would deliver a result someone takes for "the repo was analysed".
   it("lets a failed repository import surface instead of silently continuing", async () => {
     for (const response of githubResponses([], 404)) {
       fetchMock.mockResolvedValueOnce(response);

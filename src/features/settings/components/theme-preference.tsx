@@ -30,9 +30,8 @@ export function ThemePreference() {
   const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const activeIndex = mounted ? OPTIONS.findIndex((o) => o.value === theme) : -1;
-  // Vor der Hydration (oder bei einem unbekannten Theme-Wert) muss trotzdem
-  // GENAU ein Radio im Tab-Index stehen, sonst laesst sich die Gruppe per
-  // Tastatur gar nicht erst erreichen.
+  // Before hydration (or with an unknown theme value) EXACTLY one radio must still stand in the tab index, otherwise the group can't
+  // be reached by keyboard at all.
   const focusableIndex = activeIndex === -1 ? 0 : activeIndex;
 
   function selectAndFocus(index: number) {
@@ -40,11 +39,9 @@ export function ThemePreference() {
     setTheme(OPTIONS[index].value);
   }
 
-  // B-10 (Audit 06.09.2026, zweiter Durchgang): `role="radiogroup"` +
-  // `role="radio"` versprachen das WAI-ARIA Radio-Group-Pattern (Pfeiltasten
-  // wechseln die Auswahl, nur EIN Radio steht im Tab-Index) — jeder Button
-  // war aber einzeln per Tab erreichbar, und keine Taste tat etwas. Eine
-  // Attrappe des Musters, nicht das Muster selbst.
+  // `role="radiogroup"` + `role="radio"` promise the WAI-ARIA radio-group pattern (arrow keys switch the selection, only ONE radio in
+  // the tab index): so each button must not be reachable by Tab individually, and a key must do something. A prop of the pattern,
+  // not the pattern itself, would be a sham.
   function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     let next: number | null = null;
     if (event.key === "ArrowRight" || event.key === "ArrowDown") {

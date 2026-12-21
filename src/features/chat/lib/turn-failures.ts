@@ -4,8 +4,7 @@ import type { classifyLlmFailure } from "@/server/llm";
 import type { Messages } from "@/shared/i18n/messages/de";
 import { fmt } from "@/shared/i18n/format";
 
-// Wie ein abgewiesener oder gescheiterter Chat-Zug beim Nutzer ankommt: deutsch, handlungsleitend,
-// nie mit dem Rohtext des Anbieters. Aus api/chat/route.ts herausgeloest (M7).
+// How a rejected or failed chat turn reaches the user: actionable, never with the provider's raw text.
 
 // A German, actionable detail for the validation failures a real client can
 // actually produce. Everything else stays generic. The rest of QA finding
@@ -26,10 +25,8 @@ export function describeValidationFailure(
   return m.unprocessableReload;
 }
 
-// Wie ein abgelehnter Anhang beim Nutzer ankommt. Der Dateiname steht bewusst
-// NICHT in der Meldung: die Oberflaeche kennt ihn und prueft Format und Groesse
-// ohnehin schon vor dem Senden, hier landet nur, was ein direkter POST oder ein
-// alter Tab an dieser Pruefung vorbeigeschmuggelt hat.
+// How a rejected attachment reaches the user. The file name is deliberately NOT in the message: the interface knows it and checks
+// format and size before sending anyway; only what a direct POST or an old tab smuggled past that check lands here.
 export function describeAttachmentError(code: AttachmentErrorCode, m: Messages["api"]): string {
   switch (code) {
     case "unsupported":
@@ -45,7 +42,7 @@ export function describeAttachmentError(code: AttachmentErrorCode, m: Messages["
   }
 }
 
-// German, non-leaking text for a failed model call (QA finding U-4). The
+// German, non-leaking text for a failed model call. The
 // route used to embed err.message verbatim into the client-visible detail —
 // raw provider text like "Z.ai 429: Rate limit exceeded for model
 // glm-4.5-air", English mid a German product and a small disclosure of which

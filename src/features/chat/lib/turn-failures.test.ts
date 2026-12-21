@@ -3,8 +3,7 @@ import { describeAttachmentError, describeLlmFailure, describeValidationFailure 
 import { de } from "@/shared/i18n/messages/de";
 import { MAX_ATTACHMENTS_PER_MESSAGE, MAX_USER_MESSAGE_CHARS } from "@/shared/lib/chat-limits";
 
-// Wie ein abgewiesener oder gescheiterter Zug beim Nutzer ankommt (aus api/chat/route.ts herausgelöst,
-// Betriebs-Audit M7). Wichtig ist, was NICHT durchkommt: der Rohtext des Anbieters.
+// How a rejected or failed turn reaches the user. What matters is what does NOT get through: the provider's raw text.
 
 const m = de.api;
 
@@ -32,7 +31,7 @@ describe("describeValidationFailure", () => {
     expect(describeValidationFailure([{ code: "invalid_type", path: ["messages"] }], m, "de-CH")).toBe(
       m.unprocessableReload
     );
-    // Zu groß, aber nicht eine Nachricht: kein Hinweis auf die Nachrichtenlänge.
+    // Too big, but not a message: no hint about message length.
     expect(describeValidationFailure([{ code: "too_big", path: ["messages"] }], m, "de-CH")).toBe(
       m.unprocessableReload
     );

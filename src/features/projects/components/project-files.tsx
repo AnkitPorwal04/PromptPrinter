@@ -20,10 +20,9 @@ import { useLocale, useT } from "@/shared/i18n/provider";
 import { LOCALE_TAGS } from "@/shared/i18n/locales";
 import { fmt } from "@/shared/i18n/format";
 
-// Workspace-Dateien (REDESIGN.md, Phase 4): kleine Text-Kontextdateien, die
-// buildProjectContext direkt in jeden Projekt-Chat injiziert. Bewusst eng,
-// kein Dateimanager, sondern gezielter Kontext. Upload/Delete laufen direkt
-// über den Browser-Client (RLS-scoped), keine eigene API-Route nötig.
+// Workspace files (REDESIGN.md, phase 4): small text context files that buildProjectContext injects directly into every project
+// chat. Deliberately narrow, no file manager but targeted context. Upload/delete run directly through the browser client
+// (RLS-scoped), no API route of their own needed.
 
 export function ProjectFiles({
   projectId,
@@ -31,7 +30,7 @@ export function ProjectFiles({
   initialFiles,
 }: {
   projectId: string;
-  /** Owner, fuer das explizite user_id neben RLS (Defense-in-depth). */
+  /** Owner, for the explicit user_id next to RLS (defense in depth). */
   userId: string;
   initialFiles: ProjectFile[];
 }) {
@@ -68,16 +67,14 @@ export function ProjectFiles({
       setError(t.projects.fileUnsupported);
       return;
     }
-    // Pro Art, nicht pro Datei: ein Lockfile darf gross sein, ein Screenshot
-    // noch groesser, eine Konfigurationsdatei nicht (maxBytesFor).
+    // Per kind, not per file: a lockfile may be large, a screenshot larger still, a configuration file not (maxBytesFor).
     const maxBytes = maxBytesFor(file.name);
     if (file.size > maxBytes) {
       setError(fmt(t.projects.fileTooLarge, { size: size(maxBytes) }));
       return;
     }
-    // Die Summe ist die eigentliche Schranke, seit Einzeldateien 2 MB gross
-    // sein duerfen. Lokal geprueft fuer sofortige Rueckmeldung; migration
-    // 0038's Trigger haelt sie tatsaechlich (zwei Tabs zaehlen unabhaengig).
+    // The sum is the real barrier, since single files may be 2 MB. Checked locally for instant feedback; migration 0038's trigger
+    // actually holds it (two tabs count independently).
     const usedBytes = files.reduce((sum, f) => sum + f.sizeBytes, 0);
     if (usedBytes + file.size > MAX_PROJECT_FILE_BYTES) {
       setError(fmt(t.projects.storageFull, { size: size(MAX_PROJECT_FILE_BYTES) }));
@@ -197,7 +194,7 @@ export function ProjectFiles({
 
     try {
       const supabase = createClient();
-      // DB row first, storage object second (QA finding F-10). The old order
+      // DB row first, storage object second. The old order
       // was the wrong way round: if the storage.remove() succeeded but the
       // delete() below failed, the row stayed behind pointing at an object
       // that no longer existed — the file kept showing in the rail, silently
@@ -257,7 +254,7 @@ export function ProjectFiles({
                 type="button"
                 onClick={() => setPendingDelete(f)}
                 aria-label={fmt(t.projects.deleteFileLabel, { name: f.name })}
-                // Permanently visible below md (QA finding K-2), same reasoning
+                // Permanently visible below md, same reasoning
                 // as chat-list.tsx's row actions: a hover-only reveal leaves
                 // touch devices with no dependable way to see this button.
                 className="touch-hit relative flex h-6 w-6 shrink-0 items-center justify-center rounded text-muted-foreground opacity-100 transition-opacity hover:text-destructive focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100"
@@ -291,12 +288,7 @@ export function ProjectFiles({
         {atLimit ? t.projects.limitReached : t.projects.uploadFile}
       </Button>
 
-      {/* Kein Format/Groessen-Hinweistext mehr (auf Zuruf, 2026-09-28): der
-          Knopf "Datei hochladen" ist selbsterklaerend, eine erklaerende
-          Zeile darunter war ueberfluessige Erklaerung von etwas
-          Offensichtlichem. Der native accept-Filter (ALLOWED_FILE_EXTENSIONS
-          oben) und die Fehlermeldung bei einem abgelehnten Upload bleiben die
-          eigentliche Führung. */}
+      {/* No format/size hint text: the "Upload file" button is self-explanatory, an explanatory line below would explain the obvious. The native accept filter (ALLOWED_FILE_EXTENSIONS above) and the error message on a rejected upload remain the real guidance. */}
       {error && <p className="mt-2 text-[12px] text-destructive">{error}</p>}
 
       <ConfirmDialog

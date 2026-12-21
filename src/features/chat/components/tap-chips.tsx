@@ -1,7 +1,6 @@
 "use client";
 
-// Die Tippfläche für das Verfeinern (#245): eine runde Fläche von mindestens 44 px Höhe, per Tastatur
-// erreichbar, mit sichtbarem Fokus.
+// The tap target for refining (#245): a round surface at least 44 px high, reachable by keyboard, with visible focus.
 export function TapChip({ children, onClick }: { children: string; onClick: () => void }) {
   return (
     <button

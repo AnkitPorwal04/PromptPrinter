@@ -2,9 +2,9 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { AuthExperienceShell } from "./auth-experience-shell";
 
-// Anmelden, Registrieren und das Zurücksetzen des Passworts teilen diese Hülle. Wo der Server die Seite rendert,
-// muss das Formular ab dem ersten Bild sichtbar sein: auf dem Handy ist ein Absatz darin das grösste Element der
-// Seite, und ein Einstieg mit opacity 0 hielte ihn bis nach dem Hydrieren zurück.
+// Sign-in, sign-up and password reset share this shell. Where the server renders the page, the form must be visible from the
+// first paint: on a phone a paragraph in it is the largest element of the page, and an entrance with opacity 0 would hold it back
+// until after hydration.
 
 describe("AuthExperienceShell", () => {
   it("zeigt das Formular ohne opacity 0, mit dem CSS-Einstieg", () => {

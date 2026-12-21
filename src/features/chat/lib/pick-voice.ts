@@ -1,5 +1,4 @@
-// Die Stimme der Sprachausgabe, ausgelagert aus voice-bar.tsx (Betriebs-Audit, Folgesitzung
-// 2026-10-07, Dateigroesse): reine Funktion, deshalb einzeln pruefbar.
+// The speech output's voice, split out of voice-bar.tsx: a pure function, so it can be tested alone.
 
 /**
  * Picks a voice in the app's language if the platform has one (preferring an

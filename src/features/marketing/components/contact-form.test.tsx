@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
-// Der Prüfdienst ist ersetzt: das Widget meldet sofort ein Token, sobald ein
-// Schlüssel "gesetzt" ist. So lässt sich beides prüfen, mit und ohne Captcha.
+// The verification service is replaced: the widget reports a token at once as soon as a key is "set". That way both cases can be
+// checked, with and without captcha.
 const widget = vi.hoisted(() => ({ siteKey: undefined as string | undefined, autoToken: true }));
 
 vi.mock("@/shared/ui/turnstile-widget", async () => {
@@ -25,7 +25,7 @@ import { LEGAL } from "@/shared/lib/legal";
 import { ContactForm } from "./contact-form";
 
 const fetchMock = vi.fn();
-// Wie die Route antwortet: Erfolg als JSON, eine Absage als problem+json.
+// How the route answers: success as JSON, a rejection as problem+json.
 const reply = (body: unknown, status = 200, type = "application/json") =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": type } });
 
@@ -112,8 +112,8 @@ describe("ContactForm", () => {
     expect(screen.queryByText("Received, thank you.")).toBeNull();
   });
 
-  // Gesendet ist nur, was die Route als JSON mit `ok: true` bestätigt (#484). Die Anmeldeseite eines WLANs oder ein
-  // Proxy antworten auch mit 200, aber mit einer HTML-Seite.
+  // Only what the route confirms as JSON with `ok: true` counts as sent (#484). A Wi-Fi's sign-in page or a proxy also answers with
+  // 200, but with an HTML page.
   it.each([
     [
       "200 mit einer HTML-Seite",

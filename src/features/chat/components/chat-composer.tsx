@@ -233,13 +233,7 @@ export function ChatComposer({
           </Button>
         )}
       </div>
-      {/* EU-KI-Verordnung Art. 50 Abs. 1, anwendbar seit 2. August 2026: wer
-          mit einem KI-System spricht, muss das spaetestens bei der ersten
-          Interaktion erfahren, ausser es ist offensichtlich. Ein Delfin als
-          Maskottchen macht es nicht offensichtlich. Der Satz steht deshalb
-          dauerhaft hier, also auch in der leeren Ansicht vor der ersten
-          Nachricht, und ist bewusst keine "Enter sendet"-Chrome (siehe oben):
-          er ist eine Pflichtangabe (Rechts-Audit 28.09.2026). */}
+      {/* EU AI Act Art. 50(1), applicable since 2 August 2026: whoever talks to an AI system must learn that at the latest at the first interaction, unless it is obvious. A dolphin as a mascot doesn't make it obvious. So the sentence stays permanently here, also in the empty view before the first message, and is deliberately no "Enter sends" chrome (see above): it is a mandatory disclosure. */}
       <p className="mt-2 text-center text-[12px] leading-snug text-tertiary">
         {t.chat.aiDisclosure}
       </p>

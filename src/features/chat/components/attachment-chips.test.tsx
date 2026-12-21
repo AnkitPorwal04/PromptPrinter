@@ -95,7 +95,7 @@ describe("MessageAttachments", () => {
     );
   });
 
-  // Ohne Adresse (die Vorschau liess sich nicht erzeugen) bleibt der Name.
+  // Without an address (the preview could not be created) the name stays.
   it("falls back to a chip when an image has no url", () => {
     render(<MessageAttachments attachments={[{ ...image, url: undefined }]} />);
     expect(screen.queryByRole("link")).not.toBeInTheDocument();

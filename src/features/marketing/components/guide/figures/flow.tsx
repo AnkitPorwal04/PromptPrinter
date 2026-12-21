@@ -3,15 +3,15 @@ import { ArrowRight } from "lucide-react";
 import { Figure } from "@/features/marketing/components/guide/guide-blocks";
 import { cn } from "@/shared/lib/utils";
 
-// Eine Abfolge von Stationen mit Pfeilen dazwischen: am Handy untereinander, ab `sm` nebeneinander. Grundlage der
-// meisten Ablaufbilder der Anleitung.
+// A sequence of stations with arrows between: stacked on a phone, side by side from `sm`. The basis of most of the guide's flow
+// figures.
 
 export type FlowStep = {
   name: string;
   text: string;
-  /** Was auf dem Weg zur nächsten Station passiert; steht am Pfeil. */
+  /** What happens on the way to the next station; stands at the arrow. */
   then?: string;
-  /** Die Station, um die es geht, ist hervorgehoben. */
+  /** The station in question is highlighted. */
   focus?: boolean;
 };
 

@@ -1,21 +1,15 @@
-// Die Vergleichsseiten unter /compare, an EINER Stelle: die Übersicht, jede
-// einzelne Seite, die Sitemap und llms.txt lesen dieses Array.
+// The comparison pages under /compare, in ONE place: the overview, every single page, the sitemap and llms.txt read this array.
 //
-// ─── Regeln für den Inhalt ─────────────────────────────────────────────────
-// 1. Verglichen wird mit einer ARBEITSWEISE, nicht mit einem einzelnen
-//    Produkt. Über ChatGPT, Claude oder Gemini steht hier nur, was
-//    für die ganze Gattung gilt und sich nicht mit dem nächsten Update ändert.
-//    Preise, Limits und Funktionen fremder Produkte gehören nicht hierher:
-//    sie veralten, und eine falsche Angabe über einen Mitbewerber ist
-//    unlautere vergleichende Werbung (Schweiz: Art. 3 Abs. 1 lit. e UWG).
-// 2. Jede Seite sagt, wann der ANDERE Weg der bessere ist. Das ist dasselbe
-//    Versprechen wie auf /about ("I tell you what it can't do").
-// 3. Über PromptPrinter steht nur, was der Code hält. PromptPrinter kostet
-//    nichts, deshalb steht hier kein Preis und kein Plan (PRICE_ROW unten).
+// Rules for the content:
+// 1. The comparison is with a WAY OF WORKING, not with a single product. About ChatGPT, Claude or Gemini only what holds for the
+//    whole kind and doesn't change with the next update is said here. Prices, limits and features of foreign products don't belong
+//    here: they age, and a wrong statement about a competitor is unfair comparative advertising (Switzerland: Art. 3(1)(e) UWG).
+// 2. Every page says when the OTHER way is the better one. That is the same promise as on /about ("I tell you what it can't do").
+// 3. About PromptPrinter only what the code holds is said. PromptPrinter costs nothing, so no price and no plan stand here
+//    (PRICE_ROW below).
 //
-// Alle Texte sind einfache Strings, kein JSX: dieselben Fragen und Antworten
-// gehen als FAQPage-JSON-LD an Suchmaschinen, und das muss wörtlich das sein,
-// was auf der Seite steht.
+// All texts are plain strings, no JSX: the same questions and answers go to search engines as FAQPage JSON-LD, and that must be
+// literally what stands on the page.
 
 export type ComparisonRow = {
   topic: string;
@@ -30,28 +24,28 @@ export type ComparisonSection = {
 
 export type Comparison = {
   slug: string;
-  /** ISO-Datum, an dem diese Adresse zum ersten Mal erreichbar war (datePublished). */
+  /** ISO date on which this address was first reachable (datePublished). */
   published: string;
-  /** Die Frage, als h1 und als Seitentitel. */
+  /** The question, as h1 and as page title. */
   question: string;
-  /** Kurzform für Übersicht, Breadcrumb und llms.txt. */
+  /** Short form for overview, breadcrumb and llms.txt. */
   label: string;
-  /** Meta-Beschreibung und Teaser auf der Übersicht. */
+  /** Meta description and teaser on the overview. */
   summary: string;
-  /** Die Antwort in drei Sätzen, direkt unter der h1. */
+  /** The answer in three sentences, directly below the h1. */
   answer: string;
-  /** Spaltenkopf der Alternative in der Tabelle. */
+  /** Column head of the alternative in the table. */
   other: string;
   rows: ComparisonRow[];
   sections: ComparisonSection[];
-  /** Passende Hilfe-Artikel und Seiten, am Ende verlinkt. */
+  /** Matching help articles and pages, linked at the end. */
   related: { href: string; label: string }[];
 };
 
-/** Wann die Vergleiche zuletzt inhaltlich geprüft wurden. */
+/** When the comparisons were last checked in content. */
 export const COMPARISONS_UPDATED = "2026-11-30";
 
-/** Die Zeile "Cost" in jeder Tabelle, an einer Stelle, damit die Vergleiche dasselbe sagen wie /open-source. */
+/** The "Cost" row in every table, in one place, so the comparisons say the same as /open-source. */
 const PRICE_ROW = "Free and open source: three prompts free, then with your own API key";
 
 export const COMPARISONS: Comparison[] = [

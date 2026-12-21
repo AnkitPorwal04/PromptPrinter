@@ -15,8 +15,8 @@ import { adoptPrefilledValue } from "@/features/auth/lib/prefilled-input";
 const emailSchema = z.string().email("Please enter a valid email address");
 
 /**
- * "Forgot your password?", rechte Spalte der Auth-Hülle. Der Link zum Zurücksetzen läuft über /auth/callback, das auf die
- * Seite "Set a new password" weiterleitet. Mit Site-Key geht das Turnstile-Token mit.
+ * "Forgot your password?", right column of the auth shell. The reset link goes through /auth/callback, which redirects to the "Set a
+ * new password" page. With a site key the Turnstile token goes along.
  */
 export function RequestPasswordResetExperience() {
   const [email, setEmail] = useState("");
@@ -25,8 +25,8 @@ export function RequestPasswordResetExperience() {
   const [sent, setSent] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
 
-  // Einmal nach dem Hydrieren: die Seite kommt statisch mit Formular, eine schon eingetragene Adresse kommt in den
-  // State (lib/prefilled-input.ts).
+  // Once after hydration: the page arrives statically with the form, an address already entered goes into state
+  // (lib/prefilled-input.ts).
   useEffect(() => {
     adoptPrefilledValue(emailRef.current, setEmail);
   }, []);
@@ -50,9 +50,8 @@ export function RequestPasswordResetExperience() {
     setLoading(true);
     try {
       const result = await postAuthAction({ action: "reset-password", email }, captcha.token);
-      // Die Route antwortet immer gleich, auch im Mail-Cooldown und für eine unbekannte
-      // Adresse. Hier landen nur noch das Limit je Adresse und eine fehlgeschlagene
-      // Mensch-Prüfung, beide sagen nichts über das Konto.
+      // The route always answers the same, also during the mail cooldown and for an unknown address. Only the per-address limit and a
+      // failed human check end up here; neither says anything about the account.
       if (!result.ok) {
         setError(result.message);
         captcha.refresh();

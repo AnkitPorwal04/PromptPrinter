@@ -5,10 +5,10 @@ import { GUIDE_SOURCES, type GuideSourceId } from "@/features/marketing/lib/guid
 import { Mascot } from "@/shared/brand/mascot";
 import type { MascotState } from "@/shared/brand/mascot-states";
 
-// Die Bausteine eines Kapitels der Prompting-Anleitung. Fliesstext (p, ul, ol, h3) gestaltet `.guide-prose` in
-// globals.css; die Bausteine hier bringen ihre Klassen selbst mit, sie stehen in der Utility-Ebene und gewinnen.
+// The building blocks of a chapter of the prompting guide. Running text (p, ul, ol, h3) is styled by `.guide-prose` in globals.css;
+// the blocks here bring their own classes, they sit in the utility layer and win.
 
-/** Ein Abschnitt: Titel und id kommen aus guide-nav.ts, damit Inhaltsverzeichnis und Seite nicht auseinanderlaufen. */
+/** A section: title and id come from guide-nav.ts so the table of contents and the page don't drift apart. */
 export function Section({ chapter, id, children }: { chapter: GuideChapter; id: string; children: ReactNode }) {
   const section = guideSection(chapter, id);
   return (
@@ -26,7 +26,7 @@ export function Section({ chapter, id, children }: { chapter: GuideChapter; id: 
   );
 }
 
-/** Die Fundstelle einer Aussage: ein kleiner Link zur Anleitung des Anbieters. */
+/** The source of a statement: a small link to the provider's guide. */
 export function Cite({ id }: { id: GuideSourceId }) {
   const source = GUIDE_SOURCES[id];
   return (
@@ -42,7 +42,7 @@ export function Cite({ id }: { id: GuideSourceId }) {
   );
 }
 
-/** Ein Hinweis von Finn, mit dem Ausdruck, der zum Inhalt passt. */
+/** A note from Finn, with the expression that fits the content. */
 export function FinnNote({ state, title, children }: { state: MascotState; title: string; children: ReactNode }) {
   return (
     <aside className="mt-8 mb-8 flex gap-4 rounded-2xl border border-border bg-accent-subtle p-4">
@@ -73,7 +73,7 @@ export function Checklist({ items }: { items: ReactNode[] }) {
   );
 }
 
-/** Eine Übung: die Aufgabe offen, die Hilfe zum Vergleichen hinter einem Klick (natives <details>, ohne JavaScript). */
+/** An exercise: the task open, the help to compare behind a click (native <details>, without JavaScript). */
 export function Exercise({ title, answerLabel, answer, children }: { title: string; answerLabel: string; answer: ReactNode; children: ReactNode }) {
   return (
     <div className="card-surface mt-6 mb-6 p-5">
@@ -91,7 +91,7 @@ export function Exercise({ title, answerLabel, answer, children }: { title: stri
   );
 }
 
-/** Eine Abbildung mit Bildunterschrift. */
+/** A figure with caption. */
 export function Figure({ caption, children }: { caption: ReactNode; children: ReactNode }) {
   return (
     <figure className="mt-8 mb-8">

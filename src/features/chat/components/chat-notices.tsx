@@ -7,8 +7,7 @@ import { formatRetryDelay } from "@/features/chat/lib/chat-wire";
 import { useLocale, useT } from "@/shared/i18n/provider";
 import { fmt } from "@/shared/i18n/format";
 
-// Die Hinweise unter dem Verlauf: fehlender Key, Fehler mit "Erneut senden", abgelehnter Anhang, Warnung beim
-// Speichern. Reine Darstellung. Aus chat.tsx herausgeloest (M7).
+// The notices below the history: missing key, error with "Resend", rejected attachment, warning when saving. Pure presentation.
 export function ChatNotices({
   keyRequired,
   keyNoticeReason = null,
@@ -24,11 +23,11 @@ export function ChatNotices({
   persistWarning,
 }: {
   keyRequired: boolean;
-  /** Ein Satz über dem Key-Hinweis, etwa "Gratis-Rahmen heute aufgebraucht". */
+  /** A sentence above the key notice, such as "Free allowance used up today". */
   keyNoticeReason?: string | null;
   onKeyConnected: () => void;
   consentRequired: boolean;
-  /** Die Zustimmung ist gespeichert: Hinweis weg, die wartende Nachricht senden. */
+  /** The consent is stored: notice gone, send the waiting message. */
   onConsentGranted: () => Promise<void> | void;
   error: string | null;
   retryAfter: number | null;

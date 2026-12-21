@@ -111,7 +111,7 @@ describe("UpdatePasswordExperience", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("different from the old one");
   });
 
-  // #408: nur bekannte Fehler bekommen ihren Satz, der Wortlaut von Supabase und Browser erscheint nie.
+  // #408: only known errors get their sentence; the wording of Supabase and the browser never appears.
   const HTML_PARSE_ERROR = 'Unexpected token \'<\', "<!DOCTYPE "... is not valid JSON';
 
   it.each([
@@ -163,8 +163,8 @@ describe("UpdatePasswordExperience", () => {
     expect(refresh).toHaveBeenCalled();
   });
 
-  // Die Seite rendert das Formular auf dem Server, React hydriert danach: was bis dahin in beiden Feldern stand
-  // (getippt oder vom Passwort-Manager vorgeschlagen), übernimmt sie (lib/prefilled-input.ts).
+  // The page renders the form on the server, React hydrates afterwards: what was in both fields until then (typed or suggested by the
+  // password manager) it adopts (lib/prefilled-input.ts).
   it("übernimmt beide Passwörter von vor dem Hydrieren", async () => {
     updateUser.mockResolvedValue({ error: null });
     const { hydrationErrors } = await renderStaticPage(<UpdatePasswordExperience email="user@example.com" />, {

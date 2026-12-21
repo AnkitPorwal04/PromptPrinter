@@ -48,10 +48,10 @@ const BUTTON_ROW =
   "flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-border bg-surface-raised text-[14px] font-medium text-foreground transition-colors hover:bg-surface-hover disabled:pointer-events-none disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/50";
 
 /**
- * "Continue with Google / GitHub", Supabase OAuth (PKCE). Der Anbieter leitet auf /auth/callback zurück, das den Code
- * einlöst und auf `?next=` der Seite weiterleitet; das Ziel wird erst beim Klick gelesen (lib/location-search.ts),
- * weil die Seite statisch gerendert ist. Die Anbieter müssen im Supabase-Dashboard eingeschaltet sein
- * (Authentication → Providers), sonst meldet Supabase "provider is not enabled", und das steht dann hier.
+ * "Continue with Google / GitHub", Supabase OAuth (PKCE). The provider redirects back to /auth/callback, which redeems the code and
+ * continues to the page's `?next=`; the target is only read at click time (lib/location-search.ts) because the page is statically
+ * rendered. The providers must be switched on in the Supabase dashboard (Authentication → Providers), otherwise Supabase says
+ * "provider is not enabled", and that is shown here.
  */
 export function OAuthButtons() {
   const [pending, setPending] = useState<Provider | null>(null);
@@ -99,12 +99,7 @@ export function OAuthButtons() {
         Continue with GitHub
       </button>
 
-      {/* Dieser Weg umgeht die AGB-Checkbox des Registrierungsformulars, und
-          Supabase legt beim ersten OAuth-Login stillschweigend ein Konto an,
-          auch von der Login-Seite aus. Ohne diesen Hinweis entstand ein
-          Konto, ohne dass die AGB je gezeigt wurden (Rechts-Audit
-          28.09.2026). Deshalb hier, im Baustein selbst, und nicht nur auf
-          /signup. */}
+      {/* This path bypasses the sign-up form's terms checkbox, and Supabase silently creates an account on the first OAuth login, from the login page too. Without this notice an account could come into being without the terms ever being shown. So it sits here, in the component itself, and not only on /signup. */}
       <p className="text-[12px] leading-relaxed text-tertiary">
         If this creates a new account, you accept the{" "}
         <Link href="/terms" className="text-accent-text underline underline-offset-2">

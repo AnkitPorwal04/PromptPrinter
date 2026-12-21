@@ -9,24 +9,24 @@ const toast = vi.fn();
 const update = vi.fn();
 const filters = vi.fn();
 const updated = vi.fn();
-// Jede ausgeführte Leseabfrage auf saved_prompt_versions: Spalten, Optionen, Seite oder gewünschte Nummern.
+// Every read query executed on saved_prompt_versions: columns, options, page or requested numbers.
 const reads = vi.fn();
 type V = { version: number; content: string; created_at: string };
 type Query = { columns: string; options?: { count?: string; head?: boolean }; versions?: number[]; page?: [number, number] };
 let rows: V[] = [];
-// So viele der nächsten Leseabfragen scheitern, gleich welcher Art.
+// This many of the next read queries fail, whatever their kind.
 let failingReads = 0;
-// Hält die Abfragen nach dem Text oder nach einer Seite auf, bis das Versprechen erfüllt ist.
+// Holds the queries for the text or for a page until the promise is fulfilled.
 let textGate: Promise<void> | null = null;
 let pageGate: Promise<void> | null = null;
-// Was beim Wiederherstellen gerade in der Zeile von saved_prompts steht.
+// What currently stands in saved_prompts' row when restoring.
 let stored: { prompt: string; title: string };
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/shared/ui/toast", () => ({ useToast: () => ({ toast }) }));
-// saved_prompt_versions wie PostgREST: `head` zählt nur, `.range()` liefert eine Seite, `.in()` die gewünschten
-// Nummern, und jede Zeile trägt nur die verlangten Spalten. saved_prompts: die Zeile lesen
-// (select("outputs")…maybeSingle()) und schreiben (update()…select("id")).
+// saved_prompt_versions like PostgREST: `head` only counts, `.range()` delivers a page, `.in()` the requested numbers, and every row
+// carries only the requested columns. saved_prompts: read the row (select("outputs")…maybeSingle()) and write it
+// (update()…select("id")).
 vi.mock("@/shared/supabase/client", () => ({
   createClient: () => ({
     from: (table: string) => {
@@ -67,7 +67,7 @@ vi.mock("@/shared/supabase/client", () => ({
           update(row);
           return chain;
         },
-        // Ohne `.range()`: zählen (`head`) oder die Texte der gewünschten Nummern.
+        // Without `.range()`: count (`head`) or the texts of the requested numbers.
         then: (resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) => {
           reads({ ...query });
           const run = async () => {
@@ -129,8 +129,8 @@ describe("PromptHistory", () => {
     expect(filters).toHaveBeenCalledWith("saved_prompt_versions", "user_id", "u1");
   });
 
-  // Ein Prompt kann viele lange Fassungen haben. Die Karte klappt oft auf, der Verlauf öffnet selten: zum Aufklappen
-  // gehört nur die Zahl, der Text kommt erst für die Fassungen, die der offene Verlauf vergleicht.
+  // A prompt can have many long versions. The card often unfolds, the history rarely opens: unfolding needs only the count, the text
+  // comes only for the versions the open history compares.
   describe("lädt nur, was zu sehen ist", () => {
     beforeEach(() => {
       rows = [1, 2, 3, 4, 5].map((n) => ({ version: n, content: `Fassung ${n}.`, created_at: at }));
@@ -152,7 +152,7 @@ describe("PromptHistory", () => {
       expect(reads).toHaveBeenCalledWith({ columns: "version, created_at", options: { count: "exact" }, page: [0, 19] });
       expect(textReads()).toEqual([{ columns: "version, content", versions: [4, 5] }]);
 
-      // Eine andere ältere Fassung: nur ihr Text kommt dazu, der der neueren ist schon da.
+      // Another older version: only its text comes in addition, the newer one's is already there.
       await user.selectOptions(screen.getByLabelText("Ältere Fassung"), "2");
       expect(await screen.findByRole("group", { name: "Unterschied von Version 2 zu Version 5" })).toBeInTheDocument();
       expect(textReads()).toEqual([
@@ -216,7 +216,7 @@ describe("PromptHistory", () => {
     await openHistory(user, 3);
     expect(await screen.findByRole("group", { name: "Unterschied von Version 2 zu Version 3" })).toBeInTheDocument();
 
-    // Der Text von Version 1 scheitert einmal: kein Vergleich, keine Wiederherstellung, eine Meldung.
+    // Version 1's text fails once: no comparison, no restore, one message.
     failingReads = 1;
     await user.selectOptions(screen.getByLabelText("Ältere Fassung"), "1");
     expect(await screen.findByRole("alert")).toHaveTextContent("Der Verlauf liess sich nicht laden.");
@@ -257,7 +257,7 @@ describe("PromptHistory", () => {
     const { onRestored } = renderHistory();
     const user = userEvent.setup();
     await openHistory(user);
-    // Die Datenbank legt beim Update die nächste Version an.
+    // The database creates the next version on update.
     updated.mockImplementation(async () => {
       rows.push({ version: 3, content: "Ton: locker.", created_at: at });
       return { data: [{ id: "p1" }], error: null };
@@ -275,7 +275,7 @@ describe("PromptHistory", () => {
     expect(refresh).toHaveBeenCalled();
   });
 
-  // #382: Steht inzwischen ein anderer Text in der Zeile als an der Karte, würde Wiederherstellen ihn unbemerkt ersetzen.
+  // #382: If a different text stands in the row meanwhile than on the card, restoring would replace it unnoticed.
   it("stellt nichts wieder her, wenn der Text inzwischen anderswo geändert wurde", async () => {
     const { onRestored } = renderHistory();
     const user = userEvent.setup();
@@ -358,9 +358,8 @@ describe("PromptHistory", () => {
     await waitFor(() => expect(onRestored).toHaveBeenCalledWith("Ton: locker."));
   });
 
-  // Ein geteilter Prompt steht in seiner aktuellen Fassung sofort unter dem Link: eine alte Fassung mit Schlüssel kommt
-  // erst nach der Rückfrage zurück, auch solange der Stand lädt oder sich nicht lesen liess. Geprüft wird der Text, den
-  // der Verlauf nachgeladen hat und schreibt.
+  // A shared prompt stands in its current version immediately under the link: an old version with a key comes back only after the
+  // confirmation, also while the state is loading or couldn't be read. What is checked is the text the history reloaded and writes.
   describe("bei einem Prompt, der geteilt sein kann", () => {
     const KEY_TEXT = "Ton: locker. Key: sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789";
     const SHARED: ShareStatus = { status: "shared", token: "abcdefghijABCDEFGHIJ0123456789_-" };

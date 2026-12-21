@@ -23,7 +23,7 @@ export function MoveToProjectButton({
   chatTitle,
 }: {
   chatId: string;
-  /** Owner, fuer das explizite user_id neben RLS (Defense-in-depth). */
+  /** Owner, for the explicit user_id next to RLS (defense in depth). */
   userId: string;
   chatTitle: string;
 }) {
@@ -48,8 +48,8 @@ export function MoveToProjectButton({
         .limit(50);
       if (!cancelled) {
         setProjects((data as ProjectOption[] | null) ?? []);
-        // Nach einem Lesefehler steht ein Hinweis mit "Erneut versuchen" da, nicht "keine Projekte" und kein
-        // Spinner, der nie aufhört. Das nächste Öffnen fragt ebenfalls neu.
+        // After a read error a hint with "Try again" stands there, not "no projects" and no spinner that never stops. The next opening asks
+        // again too.
         if (error) {
           captureError("move_to_project.load_failed", error);
           setFailed(true);

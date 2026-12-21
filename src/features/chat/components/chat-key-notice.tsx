@@ -7,12 +7,12 @@ import { ApiKeyField } from "@/shared/ui/api-key-field";
 import { KeyGuide } from "@/shared/ui/key-guide";
 import { useT } from "@/shared/i18n/provider";
 
-// Nach den Gratis-Prompts chattet ein Konto nur mit eigenem Key (shared/lib/plans.ts, server/free-trial.ts). Der
-// Hinweis steht deshalb schon im leeren Chat, nicht erst als Fehler nach dem Absenden, und ersetzt nach einer
-// 403-Antwort den Fehlerbanner: ein "Erneut senden" bekäme nur wieder dieselbe Ablehnung.
+// After the free prompts an account chats only with its own key (shared/lib/plans.ts, server/free-trial.ts). The notice therefore
+// already sits in the empty chat, not only as an error after sending, and replaces the error banner after a 403: a "Resend" would
+// only get the same refusal again.
 //
-// Er erklärt den Weg zu einem kostenlosen Gemini-Key und nimmt den Key gleich hier an: der Chat bleibt im Blick,
-// und die getippte Idee wartet im Eingabefeld, bis der Key steht.
+// It explains the way to a free Gemini key and accepts the key right here: the chat stays in view, and the typed idea waits in the
+// input until the key is set.
 export function ChatKeyNotice({ onConnected, reason = null }: { onConnected?: () => void; reason?: string | null }) {
   const t = useT();
   return (
@@ -40,9 +40,8 @@ export function ChatKeyNotice({ onConnected, reason = null }: { onConnected?: ()
               field={
                 <ApiKeyField
                   configured={[]}
-                  // Der Server erkennt den Anbieter nicht (z. B. ein Z.ai-Key):
-                  // die Fehlermeldung nennt die erweiterte Option, der Link
-                  // darunter führt dorthin. Hier gibt es kein Formular dafür.
+                  // The server doesn't recognise the provider (e.g. a Z.ai key): the error message names the advanced option, the link below leads
+                  // there. There is no form for it here.
                   onUnrecognized={() => {}}
                   onConnected={onConnected}
                 />

@@ -14,8 +14,7 @@ describe("DataExport", () => {
   it("sagt, was drin ist und was nicht, in einem Satz", () => {
     render(<DataExport />);
     expect(screen.getByText(de.settings.dataExport.body)).toBeInTheDocument();
-    // Dass API-Keys nicht dabei sind, gehört zur Zusage und darf nicht still
-    // aus dem Text fallen.
+    // That API keys aren't included is part of the promise and must not silently drop out of the text.
     expect(de.settings.dataExport.body).toMatch(/API-Keys/);
   });
 });

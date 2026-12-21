@@ -5,22 +5,21 @@ import userEvent from "@testing-library/user-event";
 import { Chat } from "./chat";
 import { MAX_TRANSCRIPT_MESSAGES } from "@/shared/lib/chat-limits";
 
-// Der Zustandsautomat eines Chat-Zugs in <Chat> (Betriebs-Audit M7, Teil 4): Senden, Abbruch, Fehler,
-// Wiederholen, Neu erzeugen, Bearbeiten. chat.test.tsx deckt das meiste über die Oberfläche ab. Hier steht, was
-// dort fehlte und was beim Zerlegen von chat.tsx in Hooks und Teilkomponenten leicht still verloren ginge:
-// Abbruch beim Verlassen, was über die Leitung geht, der Zustand NACH einem gescheiterten Neu-Erzeugen oder
-// Bearbeiten, und dass nichts Beschäftigtes sich umschreiben lässt.
+// The state machine of a chat turn in <Chat>: send, abort, error, retry, regenerate, edit. chat.test.tsx covers most of it through
+// the interface. This file holds what was missing there and what could easily be lost silently when splitting chat.tsx into hooks
+// and sub-components: abort on leaving, what goes over the wire, the state AFTER a failed regenerate or edit, and that nothing busy
+// can be rewritten.
 
 const replace = vi.fn();
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace, refresh }) }));
-// Unter einem fertigen Prompt steht der Speichern-Knopf; sein ToastProvider sitzt im (app)-Layout, nicht im Test.
+// Under a finished prompt stands the save button; its ToastProvider sits in the (app) layout, not in the test.
 vi.mock("@/shared/ui/toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
 const frame = (event: string, data: unknown) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
 const encoder = new TextEncoder();
 
-/** Ein Strom, der nach den gegebenen Rahmen sofort schließt. */
+/** A stream that closes at once after the given frames. */
 function streamOf(frames: string[]): ReadableStream<Uint8Array> {
   return new ReadableStream<Uint8Array>({
     start(controller) {
@@ -36,7 +35,7 @@ function okFetch(deltas: string[], done: Record<string, unknown> = {}) {
     json: async () => ({}),
   });
 }
-/** Ein Strom, der offen bleibt, bis der Test ihn schließt (ein Zug "in der Luft"). */
+/** A stream that stays open until the test closes it (a turn "in the air"). */
 function hangingFetch() {
   const handle: { controller?: ReadableStreamDefaultController<Uint8Array>; signal?: AbortSignal } = {};
   const body = new ReadableStream<Uint8Array>({ start: (c) => void (handle.controller = c) });
@@ -96,12 +95,12 @@ describe("Verlassen mitten im Zug", () => {
     await waitFor(() => expect(handle.controller).toBeDefined());
     unmount();
 
-    // Das "done" kommt trotzdem noch an (eine Wettlaufbedingung), und es darf nichts mehr bewegen.
+    // The "done" still arrives (a race), and it must not move anything any more.
     try {
       handle.controller!.enqueue(encoder.encode(frame("done", { conversationId: "conv-9" })));
       handle.controller!.close();
     } catch {
-      // Ein bereits abgebrochener Strom nimmt nichts mehr an: auch gut.
+      // An already aborted stream accepts nothing any more: fine too.
     }
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(replace).not.toHaveBeenCalled();
@@ -115,7 +114,7 @@ describe("was über die Leitung geht", () => {
       role: (i % 2 === 0 ? "user" : "assistant") as "user" | "assistant",
       content: `m${i}`,
     }));
-    // Endet auf "assistant"; die nächste Frage hängt eine Nutzer-Nachricht an.
+    // Ends on "assistant"; the next question appends a user message.
     vi.stubGlobal("fetch", okFetch(["ok"], { conversationId: "c" }));
     render(<Chat initialMessages={many} initialConversationId="c" />);
     const user = userEvent.setup();
@@ -126,7 +125,7 @@ describe("was über die Leitung geht", () => {
     const body = sentBody();
     expect(body.messages).toHaveLength(MAX_TRANSCRIPT_MESSAGES);
     expect(body.messages.at(-1)).toMatchObject({ role: "user", content: "Neue Frage" });
-    // Ältere Nachrichten tragen nie Anhänge-Bytes.
+    // Older messages never carry attachment bytes.
     for (const message of body.messages.slice(0, -1)) expect(message).not.toHaveProperty("attachments");
     expect(body.conversationId).toBe("c");
   });
@@ -186,7 +185,7 @@ describe("Neu erzeugen", () => {
     expect(body.messages.at(-1)).toMatchObject({ id: U2, role: "user", content: "Zweite Frage" });
     expect(body.messages.map((m: { id: string }) => m.id)).not.toContain(A2);
     expect(body).not.toHaveProperty("supersededMessageIds");
-    // Während des Zugs steht die alte Antwort nicht mehr da, die Frage aber schon.
+    // During the turn the old reply is gone, but the question is there.
     const log = screen.getByRole("log");
     expect(within(log).queryByText("Zweite Antwort")).not.toBeInTheDocument();
     expect(within(log).getByText("Zweite Frage")).toBeInTheDocument();
@@ -203,7 +202,7 @@ describe("Neu erzeugen", () => {
     expect(within(screen.getByRole("log")).getByText("Zweite Antwort")).toBeInTheDocument();
   });
 
-  // #129: ein Strom, der bei Stopp wie ein echter fetch mit AbortError abreißt.
+  // #129: a stream that breaks off with AbortError on stop like a real fetch.
   function abortableFetch() {
     const handle: { controller?: ReadableStreamDefaultController<Uint8Array> } = {};
     const body = new ReadableStream<Uint8Array>({ start: (c) => void (handle.controller = c) });
@@ -271,7 +270,7 @@ describe("Neu erzeugen", () => {
 
 describe("Bearbeiten", () => {
   async function edit(user: ReturnType<typeof userEvent.setup>, label: string, next: string) {
-    // Die Stifte stehen an den Nutzer-Nachrichten; die zweite ist die zweite Frage.
+    // The pencils sit on the user messages; the second is the second question.
     const buttons = screen.getAllByRole("button", { name: "Nachricht bearbeiten" });
     await user.click(buttons[label === "erste" ? 0 : 1]);
     const field = screen.getByRole("textbox", { name: "Nachricht bearbeiten" });
@@ -341,7 +340,7 @@ describe("Bearbeiten", () => {
 });
 
 describe("Zustimmung zur Übermittlung an Z.ai (Server-Key, Rechts-Audit R-1)", () => {
-  /** Antwort des Servers: 403 mit dem maschinenlesbaren Grund, wie api-problem sie liefert. */
+  /** The server's answer: 403 with the machine-readable reason, as api-problem delivers it. */
   const consentRefusal = () => ({
     ok: false,
     status: 403,
@@ -390,7 +389,7 @@ describe("Zustimmung zur Übermittlung an Z.ai (Server-Key, Rechts-Audit R-1)", 
     const [chatUrl, chatInit] = fetchMock.mock.calls[2] as [string, RequestInit];
     expect(chatUrl).toBe("/api/chat");
     expect(JSON.parse(chatInit.body as string).messages.at(-1).content).toBe("Meine Idee");
-    // Der Hinweis ist weg, sobald die Zustimmung steht; die Antwort schreibt sich in ihrem eigenen Tempo.
+    // The notice is gone as soon as the consent is stored; the reply writes itself at its own pace.
     await waitFor(() =>
       expect(screen.queryByText("Deine Nachrichten gehen an Z.ai in Singapur")).not.toBeInTheDocument()
     );
@@ -428,8 +427,8 @@ describe("Zustimmung zur Übermittlung an Z.ai (Server-Key, Rechts-Audit R-1)", 
 });
 
 describe("Sprachmodus", () => {
-  // Vor dem ersten Diktat fragt der Chat nach (Chrome und Edge schicken die Aufnahme an Google bzw. Microsoft).
-  // Die Zustimmung steht je Browser in localStorage; ihr Wert ist die Fassung des Hinweises.
+  // Before the first dictation the chat asks (Chrome and Edge send the recording to Google or Microsoft). The consent is in
+  // localStorage per browser; its value is the version of the notice.
   const KEY = "pp-voice-consent";
   const VERSION = "2026-10-17";
   const openVoice = () => screen.getByRole("button", { name: "Sprachmodus öffnen" });
@@ -505,7 +504,7 @@ describe("Sprachmodus", () => {
   });
 
   it("Widerrufen in der Sprachleiste löscht die Zustimmung, schließt sie und fragt beim nächsten Mal wieder", async () => {
-    // Der Hinweis samt Widerruf steht nur dort, wo die Erkennung überhaupt läuft (wie im Browser).
+    // The notice with revocation appears only where recognition runs at all (as in the browser).
     class FakeRecognition extends EventTarget {
       continuous = false;
       interimResults = false;
@@ -533,7 +532,7 @@ describe("Sprachmodus", () => {
   });
 
   it("verweigert der Browser das Mithören, versucht es die Leiste einmal und sagt es, statt in einer Schleife neu zu starten (#423)", async () => {
-    // Wie im Browser: nach start() kommt einen Takt später `error`, dann `end`.
+    // As in the browser: after start() comes `error` one tick later, then `end`.
     const starts = { count: 0 };
     class RefusingRecognition extends EventTarget {
       continuous = false;
@@ -572,8 +571,8 @@ describe("Stopp, wenn der Strom schon geschlossen ist und nur noch geschrieben w
   });
 
   it("zeigt den Rest sofort und ohne Fehler, statt die Schreibanimation abzuwarten", async () => {
-    // Die Schreibanimation läuft über requestAnimationFrame. Eingefroren, kommt die Antwort nie von allein
-    // zu Ende: genau der Zustand "Strom zu, Text noch nicht ganz da", in dem der Stopp-Knopf stehen bleibt.
+    // The writing animation runs through requestAnimationFrame. Frozen, the reply never finishes by itself: exactly the state "stream
+    // closed, text not quite there", in which the stop button stays.
     vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
     vi.stubGlobal("fetch", okFetch(["Fertiger Text"], { conversationId: "c" }));
     render(<Chat initialConversationId="c" />);
@@ -581,7 +580,7 @@ describe("Stopp, wenn der Strom schon geschlossen ist und nur noch geschrieben w
 
     await user.type(screen.getByRole("textbox"), "Hi");
     await user.click(screen.getByRole("button", { name: /Senden/ }));
-    // Der Strom ist zu, aber der Zug gilt noch als laufend (Stopp statt Senden).
+    // The stream is closed, but the turn still counts as running (stop instead of send).
     const stop = await screen.findByRole("button", { name: /stoppen/ });
     expect(screen.queryByText("Fertiger Text")).not.toBeInTheDocument();
 
@@ -594,14 +593,14 @@ describe("Stopp, wenn der Strom schon geschlossen ist und nur noch geschrieben w
 });
 
 const FINISHED = "Fertig, dein Prompt ist startklar.";
-/** Die Form, in der Finn den fertigen Prompt liefert (server/system-prompt.ts). */
+/** The form in which Finn delivers the finished prompt (server/system-prompt.ts). */
 const promptBlock = (text: string) => `\`\`\`text\n${text}\n\`\`\``;
 const reply = (text: string, done: Record<string, unknown>) => ({
   ok: true,
   body: streamOf([frame("delta", { text }), frame("done", done)]),
   json: async () => ({}),
 });
-/** Der Statusbereich für Bildschirmleser (chat.tsx). */
+/** The status region for screen readers (chat.tsx). */
 const live = (container: HTMLElement) => container.querySelector("[aria-live='polite']");
 
 async function ask(user: ReturnType<typeof userEvent.setup>, text: string) {
@@ -610,8 +609,8 @@ async function ask(user: ReturnType<typeof userEvent.setup>, text: string) {
   expect(await screen.findByRole("button", { name: /Senden/ })).toBeInTheDocument();
 }
 
-// #416: die Route kam nicht dazu, den Zug mit `done` oder `error` abzuschliessen (Zeitgrenze der Plattform, ein
-// Proxy schliesst die Verbindung sauber). Der Strom ist danach einfach zu; der Zug darf so nicht hängen bleiben.
+// #416: the route didn't get to finish the turn with `done` or `error` (platform time limit, a proxy closes the connection cleanly).
+// The stream is simply closed afterwards; the turn must not hang like that.
 describe("abgeschnittene Antwort (done.truncated, #403)", () => {
   const ADVICE = "Erzeuge sie neu oder bitte mich um eine kürzere Fassung.";
 
@@ -637,10 +636,10 @@ describe("abgeschnittene Antwort (done.truncated, #403)", () => {
 
     await ask(user, "Kürzer");
     await waitFor(() => expect(screen.getByText(FINISHED)).toBeInTheDocument());
-    // Die ältere Antwort behält den Hinweis, ohne "Neu erzeugen": das gilt nur für die neueste.
+    // The older reply keeps the notice, without "Regenerate": that applies only to the newest.
     expect(screen.getByTestId("truncated-note")).toHaveTextContent("Gekürzt");
     expect(screen.getByTestId("truncated-note")).not.toHaveTextContent(ADVICE);
-    // Über die Leitung geht die Markierung nicht.
+    // The marking doesn't go over the wire.
     for (const message of sentBody(1).messages) expect(message).not.toHaveProperty("truncated");
   });
 
@@ -674,7 +673,7 @@ describe("abgeschnittene Antwort (done.truncated, #403)", () => {
     expect(replace).toHaveBeenCalledWith("/chats/conv-t", { scroll: false });
     first.unmount();
 
-    // So baut /chats/[id] den Chat neu auf: mit dem Verlauf aus der Datenbank, ohne Spalte für den Hinweis.
+    // This is how /chats/[id] rebuilds the chat: with the history from the database, without a column for the notice.
     render(
       <Chat
         initialConversationId="conv-t"
@@ -724,7 +723,7 @@ describe("Abschluss-Markierung nur unter einem fertigen Prompt", () => {
 
     await ask(userEvent.setup(), "Schreib mir eine Einladung");
 
-    // Die Ansage steht erst, wenn die Antwort übernommen ist: genau dann stünde auch die Markierung da.
+    // The announcement appears only once the reply is adopted: exactly then the marking would be there too.
     await waitFor(() => expect(live(container)).toHaveTextContent("Antwort fertig."));
     expect(within(screen.getByRole("log")).getByText(QUESTION)).toBeInTheDocument();
     expect(screen.queryByText(FINISHED)).not.toBeInTheDocument();
@@ -772,7 +771,7 @@ describe("Strom, der ohne done und ohne error endet (#416)", () => {
             frame("meta", { conversationId: "c" }),
             frame("delta", { text: "Halb " }),
             frame("delta", { text: "fertig" }),
-            // Mit einem Prompt in der Antwort bliebe ohne den Abbruch die Abschluss-Markierung sichtbar.
+            // With a prompt in the reply, the completion marking would stay visible without the abort.
             frame("delta", { text: `\n\n${promptBlock("Ein Prompt")}` }),
           ])
         )
@@ -787,14 +786,14 @@ describe("Strom, der ohne done und ohne error endet (#416)", () => {
     expect(await screen.findByRole("button", { name: /Senden/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /stoppen/ })).not.toBeInTheDocument();
     expect(within(screen.getByRole("log")).getByText("Halb fertig")).toBeInTheDocument();
-    // Der Prompt in der Antwort bringt eigene Statusbereiche mit, gesucht wird deshalb die Warnung selbst.
+    // The prompt in the reply brings its own status regions, so the warning itself is searched for.
     expect(screen.getByText(/Verbindung ist mitten in der Antwort abgebrochen/)).toHaveAttribute("role", "status");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    // Keine Feier für eine Antwort, die nicht fertig wurde.
+    // No celebration for a reply that didn't finish.
     expect(screen.queryByText(FINISHED)).not.toBeInTheDocument();
 
-    // Der nächste Zug läuft wie jeder andere. Erst auf sein Ende warten: die Antwort wandert aus der Vorschau in
-    // das Ergebnis, ein früher gefundener Knoten wäre danach nicht mehr im Dokument.
+    // The next turn runs like any other. Wait for its end first: the reply moves from the preview into the result, and a node found
+    // earlier would no longer be in the document afterwards.
     await user.type(screen.getByRole("textbox"), "Und jetzt?");
     await user.click(screen.getByRole("button", { name: /Senden/ }));
     expect(await screen.findByRole("button", { name: /Senden/ })).toBeInTheDocument();
@@ -830,7 +829,7 @@ describe("Strom, der ohne done und ohne error endet (#416)", () => {
   });
 
   it("ein Rahmen, den die Verbindung mittendrin abschneidet, zählt nicht als Abschluss", async () => {
-    // Ohne die zwei Zeilenumbrüche am Ende ist das `done` nie vollständig angekommen.
+    // Without the two line breaks at the end the `done` never fully arrived.
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(cutOff([frame("delta", { text: "Teil" }), 'event: done\ndata: {"conv'])));
     render(<Chat initialConversationId="c" />);
     const user = userEvent.setup();
@@ -853,7 +852,7 @@ describe("Antwort, die schon im Gang ist", () => {
     await user.type(screen.getByRole("textbox"), "Eins");
     await user.click(screen.getByRole("button", { name: /Senden/ }));
     await waitFor(() => expect(handle.signal).toBeDefined());
-    // Der Senden-Knopf ist zum Stopp-Knopf geworden; Enter im Feld sendet nicht noch einmal.
+    // The send button has become the stop button; Enter in the field doesn't send again.
     await user.type(screen.getByRole("textbox"), "Zwei{Enter}");
 
     expect(fetchMock).toHaveBeenCalledTimes(1);

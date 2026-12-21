@@ -15,9 +15,8 @@ function jsonResponse(body: unknown, status = 200) {
   return { ok: status < 400, status, headers: new Headers({ "content-type": type }), json: async () => body } as Response;
 }
 
-// Nutzerwunsch (2026-09-06): kein Anbieter-Dropdown mehr, nur ein Feld — der
-// Anbieter wird server-seitig aus dem Key-Format erkannt, die UI zeigt nur
-// eine Live-Vorschau, verlangt sich aber nie eine explizite Auswahl.
+// No provider dropdown, only one field: the provider is recognised on the server from the key format, the UI shows only a live
+// preview but never demands an explicit choice.
 describe("ApiKeys", () => {
   beforeEach(() => {
     refresh.mockReset();
@@ -26,8 +25,7 @@ describe("ApiKeys", () => {
     vi.stubGlobal("fetch", fetchMock);
   });
 
-  // Audit 23.09.2026, P-1: wer noch keinen Key hat, findet hier den Weg zu einem
-  // kostenlosen. Nur solange nichts verbunden ist, danach waere es Rauschen.
+  // Whoever has no key yet finds the way to a free one here. Only as long as nothing is connected, afterwards it would be noise.
   it("zeigt die Anleitung zu einem kostenlosen Key, solange nichts verbunden ist", () => {
     render(<ApiKeys configured={[]} active={null} customProvider={null} />);
     expect(screen.getByText("Noch keinen Key? So bekommst du einen kostenlosen")).toBeInTheDocument();
@@ -164,8 +162,8 @@ describe("ApiKeys", () => {
     render(<ApiKeys configured={[]} active={null} customProvider={null} />);
     const user = userEvent.setup();
 
-    // Das Tippen ist nicht Gegenstand dieses Tests, die vier Felder werden eingefuegt. 67 einzelne
-    // Anschlaege in jsdom brauchten im vollen Lauf unter Last gut 5 s und rissen das Zeitlimit (#145).
+    // Typing isn't the subject of this test, the four fields are pasted. 67 single keystrokes in jsdom took a good 5 s in the full run
+    // under load and tore the time limit (#145).
     const fill = async (field: HTMLElement, text: string) => {
       await user.click(field);
       await user.paste(text);

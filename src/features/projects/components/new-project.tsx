@@ -12,18 +12,18 @@ import { useT } from "@/shared/i18n/provider";
 import { fmt } from "@/shared/i18n/format";
 import { UserError, failureText, readJson, readProblem } from "@/shared/lib/read-problem";
 
-// Direct workspace creation (REDESIGN.md, Phase 3): "Neues Projekt" ist ein
-// echter Projektstart, ein Name genügt, kein Umweg über einen Chat.
+// Direct workspace creation (REDESIGN.md, phase 3): "New project" is a real project start, a name is enough, no detour through a chat.
 
 export function NewProjectButton({
   variant = "action",
   className,
 }: {
-  /** "action" = Seiten-Button (Button-Komponente, primary). "bar" = die
-   * "Neuer Chat"-Leiste in Sidebar/Mobile-Drawer, exakt deren Klassen über
-   * `className` gespiegelt, damit ein Projekt genauso startet wie ein Chat. */
+  /**
+   * "action" = page button (Button component, primary). "bar" = the "New chat" bar in the sidebar/mobile drawer, its classes mirrored
+   * exactly through `className`, so a project starts the same way as a chat.
+   */
   variant?: "action" | "bar";
-  /** Nur für variant="bar", die Klassen der Aufrufstelle (spiegelt "Neuer Chat"). */
+  /** Only for variant="bar", the call site's classes (mirrors "New chat"). */
   className?: string;
 }) {
   const t = useT();

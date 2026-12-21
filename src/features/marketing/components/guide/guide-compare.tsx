@@ -4,7 +4,7 @@ import { Cite } from "@/features/marketing/components/guide/guide-blocks";
 import { GUIDE_SOURCES, type GuideSourceId } from "@/features/marketing/lib/guide-sources";
 import { cn } from "@/shared/lib/utils";
 
-// Vergleiche in einem Kapitel: ein schwacher und ein besserer Prompt nebeneinander, und was die Anbieter jeweils raten.
+// Comparisons in a chapter: a weak and a better prompt side by side, and what the providers each advise.
 
 function PromptCard({ good, text }: { good: boolean; text: string }) {
   const Icon = good ? Check : X;
@@ -31,7 +31,7 @@ function PromptCard({ good, text }: { good: boolean; text: string }) {
   );
 }
 
-/** Derselbe Wunsch einmal knapp und einmal so, dass ein Modell ihn erfüllen kann, mit dem Grund darunter. */
+/** The same wish once short and once so that a model can fulfil it, with the reason below. */
 export function BeforeAfter({ weak, better, why }: { weak: string; better: string; why?: ReactNode }) {
   return (
     <div className="mt-6 mb-6">
@@ -44,7 +44,7 @@ export function BeforeAfter({ weak, better, why }: { weak: string; better: strin
   );
 }
 
-/** Was jeder Anbieter selbst rät, nebeneinander: wo sie sich unterscheiden, sieht man es. */
+/** What each provider advises, side by side: where they differ, one sees it. */
 export function VendorViews({ views }: { views: { source: GuideSourceId; advice: string }[] }) {
   return (
     <ul className="mt-6 mb-6 grid list-none gap-3 p-0 sm:grid-cols-3">

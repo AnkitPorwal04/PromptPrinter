@@ -10,9 +10,8 @@ vi.mock("next-themes", () => ({
   useTheme: () => ({ theme: currentTheme, setTheme }),
 }));
 
-// B-10 (Audit 06.09.2026, zweiter Durchgang): role="radiogroup" +
-// role="radio" versprachen das WAI-ARIA Radio-Group-Pattern, aber weder war
-// nur ein Radio per Tab erreichbar, noch tat eine Pfeiltaste etwas.
+// role="radiogroup" + role="radio" promised the WAI-ARIA radio-group pattern, but neither was only one radio reachable by Tab, nor
+// did an arrow key do anything.
 describe("ThemePreference", () => {
   beforeEach(() => {
     setTheme.mockReset();

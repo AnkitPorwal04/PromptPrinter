@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Msg } from "@/features/chat/lib/chat-wire";
 import { initialTurnState, turnReducer, type TurnAction, type TurnState } from "./turn-state";
 
-// Der Zustand eines Zugs ohne React (#212).
+// A turn's state without React (#212).
 
 const u = (id: string, content = id): Msg => ({ id, role: "user", content });
 const a = (id: string, content = id): Msg => ({ id, role: "assistant", content });

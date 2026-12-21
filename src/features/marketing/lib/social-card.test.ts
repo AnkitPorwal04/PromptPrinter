@@ -5,8 +5,8 @@ import { TASK_GUIDES } from "./task-guides";
 import { slugFromSegment, socialCardFor, socialImageUrl } from "./social-card";
 
 describe("socialImageUrl", () => {
-  // Der Matcher des Proxys lässt Pfade mit Bild-Endung aus (src/proxy.ts). Ohne .png bekäme ein
-  // abgemeldeter Crawler eine Weiterleitung statt der Karte.
+  // The proxy's matcher leaves out paths with an image extension (src/proxy.ts). Without .png a signed-out crawler would get a
+  // redirect instead of the card.
   it("endet auf .png, damit der Proxy die Karte durchlässt", () => {
     expect(socialImageUrl("docs", "getting-started")).toBe("/og/docs/getting-started.png");
     expect(socialImageUrl("compare", "prompt-templates")).toBe("/og/compare/prompt-templates.png");

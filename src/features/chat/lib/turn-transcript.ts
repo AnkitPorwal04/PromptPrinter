@@ -2,20 +2,16 @@ import type { ChatMessage } from "@/shared/lib/schemas";
 import { MAX_ASSISTANT_MESSAGE_CHARS, MAX_TRANSCRIPT_MESSAGES, truncate } from "@/shared/lib/chat-limits";
 import type { LlmMessage } from "@/server/llm";
 
-// Was ein Chat-Zug aus dem Verlauf macht, bevor er irgendwohin geht: begrenzen, abschneiden,
-// gleiche Rollen verschmelzen. Reine Funktionen, aus api/chat/route.ts herausgeloest (M7).
+// What a chat turn does with the history before it goes anywhere: limit, cut off, merge equal roles. Pure functions.
 
-// The client replays the whole running transcript every turn (the route
-// itself is stateless), uncapped, that cost grows with every reply a
-// conversation gets, up to the schema's own 50-message ceiling. Only the most
-// recent turns matter for continuity, especially in the refine loop, where
-// each reply already IS the current, finished version, so older turns are
-// largely superseded rather than needed as history. This only trims what goes
-// to the model; die Persistenz (openTurn/completeTurn) speichert unabhaengig
-// davon immer den vollen Zug.
+// The client replays the whole running transcript every turn (the route itself is stateless), uncapped; that cost grows with every
+// reply a conversation gets, up to the schema's own 50-message ceiling. Only the most recent turns matter for continuity,
+// especially in the refine loop, where each reply already IS the current, finished version, so older turns are largely superseded
+// rather than needed as history. This only trims what goes to the model; persistence (openTurn/completeTurn) always stores the full
+// turn regardless.
 export const CHAT_HISTORY_LIMIT = 12;
 
-// K-3 (Audit 06.09.2026): a plain slice(-CHAT_HISTORY_LIMIT) cut the window
+// K-3: a plain slice(-CHAT_HISTORY_LIMIT) cut the window
 // at a FIXED distance from the newest turn, and the newest turn is always
 // role "user" (openTurn asserts it). Counting back from there, position
 // -CHAT_HISTORY_LIMIT lands on "assistant" whenever CHAT_HISTORY_LIMIT is
@@ -28,7 +24,7 @@ export const CHAT_HISTORY_LIMIT = 12;
 //
 // Z.ai and OpenAI happen to tolerate a leading assistant turn, which is
 // exactly why this went unnoticed on the default provider — same shape of
-// bug as collapseConsecutiveRoles below (QA finding F-4).
+// bug as collapseConsecutiveRoles below.
 export function trimHistory(messages: ChatMessage[]): ChatMessage[] {
   const trimmed =
     messages.length > CHAT_HISTORY_LIMIT ? messages.slice(-CHAT_HISTORY_LIMIT) : messages;
@@ -39,23 +35,18 @@ export function trimHistory(messages: ChatMessage[]): ChatMessage[] {
   return firstUserIndex > 0 ? trimmed.slice(firstUserIndex) : trimmed;
 }
 
-// Merges consecutive same-role turns before the transcript reaches a provider
-// (QA finding F-4).
+// Merges consecutive same-role turns before the transcript reaches a provider.
 //
-// Anthropic's Messages API requires strictly alternating roles and rejects
-// anything else outright, so a transcript carrying two user turns in a row
-// fails hard for every BYOK-Anthropic user. Z.ai and OpenAI happen to tolerate
-// it, which is exactly why it went unnoticed on the default provider. The
-// client no longer produces that shape (a failed turn is rolled back rather
-// than left in the thread), but "no current client does" is not a guarantee —
-// an open tab from before that fix, or stored history from one, still can.
+// Anthropic's Messages API requires strictly alternating roles and rejects anything else outright, so a transcript carrying two user
+// turns in a row fails hard for every BYOK-Anthropic user. Z.ai and OpenAI happen to tolerate it, which is exactly why it went
+// unnoticed on the default provider. The client no longer produces that shape (a failed turn is rolled back rather than left in the
+// thread), but "no current client does" is not a guarantee: an open tab running older code, or stored history from one, still can.
 //
-// Applied to the model-facing copy only: persistence keeps whatever actually
-// happened, this just makes it something every provider accepts.
+// Applied to the model-facing copy only: persistence keeps whatever actually happened, this just makes it something every provider
+// accepts.
 //
-// Laeuft seit den Anhaengen auf den fertigen Modell-Nachrichten (Text samt
-// Datei-Bloecken, dazu die Bilder) und fuehrt deren Bilder mit zusammen, sonst
-// verschwaenden sie beim Verschmelzen.
+// It runs on the finished model messages (text with file blocks, plus the images) and merges their images too, otherwise they would
+// vanish when merging.
 export function collapseConsecutiveRoles(messages: LlmMessage[]): LlmMessage[] {
   return messages.reduce<LlmMessage[]>((acc, message) => {
     const previous = acc[acc.length - 1];
@@ -100,7 +91,7 @@ export function normalizeTranscript(body: unknown): unknown {
   return { ...withMessages, messages: withMessages.messages.slice(-MAX_TRANSCRIPT_MESSAGES) };
 }
 
-// Same idea as normalizeTranscript, for message *length* (QA finding F-2):
+// Same idea as normalizeTranscript, for message *length*:
 // an assistant reply stored before this fix — or produced by a BYOK custom
 // endpoint that ignores the max_tokens we send — can exceed what the schema
 // accepts, and replaying it would fail validation forever. Clamping it here

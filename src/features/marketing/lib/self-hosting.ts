@@ -1,12 +1,11 @@
-// Die Befehle des Hilfe-Artikels "Self-hosting" (/docs/self-hosting), die Kurzfassung von docs/SETUP.md,
-// Abschnitt "Self-hosting". Jede Zeile hier steht dort wörtlich, self-hosting.test.ts vergleicht beide: ändert
-// sich die Anleitung, fällt der Artikel auf, statt still einen alten Befehl zu zeigen. Ausnahme sind die Platzhalter
-// in spitzen Klammern: die Hilfe ist englisch, docs/SETUP.md deutsch, der Test übersetzt ihre Wörter vor dem Vergleich.
+// The commands of the help article "Self-hosting" (/docs/self-hosting), the short version of docs/SETUP.md, section "Self-hosting".
+// Every line here stands there verbatim, self-hosting.test.ts compares both: if the guide changes, the article stands out instead
+// of quietly showing an old command. Exceptions are the placeholders in angle brackets.
 
-/** Das freie Modell der Anleitung; Ollama hört danach auf http://localhost:11434. */
+/** The guide's free model; Ollama then listens on http://localhost:11434. */
 export const SELF_HOSTING_MODEL_COMMAND = "ollama pull qwen3";
 
-/** Code holen, Abhängigkeiten installieren, die lokale Datenbank (Supabase-Stack) starten und ihre Schlüssel zeigen. */
+/** Get the code, install dependencies, start the local database (Supabase stack) and show its keys. */
 export const SELF_HOSTING_SETUP_COMMANDS = [
   "git clone https://github.com/BajKasum/PromptPrinter.git",
   "cd PromptPrinter",
@@ -18,7 +17,7 @@ export const SELF_HOSTING_SETUP_COMMANDS = [
 /** Die Vorlage kopieren. */
 export const SELF_HOSTING_ENV_COPY = "cp .env.example .env.local";
 
-/** Was in `.env.local` gehört; die übrigen Zeilen der Vorlage bleiben leer. */
+/** What belongs in `.env.local`; the other lines of the template stay empty. */
 export const SELF_HOSTING_ENV_LINES = [
   "SELF_HOSTED=1",
   "NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321",
@@ -30,8 +29,8 @@ export const SELF_HOSTING_ENV_LINES = [
   "LLM_MODEL=qwen3",
 ] as const;
 
-/** Starten, in der Entwicklung mit Hot-Reload. */
+/** Start, in development with hot reload. */
 export const SELF_HOSTING_START_COMMAND = "npm run dev";
 
-/** Die Adresse der App nach dem Start. */
+/** The app's address after the start. */
 export const SELF_HOSTING_APP_URL = "http://localhost:3000";

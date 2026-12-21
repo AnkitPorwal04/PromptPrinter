@@ -3,8 +3,8 @@
 import { Check, Copy } from "lucide-react";
 import { useCopyToClipboard } from "@/shared/lib/use-copy-to-clipboard";
 
-// Der Kopieren-Knopf der öffentlichen Seite /shared/<token>. Deutsch wie alle öffentlichen Seiten; die Seite selbst
-// bleibt eine Server-Komponente, nur dieser Knopf läuft im Browser. Ohne Toast steht der Fehlschlag neben dem Knopf.
+// The copy button of the public page /shared/<token>. English like all public pages; the page itself stays a server component, only
+// this button runs in the browser. Without a toast the failure stands next to the button.
 
 export function SharedPromptCopy({ content }: { content: string }) {
   const { copied, failed, copy } = useCopyToClipboard();

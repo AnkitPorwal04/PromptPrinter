@@ -2,8 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { loadConversationMessages } from "@/features/chat/lib/load-messages";
 import { MESSAGE_LOAD_LIMIT } from "@/shared/lib/chat-limits";
 
-// Der Verlauf, den die beiden Chat-Seiten laden: Nachrichten, an den
-// Nutzer-Nachrichten ihre Anhänge, an den Bildern eine signierte Adresse.
+// The history the two chat pages load: messages, their attachments on the user messages, a signed address on the images.
 
 type Result = { data: unknown; error: unknown };
 
@@ -34,7 +33,7 @@ function stub(opts: {
       const chain: Record<string, unknown> = {
         select: (columns: string) => {
           selects.push(columns);
-          // Die zweite Abfrage (ohne Anhänge) ist der Rückfall.
+          // The second query (without attachments) is the fallback.
           result = columns.includes("message_attachments") ? opts.embedded : (opts.plain ?? opts.embedded);
           return chain;
         },
@@ -76,7 +75,7 @@ const textRow = {
   storage_path: "u1/c1/a2.txt",
 };
 
-// Neueste zuerst, wie die Datenbank sie liefert.
+// Newest first, as the database delivers them.
 const NEWEST_FIRST = [
   { id: "m3", role: "assistant", content: "Gerne.", message_attachments: [] },
   { id: "m2", role: "user", content: "Mit Anhängen", message_attachments: [imageRow, textRow] },
@@ -159,8 +158,7 @@ describe("loadConversationMessages", () => {
     ]);
   });
 
-  // Vor Migration 0045 gibt es die Tabelle nicht, und mit ihr scheitert schon
-  // der Embed. Der Chat muss trotzdem aufgehen.
+  // Before migration 0045 the table doesn't exist, and with it the embed already fails. The chat must open anyway.
   it("falls back to plain messages when the attachment query fails", async () => {
     const { client, selects } = stub({
       embedded: { data: null, error: new Error('relation "message_attachments" does not exist') },

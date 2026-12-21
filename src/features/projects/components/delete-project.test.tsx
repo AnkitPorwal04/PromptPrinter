@@ -4,10 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { failedWrite, okWrite, queryChain } from "@tests/support/supabase-query";
 import { DeleteProjectButton } from "./delete-project";
 
-// Ein Projekt löschen heisst auch: die Dateien in zwei Buckets mitnehmen. Die
-// Zeilen kaskadieren mit dem Projekt, die Objekte nicht. Diese Datei gab es
-// bisher nicht, sie entstand mit den Chat-Anhängen (2026-10-02), die als
-// zweiter Bucket dazukamen.
+// Deleting a project also means taking the files in two buckets with it. The rows cascade with the project, the objects don't.
 
 const push = vi.fn();
 const refresh = vi.fn();
@@ -57,7 +54,7 @@ async function confirmDelete() {
   const user = userEvent.setup();
   render(<DeleteProjectButton projectId="proj-1" projectName="Hundesitter" />);
   await user.click(screen.getByRole("button", { name: "Löschen" }));
-  // Der Bestätigungsdialog (ein Portal) hat einen eigenen Knopf.
+  // The confirmation dialog (a portal) has its own button.
   await user.click(await screen.findByRole("button", { name: "Projekt löschen" }));
 }
 
@@ -102,9 +99,8 @@ describe("DeleteProjectButton", () => {
     ]);
   });
 
-  // Die Reihenfolge ist der Punkt: die Pfade der Anhänge gibt es nur, solange
-  // ihre Zeilen noch da sind (vor dem Löschen), die Objekte dürfen aber erst
-  // weg, wenn das Löschen gelang (danach).
+  // The order is the point: the attachments' paths exist only while their rows are still there (before the delete), but the objects
+  // may go only once the delete succeeded (after).
   it("reads the attachments before deleting the project, and removes their objects after", async () => {
     attachmentRange.mockImplementation(async () => {
       order.push("list-attachments");
@@ -127,7 +123,7 @@ describe("DeleteProjectButton", () => {
 
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: "error" })));
     expect(storageRemove).not.toHaveBeenCalledWith("chat-attachments", expect.anything());
-    // Auch die Projektdateien bleiben: das Projekt steht ja noch.
+    // The project files stay too: the project is still there.
     expect(storageRemove).not.toHaveBeenCalledWith("project-files", expect.anything());
     expect(push).not.toHaveBeenCalled();
   });

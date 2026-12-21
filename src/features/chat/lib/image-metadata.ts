@@ -1,20 +1,19 @@
 import type { ImageMediaType } from "@/shared/lib/chat-attachments";
 
-// Fotos ohne Metadaten. Was eine Kamera oder ein Bildprogramm über das Bild hinaus in die Datei schreibt (Exif mit
-// Aufnahmeort, Gerät und Zeitpunkt, XMP, IPTC, Kommentare, Content Credentials), braucht Finn nie. Es soll weder im
-// Speicher liegen noch an den Modellanbieter gehen. Der Browser nimmt es vor dem Hochladen heraus
-// (prepare-attachment.ts), der Server noch einmal, bevor er speichert (attachment-validation.ts): er traut dem Browser
-// nicht, und ein Tab mit älterem Code schickt noch die Originale.
+// Photos without metadata. What a camera or an image program writes into the file beyond the image (Exif with location, device and
+// time, XMP, IPTC, comments, Content Credentials) Finn never needs. It should neither sit in storage nor go to the model provider.
+// The browser removes it before uploading (prepare-attachment.ts), the server once more before it stores (attachment-validation.ts):
+// it doesn't trust the browser, and a tab with older code still sends the originals.
 //
-// Herausgenommen werden ganze Segmente und Chunks, die Bilddaten bleiben Byte für Byte erhalten. Kein neues Kodieren
-// also: kein Qualitätsverlust, die Datei wird nur kleiner, ein animiertes PNG oder WebP bleibt animiert. Was bleibt,
-// steht in einer Positivliste und gehört zum Anzeigen (Farbprofil, Transparenz, Animation, Pixeldichte); Unbekanntes
-// fällt weg, ebenso alles hinter dem Ende des Bildes (das Video eines Bewegungsfotos, angehängte weitere Bilder). Aus
-// Exif bleibt bei JPEG allein die Drehung: ein Handy speichert ein Hochkantfoto quer und schreibt die Drehung dazu,
-// ohne sie läge das Bild auf der Seite. PNG und WebP tragen sie praktisch nie, dort fällt Exif ganz weg.
+// Whole segments and chunks are removed, the image data stays byte for byte. So no re-encoding: no quality loss, the file only gets
+// smaller, an animated PNG or WebP stays animated. What stays is on a positive list and belongs to displaying (colour profile,
+// transparency, animation, pixel density); anything unknown drops out, as does everything after the end of the image (the video of a
+// motion photo, further appended images). Of Exif only the rotation stays in JPEG: a phone stores a portrait photo sideways and
+// writes the rotation along, without it the image would lie on its side. PNG and WebP practically never carry it, so Exif drops out
+// completely there.
 //
-// Lässt sich eine Datei nicht vollständig zerlegen, ist das Ergebnis `null`: der Browser kodiert sie dann über das
-// Canvas neu, was ohnehin nur die Pixel übrig lässt, und der Server nimmt sie nicht an.
+// If a file can't be fully decomposed, the result is `null`: the browser then re-encodes it through the canvas, which leaves only the
+// pixels anyway, and the server doesn't accept it.
 
 export type CleanImage = { mediaType: ImageMediaType; bytes: Uint8Array<ArrayBuffer> };
 
@@ -42,10 +41,10 @@ function concat(parts: readonly Uint8Array[]): Uint8Array<ArrayBuffer> {
 }
 
 /**
- * Welches Bild ist das, den Bytes nach?
+ * Which image is this, by its bytes?
  *
- * Der Typ, den der Browser angibt, zählt nicht: er geht an den KI-Anbieter und bestimmt, mit welchem Content-Type das
- * Objekt ausgeliefert wird. Eine Datei, die sich als PNG ausgibt und keines ist, wird abgelehnt statt weitergereicht.
+ * The type the browser states doesn't count: it goes to the AI provider and determines the Content-Type the object is served with. A
+ * file that claims to be a PNG and isn't one is rejected instead of passed on.
  */
 export function sniffImageType(bytes: Uint8Array): ImageMediaType | null {
   if (startsWith(bytes, PNG_SIGNATURE)) return "image/png";
@@ -54,7 +53,7 @@ export function sniffImageType(bytes: Uint8Array): ImageMediaType | null {
   return null;
 }
 
-/** Das Bild ohne Metadaten, als neue Bytes. `null`, wenn es kein vollständig lesbares PNG, JPEG oder WebP ist. */
+/** The image without metadata, as new bytes. `null` if it isn't a fully readable PNG, JPEG or WebP. */
 export function stripImageMetadata(bytes: Uint8Array): CleanImage | null {
   const mediaType = sniffImageType(bytes);
   if (!mediaType) return null;
@@ -63,9 +62,8 @@ export function stripImageMetadata(bytes: Uint8Array): CleanImage | null {
   return clean ? { mediaType, bytes: clean } : null;
 }
 
-// ─── JPEG ─────────────────────────────────────────────────────────────────
-// Segmente (0xFF, Marker, Länge, Inhalt) bis zum ersten Scan (SOS), dahinter die kodierten Bilddaten bis zum nächsten
-// Marker. Bei progressiven Bildern wechseln sich weitere Segmente und Scans ab, das Bild endet mit EOI.
+// JPEG: segments (0xFF, marker, length, content) up to the first scan (SOS), behind it the encoded image data up to the next marker.
+// For progressive images further segments and scans alternate, the image ends with EOI.
 
 const EOI = 0xd9;
 const SOS = 0xda;
@@ -83,29 +81,29 @@ const ORIENTATION_TAG = 0x0112;
 
 const isRestart = (marker: number) => marker >= 0xd0 && marker <= 0xd7;
 
-/** Alles bleibt, was kein Anwendungssegment und kein Kommentar ist, dazu drei Anwendungssegmente fürs Anzeigen. */
+/** Everything stays that is no application segment and no comment, plus three application segments for display. */
 function keepsJpegSegment(marker: number, payload: Uint8Array): boolean {
   if (marker === COM) return false;
   if (marker < APP0 || marker > APP15) return true;
-  if (marker === APP0) return true; // JFIF: Pixeldichte, höchstens ein Vorschaubild desselben Bildes
-  if (marker === APP2) return startsWith(payload, ICC_PROFILE); // das Farbprofil, nicht MPF mit weiteren Bildern
-  if (marker === APP14) return startsWith(payload, ADOBE); // wie die Farben kodiert sind (RGB, CMYK)
+  if (marker === APP0) return true; // JFIF: pixel density, at most a thumbnail of the same image
+  if (marker === APP2) return startsWith(payload, ICC_PROFILE); // the colour profile, not MPF with further images
+  if (marker === APP14) return startsWith(payload, ADOBE); // how the colours are encoded (RGB, CMYK)
   return false;
 }
 
-/** Wo die kodierten Bilddaten ab `from` enden: am nächsten Marker, der nicht zu ihnen gehört. -1, wenn keiner folgt. */
+/** Where the encoded image data from `from` ends: at the next marker that doesn't belong to it. -1 if none follows. */
 function scanEnd(bytes: Uint8Array, from: number): number {
   for (let p = from; p + 1 < bytes.length; p++) {
     if (bytes[p] !== 0xff) continue;
     const next = bytes[p + 1];
-    // 0xFF 0x00 ist ein maskiertes Datenbyte, RST0 bis RST7 gehören zu den Daten, 0xFF 0xFF füllt vor einem Marker.
+    // 0xFF 0x00 is a masked data byte, RST0 to RST7 belong to the data, 0xFF 0xFF pads before a marker.
     if (next === 0x00 || next === 0xff || isRestart(next)) continue;
     return p;
   }
   return -1;
 }
 
-/** Die Drehung aus Exif (Tag 0x0112 im ersten IFD), `null`, wenn keine lesbar dasteht. */
+/** The rotation from Exif (tag 0x0112 in the first IFD), `null` if none is readable. */
 function exifOrientation(payload: Uint8Array): number | null {
   if (!startsWith(payload, EXIF_HEADER)) return null;
   const tiff = payload.subarray(EXIF_HEADER.length);
@@ -127,15 +125,15 @@ function exifOrientation(payload: Uint8Array): number | null {
   return null;
 }
 
-/** Ein Exif-Segment, das nur die Drehung trägt: TIFF in Big Endian, ein IFD mit einem Eintrag (SHORT, ein Wert). */
+/** An Exif segment that carries only the rotation: TIFF in big endian, one IFD with one entry (SHORT, one value). */
 function orientationSegment(orientation: number): Uint8Array {
   return Uint8Array.of(
-    0xff, APP1, 0x00, 0x22, // Marker, Länge 34
+    0xff, APP1, 0x00, 0x22, // marker, length 34
     ...EXIF_HEADER,
     0x4d, 0x4d, 0x00, 0x2a, 0x00, 0x00, 0x00, 0x08, // "MM", 42, erstes IFD ab Byte 8
-    0x00, 0x01, // ein Eintrag
+    0x00, 0x01, // one entry
     0x01, 0x12, 0x00, 0x03, 0x00, 0x00, 0x00, 0x01, 0x00, orientation, 0x00, 0x00,
-    0x00, 0x00, 0x00, 0x00 // kein weiteres IFD
+    0x00, 0x00, 0x00, 0x00 // no further IFD
   );
 }
 
@@ -145,13 +143,13 @@ function stripJpeg(bytes: Uint8Array): Uint8Array<ArrayBuffer> | null {
   let scanned = false;
   for (let p = 2; ; ) {
     if (bytes[p] !== 0xff) return null;
-    while (bytes[p + 1] === 0xff) p++; // Füllbytes vor dem Marker
+    while (bytes[p + 1] === 0xff) p++; // padding bytes before the marker
     const marker = bytes[p + 1];
     if (marker === undefined) return null;
     if (marker === EOI) {
       if (!scanned) return null;
       parts.push(bytes.subarray(p, p + 2));
-      break; // Was danach kommt, gehört nicht zum Bild.
+      break; // What comes after doesn't belong to the image.
     }
     if (marker === TEM) {
       parts.push(bytes.subarray(p, p + 2));
@@ -179,15 +177,14 @@ function stripJpeg(bytes: Uint8Array): Uint8Array<ArrayBuffer> | null {
     }
     p = end;
   }
-  // Die Drehung kommt an die Stelle des alten Exif-Segments; 1 heisst "aufrecht" und braucht keins.
+  // The rotation takes the place of the old Exif segment; 1 means "upright" and needs none.
   if (orientation && orientation.value !== 1) parts.splice(orientation.at, 0, orientationSegment(orientation.value));
   return concat(parts);
 }
 
-// ─── PNG ──────────────────────────────────────────────────────────────────
-// Nach der Signatur Chunks: Länge, Typ, Inhalt, Prüfsumme. Ein Großbuchstabe vorn heisst kritisch, ohne den Chunk
-// lässt sich das Bild nicht lesen. Von den übrigen bleiben die, die zum Anzeigen gehören; Text (tEXt, zTXt, iTXt,
-// darin auch XMP), eXIf, tIME und Unbekanntes fallen weg.
+// PNG: after the signature come chunks: length, type, content, checksum. An upper-case letter first means critical, without it the
+// image can't be read. Of the rest, those that belong to display stay; text (tEXt, zTXt, iTXt, XMP among them), eXIf, tIME and
+// anything unknown drop out.
 
 const PNG_KEPT_ANCILLARY = new Set([
   "tRNS", // Transparenz
@@ -206,15 +203,14 @@ function stripPng(bytes: Uint8Array): Uint8Array<ArrayBuffer> | null {
     if (p === PNG_SIGNATURE.length && type !== "IHDR") return null;
     const critical = (bytes[p + 4] & 0x20) === 0;
     if (critical || PNG_KEPT_ANCILLARY.has(type)) parts.push(bytes.subarray(p, end));
-    if (type === "IEND") return concat(parts); // Was danach kommt, gehört nicht zum Bild.
+    if (type === "IEND") return concat(parts); // What comes after doesn't belong to the image.
     p = end;
   }
   return null;
 }
 
-// ─── WebP ─────────────────────────────────────────────────────────────────
-// Ein RIFF-Container: "RIFF", Größe, "WEBP", dann Chunks (Typ, Größe, Inhalt, auf gerade Länge aufgefüllt). Im
-// erweiterten Format sagen zwei Bits im Kopf (VP8X), ob Exif und XMP folgen; sie gehen mit ihren Chunks.
+// WebP: a RIFF container: "RIFF", size, "WEBP", then chunks (type, size, content, padded to even length). In the extended format two
+// bits in the header (VP8X) say whether Exif and XMP follow; they go with their chunks.
 
 const WEBP_KEPT = new Set(["VP8 ", "VP8L", "VP8X", "ALPH", "ANIM", "ANMF", "ICCP"]);
 const VP8X_EXIF = 0x08;
@@ -235,7 +231,7 @@ function stripWebp(bytes: Uint8Array): Uint8Array<ArrayBuffer> | null {
     if (WEBP_KEPT.has(type)) {
       if (type === "VP8X") {
         if (size < 10) return null;
-        // Eine Kopie: Buffer.slice teilt den Speicher, die Eingabe bliebe sonst nicht, wie sie war.
+        // A copy: Buffer.slice shares memory, so the input wouldn't stay as it was otherwise.
         const header = new Uint8Array(bytes.subarray(p, end));
         header[8] &= ~(VP8X_EXIF | VP8X_XMP);
         parts.push(header);
@@ -251,5 +247,5 @@ function stripWebp(bytes: Uint8Array): Uint8Array<ArrayBuffer> | null {
   out.set(bytes.subarray(0, 12));
   view(out).setUint32(4, 4 + body.length, true);
   out.set(body, 12);
-  return out; // Was hinter dem RIFF-Container kommt, gehört nicht zum Bild.
+  return out; // What comes after the RIFF container doesn't belong to the image.
 }

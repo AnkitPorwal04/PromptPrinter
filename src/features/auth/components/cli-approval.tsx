@@ -20,7 +20,7 @@ type Pending = {
 };
 type Step = { kind: "enter" } | { kind: "confirm"; pending: Pending } | { kind: "done"; approved: boolean };
 
-/** Was getippt wurde, auf die erlaubten Zeichen gekürzt und als `XXXX-XXXX` gezeigt. */
+/** What was typed, cut to the allowed characters and shown as `XXXX-XXXX`. */
 function maskCode(raw: string): string {
   const chars = [...raw.toUpperCase()].filter((c) => USER_CODE_ALPHABET.includes(c)).slice(0, USER_CODE_LENGTH);
   const code = chars.join("");
@@ -30,10 +30,10 @@ function maskCode(raw: string): string {
 const text = (value: unknown) => (typeof value === "string" && value ? value : null);
 
 /**
- * Die Seite, auf der man die Anmeldung seines Terminals bestätigt (/cli). Der Code wird ABGETIPPT: weder
- * die Adresse noch sonst etwas füllt ihn vor, sonst könnte jemand einem Nutzer den Code seines eigenen
- * Geräts unterschieben. Erst `lookup` (zeigt Gerätename, Uhrzeit und woher die Anfrage kommt), dann `approve`
- * oder `deny`. Den Gerätenamen wählt der Anfragende selbst, deshalb stehen Adresse, Ort und Programm daneben.
+ * The page where one confirms the sign-in of one's terminal (/cli). The code is TYPED IN: neither the address nor anything else
+ * prefills it, otherwise someone could slip a user the code of their own device. First `lookup` (shows device name, time and where
+ * the request comes from), then `approve` or `deny`. The requester picks the device name themselves, so address, place and program
+ * stand next to it.
  */
 export function CliApproval() {
   const t = useT();
@@ -94,7 +94,7 @@ export function CliApproval() {
       if (res.ok) {
         setStep({ kind: "done", approved: action === "approve" });
       } else {
-        // Abgelaufen oder schon entschieden: zurück zur Eingabe, mit dem Satz des Servers.
+        // Expired or already decided: back to the input, with the server's sentence.
         setError(body?.detail ?? c.errors.network);
         if (res.status === 404) setStep({ kind: "enter" });
       }

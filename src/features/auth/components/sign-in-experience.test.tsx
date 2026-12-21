@@ -9,8 +9,8 @@ const refresh = vi.fn();
 const postAuthAction = vi.fn();
 const visit = (url: string) => window.history.replaceState(null, "", url);
 
-// Ohne `useSearchParams`: die Seite liest die Adresse selbst (lib/location-search.ts). Liest die Komponente es doch
-// wieder, scheitert hier jeder Test, weil die Attrappe es nicht anbietet.
+// Without `useSearchParams`: the page reads the address itself (lib/location-search.ts). If the component reads it after all, every
+// test here fails because the stand-in doesn't offer it.
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push, refresh }),
 }));
@@ -155,10 +155,8 @@ describe("SignInExperience", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("confirmation or reset link");
   });
 
-  // M-8 (Audit 06.09.2026): ein abgebrochener oder gescheiterter OAuth-Login
-  // zeigte bisher denselben Satz ueber Bestaetigungs-/Reset-Links, der damit
-  // nichts zu tun hat, und eine Handlungsaufforderung ("request a new
-  // one"), die es fuer OAuth gar nicht gibt.
+  // A cancelled or failed OAuth login used to show the same sentence about confirmation/reset links, which has nothing to do with it,
+  // and a call to action ("request a new one") that doesn't exist for OAuth.
   it("prefills a distinct message for a self-cancelled OAuth login", () => {
     visit("/login?error=oauth_cancelled");
     render(<SignInExperience />);
@@ -199,9 +197,8 @@ describe("SignInExperience", () => {
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/login/second-factor?next=%2Fprojects%2F42"));
   });
 
-  // /login ist statisch vorgerendert: das HTML entsteht ohne Query und kommt vom CDN. Die Seite liest `next` und
-  // `error` deshalb erst nach dem Hydrieren (lib/location-search.ts) und übernimmt, was bis dahin in den Feldern
-  // stand (lib/prefilled-input.ts).
+  // /login is statically prerendered: the HTML is built without a query and comes from the CDN. The page therefore reads `next` and
+  // `error` only after hydration (lib/location-search.ts) and adopts what was in the fields until then (lib/prefilled-input.ts).
   describe("statisch vorgerendert", () => {
     it("liefert das Formular im Server-HTML, ohne die Adresse zu kennen", () => {
       const html = serverHtml(<SignInExperience />, "/login");
@@ -232,7 +229,7 @@ describe("SignInExperience", () => {
         null
       );
       await screen.findByRole("status");
-      // Nach dem Rendern stehen die Werte noch im Feld: React setzt es nicht auf einen leeren State zurück.
+      // After rendering the values are still in the field: React does not reset it to an empty state.
       expect(screen.getByPlaceholderText("you@example.com")).toHaveValue("user@example.com");
       await userEvent.setup().click(screen.getByRole("button", { name: "weiter" }));
       expect(push).toHaveBeenCalledWith("/projects/42");

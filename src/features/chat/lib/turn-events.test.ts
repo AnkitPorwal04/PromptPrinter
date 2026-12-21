@@ -5,8 +5,8 @@ import { createTurnEventHandler, type TurnEventDeps } from "./turn-events";
 import { withTruncatedMarks } from "./truncated-replies";
 import type { TurnAction } from "./turn-state";
 
-// Was die Ereignisse des Stroms im Zustand eines Zugs bewirken, ohne DOM (#212). Die Oberfläche darüber
-// halten chat.test.tsx und chat.turn.test.tsx fest.
+// What the stream's events do to a turn's state, without DOM (#212). The interface above it is pinned by chat.test.tsx and
+// chat.turn.test.tsx.
 
 function setup(overrides: Partial<TurnEventDeps> = {}) {
   const actions: TurnAction[] = [];
@@ -39,7 +39,7 @@ describe("meta", () => {
       { type: "conversationAdopted", id: "c1" },
       { type: "userMessageIdReplaced", from: "opt-1", to: "u1" },
     ]);
-    // Neuer Chat: Seitenleiste und Liste lernen die Konversation. Navigiert wird NICHT (K-1).
+    // New chat: sidebar and list learn the conversation. It does NOT navigate.
     expect(router.refresh).toHaveBeenCalledTimes(1);
     expect(router.replace).not.toHaveBeenCalled();
   });
@@ -164,7 +164,7 @@ describe("done", () => {
   });
 });
 
-// #416: runChatTurn liest daran ab, ob ein Strom, der zu ist, auch abgeschlossen ist.
+// #416: runChatTurn reads from it whether a stream that is closed is also completed.
 describe("settled", () => {
   it("ist offen, solange nur meta, status und delta kamen", () => {
     const { handler } = setup();

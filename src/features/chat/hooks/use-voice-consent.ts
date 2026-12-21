@@ -4,19 +4,16 @@ import "client-only";
 import { useCallback, useEffect, useState } from "react";
 
 /**
- * Die Zustimmung zum Sprachmodus, je Browser in localStorage.
+ * The consent to voice mode, per browser in localStorage.
  *
- * Warum überhaupt: Chrome und Edge erkennen Sprache nicht auf dem Gerät, sie
- * schicken die Aufnahme an Google bzw. Microsoft (Datenschutz Ziffer 4). Wir
- * bekommen sie nie, aber wer den Sprachmodus öffnet, löst diese Übermittlung
- * aus. Deshalb fragt der Chat vor dem ersten Diktat und merkt sich das Ja.
+ * Why at all: Chrome and Edge don't recognise speech on the device, they send the recording to Google or Microsoft (privacy policy
+ * item 4). We never receive it, but whoever opens voice mode triggers that transfer. So the chat asks before the first dictation and
+ * remembers the yes.
  *
- * Der Wert ist die Fassung des Hinweises, nicht ein Wahrheitswert: ändert sich
- * der Text wesentlich, hier die Konstante hochsetzen, dann wird neu gefragt.
+ * The value is the version of the notice, not a boolean: if the text changes materially, raise the constant here and it asks again.
  *
- * Gespeichert wird bewusst im Browser, nicht beim Konto: die Übermittlung
- * betrifft die Spracherkennung dieses Browsers, ein Ja auf dem Laptop sagt
- * nichts über das Handy. Der Schlüssel steht in cookie-inventory.ts.
+ * It is stored in the browser deliberately, not on the account: the transfer concerns this browser's speech recognition, a yes on
+ * the laptop says nothing about the phone. The key is in cookie-inventory.ts.
  */
 export const VOICE_CONSENT_VERSION = "2026-10-17";
 
@@ -24,14 +21,14 @@ function read(): boolean {
   try {
     return window.localStorage.getItem("pp-voice-consent") === VOICE_CONSENT_VERSION;
   } catch {
-    // Privates Fenster oder gesperrter Speicher: dann gilt das Ja nur für diese Sitzung.
+    // Private window or blocked storage: then the yes holds only for this session.
     return false;
   }
 }
 
 export function useVoiceConsent(): { granted: boolean; grant: () => void; revoke: () => void } {
-  // Erst nach dem Einhängen lesen: auf dem Server gibt es keinen localStorage,
-  // und ein anderer Anfangswert als im Browser gäbe eine Hydration-Warnung.
+  // Read only after mounting: there is no localStorage on the server, and a different initial value than in the browser would give a
+  // hydration warning.
   const [granted, setGranted] = useState(false);
   useEffect(() => setGranted(read()), []);
 
@@ -39,7 +36,7 @@ export function useVoiceConsent(): { granted: boolean; grant: () => void; revoke
     try {
       window.localStorage.setItem("pp-voice-consent", VOICE_CONSENT_VERSION);
     } catch {
-      /* gesperrt: gilt nur bis zum Neuladen */
+      /* blocked: holds only until reload */
     }
     setGranted(true);
   }, []);
@@ -48,7 +45,7 @@ export function useVoiceConsent(): { granted: boolean; grant: () => void; revoke
     try {
       window.localStorage.removeItem("pp-voice-consent");
     } catch {
-      /* nichts zu löschen */
+      /* nothing to delete */
     }
     setGranted(false);
   }, []);

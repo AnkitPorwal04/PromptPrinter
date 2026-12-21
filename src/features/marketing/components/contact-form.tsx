@@ -21,11 +21,10 @@ const NO_CONNECTION = `No connection to the server. Please write to me directly 
 const FAILED = `That didn't work. Please write to me directly at ${LEGAL.email}.`;
 
 /**
- * Das Kontaktformular auf /contact, der zweite Weg neben der Mailadresse.
+ * The contact form on /contact, the second way next to the email address.
  *
- * Sendet an POST /api/contact (Mensch-Prüfung und Ratenlimit sitzen dort). Wer
- * das Formular nicht nutzen kann oder will, findet die Adresse direkt darüber
- * auf der Seite; jede Fehlermeldung nennt sie ausdrücklich.
+ * Sends to POST /api/contact (human check and rate limit live there). Whoever can't or won't use the form finds the address right
+ * above it on the page; every error message names it explicitly.
  */
 export function ContactForm() {
   const [name, setName] = useState("");
@@ -66,13 +65,13 @@ export function ContactForm() {
         body: JSON.stringify({ ...parsed.data, turnstileToken: captcha.token ?? undefined }),
       });
       if (!res.ok) throw await readProblem(res, FAILED);
-      // Gesendet ist nur, was die Route als JSON mit `ok: true` bestätigt. Ein Status 2xx allein reicht nicht: die
-      // Anmeldeseite eines WLANs oder ein Proxy antwortet auch mit 200, aber mit einer HTML-Seite.
+      // Only what the route confirms as JSON with `ok: true` counts as sent. A 2xx status alone is not enough: a Wi-Fi's sign-in page or a
+      // proxy also answers with 200, but with an HTML page.
       if ((await readJson<{ ok?: unknown }>(res))?.ok !== true) throw new UserError(FAILED);
       setSent(true);
     } catch (err) {
       setError(failureText(err, { network: NO_CONNECTION, fallback: FAILED }));
-      // Ein Token ist einmal einlösbar, und auch ohne brauchbare Antwort kann der Server es eingelöst haben.
+      // A token can be redeemed once, and the server may have redeemed it even without a usable response.
       captcha.refresh();
     } finally {
       setLoading(false);
@@ -197,7 +196,7 @@ export function ContactForm() {
         </p>
       </div>
 
-      {/* Köder für Bots: Menschen sehen und füllen dieses Feld nicht. */}
+      {/* Bait for bots: humans don't see or fill this field. */}
       <div aria-hidden="true" className="absolute left-[-9999px] h-0 w-0 overflow-hidden">
         <input
           type="text"

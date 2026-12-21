@@ -69,8 +69,8 @@ describe("LibraryBrowser pagination", () => {
     await user.click(screen.getByText("24 von 30, mehr laden"));
     expect(screen.getByText("Projekt 24")).toBeInTheDocument();
 
-    // Eingefuegt statt getippt: jeder der neun Anschlaege renderte die Liste neu, im vollen Lauf unter
-    // Last der langsamste Test der Suite (3 s von 5, #145). Dass sich die Suche aendert, bleibt gleich.
+    // Pasted instead of typed: each of the nine keystrokes re-rendered the list, under load in the full run the slowest test of the
+    // suite (3 s of 5, #145). That the search changes stays the same.
     await user.click(screen.getByPlaceholderText(/durchsuchen/));
     await user.paste("Projekt 2");
     // Back on page one of the new (smaller) result set, "Projekt 24..29"

@@ -6,16 +6,14 @@ import { risksBeforeWriting, type ShareStatus } from "@/shared/lib/prompt-share-
 import { useT } from "@/shared/i18n/provider";
 import { PublicRiskAlert } from "@/features/prompts/components/public-risk-alert";
 
-/** So lang darf ein Titel werden, im Feld und beim Speichern. */
+/** This long a title may become, in the field and when saving. */
 const TITLE_MAX = 80;
 
 /**
- * Das Feld zum Umbenennen eines gespeicherten Prompts an der Karte. Die Seite unter dem Link (/shared/<token>) zeigt
- * den Titel als Überschrift: kann der Prompt geteilt sein (geteilt, Stand unbekannt oder noch unterwegs), fragt ein
- * neuer Titel mit Schlüssel oder persönlichen Angaben vorher nach, wie beim Bearbeiten. Enter und der Haken fragen nur,
- * erst der Knopf "Trotzdem umbenennen" übernimmt einen solchen Titel; wer weitertippt, wird wieder gefragt. Ein sicher
- * privater Prompt bekommt jeden Titel ohne Rückfrage. Geschrieben wird in der Karte (`onRename`), das Feld schliesst
- * dabei sofort.
+ * The field for renaming a saved prompt on the card. The page under the link (/shared/<token>) shows the title as a heading: if the
+ * prompt may be shared (shared, state unknown or still on the way), a new title with a key or personal details asks beforehand, as
+ * when editing. Enter and the tick only ask, only the "Rename anyway" button takes such a title; whoever keeps typing is asked
+ * again. A surely private prompt gets any title without a question. Writing happens in the card (`onRename`), the field closes at once.
  */
 export function PromptRenameField({
   current,
@@ -25,13 +23,13 @@ export function PromptRenameField({
   onRename,
   onCancel,
 }: {
-  /** Der Titel, den der Prompt jetzt hat: derselbe noch einmal ist kein Umbenennen. */
+  /** The title the prompt has now: the same again is no renaming. */
   current: string;
   value: string;
-  /** Der Stand der Freigabe aus der Karte (features/prompts/hooks/use-share-status.ts). */
+  /** The share state from the card (features/prompts/hooks/use-share-status.ts). */
   share: ShareStatus;
   onChange: (value: string) => void;
-  /** Bekommt den gekürzten Titel, erst wenn er geprüft oder die Rückfrage bestätigt ist. */
+  /** Gets the trimmed title, only once it is checked or the confirmation is confirmed. */
   onRename: (title: string) => void;
   onCancel: () => void;
 }) {
@@ -39,8 +37,8 @@ export function PromptRenameField({
   const [confirming, setConfirming] = useState(false);
 
   const next = value.trim().slice(0, TITLE_MAX);
-  // Steht die Rückfrage, gilt "trotzdem" nur für das, was sie zeigt: wird der Prompt inzwischen als privat gemeldet,
-  // verschwindet sie, und der Haken benennt wieder ohne Rückfrage um.
+  // While the confirmation stands, "anyway" applies only to what it shows: if the prompt is reported as private meanwhile, it
+  // disappears, and the tick renames again without a question.
   const risks = confirming ? risksBeforeWriting(share, next) : [];
 
   function submit(confirmed: boolean) {
@@ -80,8 +78,7 @@ export function PromptRenameField({
           }}
           className="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2.5 text-[13.5px] text-foreground transition-colors focus:border-ring focus:outline-hidden focus:ring-2 focus:ring-ring/20"
         />
-        {/* Kein Ladezustand: Umbenennen schliesst das Feld beim Klick und setzt den Titel sofort, es bleibt kein
-            Zeitfenster, das ein Knopf abwarten müsste. Während die Rückfrage steht, übernimmt nur ihr Knopf. */}
+        {/* No loading state: renaming closes the field on click and sets the title at once, no window of time remains a button would have to wait out. While the confirmation stands, only its button takes over. */}
         {risks.length === 0 && (
           <button type="button" onClick={() => submit(false)} aria-label={t.prompts.saveName} className={iconButton}>
             <Check className="h-3.5 w-3.5" />

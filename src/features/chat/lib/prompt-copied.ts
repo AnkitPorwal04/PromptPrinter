@@ -2,8 +2,8 @@
 
 import { createContext, useContext } from "react";
 
-// Meldet dem Ergebnis-Panel, dass der Prompt eben kopiert wurde (Finn feiert kurz, chat-result-panel.tsx). Ausserhalb
-// eines Panels (ältere Antworten, Hilfe) ist der Wert null und das Kopieren bleibt still.
+// Tells the result panel that the prompt was just copied (Finn celebrates briefly, chat-result-panel.tsx). Outside a panel (older
+// replies, help) the value is null and copying stays silent.
 export const PromptCopiedContext = createContext<(() => void) | null>(null);
 
 export function usePromptCopied(): () => void {

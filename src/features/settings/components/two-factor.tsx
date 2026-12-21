@@ -27,8 +27,8 @@ async function post(payload: Record<string, string>) {
 }
 
 /**
- * Der zweite Faktor in den Einstellungen: einrichten (QR-Code oder Schlüssel, dann ein Code aus der App), die
- * Wiederherstellungscodes einmal zeigen, ausschalten und neue Codes nur mit einem Code aus der App (api/auth/mfa).
+ * The second factor in the settings: set up (QR code or key, then a code from the app), show the recovery codes once, switch off
+ * and new codes only with a code from the app (api/auth/mfa).
  */
 export function TwoFactor() {
   const t = useT();
@@ -39,7 +39,7 @@ export function TwoFactor() {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Scheitert das Laden, steht ein Hinweis mit "Erneut versuchen" da statt eines Spinners, der nie aufhört.
+  // If loading fails, a hint with "Try again" stands there instead of a spinner that never ends.
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
@@ -162,7 +162,7 @@ export function TwoFactor() {
     return (
       <div className="space-y-4">
         <p className="text-[13px] leading-relaxed text-secondary">{c.scan}</p>
-        {/* Das Bild kommt als data:-Adresse von Supabase Auth, next/image hat dafür nichts zu tun. */}
+        {/* The image comes as a data: address from Supabase Auth, next/image has nothing to do with it. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={step.enrollment.qrCode} alt={c.qrAlt} width={176} height={176} className="rounded-lg bg-white p-2" />
         <div>

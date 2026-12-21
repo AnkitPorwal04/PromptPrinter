@@ -5,22 +5,22 @@ import { siteUrl } from "@/shared/lib/site-url";
 import { AUTHOR_PATH, entityIds } from "./entity-ids";
 import { FREE_OFFER_TEXT, REPO_URL } from "./open-source";
 
-// Die Structured Data, die mehrere Seiten teilen: die Organisation und die Website im Layout aller öffentlichen
-// Seiten, die Software auf der Startseite, die Person auf /about. Jeder Knoten steht hier einmal und trägt seine
-// feste @id (entity-ids.ts); Artikel, Website und Software verweisen mit derselben @id darauf.
+// The structured data several pages share: the organisation and the website in the layout of all public pages, the software on the
+// start page, the person on /about. Every node stands here once and carries its fixed @id (entity-ids.ts); article, website and
+// software point to it with the same @id.
 //
-// `organization.sameAs` nennt genau das Repository, das der Footer auf jeder öffentlichen Seite verlinkt: Structured
-// Data darf nichts behaupten, was die Seite nicht zeigt. Ein weiteres Profil kommt erst dazu, wenn eine Seite es zeigt.
+// `organization.sameAs` names exactly the repository the footer links on every public page: structured data may not claim anything
+// the page doesn't show. Another profile is added only when a page shows it.
 
 const [postalCode, ...cityParts] = LEGAL.postalCity.split(" ");
 
-/** Verweis auf die Person mit Namen, damit auch eine Seite, die den Knoten nicht selbst führt, den Autor kennt. */
+/** Reference to the person with name, so a page that doesn't carry the node itself also knows the author. */
 export function personRef() {
   const base = siteUrl();
   return { "@type": "Person", "@id": entityIds().person, name: LEGAL.operator, url: `${base}${AUTHOR_PATH}` };
 }
 
-/** Verweis auf die Organisation mit Namen und Logo, für den Herausgeber eines Artikels. */
+/** Reference to the organisation with name and logo, for an article's publisher. */
 export function organizationRef() {
   const base = siteUrl();
   return {
@@ -68,9 +68,9 @@ export function websiteJsonLd() {
   };
 }
 
-// Ein Angebot zum Preis 0: PromptPrinter kostet nichts (/open-source). Bewusst KEIN `aggregateRating`: es gibt
-// keine echten Bewertungen, eine erfundene Zahl wäre genau der Structured-Data-Missbrauch, den Google abstraft. Die
-// Kategorie ist Kasums Entscheid (#127) und bleibt, wie sie ist.
+// An offer at price 0: PromptPrinter costs nothing (/open-source). Deliberately NO `aggregateRating`: there are no real ratings, an
+// invented number would be exactly the structured-data abuse Google penalises. The category is Kasum's decision (#127) and stays as
+// it is.
 export function softwareApplicationJsonLd() {
   return {
     "@context": "https://schema.org",
@@ -81,7 +81,7 @@ export function softwareApplicationJsonLd() {
     description: SITE_DESCRIPTION,
     applicationCategory: "DeveloperApplication",
     operatingSystem: "Web",
-    // Die Oberfläche der App; die Hilfe nennt die Sprachen im Artikel "Konto und Daten".
+    // The app's interface; the help names the languages in the article "Account and data".
     inLanguage: [...LOCALES],
     publisher: { "@id": entityIds().organization },
     offers: [

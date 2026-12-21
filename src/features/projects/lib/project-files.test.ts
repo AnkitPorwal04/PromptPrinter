@@ -55,8 +55,7 @@ describe("fileKind", () => {
     expect(fileKind("mockup.webp")).toBe("image");
   });
 
-  // Der eigentliche Grund für eine eigene Lockfile-Klasse: die Endungen
-  // ueberschneiden sich mit den Textformaten, die Groessen nicht.
+  // The real reason for a lockfile class of its own: the extensions overlap with the text formats, the sizes don't.
   it("classifies lockfiles by name, before their extension can claim them", () => {
     expect(fileKind("package-lock.json")).toBe("lockfile");
     expect(fileKind("pnpm-lock.yaml")).toBe("lockfile");
@@ -89,9 +88,8 @@ describe("maxBytesFor", () => {
     expect(maxBytesFor("screenshot.png")).toBe(MAX_IMAGE_BYTES);
   });
 
-  // Die Zahlen stehen ein zweites Mal in migration 0038 (SQL kann nicht von
-  // hier importieren). Der Test friert die Seite ein, die man beim Aendern
-  // zuerst anfasst, damit das Auseinanderlaufen auffaellt.
+  // The numbers stand a second time in migration 0038 (SQL can't import from here). The test freezes the side one touches first when
+  // changing them, so drifting apart gets noticed.
   it("keeps the limits mirrored by migration 0038 stable", () => {
     expect(MAX_TEXT_FILE_BYTES).toBe(204800);
     expect(MAX_LOCKFILE_BYTES).toBe(1048576);
@@ -101,8 +99,7 @@ describe("maxBytesFor", () => {
   });
 
   it("keeps every allowlisted extension classifiable", () => {
-    // Ein Eintrag in ALLOWED_FILE_EXTENSIONS, den fileKind() nicht kennt,
-    // waere im Upload erlaubt und in der Analyse ein blinder Fleck.
+    // An entry in ALLOWED_FILE_EXTENSIONS that fileKind() doesn't know would be allowed in the upload and a blind spot in the analysis.
     for (const ext of ALLOWED_FILE_EXTENSIONS) {
       expect(fileKind(`sample${ext}`), ext).not.toBeNull();
     }

@@ -14,14 +14,13 @@ import {
 } from "@/shared/lib/chat-limits";
 import { METADATA_MARKERS, testImage } from "@tests/support/test-images";
 
-// Node hat weder Canvas noch createImageBitmap: die Bild-Fähigkeiten kommen
-// als Ersatz herein (PrepareDeps), alles andere läuft echt, auch File und die
-// Bytes der Testbilder (tests/support/images/).
+// Node has neither canvas nor createImageBitmap: the image capabilities come in as a substitute (PrepareDeps), everything else runs
+// for real, including File and the bytes of the test images (tests/support/images/).
 
 const toBase64 = vi.fn(async (blob: Blob) => Buffer.from(await blob.arrayBuffer()).toString("base64"));
 
 function image(width: number, height: number, encoded: number[] = [100]) {
-  // `encoded`: die Grössen, die aufeinanderfolgende encodeJpeg-Stufen liefern.
+  // `encoded`: the sizes that successive encodeJpeg steps return.
   const encodeJpeg = vi.fn(async (_w: number, _h: number, _q: number) => {
     const size = encoded[Math.min(encodeJpeg.mock.calls.length - 1, encoded.length - 1)];
     return new Blob([new Uint8Array(size)], { type: "image/jpeg" });
@@ -195,7 +194,7 @@ describe("prepareAttachment: images", () => {
     expect(encodeJpeg).toHaveBeenCalledTimes(3);
     const qualities = encodeJpeg.mock.calls.map((c) => c[2]);
     expect(qualities).toEqual([0.85, 0.72, 0.6]);
-    // Die dritte Stufe verkleinert auch die Kantenlänge.
+    // The third step also reduces the edge length.
     expect(encodeJpeg.mock.calls[2][0]).toBeLessThan(encodeJpeg.mock.calls[0][0]);
     expect(out.ok && out.attachment.sizeBytes).toBe(MAX_ATTACHMENT_IMAGE_BYTES - 1);
   });

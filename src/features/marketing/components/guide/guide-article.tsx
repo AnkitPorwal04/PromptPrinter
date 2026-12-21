@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 
-// Die Seite einer Prompting-Anleitung neben der Leiste: eine breite, mittige Textspalte.
+// The page of a prompting guide beside the sidebar: a wide, centred text column.
 //
-// Der Abstand nach oben liegt IM Artikel. So beginnt das erste Element der Seite ganz oben in der Spalte, und Next
-// scrollt nach einem Kapitelwechsel bis dahin zurück, statt den Kapitelkopf unter dem festen Kopf der Website
-// (64 px, dazu 18 px Wasserkante) stehen zu lassen. Ab `lg` bringt er den Kopf darunter, mit sichtbar Luft; darunter
-// liegt über der Spalte der Balken "Contents", dort reicht weniger. Der Scroll-Abstand (scroll-mt) lässt Next und den
-// Skip-Link auch dort ganz nach oben zielen: ohne ihn blieben 31 px Rest stehen und der Kopf klebte am Balken.
+// The spacing at the top lies IN the article. That way the page's first element begins at the very top of the column, and after a
+// chapter change Next scrolls back up to it instead of leaving the chapter head under the site's fixed header (64 px plus the 18 px
+// water edge). From `lg` it brings the head below that, with visible air; below that the "Contents" bar sits above the column, where
+// less is enough. The scroll margin (scroll-mt) lets Next and the skip link aim all the way up there too: without it 31 px would
+// remain and the head would stick to the bar.
 export function GuideArticle({ children }: { children: ReactNode }) {
   return (
     <article

@@ -50,7 +50,7 @@ export function SignUpExperience() {
   const passwordRef = useRef<HTMLInputElement>(null);
   const termsRef = useRef<HTMLInputElement>(null);
 
-  // Einmal nach dem Hydrieren: was schon in den Feldern stand, kommt in den State (lib/prefilled-input.ts).
+  // Once after hydration: what was already in the fields goes into state (lib/prefilled-input.ts).
   useEffect(() => {
     adoptPrefilledValue(emailRef.current, setEmail);
     adoptPrefilledValue(passwordRef.current, setPassword);
@@ -68,9 +68,8 @@ export function SignUpExperience() {
       setError(parsed.error.issues[0]?.message ?? "Invalid input");
       return;
     }
-    // Vor dem Captcha und vor dem Netz: der Token ist einmalig gültig, ein
-    // abgelehntes Passwort soll ihn nicht verbrennen. Die Route prüft dasselbe
-    // noch einmal, das hier ist nur die schnelle Rückmeldung.
+    // Before the captcha and before the network: the token is valid once, a rejected password must not burn it. The route checks the
+    // same again; this is just the quick feedback.
     const weak = weakPasswordReason(password, email);
     if (weak) {
       setError(weakPasswordMessage(weak));
@@ -87,15 +86,14 @@ export function SignUpExperience() {
 
     setLoading(true);
     try {
-      // Das Token wird serverseitig in derselben Anfrage eingelöst, die das Konto anlegt (shared/lib/auth-client.ts).
+      // The token is redeemed on the server in the same request that creates the account (shared/lib/auth-client.ts).
       const result = await postAuthAction({ action: "sign-up", email, password, next: nextPathFromLocation() }, captcha.token);
       if (!result.ok) {
         setError(result.message);
         captcha.refresh();
         return;
       }
-      // Mit Bestätigungsmail gibt es noch keine Sitzung: es folgt der Hinweis aufs Postfach. Sein Knopf zum erneuten
-      // Senden braucht ein frisches Token.
+      // With a confirmation mail there is no session yet: the hint about the inbox follows. Its resend button needs a fresh token.
       if (!result.session) {
         captcha.refresh();
         setSignupSent(true);
@@ -250,10 +248,7 @@ export function SignUpExperience() {
             onChange={(e) => setTermsAccepted(e.target.checked)}
             className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-accent"
           />
-          {/* Nur die AGB werden akzeptiert. Die Datenschutzerklärung ist eine
-              Information, kein Vertrag: sie "akzeptieren" zu lassen, erweckt
-              den Eindruck einer Einwilligung, obwohl die Bearbeitung auf dem
-              Nutzungsvertrag beruht (Rechts-Audit 28.09.2026). */}
+          {/* Only the terms are accepted. The privacy policy is information, not a contract: having it "accepted" suggests consent although processing rests on the usage contract. */}
           <span>
             I accept the{" "}
             <Link href="/terms" className="text-accent-text underline underline-offset-2">

@@ -2,7 +2,7 @@ import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { displayHost, renderSocialCard, SOCIAL_CARD_SIZE } from "./social-card-image";
 
-// next/og zeichnet in der Testumgebung nicht: der Ersatz hält nur fest, was zu zeichnen wäre.
+// next/og doesn't draw in the test environment: the replacement only records what would be drawn.
 vi.mock("next/og", () => ({
   ImageResponse: class {
     constructor(
@@ -17,7 +17,7 @@ type Props = { style?: Record<string, unknown>; children?: ReactNode };
 
 const draw = (...args: Parameters<typeof renderSocialCard>) => renderSocialCard(...args) as unknown as Drawn;
 
-/** Alle Elemente unter `node`, in der Reihenfolge der Karte. */
+/** All elements under `node`, in the card's order. */
 function elements(node: ReactNode): ReactElement<Props>[] {
   if (Array.isArray(node)) return node.flatMap(elements);
   if (!isValidElement<Props>(node)) return [];
@@ -73,7 +73,7 @@ describe("renderSocialCard", () => {
     const highlight = withText(card, "hinten.");
     expect(lead?.type).toBe("span");
     expect(highlight?.type).toBe("span");
-    // Der hervorgehobene Teil trägt die Farbe des Etiketts, der Anfang nicht.
+    // The highlighted part carries the label's colour, the beginning doesn't.
     expect(highlight?.props.style?.color).toBe(withText(card, "x")?.props.style?.color);
     expect(lead?.props.style?.color).not.toBe(highlight?.props.style?.color);
   });

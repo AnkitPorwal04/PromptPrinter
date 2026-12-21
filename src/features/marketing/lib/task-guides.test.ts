@@ -46,7 +46,7 @@ describe("Aufgabenseiten", () => {
     }
   });
 
-  // Regel 3 aus task-guides.ts: jede Seite sagt, wann man das nicht braucht.
+  // Rule 3 from task-guides.ts: every page says when one doesn't need this.
   it("sagt auf jeder Seite, wann man das nicht braucht", () => {
     for (const guide of TASK_GUIDES) {
       expect(guide.notNeeded.length, guide.slug).toBeGreaterThan(0);
@@ -54,7 +54,7 @@ describe("Aufgabenseiten", () => {
     }
   });
 
-  // Regel 2: das Beispiel hält die Regeln ein, nach denen Finn fragt (server/system-prompt.ts).
+  // Rule 2: the example keeps the rules Finn asks by (server/system-prompt.ts).
   describe("Beispiel", () => {
     it("fragt gebündelt und mit höchstens vier Fragen", () => {
       for (const guide of TASK_GUIDES) {
@@ -81,7 +81,7 @@ describe("Aufgabenseiten", () => {
       }
     });
 
-    // Persönliche Daten stehen nie als Angabe im Prompt, sondern als Platzhalter (Regel 4).
+    // Personal data never stands as a statement in the prompt, but as a placeholder (rule 4).
     it("setzt persönliche Angaben im Brief als Platzhalter in eckigen Klammern", () => {
       const prompt = taskGuideBySlug("write-a-letter")!.example.prompt;
       for (const slot of ["[my name]", "[my address]", "[membership number]"]) expect(prompt).toContain(slot);
@@ -94,7 +94,7 @@ describe("Aufgabenseiten", () => {
     });
   });
 
-  // Regel 4 und die Markenregeln: keine Bau-Tools, keine Zielgruppe "Vibe-Coder", kein Preis, keine Messwerte.
+  // Rule 4 and the brand rules: no build tools, no "vibe coder" audience, no price, no measurements.
   it("nennt keine Bau-Tools, keinen Preis und keine Messwerte oder Stimmen", () => {
     const text = JSON.stringify(TASK_GUIDES);
     expect(text).not.toMatch(/Lovable|Cursor|\bv0\b|Bolt|Vibe/i);

@@ -5,12 +5,12 @@ import "client-only";
 import { useEffect, useState } from "react";
 
 /**
- * Die id des Abschnitts, dessen Überschrift zuletzt die Lesemarke passiert hat (für das Inhaltsverzeichnis); vor der
- * ersten Überschrift `null`. Am Seitenende gilt der letzte Abschnitt, auch wenn er die Marke nicht mehr erreicht.
+ * The id of the section whose heading last passed the reading mark (for the table of contents); `null` before the first heading. At
+ * the end of the page the last section counts, even if it no longer reaches the mark.
  */
 export function useActiveSection(ids: readonly string[], offset = 160): string | null {
   const [active, setActive] = useState<string | null>(null);
-  // Als Zeichenkette: eine neu gebaute Liste mit denselben ids startet den Effekt nicht neu.
+  // As a string: a newly built list with the same ids doesn't restart the effect.
   const key = ids.join(" ");
 
   useEffect(() => {

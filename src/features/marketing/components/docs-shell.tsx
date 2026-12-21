@@ -80,10 +80,8 @@ export function DocsShell({
     : { prev: null, next: null };
   const step = slug ? docStep(slug) : 0;
 
-  // BreadcrumbList für Answer Engines und Google-Rich-Snippets: dieselbe
-  // Home → Help → Artikel-Hierarchie, die die Sidebar links auch zeigt,
-  // nur maschinenlesbar. Nur auf echten Artikeln (slug gesetzt), der
-  // Hilfe-Index selbst braucht keinen dritten Krumen zu sich selbst.
+  // BreadcrumbList for answer engines and Google rich snippets: the same Home → Help → article hierarchy the sidebar shows, only
+  // machine-readable. Only on real articles (slug set); the help index itself needs no third crumb pointing at itself.
   const base = siteUrl();
   const breadcrumbJsonLd = slug
     ? {
@@ -97,8 +95,7 @@ export function DocsShell({
       }
     : null;
 
-  // Autor und Datum, sichtbar als Autorenzeile und maschinenlesbar als
-  // TechArticle. Beides aus demselben Eintrag in docs-nav.ts.
+  // Author and date, visible as a byline and machine-readable as TechArticle. Both from the same entry in docs-nav.ts.
   const article = slug ? docBySlug(slug) : undefined;
   const articleSchema = article
     ? articleJsonLd({
@@ -167,8 +164,7 @@ export function DocsShell({
               {article && <Byline updated={article.updated} className="mt-5" />}
             </Rise>
 
-            {/* Codeblöcke (`pre`) scrollen in sich: eine lange Befehlszeile soll auf dem Handy nicht die ganze Seite
-                verbreitern. Der Code darin trägt dann keinen eigenen Rahmen, den hat der Block. */}
+            {/* Code blocks (`pre`) scroll inside themselves: a long command line should not widen the whole page on a phone. The code inside then carries no border of its own, the block has it. */}
             <Rise delay={0.1}>
               <div className="mt-10 max-w-2xl text-[15px] leading-[1.7] text-foreground/70 [&_a]:text-accent-text [&_a]:underline [&_a]:underline-offset-2 [&_code]:rounded [&_code]:border [&_code]:border-border [&_code]:bg-surface [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-[13px] [&_pre]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:border [&_pre]:border-border [&_pre]:bg-surface [&_pre]:px-4 [&_pre]:py-3 [&_pre]:leading-[1.6] [&_pre_code]:border-0 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_h2]:mt-10 [&_h2]:mb-3 [&_h2]:text-[20px] [&_h2]:font-semibold [&_h2]:tracking-[-0.01em] [&_h2]:text-foreground [&_h3]:mt-6 [&_h3]:mb-2 [&_h3]:text-[15px] [&_h3]:font-semibold [&_h3]:text-foreground/90 [&_li]:marker:text-tertiary [&_ol]:mb-4 [&_ol]:list-decimal [&_ol]:space-y-1.5 [&_ol]:pl-5 [&_p]:mb-4 [&_strong]:font-medium [&_strong]:text-foreground/90 [&_ul]:mb-4 [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-5">
                 {children}

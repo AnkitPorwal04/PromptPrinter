@@ -13,21 +13,20 @@ import {
 import { MAX_ATTACHMENTS_PER_MESSAGE, MAX_ATTACHMENTS_REQUEST_BYTES } from "@/shared/lib/chat-limits";
 import { stripImageMetadata } from "@/features/chat/lib/image-metadata";
 
-// Anhänge prüfen: reine Funktionen, kein Netz und keine Datenbank. Was der Browser hochladen WILL, sagt er der
-// Route; was es WIRKLICH ist (Magic Bytes, UTF-8, Größen), entscheidet dieser Code, bevor irgendetwas abgelegt
-// wird, und ein Foto verliert hier seine Metadaten, bevor es gespeichert wird und an den Modellanbieter geht.
-// attachment-store.ts führt die Namen weiter aus.
+// Checking attachments: pure functions, no network and no database. What the browser WANTS to upload it tells the route; what it
+// REALLY is (magic bytes, UTF-8, sizes) is decided by this code before anything is stored, and a photo loses its metadata here
+// before it is stored and goes to the model provider. attachment-store.ts continues with the names.
 
 export { sniffImageType } from "@/features/chat/lib/image-metadata";
 
 export type AttachmentErrorCode =
-  | "unsupported" // Format nicht erlaubt
-  | "invalid" // Inhalt passt nicht zum Format (kein Bild, kein UTF-8, kein Base64)
-  | "tooLarge" // eine Datei über ihrer Grenze
-  | "tooLargeTotal" // alle zusammen über der Grenze einer Nachricht
-  | "tooMany"; // mehr Anhänge als erlaubt
+  | "unsupported" // format not allowed
+  | "invalid" // content doesn't match the format (no image, no UTF-8, no Base64)
+  | "tooLarge" // a file above its limit
+  | "tooLargeTotal" // all together above a message's limit
+  | "tooMany"; // more attachments than allowed
 
-/** Ein Anhang wurde abgelehnt. Die Route übersetzt den Code in eine Meldung. */
+/** An attachment was rejected. The route translates the code into a message. */
 export class AttachmentError extends Error {
   constructor(
     readonly code: AttachmentErrorCode,
@@ -39,7 +38,7 @@ export class AttachmentError extends Error {
 }
 
 export type ValidatedAttachment = {
-  /** Wird zur Zeilen-ID, damit der Aufrufer die Bytes seiner Anhänge wiederfindet. */
+  /** Becomes the row id, so the caller can find the bytes of its attachments again. */
   id: string;
   name: string;
   kind: AttachmentKind;
@@ -47,8 +46,8 @@ export type ValidatedAttachment = {
   bytes: Buffer;
 };
 
-// Strenges UTF-8: eine Datei in einer anderen Kodierung (Latin-1, UTF-16) oder
-// mit Binärinhalt soll hier scheitern, nicht als Zeichensalat beim Modell landen.
+// Strict UTF-8: a file in another encoding (Latin-1, UTF-16) or with binary content should fail here, not end up as garbled
+// characters at the model.
 const STRICT_UTF8 = new TextDecoder("utf-8", { fatal: true });
 
 function isUtf8Text(bytes: Buffer): boolean {
@@ -63,16 +62,15 @@ function isUtf8Text(bytes: Buffer): boolean {
 const BASE64_PATTERN = /^[A-Za-z0-9+/]+={0,2}$/;
 
 /**
- * Prüft die Anhänge einer neuen Nachricht und macht daraus Bytes.
+ * Checks the attachments of a new message and turns them into bytes.
  *
- * Wirft AttachmentError beim ersten Verstoss: eine Nachricht mit einem
- * kaputten Anhang geht ganz oder gar nicht, nie "ohne den einen".
+ * Throws AttachmentError at the first violation: a message with a broken attachment goes entirely or not at all, never "without the
+ * one".
  */
 export function validateUploads(uploads: readonly AttachmentUpload[]): ValidatedAttachment[] {
   if (uploads.length > MAX_ATTACHMENTS_PER_MESSAGE) throw new AttachmentError("tooMany");
 
-  // Erst rechnen, dann dekodieren: ein 50-MB-Base64 soll abgelehnt werden,
-  // bevor es als 37-MB-Buffer im Speicher liegt.
+  // Calculate first, then decode: a 50 MB Base64 should be rejected before it sits in memory as a 37 MB buffer.
   const declaredTotal = uploads.reduce((sum, u) => sum + base64DecodedLength(u.data), 0);
   if (declaredTotal > MAX_ATTACHMENTS_REQUEST_BYTES) throw new AttachmentError("tooLargeTotal");
 
@@ -93,8 +91,8 @@ export function validateUploads(uploads: readonly AttachmentUpload[]): Validated
     let mediaType: string;
     let stored = bytes;
     if (kind === "image") {
-      // Ein PNG, JPEG oder WebP, das sich vollständig zerlegen lässt, und gespeichert ohne seine Metadaten. Der
-      // Browser hat sie schon herausgenommen; hier noch einmal, weil die Route ihm nicht traut.
+      // A PNG, JPEG or WebP that can be fully decomposed, stored without its metadata. The browser has already removed it; here once more,
+      // because the route doesn't trust it.
       const clean = stripImageMetadata(bytes);
       if (!clean) throw new AttachmentError("invalid", name);
       mediaType = clean.mediaType;

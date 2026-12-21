@@ -13,8 +13,8 @@ import { withTruncatedMarks } from "@/features/chat/lib/truncated-replies";
 import { randomId } from "@/shared/lib/utils";
 import { useT } from "@/shared/i18n/provider";
 
-// Der Zustandsautomat eines Chat-Zugs: Verlauf, laufende Anfrage, Fehler, Wiederholen, Neu erzeugen,
-// Bearbeiten, Abbruch. Aus chat.tsx herausgeloest (M7). <Chat> haelt nur noch die Oberflaeche zusammen.
+// The state machine of a chat turn: history, running request, error, retry, regenerate, edit, abort. <Chat> only holds the
+// interface together.
 export function useChatTurn({
   projectId,
   initialMessages,
@@ -30,17 +30,17 @@ export function useChatTurn({
   initialMessages?: Msg[];
   initialConversationId?: string;
   initialInput?: string;
-  /** Der gespeicherte Prompt aus "Als Ausgangspunkt nutzen" (?from=); der erste Zug schickt ihn mit. */
+  /** The saved prompt from "Use as starting point" (?from=); the first turn sends it along. */
   fromPromptId?: string;
   needsKey: boolean;
-  /** Gratis-Prompts beim Laden der Seite; null oder fehlend ausserhalb des Gratis-Rahmens. */
+  /** Free prompts when the page loads; null or missing outside the free allowance. */
   freePromptsLeft?: number | null;
   attachments: ReturnType<typeof useAttachments>;
   clearAttachNotice: () => void;
 }) {
   const t = useT();
   const router = useRouter();
-  // Der Zustand des Zugs steht in turn-state.ts (Felder und ihre Bedeutung), runChatTurn meldet ihm Ereignisse.
+  // The turn's state is in turn-state.ts (fields and their meaning), runChatTurn reports events to it.
   const [state, dispatch] = useReducer(turnReducer, undefined, () =>
     initialTurnState({
       messages: withTruncatedMarks(initialMessages),
@@ -83,13 +83,12 @@ export function useChatTurn({
   // no-ops after unmount. The route persists whatever text had streamed so
   // far, so a turn cut short this way still shows up in the reloaded chat.
   useEffect(() => {
-    // Der React-Strict-Mode (im Entwicklungsserver und damit in den Browser-Tests) räumt einen Effekt nach dem ersten
-    // Einhängen einmal ab und startet ihn neu; ohne dieses Zurücksetzen bliebe die Instanz für immer "ausgehängt" und
-    // der erste Zug navigierte nie auf /chats/[id].
+    // React strict mode (in the dev server and so in the browser tests) cleans an effect up once after the first mount and starts it
+    // again; without this reset the instance would stay "unmounted" forever and the first turn would never navigate to /chats/[id].
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      // eslint-disable-next-line react-hooks/exhaustive-deps -- gewollt: abgebrochen wird der Controller, der BEIM Verlassen läuft (runChatTurn tauscht ihn je Zug aus), und er ist ein AbortController, nie ein DOM-Knoten. Die Regel sieht die Zuweisung nicht mehr, seit sie in run-chat-turn.ts steht.
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- intended: the controller that is current ON leaving gets aborted (runChatTurn swaps it per turn), and it is an AbortController, never a DOM node. The rule can't see the assignment since it lives in run-chat-turn.ts.
       abortControllerRef.current?.abort();
     };
   }, []);
@@ -100,17 +99,13 @@ export function useChatTurn({
   // halfway through appearing.
   const busy = loading || pending !== null;
 
-  // Die echte Zeilen-ID der gerade beantworteten Anfrage, sobald die Route sie
-  // im `done`-Ereignis mitschickt (K-2, Audit 06.09.2026). `commitReply` liest
-  // sie hier ab statt eine neue `randomId()` zu erfinden — sonst schickte
-  // "Neu erzeugen"/"Bearbeiten" beim naechsten Zug eine ID, die in der
-  // Datenbank nie existiert hat, `dropReplacedReply`/`dropSupersededMessages`
-  // liefen ins Leere, und die alte Antwort blieb zusaetzlich zur neuen stehen.
-  // Bleibt null (also faellt commitReply auf randomId() zurueck), wenn nie ein
-  // `done` ankam (Abbruch, abgerissene Verbindung) — dort gibt es ohnehin
-  // keine echte ID zu lernen.
+  // The real row id of the question just answered, as soon as the route sends it in the `done` event. `commitReply` reads it here
+  // instead of inventing a new `randomId()`: otherwise "Regenerate"/"Edit" would send an id on the next turn that never existed in the
+  // database, `dropReplacedReply`/`dropSupersededMessages` would find nothing, and the old reply would stay next to the new one. Stays
+  // null (so commitReply falls back to randomId()) if no `done` ever arrived (abort, dropped connection): there is no real id to learn
+  // there anyway.
   const pendingAssistantIdRef = useRef<string | null>(null);
-  // `done` meldet die Antwort als nicht zu Ende: wie die ID bei `done` gesetzt, beim Commit gelesen.
+  // `done` reports the reply as incomplete: set at `done` like the id, read at the commit.
   const pendingTruncatedRef = useRef(false);
 
   // Turn the in-flight reply into a real message. Idempotent via pendingRef:
@@ -130,7 +125,7 @@ export function useChatTurn({
     dispatch({
       type: "replyCommitted",
       message: { id, role: "assistant", content: text, ...(truncated ? { truncated } : {}) },
-      // Eine abgeschnittene Antwort ist nicht „fertig, startklar“.
+      // A cut-off reply is not "done, ready to go".
       celebrate: celebrate && !truncated,
     });
   }, []);
@@ -151,14 +146,12 @@ export function useChatTurn({
   async function send(textArg?: string): Promise<string | null> {
     const text = (textArg ?? input).trim();
     if (!text || busy) return null;
-    // Dateien, die noch verkleinert werden, würden sonst still zurückbleiben:
-    // die Nachricht ginge ohne sie raus. Der Senden-Knopf ist in dem Moment aus,
-    // das hier fängt Enter ab.
+    // Files still being scaled down would otherwise silently stay behind: the message would go out without them. The send button is off
+    // at that moment, this catches Enter.
     const useDrafts = textArg === undefined;
     if (useDrafts && attachments.pending > 0) return null;
-    // Eine gesprochene Nachricht (textArg) nimmt die Anhänge des Composers nicht
-    // mit: er ist in dem Moment nicht zu sehen, es wäre ein Anhang, den der
-    // Nutzer nicht sieht.
+    // A spoken message (textArg) doesn't take the composer's attachments along: it isn't visible at that moment, it would be an
+    // attachment the user doesn't see.
     const drafts = useDrafts ? attachments.items : [];
     const next: Msg[] = [
       ...messages,
@@ -176,32 +169,29 @@ export function useChatTurn({
   }
 
   /**
-   * Dieselbe Antwort noch einmal erzeugen (Planpunkt C-2).
+   * Produce the same reply again.
    *
-   * Schneidet die letzte Assistenten-Antwort vom Verlauf ab und schickt den
-   * Rest erneut — die Frage bleibt also stehen, sie wird nur neu beantwortet.
-   * `replaceMessageId` sagt der Route zweierlei: die Frage NICHT ein zweites
-   * Mal speichern (sie steht seit C-1 schon in der Datenbank), und die alte
-   * Antwort erst wegnehmen, wenn die neue sicher da ist.
+   * Cuts the last assistant reply off the history and sends the rest again: the question stays, it is only answered anew.
+   * `replaceMessageId` tells the route two things: do NOT store the question a second time (it is already in the database), and only
+   * remove the old reply once the new one is safely there.
    */
   async function regenerate(): Promise<string | null> {
     if (busy) return null;
     const lastAssistant = messages.map((m) => m.role).lastIndexOf("assistant");
     if (lastAssistant === -1) return null;
     const base = messages.slice(0, lastAssistant);
-    // Ohne vorangehende Frage gaebe es nichts neu zu erzeugen — und die Route
-    // verlangt ohnehin, dass der Verlauf mit einer Nutzer-Nachricht endet.
+    // Without a preceding question there would be nothing to regenerate, and the route requires the history to end with a user message
+    // anyway.
     if (base.length === 0 || base[base.length - 1].role !== "user") return null;
     return run(base, base[base.length - 1].content, messages[lastAssistant].id);
   }
 
   /**
-   * Eine eigene Frage aendern und ab dort neu beantworten (Planpunkt C-2).
+   * Change an own question and answer anew from there.
    *
-   * Bearbeiten heisst im Chat immer "ab hier neu": alles nach der geaenderten
-   * Frage bezog sich auf eine Frage, die es so nicht mehr gibt. Die alten
-   * Zeilen gehen deshalb mit — aber erst, wenn der neue Zug steht, damit ein
-   * gescheiterter Anbieter-Aufruf keinen Verlauf loescht.
+   * Editing in the chat always means "from here anew": everything after the changed question referred to a question that no longer
+   * exists as it was. The old rows therefore go with it, but only once the new turn is in place, so a failed provider call deletes no
+   * history.
    */
   async function editMessage(id: string, nextText: string): Promise<string | null> {
     const text = nextText.trim();
@@ -211,9 +201,8 @@ export function useChatTurn({
     if (text === messages[index].content) return null;
 
     const base = messages.slice(0, index);
-    // Bearbeitet wird nur der Text, die Dateien bleiben an der Nachricht. Sie
-    // werden nicht noch einmal hochgeladen: der Server hängt sie nach dem
-    // erfolgreichen Zug an die neue Fassung um (inheritAttachmentsFrom).
+    // Only the text is edited, the files stay on the message. They are not uploaded again: the server moves them to the new version
+    // after the successful turn (inheritAttachmentsFrom).
     const kept = messages[index].attachments ?? [];
     const edited: Msg = {
       id: randomId(),
@@ -227,8 +216,8 @@ export function useChatTurn({
     });
   }
 
-  // Der gemeinsame Kern von Senden, Neu-Erzeugen und Bearbeiten steht in run-chat-turn.ts. Hier bekommt er
-  // genau die Werte dieses Renders mit (dieselben, die die Funktion vorher als Closure sah).
+  // The common core of send, regenerate and edit is in run-chat-turn.ts. Here it gets exactly the values of this render (the same ones
+  // the function saw as a closure before).
   function run(
     next: Msg[],
     text: string,
@@ -271,7 +260,7 @@ export function useChatTurn({
 
   return {
     messages,
-    /** Die ID des Chats, sobald der erste Zug ihn angelegt hat; Speichern vermerkt sie am Prompt. */
+    /** The chat's id as soon as the first turn has created it; saving records it on the prompt. */
     conversationId,
     input,
     setInput,
@@ -284,9 +273,8 @@ export function useChatTurn({
     freePromptsLeft: state.freePromptsLeft,
     consentRequired: state.consentRequired,
     dismissConsentNotice: () => dispatch({ type: "consentNoticeDismissed" }),
-    // Nach dem Verbinden verschwindet der Key-Hinweis sofort. Der Zustand
-    // startet aus dem Server-Check und wird sonst nur durch einen 403 gesetzt,
-    // ein neues Prop käme nach router.refresh() nicht an.
+    // After connecting, the key notice disappears at once. The state starts from the server check and is otherwise only set by a 403; a
+    // new prop wouldn't arrive after router.refresh().
     dismissKeyNotice: () => dispatch({ type: "keyNoticeDismissed" }),
     persistWarning: state.persistWarning,
     pending,

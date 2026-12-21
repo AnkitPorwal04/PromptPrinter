@@ -17,8 +17,8 @@ type TerminalSession = {
 };
 
 /**
- * Die angemeldeten Terminals dieses Kontos, jedes einzeln abzumelden (api/cli/sessions). Ein Gerät hier abzumelden beendet
- * seine Sitzung sofort; die Abmeldung im Kontomenü beendet dagegen alle Sitzungen des Kontos, das sagt der Hinweis unten.
+ * The signed-in terminals of this account, each to be signed out individually (api/cli/sessions). Signing a device out here ends
+ * its session at once; signing out in the account menu, by contrast, ends all of the account's sessions, as the hint below says.
  */
 export function TerminalSessions() {
   const t = useT();
@@ -52,7 +52,7 @@ export function TerminalSessions() {
     setBusy(id);
     try {
       const res = await fetch(`/api/cli/sessions?id=${encodeURIComponent(id)}`, { method: "DELETE" });
-      // 404 heisst: schon weg. Das Ziel ist erreicht, die Zeile verschwindet genauso.
+      // 404 means: already gone. The goal is reached, the row disappears the same way.
       if (res.ok || res.status === 404) {
         setSessions((current) => current?.filter((session) => session.id !== id) ?? null);
         toast({ title: c.revoked, variant: "success" });

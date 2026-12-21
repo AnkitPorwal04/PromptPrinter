@@ -221,7 +221,7 @@ describe("ProjectRail", () => {
     });
   });
 
-  // Audit 23.09.2026, P-3: das Gedaechtnis stand als vierte Karte ganz unten.
+  // The memory is the rail's first card, not the fourth at the very bottom.
   it("puts the project memory first in the rail", () => {
     setup();
     const rail = screen.getByRole("complementary", { name: "Projekt-Kontext" });

@@ -1,9 +1,9 @@
 import { WATER_HEIGHT, WATER_LAYERS, WATER_TILE_WIDTH, waterPath } from "@/features/marketing/lib/header-water";
 
-// Die Wasserkante unter dem Kopf: drei durchscheinende Lagen in der Farbe der Kopf-Fläche, jede mit eigener Form,
-// Phase und Geschwindigkeit (features/marketing/lib/header-water.ts). Sie hängt 18 px unter die Leiste und zieht
-// langsam seitwärts; die Bewegung ist nur ein transform (globals.css, .header-water-layer) und steht unter
-// reduced-motion still. Die Pfade werden einmal beim Laden des Moduls gerechnet.
+// The water edge under the header: three translucent layers in the colour of the header surface, each with its own shape, phase and
+// speed (features/marketing/lib/header-water.ts). It hangs 18 px below the bar and drifts slowly sideways; the motion is only a
+// transform (globals.css, .header-water-layer) and stands still under reduced motion. The paths are computed once when the module
+// loads.
 
 const PATHS = WATER_LAYERS.map((layer) => waterPath(layer));
 

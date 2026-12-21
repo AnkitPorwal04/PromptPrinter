@@ -5,8 +5,8 @@ import { fmt, plural } from "@/shared/i18n/format";
 import { useLocale, useT } from "@/shared/i18n/provider";
 import type { PromptRisk } from "@/features/chat/lib/prompt-check";
 
-// Der Hinweis der Prompt-Prüfung (#236, #242): ein kleiner Knopf neben "Prompt kopieren" und darunter,
-// ruhig und ohne Sperre, was aufgefallen ist. Kopieren bleibt immer möglich.
+// The prompt check's hint (#236, #242): a small button next to "Copy prompt" and below it, calm and without a block, what stood
+// out. Copying always stays possible.
 
 export function PromptCheckChip({
   count,

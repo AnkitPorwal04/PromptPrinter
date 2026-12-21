@@ -22,7 +22,7 @@ import {
 } from "@/shared/lib/chat-limits";
 import { METADATA_MARKERS, pngOfSize, testImage } from "@tests/support/test-images";
 
-// ─── Der Service-Role-Client, durch den alles Schreibende läuft ────────────
+// The service-role client through which everything that writes runs.
 const upload = vi.fn();
 const remove = vi.fn();
 const download = vi.fn();
@@ -54,8 +54,7 @@ beforeEach(() => {
   insert.mockResolvedValue({ error: null });
 });
 
-// ─── Testbytes ─────────────────────────────────────────────────────────────
-// Echte Bilder (tests/support/images/): die Prüfung zerlegt jedes Bild ganz, eine Signatur allein reicht nicht.
+// Test bytes. Real images (tests/support/images/): the check decomposes every image completely, a signature alone is not enough.
 const PNG_HEAD = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const png = () => testImage("plain.png");
 const jpeg = () => testImage("plain.jpg");
@@ -91,15 +90,14 @@ describe("sniffImageType", () => {
     expect(sniffImageType(Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'/>"))).toBeNull();
     expect(sniffImageType(Buffer.from("%PDF-1.7"))).toBeNull();
     expect(sniffImageType(Buffer.from([]))).toBeNull();
-    // RIFF-Container, der kein WebP ist (zum Beispiel WAV).
+    // A RIFF container that is no WebP (for example WAV).
     expect(
       sniffImageType(Buffer.concat([Buffer.from("RIFF"), Buffer.from([1, 0, 0, 0]), Buffer.from("WAVEfmt ")]))
     ).toBeNull();
   });
 });
 
-// Folgesitzung 2026-10-07 (Dateigroesse, attachment-store.ts wird zerlegt): Mutationen gegen die
-// Pruefung zeigten Luecken an den Raendern. Hier festgenagelt, bevor sich die Datei aendert.
+// Mutations against the check showed gaps at the edges. Pinned here before the file changes.
 describe("sniffImageType: Raender der Signaturen", () => {
   it("nimmt ein JPEG schon an den ersten drei Bytes", () => {
     expect(sniffImageType(Buffer.from([0xff, 0xd8, 0xff]))).toBe("image/jpeg");
@@ -119,7 +117,7 @@ describe("sniffImageType: Raender der Signaturen", () => {
       expect(sniffImageType(Buffer.from(broken)), `Byte ${i}`).toBeNull();
     }
     expect(sniffImageType(Buffer.from(PNG_HEAD.slice(0, 7)))).toBeNull();
-    expect(sniffImageType(Buffer.from(PNG_HEAD))).toBe("image/png"); // genau die acht Bytes
+    expect(sniffImageType(Buffer.from(PNG_HEAD))).toBe("image/png"); // exactly the eight bytes
   });
 
   it("weist ein WebP ab, dessen Container nicht RIFF heisst oder dessen Typ nicht WEBP ist", () => {
@@ -138,7 +136,7 @@ describe("validateUploads: Raender und Einzelheiten", () => {
   });
 
   it("nimmt genau die Summe, die eine Anfrage tragen darf, und weist ein Byte mehr ab", () => {
-    // Zwei Bilder von genau 1 MB (Einzelgrenze) sind genau die Anfragegrenze (2 MB).
+    // Two images of exactly 1 MB (single limit) are exactly the request limit (2 MB).
     const edge = pngOfSize(MAX_ATTACHMENT_IMAGE_BYTES);
     expect(edge.length).toBe(MAX_ATTACHMENT_IMAGE_BYTES);
     const exactly = [image("a.png", edge), image("b.png", edge)];
@@ -149,7 +147,7 @@ describe("validateUploads: Raender und Einzelheiten", () => {
   });
 
   it("weist Base64 mit zu vielen Fuellzeichen ab, auch wenn es sich dekodieren liesse", () => {
-    // "QUJD" = "ABC"; vier Fuellzeichen dahinter sind kein gueltiges Base64 (hoechstens zwei).
+    // "QUJD" = "ABC"; four padding characters after it are not valid Base64 (at most two).
     expect(codeOf(() => validateUploads([{ name: "a.txt", mediaType: "text/plain", data: "QUJD====" }]))).toBe("invalid");
     expect(codeOf(() => validateUploads([{ name: "a.txt", mediaType: "text/plain", data: "QUJDQQ==" }]))).toBeUndefined();
   });
@@ -189,7 +187,7 @@ describe("validateUploads", () => {
     expect(out[1].bytes.toString("utf8")).toBe("# Notizen");
   });
 
-  // Der Typ, den der Browser behauptet, zählt nicht: die Bytes entscheiden.
+  // The type the browser claims doesn't count: the bytes decide.
   it("takes the media type from the bytes, not from what the client claims", () => {
     const out = validateUploads([{ name: "photo.jpg", mediaType: "image/png", data: b64(jpeg()) }]);
     expect(out[0].mediaType).toBe("image/jpeg");
@@ -246,7 +244,7 @@ describe("validateUploads", () => {
   });
 
   it("refuses text that is not valid UTF-8", () => {
-    const latin1 = Buffer.from([0x48, 0xe4, 0x6c, 0x6c, 0x6f]); // "Hällo" in Latin-1
+    const latin1 = Buffer.from([0x48, 0xe4, 0x6c, 0x6c, 0x6f]); // "Hällo" in Latin-1 (not valid UTF-8)
     expect(codeOf(() => validateUploads([{ name: "alt.txt", mediaType: "text/plain", data: b64(latin1) }]))).toBe(
       "invalid"
     );
@@ -283,7 +281,7 @@ describe("validateUploads", () => {
   });
 
   it("refuses attachments that are fine one by one but too large together", () => {
-    // Drei Bilder knapp unter der Einzelgrenze: zusammen über der Anfragegrenze.
+    // Three images just below the single limit: together above the request limit.
     const each = Math.floor(MAX_ATTACHMENTS_REQUEST_BYTES / 2.5);
     const files = [1, 2, 3].map((i) => image(`s${i}.png`, pngOfSize(each)));
     expect(each).toBeLessThanOrEqual(MAX_ATTACHMENT_IMAGE_BYTES);
@@ -294,7 +292,7 @@ describe("validateUploads", () => {
     const spy = vi.spyOn(Buffer, "from");
     const huge = { name: "huge.txt", mediaType: "text/plain", data: "A".repeat(4 * 1024 * 1024) };
     expect(codeOf(() => validateUploads([huge]))).toBe("tooLargeTotal");
-    // Weder die Prüfung noch irgendeine Dekodierung hat einen 3-MB-Buffer gebaut.
+    // Neither the check nor any decoding has built a 3 MB buffer.
     const calls = spy.mock.calls as unknown[][];
     expect(calls.some(([value, enc]) => typeof value === "string" && enc === "base64")).toBe(false);
     spy.mockRestore();
@@ -390,7 +388,7 @@ describe("removeStoredObjects", () => {
     expect(await removeStoredObjects(["a", "b"])).toEqual({ removed: 2, failed: 0 });
   });
 
-  // Aufräumen darf nie selbst zum Fehler werden: ein Waisen-Objekt kostet nur Platz.
+  // Cleaning up must never become an error itself: an orphan object only costs space.
   it("never throws, a failed cleanup is counted instead", async () => {
     remove.mockRejectedValue(new Error("network"));
     expect(await removeStoredObjects(["a", "b", "c"])).toEqual({ removed: 0, failed: 3 });
@@ -429,7 +427,7 @@ describe("adoptAttachments", () => {
   });
 });
 
-// ─── Nutzer-Client: nachschlagen, signieren ────────────────────────────────
+// User client: look up, sign.
 
 function userClient(result: { data?: unknown; error?: unknown }, extra: Record<string, unknown> = {}) {
   const calls: Record<string, unknown[][]> = {};
@@ -542,7 +540,7 @@ describe("signImageUrls", () => {
     expect(createSignedUrls).not.toHaveBeenCalled();
   });
 
-  // Eine fehlende Vorschau darf nie eine Chat-Seite kippen.
+  // A missing preview must never topple a chat page.
   it("returns no urls instead of throwing when signing fails", async () => {
     const { client } = userClient(
       {},

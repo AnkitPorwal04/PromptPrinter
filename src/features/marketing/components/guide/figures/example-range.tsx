@@ -1,6 +1,6 @@
 import { Figure } from "@/features/marketing/components/guide/guide-blocks";
 
-// Ein Satz Beispiele deckt verschiedene Fälle ab, nicht dreimal denselben.
+// A set of examples covers different cases, not the same one three times.
 
 const CASES = [
   { kind: "Typical", input: "When does the shop open on Saturdays?", label: "question" },

@@ -1,7 +1,7 @@
 import type { InstallStep } from "@/features/marketing/lib/terminal-data";
 
-// Die nummerierte Anleitung auf /skill, /terminal und /mcp: Kreis mit Nummer, Überschrift, Text, Befehl. "accent" ist
-// der Hauptweg im hellblauen Kasten, "plain" der Nebenweg auf heller Fläche (/terminal ohne Konto).
+// The numbered guide on /skill, /terminal and /mcp: circle with number, heading, text, command. "accent" is the main way in the
+// light-blue box, "plain" the side way on a light surface (/terminal without an account).
 
 export type StepTone = "accent" | "plain";
 
@@ -62,7 +62,7 @@ export function StepCode({ tone = "accent", children }: { tone?: StepTone; child
   );
 }
 
-/** Die ganze Liste aus Daten. `formatBody` setzt den Text eines Schritts anders, etwa mit Code-Auszeichnung. */
+/** The whole list from data. `formatBody` sets a step's text differently, for example with code markup. */
 export function InstallSteps({
   steps,
   tone = "accent",

@@ -12,13 +12,11 @@ import type { AttachmentRecord } from "@/features/chat/lib/attachment-model";
 import { orThrow } from "@/server/supabase/query";
 import { captureError } from "@/shared/lib/observability";
 
-// Der gespeicherte Verlauf eines Chats, so wie die Chat-Seiten ihn brauchen:
-// Nachrichten, an den Nutzer-Nachrichten ihre Anhänge, an den Bildern eine
-// signierte Adresse für die Vorschau.
+// A chat's stored history as the chat pages need it: messages, their attachments on the user messages, a signed address for the
+// preview on the images.
 //
-// Beide Chat-Seiten (global und Projekt) luden vorher dieselbe Abfrage je für
-// sich. Seit es Anhänge gibt, hängt mehr an ihr, also steht sie jetzt an
-// einer Stelle.
+// Both chat pages (global and project) used to load the same query each on its own. Since attachments exist, more hangs on it, so it
+// now stands in one place.
 
 type UserClient = NonNullable<Awaited<ReturnType<typeof createClient>>>;
 
@@ -50,10 +48,8 @@ export async function loadConversationMessages(
   userId: string,
   conversationId: string
 ): Promise<LoadedMessage[]> {
-  // Newest first + limit, then reversed below (QA finding P-1): an ascending
-  // query + limit would keep the OLDEST rows on a long chat, cutting off
-  // exactly the turns the user is mid-conversation with.
-  // Mit den Anhängen in einer Abfrage (PostgREST-Embed über den Fremdschlüssel).
+  // Newest first + limit, then reversed below: an ascending query + limit would keep the OLDEST rows on a long chat, cutting off
+  // exactly the turns the user is mid-conversation with. With the attachments in one query (PostgREST embed over the foreign key).
   const embedded = await supabase
     .from("messages")
     .select(
@@ -67,10 +63,9 @@ export async function loadConversationMessages(
 
   let rows: MessageRow[] | null = embedded.data;
   if (embedded.error || !rows) {
-    // Ohne die Tabelle (Migration 0045 noch nicht angewendet) schlägt schon der
-    // Embed fehl, und mit ihm die ganze Abfrage. Der Chat muss trotzdem
-    // aufgehen: Nachrichten ohne Anhänge sind besser als eine leere Seite.
-    // Scheitert auch die einfache Abfrage, wirft sie: ein bestehender Chat darf nicht leer erscheinen.
+    // Without the table (migration 0045 not yet applied) the embed already fails, and with it the whole query. The chat must open
+    // anyway: messages without attachments are better than an empty page. If the plain query fails too, it throws: an existing chat must
+    // not appear empty.
     if (embedded.error) captureError("chat.messages_embed_failed", embedded.error, { conversationId });
     const plain = await supabase
       .from("messages")

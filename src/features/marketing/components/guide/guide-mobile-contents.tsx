@@ -3,9 +3,8 @@
 import { useRef, type ReactNode } from "react";
 import { ChevronDown, ListTree } from "lucide-react";
 
-// Der Balken "Contents" am Handy und Tablet: ein natives <details>, das auch ohne JavaScript aufgeht. Mit JavaScript
-// schliesst es sich, sobald ein Link darin gewählt wird (sonst läge die Liste über dem angesprungenen Abschnitt),
-// und mit Escape.
+// The "Contents" bar on phone and tablet: a native <details> that also opens without JavaScript. With JavaScript it closes as soon
+// as a link in it is chosen (otherwise the list would lie over the section jumped to), and on Escape.
 export function GuideMobileContents({ current, children }: { current: string; children: ReactNode }) {
   const ref = useRef<HTMLDetailsElement>(null);
 
@@ -14,8 +13,8 @@ export function GuideMobileContents({ current, children }: { current: string; ch
   };
 
   return (
-    // Der Kopf der Website liegt darüber (fest, 64 px) und seine Wasserkante hängt 18 px tiefer: der Balken beginnt
-    // direkt unter der Leiste und lässt dieser Kante oben Platz.
+    // The site's header lies above it (fixed, 64 px) and its water edge hangs 18 px lower: the bar starts directly below the bar and
+    // leaves room at the top for this edge.
     <div className="sticky top-16 z-30 border-b border-border bg-background pt-[18px] lg:hidden">
       <details
         ref={ref}

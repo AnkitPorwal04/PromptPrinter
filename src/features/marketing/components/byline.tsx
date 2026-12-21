@@ -4,12 +4,10 @@ import { LEGAL } from "@/shared/lib/legal";
 import { cn } from "@/shared/lib/utils";
 
 /**
- * Autorenzeile unter dem Seitenkopf: wer den Text geschrieben hat und von
- * wann er ist.
+ * Byline under the page header: who wrote the text and from when it is.
  *
- * Der Name verlinkt auf /about, die eine Seite, auf der sich der Mensch
- * hinter PromptPrinter vorstellt. Das Datum ist ein echtes `<time>`, dieselbe
- * Angabe steht als `dateModified` im JSON-LD der Seite (article-schema.ts).
+ * The name links to /about, the one page where the person behind PromptPrinter introduces themselves. The date is a real `<time>`,
+ * the same value stands as `dateModified` in the page's JSON-LD (article-schema.ts).
  */
 export function Byline({ updated, className }: { updated: string; className?: string }) {
   return (

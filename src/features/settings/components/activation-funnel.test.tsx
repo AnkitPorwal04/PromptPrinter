@@ -21,7 +21,7 @@ describe("ActivationFunnelCard", () => {
     );
 
     const rows = screen.getAllByRole("row");
-    // Kopfzeile plus die eine Woche mit Anmeldungen; die leere Woche steht nicht drin.
+    // Header row plus the one week with sign-ups; the empty week isn't in it.
     expect(rows).toHaveLength(2);
     const cells = within(rows[1]).getAllByRole("cell");
     expect(cells[0]).toHaveTextContent("4");

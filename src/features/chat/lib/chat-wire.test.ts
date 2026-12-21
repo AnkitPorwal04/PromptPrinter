@@ -10,8 +10,8 @@ import { formatBytes } from "@/shared/lib/chat-attachments";
 import { fmt } from "@/shared/i18n/format";
 import { de } from "@/shared/i18n/messages/de";
 
-// Was der Chat zwischen Oberfläche und Leitung braucht: welche Daten eine Nachricht mitschickt, was zu einem
-// abgelehnten Anhang steht und wie die Wartezeit lautet.
+// What the chat needs between interface and wire: which data a message sends along, what stands for a rejected attachment and how
+// the waiting time reads.
 
 const draft = (overrides: Partial<DraftAttachment> = {}): DraftAttachment => ({
   id: "a1",

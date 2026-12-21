@@ -3,28 +3,27 @@ import { taskGuideBySlug } from "./task-guides";
 import { guideChapterBySlug } from "./guide-nav";
 import { docBySlug } from "@/shared/lib/docs-nav";
 
-// Die Vorschaukarte einer Hilfe-, Vergleichs- oder Aufgabenseite oder eines Kapitels der Prompting-Anleitung: dieselbe
-// Karte wie die der Startseite, aber mit dem Titel der Seite. Diese Datei sagt, welche Karten es gibt und was darauf steht; gezeichnet wird sie in
-// social-card-image.tsx, ausgeliefert von app/og/[kind]/[slug]/route.tsx.
+// The preview card of a help, comparison or task page or a chapter of the prompting guide: the same card as the start page's, but
+// with the page's title. This file says which cards exist and what stands on them; it is drawn in social-card-image.tsx and served
+// by app/og/[kind]/[slug]/route.tsx.
 
 export type SocialCardKind = "docs" | "compare" | "tasks" | "guide";
 
 export type SocialCard = {
-  /** Die kleine Zeile über dem Titel. */
+  /** The small line above the title. */
   label: string;
   title: string;
 };
 
 /**
- * Die Adresse der Karte. Sie endet auf `.png` und das ist Absicht: der Matcher des Proxys (src/proxy.ts) lässt Pfade mit
- * Bild-Endung aus, so braucht die Karte weder Sitzung noch Eintrag in app-routes.ts, und Crawler bekommen sie
- * ohne Umweg.
+ * The card's address. It ends in `.png` and that is deliberate: the proxy's matcher (src/proxy.ts) leaves out paths with an image
+ * extension, so the card needs neither a session nor an entry in app-routes.ts, and crawlers get it without a detour.
  */
 export function socialImageUrl(kind: SocialCardKind, slug: string): string {
   return `/og/${kind}/${slug}.png`;
 }
 
-/** Nimmt die Endung `.png` aus dem Pfadsegment, die socialImageUrl() angehängt hat. */
+/** Removes the `.png` extension from the path segment that socialImageUrl() appended. */
 export function slugFromSegment(segment: string): string {
   return segment.replace(/\.png$/, "");
 }

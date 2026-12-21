@@ -18,7 +18,7 @@ import { PillButton, PillSwitch } from "@/shared/ui/pill-switch";
 
 type ViewKey = "chats" | "projects";
 
-// Wie der Umschalter der Sidebar: immer eine Liste sichtbar, die Beschriftungen in der Einzahl ("Chat"/"Project").
+// Like the sidebar's switcher: always one list visible, the labels in the singular ("Chat"/"Project").
 const NAV: { label: string; Icon: typeof FolderKanban; view: ViewKey }[] = [
   { label: "Chat", Icon: MessageSquare, view: "chats" },
   { label: "Project", Icon: FolderKanban, view: "projects" },
@@ -30,7 +30,7 @@ export function ProductShowcase() {
   return (
     <section id="product" className="scroll-mt-24 container-x pt-12 md:pt-16 pb-24 md:pb-32">
       <FadeIn>
-        {/* Ein leichter Kopf: der Abschnitt ergänzt die Demo im Hero und steht nicht gleichrangig daneben. */}
+        {/* A light header: the section complements the hero demo and doesn't stand level beside it. */}
         <div className="mx-auto mb-7 max-w-4xl">
           <div className="flex items-start justify-between gap-6">
             <div className="max-w-xl">
@@ -43,8 +43,7 @@ export function ProductShowcase() {
                 chats, your own files, searchable and close at hand.
               </p>
             </div>
-            {/* Das ist Finns Arbeitsplatz. Ein ruhiges "organizing" statt einer Pose passt zum eingebetteten
-                Rahmen darunter. */}
+            {/* This is Finn's workplace. A calm "organizing" instead of a pose suits the embedded frame below. */}
             <AnimatedMascot
               state="organizing"
               size={104}
@@ -56,13 +55,11 @@ export function ProductShowcase() {
       </FadeIn>
 
       <FadeIn delay={0.1}>
-        {/* Ein flacher, eingebetteter Rahmen statt eines weiteren glänzenden Browserfensters: er liest sich als
-            Arbeitsplatz, nicht als Demo. */}
+        {/* A flat, embedded frame instead of one more glossy browser window: it reads as a workplace, not as a demo. */}
         <div className="mx-auto max-w-4xl overflow-hidden rounded-2xl border border-border bg-surface/40">
           <div>
             <div className="grid md:grid-cols-[200px_1fr]">
-              {/* Verkleinerte Sidebar. div, nicht aside: sie ist ein Bild der Sidebar der App, keine Landmarke
-                  dieser Seite. */}
+              {/* Shrunken sidebar. div, not aside: it is a picture of the app's sidebar, no landmark of this page. */}
               <div className="hidden md:flex flex-col border-r border-border bg-surface/60 p-3">
                 <div className="px-2 py-2 mb-3">
                   <Logo />
@@ -72,7 +69,7 @@ export function ProductShowcase() {
 
               {/* Inhalt */}
               <div className="p-5 md:p-6 min-h-[260px]">
-                {/* Umschalter für schmale Bildschirme (die Sidebar gibt es erst ab md) */}
+                {/* Switcher for narrow screens (the sidebar exists only from md) */}
                 <div className="md:hidden mb-5">
                   <NavSwitcher view={view} onChange={setView} />
                 </div>
@@ -98,8 +95,7 @@ export function ProductShowcase() {
   );
 }
 
-// Dieselbe Pille wie in der App (shared/ui/pill-switch.tsx), hier mit Knöpfen: die Vorschau schaltet nur ihre
-// Ansicht um und führt nirgendwohin.
+// The same pill as in the app (shared/ui/pill-switch.tsx), here with buttons: the preview only switches its view and leads nowhere.
 function NavSwitcher({ view, onChange }: { view: ViewKey; onChange: (v: ViewKey) => void }) {
   return (
     <PillSwitch>
@@ -116,9 +112,8 @@ function NavSwitcher({ view, onChange }: { view: ViewKey; onChange: (v: ViewKey)
   );
 }
 
-// ── Beispieldaten (alltägliche Sprache) ─────────────────────────────────────
-// Chats und Projekte greifen die drei Themen der Demo im Hero auf (DEMOS in hero.tsx): Sicherheitsprüfung,
-// Bewerbung, Datenbank für den Sportverein. Die Titel sind eigene Texte, nichts koppelt sie an hero.tsx.
+// Sample data (everyday language). Chats and projects pick up the three topics of the hero demo (DEMOS in hero.tsx): security
+// review, job application, database for the sports club. The titles are their own texts, nothing couples them to hero.tsx.
 
 function ViewHeader({ title, sub }: { title: string; sub: string }) {
   return (
@@ -129,8 +124,8 @@ function ViewHeader({ title, sub }: { title: string; sub: string }) {
   );
 }
 
-// ── Chats, wie die echte Liste unter /chats: Titel, Alter, Zahl der Nachrichten. Ein Chat ohne Modus- oder
-// Ergebnis-Abzeichen, der fertige Prompt steht im Gespräch selbst. ─────────
+// Chats, like the real list under /chats: title, age, number of messages. A chat without a mode or result badge, the finished
+// prompt stands in the conversation itself.
 
 const CHATS: { title: string; when: string; messages: number }[] = [
   { title: "Security review for my web app", when: "2 hours ago", messages: 8 },
@@ -170,9 +165,8 @@ function ChatsView() {
   );
 }
 
-// ── Projekte, angelehnt an die Seite /projects: Suche, Filter, Karten mit dem Namen voran. Keine Zahl erzeugter
-// Dokumente, Projekte erzeugen nichts von selbst (workspaceMeta in library-card.tsx zählt Chats und
-// gespeicherte Prompts). ────────────────────────────────────────────────────
+// Projects, modelled on the /projects page: search, filter, cards with the name first. No count of generated documents, projects
+// produce nothing by themselves (workspaceMeta in library-card.tsx counts chats and saved prompts).
 
 const PROJECT_FILTERS = ["All", "Favorites", "Recently used"];
 

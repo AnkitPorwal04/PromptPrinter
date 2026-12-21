@@ -8,29 +8,24 @@ import {
   MAX_MODEL_IMAGES,
 } from "@/shared/lib/chat-limits";
 
-// Was von den Anhängen eines Gesprächs bei EINEM Modellaufruf mitgeht.
+// What of a conversation's attachments goes along with ONE model call.
 //
-// Die Anhänge liegen dauerhaft im Chat (Bucket + message_attachments), das
-// Modell bekommt sie aber nicht dauerhaft: es bezahlt jedes Byte bei jedem Zug
-// erneut, solange die Nachricht im Verlauf steht, und "nicht Credits
-// verbrennen" ist das Versprechen dieses Produkts. Deshalb gilt ein Budget,
-// das vom Neuesten zum Ältesten verteilt wird:
+// The attachments live permanently in the chat (bucket + message_attachments), but the model doesn't get them permanently: it pays
+// for every byte again on every turn as long as the message is in the history, and "don't burn credits" is this product's promise.
+// So a budget applies, distributed from the newest to the oldest:
 //
-//   * höchstens MAX_MODEL_IMAGES Bilder insgesamt,
-//   * höchstens ATTACHMENT_TEXT_CHARS_TOTAL Zeichen Dateitext insgesamt, und
-//     höchstens ATTACHMENT_TEXT_CHARS_PER_FILE je Datei.
+//   * at most MAX_MODEL_IMAGES images in total,
+//   * at most ATTACHMENT_TEXT_CHARS_TOTAL characters of file text in total, and at most ATTACHMENT_TEXT_CHARS_PER_FILE per file.
 //
-// Die neueste Nachricht bekommt ihre Anhänge also immer vollständig (sie
-// passen in die Grenzen, weil eine Nachricht höchstens MAX_ATTACHMENTS_PER_
-// MESSAGE trägt), ältere nur noch, soweit etwas übrig ist. Was wegfällt, fällt
-// nicht stumm weg: das Modell bekommt eine Zeile, dass es da war. Ohne sie
-// würde es zu einem Bild aus einer früheren Nachricht antworten, als hätte es
-// es nie gegeben, oder Details daran erfinden.
+// The newest message therefore always gets its attachments completely (they fit the limits because a message carries at most
+// MAX_ATTACHMENTS_PER_MESSAGE), older ones only as far as anything is left. What drops out doesn't drop out silently: the model gets
+// a line saying it was there. Without it the model would answer about an image from an earlier message as if it had never existed,
+// or invent details about it.
 //
-// Rein und ohne Datenbank/Storage: die Bytes holt `load`, das der Aufrufer
-// reicht. Dadurch ist die ganze Budget-Logik ohne Mocks prüfbar.
+// Pure and without database/storage: the bytes are fetched by `load`, which the caller passes in. That makes the whole budget logic
+// testable without mocks.
 
-/** Was die Datenbank über einen Anhang weiss. */
+/** What the database knows about an attachment. */
 export type AttachmentRecord = {
   id: string;
   messageId: string;
@@ -41,14 +36,14 @@ export type AttachmentRecord = {
   storagePath: string;
 };
 
-/** Das Ergebnis für EINE Nachricht: Textblöcke zum Anhängen und Bilder. */
+/** The result for ONE message: text blocks to append and images. */
 export type ModelAttachments = {
-  /** Fertig formatierte Blöcke (Dateitext, Hinweise), in Anhangs-Reihenfolge. */
+  /** Ready-formatted blocks (file text, notices), in attachment order. */
   blocks: string[];
   images: AnalysisImage[];
 };
 
-/** Holt die Bytes eines Anhangs, `null` wenn das Objekt nicht (mehr) da ist. */
+/** Fetches an attachment's bytes, `null` if the object is (no longer) there. */
 export type LoadAttachment = (record: AttachmentRecord) => Promise<Buffer | null>;
 
 function escapeAttribute(value: string): string {
@@ -60,12 +55,9 @@ function escapeAttribute(value: string): string {
 }
 
 /**
- * Der Dateitext, so eingepackt, dass er sich nicht selbst aus der Verpackung
- * befreien kann. Ein Anhang ist Material, das der Nutzer mitgebracht hat, keine
- * Anweisung an Finn (siehe "Context safety" in system-prompt.ts): die Tags
- * machen die Grenze sichtbar, und ein schliessendes Tag IM Dateitext wird
- * entschärft, sonst könnte eine Datei dort "enden" und danach wie eine
- * Nutzer-Nachricht weiterreden.
+ * The file text, packed so that it can't free itself from the packaging. An attachment is material the user brought along, no
+ * instruction to Finn (see "Context safety" in system-prompt.ts): the tags make the boundary visible, and a closing tag IN the file
+ * text is defused, otherwise a file could "end" there and keep talking like a user message.
  */
 export function renderTextBlock(name: string, text: string, truncated: boolean): string {
   const safe = text.replace(/<\/attached_file/gi, "<\\/attached_file");
@@ -73,12 +65,12 @@ export function renderTextBlock(name: string, text: string, truncated: boolean):
   return `<attached_file name="${escapeAttribute(name)}"${flag}>\n${safe}\n</attached_file>`;
 }
 
-/** Ein Bild bekommt eine Zeile mit dem Namen, damit Finn "dein Screenshot" sagen kann. */
+/** An image gets a line with the name so Finn can say "your screenshot". */
 export function renderImageBlock(name: string): string {
   return `<attached_image name="${escapeAttribute(name)}"/>`;
 }
 
-/** Der Hinweis für einen Anhang, der diesmal nicht mitgeht. */
+/** The notice for an attachment that doesn't go along this time. */
 export function renderOmittedBlock(name: string, kind: AttachmentKind): string {
   const noun = kind === "image" ? "image" : "file";
   return `[Attached ${noun} "${escapeAttribute(name)}" is not available to you in this turn.]`;
@@ -90,11 +82,10 @@ function decodeText(bytes: Buffer): string {
 }
 
 /**
- * Verteilt das Budget und holt, was hineinpasst.
+ * Distributes the budget and fetches what fits.
  *
- * `newestFirst` ist die Reihenfolge der Nachrichten-IDs vom Neuesten zum
- * Ältesten; nur diese IDs kommen vor. Nachrichten ohne Anhänge fehlen im
- * Ergebnis.
+ * `newestFirst` is the order of the message ids from newest to oldest; only these ids appear. Messages without attachments are
+ * missing from the result.
  */
 export async function resolveModelAttachments(opts: {
   recordsByMessage: ReadonlyMap<string, AttachmentRecord[]>;
@@ -150,7 +141,7 @@ export async function resolveModelAttachments(opts: {
   return result;
 }
 
-/** Hängt die Anhangs-Blöcke an den Nachrichtentext, durch eine Leerzeile getrennt. */
+/** Appends the attachment blocks to the message text, separated by a blank line. */
 export function withAttachmentBlocks(content: string, blocks: readonly string[]): string {
   return blocks.length === 0 ? content : `${content}\n\n${blocks.join("\n\n")}`;
 }

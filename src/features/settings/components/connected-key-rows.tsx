@@ -13,10 +13,10 @@ import { useT } from "@/shared/i18n/provider";
 import { fmt } from "@/shared/i18n/format";
 import { failureText, readProblem } from "@/shared/lib/read-problem";
 
-// Die Zeilen der schon verbundenen Anbieter zu api-keys.tsx. Entfernen fragt nach: der Key ist verschlüsselt
-// gespeichert und wird nie wieder angezeigt, wer ihn nicht mehr hat, braucht beim Anbieter einen neuen.
+// The rows of the already connected providers for api-keys.tsx. Removing asks: the key is stored encrypted and never shown again,
+// whoever no longer has it needs a new one from the provider.
 
-/** Der Papierkorb einer Zeile. Erst die Rückfrage ruft `onRemove`; der Dialog schliesst sich, wenn es durch ist. */
+/** A row's trash can. Only the confirmation calls `onRemove`; the dialog closes when it is through. */
 function RemoveKeyButton({
   label,
   testId,
@@ -29,7 +29,7 @@ function RemoveKeyButton({
   testId?: string;
   title: string;
   description: string;
-  /** Die Zeile arbeitet gerade (auch am Aktivieren): Knopf und Dialog sind gesperrt. */
+  /** The row is working (also on activating): button and dialog are locked. */
   busy: boolean;
   onRemove: () => Promise<void>;
 }) {
@@ -79,8 +79,7 @@ export function ConnectedProviderRow({
   const [busy, setBusy] = useState(false);
   const meta = NAMED_PROVIDER_META[provider];
 
-  // Schaltet um, welcher gespeicherte Key abgerechnet wird. Der Server tauscht in einem Schritt
-  // (set_active_byok_provider_for), es gibt nie zwei aktive Keys oder keinen.
+  // Switches which stored key is billed. The server swaps in one step (set_active_byok_provider_for), there are never two active keys or none.
   async function activate() {
     if (busy) return;
     setBusy(true);
@@ -135,7 +134,7 @@ export function ConnectedProviderRow({
         <div className="truncate text-[12px] text-tertiary">{meta.sub}</div>
       </div>
       <div className="flex shrink-0 items-center gap-2">
-        {/* Von den verbundenen Anbietern läuft genau einer, das steht an der Zeile ("Aktiv"). */}
+        {/* Of the connected providers exactly one runs, which stands on the row ("Aktiv"). */}
         {isActive ? (
           <span className="flex items-center gap-1 text-[12px] font-medium text-success">
             <Check className="h-3 w-3" />

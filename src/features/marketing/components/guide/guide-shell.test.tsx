@@ -6,9 +6,9 @@ import { GUIDE_CHAPTERS, guideHref } from "@/features/marketing/lib/guide-nav";
 import { revealCurrent } from "./guide-sidebar";
 import { GuideShell } from "./guide-shell";
 
-// Die Hülle der Prompting-Anleitung: die Seitenleiste ab lg zum Zuklappen, jedes Kapitel mit seinen Abschnitten zum
-// Aufklappen, am Handy derselbe Inhalt im Balken "Contents". Nichts davon wird gespeichert (ein Cookie oder
-// localStorage änderte die Cookie-Seite), und ohne JavaScript ist alles erreichbar.
+// The prompting guide's shell: the sidebar from lg to collapse, every chapter with its sections to unfold, on a phone the same
+// content in the "Contents" bar. None of it is stored (a cookie or localStorage would change the cookie page), and without
+// JavaScript everything is reachable.
 
 const route = vi.hoisted(() => ({ segment: null as string | null }));
 vi.mock("next/navigation", () => ({ useSelectedLayoutSegment: () => route.segment }));
@@ -26,7 +26,7 @@ const sidebar = () => screen.getByRole("complementary", { name: "Guide contents"
 const toggle = () => within(sidebar()).getByRole("button", { name: "Contents" });
 const panel = () => document.getElementById("guide-sidebar-panel")!;
 const mobileBar = () => screen.getByText("Contents", { selector: "summary span" }).closest("details")!;
-/** Das <details> eines Kapitels in der Seitenleiste. */
+/** A chapter's <details> in the sidebar. */
 const sections = (title: string) => within(sidebar()).getByLabelText(`Sections of ${title}`).closest("details")!;
 
 beforeEach(() => {
@@ -175,7 +175,7 @@ describe("Ohne JavaScript", () => {
 
 describe("revealCurrent", () => {
   const rect = (top: number, bottom: number) => () => ({ top, bottom }) as DOMRect;
-  /** Eine Leiste von 100 bis 500 px mit dem offenen Kapitel an der gegebenen Stelle. */
+  /** A bar from 100 to 500 px with the open chapter at the given place. */
   function build(top: number, bottom: number) {
     const frame = document.createElement("div");
     frame.innerHTML = '<ul><li><a aria-current="page">x</a></li></ul>';

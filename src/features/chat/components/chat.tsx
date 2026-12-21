@@ -41,11 +41,11 @@ export function Chat({
   projectId?: string;
   initialMessages?: Msg[];
   initialConversationId?: string;
-  /** Starttext im Eingabefeld ("Als Ausgangspunkt nutzen", ?from=), nicht gesendet. */
+  /** Starting text in the input ("Use as starting point", ?from=), not sent. */
   initialInput?: string;
-  /** Der gespeicherte Prompt hinter initialInput; der erste Zug vermerkt ihn als Ursprung des Chats. */
+  /** The saved prompt behind initialInput; the first turn records it as the chat's origin. */
   fromPromptId?: string;
-  /** Wovon Speichern eine neue Version anbietet (server/prompt-version-target.ts). */
+  /** What saving offers a new version of (server/prompt-version-target.ts). */
   versionTarget?: VersionTarget | null;
   /** For project chats: whether saved results exist (drives the empty-state copy). */
   hasResults?: boolean;
@@ -53,9 +53,9 @@ export function Chat({
   savedPrompts?: string[];
   /** The user's display name, personalizes the unified empty-state greeting. */
   name?: string | null;
-  /** Free without an own key: /api/chat will refuse, so say so up front (F-1). */
+  /** Free without an own key: /api/chat will refuse, so say so up front. */
   needsKey?: boolean;
-  /** Free ohne Key im Gratis-Rahmen: wie viele Prompts noch gehen (server/free-trial.ts). */
+  /** Free without a key in the free allowance: how many prompts are left (server/free-trial.ts). */
   freePromptsLeft?: number | null;
 }) {
   // A project chat is its own context; every standalone chat is the one
@@ -84,8 +84,8 @@ export function Chat({
     busy,
     streamedChars: pending?.text.length ?? 0,
   });
-  // Startideen im leeren Standalone-Chat (#156): ein Tipp füllt das Feld und
-  // setzt den Cursor ans Ende, gesendet wird erst, wenn der Nutzer es will.
+  // Starting ideas in the empty standalone chat (#156): a tap fills the field and puts the cursor at the end, sending only when the
+  // user wants it.
   const composerRef = useRef<HTMLTextAreaElement>(null);
   const pickSuggestion = (text: string) => {
     setInput(text);
@@ -96,18 +96,18 @@ export function Chat({
       el.setSelectionRange(text.length, text.length);
     });
   };
-  // Die Rückrufe an den Verlauf behalten ihre Identität: eine neue je Render zeichnete bei jedem Textstück und
-  // jedem Tastendruck alle fertigen Nachrichten neu (chat.render.test.tsx).
+  // The callbacks to the history keep their identity: a new one per render would redraw all finished messages on every piece of text
+  // and every keystroke (chat.render.test.tsx).
   const editMessage = useStableCallback(turn.editMessage);
-  // Verfeinern per Tipp (#245): die vorformulierte Nachricht geht als ganz normaler Zug raus. Ein angefangener
-  // Text im Eingabefeld bleibt dabei stehen (send() leert das Feld, hier kommt er zurück).
+  // Refining by tap (#245): the prepared message goes out as an ordinary turn. Text already started in the input stays (send() empties
+  // the field, here it comes back).
   const refine = useStableCallback((message: string) => {
     const draft = input;
     void send(message);
     if (draft) setInput(draft);
   });
   const focusComposer = useCallback(() => composerRef.current?.focus(), []);
-  // Ein Starttext: Cursor ans Ende der ersten Zeile, dort schreibt die Person, was sich am Prompt ändern soll.
+  // A starting text: cursor at the end of the first line, where the person writes what should change about the prompt.
   useEffect(() => {
     const el = composerRef.current;
     if (!initialInput || !el) return;
@@ -117,21 +117,17 @@ export function Chat({
     el.scrollTop = 0;
   }, [initialInput]);
   const [voiceOpen, setVoiceOpen] = useState(false);
-  // Vor dem ersten Diktat fragen wir nach: Chrome und Edge schicken die Aufnahme an Google
-  // bzw. Microsoft (Rechts-Audit 28.09.2026, Sprachmodus). Die Zustimmung gilt je Browser.
+  // Before the first dictation we ask: Chrome and Edge send the recording to Google or Microsoft. The consent applies per browser.
   const voiceConsent = useVoiceConsent();
   const [consentOpen, setConsentOpen] = useState(false);
 
-  // The "taking a little longer" hint is NOT repeated here: its bubble
-  // (DolphinLoader) is already a role="status" region, so it is announced from
-  // there, and a second announcement of the same sentence would read it twice.
+  // The "taking a little longer" hint is NOT repeated here: its bubble (DolphinLoader) is already a role="status" region, so it is
+  // announced from there, and a second announcement of the same sentence would read it twice.
   //
-  // What a screen reader actually needs to hear: that a reply started, and that
-  // it finished — two discrete events, not the reply streaming in character by
-  // character. The text itself stays readable at the user's own pace in the log
-  // above (QA finding A-1).
-  // Eine abgeschnittene Antwort meldet sich mit ihrem Hinweis statt mit "fertig".
-  // Den Status trägt genau EIN Live-Bereich: jeder weitere mit demselben Text sagt ihn doppelt an.
+  // What a screen reader actually needs to hear: that a reply started, and that it finished: two discrete events, not the reply
+  // streaming in character by character. The text itself stays readable at the user's own pace in the log above.
+  // A cut-off reply announces itself with its notice instead of "finished". Exactly ONE live region carries the status: every further
+  // one with the same text announces it twice.
   const liveStatus = loading
     ? t.chat.statusWriting
     : pending !== null
@@ -179,7 +175,7 @@ export function Chat({
         consentRequired={turn.consentRequired}
         onConsentGranted={async () => {
           turn.dismissConsentNotice();
-          // Die Nachricht steht noch im Eingabefeld (der Zug wurde zurückgerollt): jetzt senden.
+          // The message is still in the input (the turn was rolled back): send now.
           await send();
         }}
         error={turn.error}

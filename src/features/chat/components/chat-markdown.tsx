@@ -11,18 +11,15 @@ import { normalizeFences } from "@/features/chat/lib/normalize-fences";
 import { usePromptCopied } from "@/features/chat/lib/prompt-copied";
 import { useT } from "@/shared/i18n/provider";
 
-// Render an assistant reply as real Markdown, headings, lists, bold, tables,
-// instead of raw text. Any fenced block becomes a CodeBlock with its own copy
-// button, which is where the paste-ready prompt lives. Fully self-contained:
-// doesn't touch any chat state, just the string it's given.
+// Render an assistant reply as real Markdown (headings, lists, bold, tables) instead of raw text. Any fenced block becomes a
+// CodeBlock with its own copy button, which is where the paste-ready prompt lives. Fully self-contained: doesn't touch any chat
+// state, just the string it's given.
 //
-// `typed` ist, was die Person im Gespräch selbst geschrieben hat. Wer es angibt, schaltet die
-// Prompt-Prüfung an den Codeblöcken ein (#236, #242); während eine Antwort noch entsteht, bleibt es aus,
-// denn ein halber Befehl wäre kein Befund.
+// `typed` is what the person wrote themselves in the conversation. Whoever passes it turns on the prompt check at the code blocks
+// (#236, #242); while a reply is still being produced it stays off, because half a command is no finding.
 //
-// `memo`, weil ReactMarkdown bei jedem Rendern neu parst und die Komponenten unten jedes Mal neu entstehen: ein
-// erneutes Rendern hängte jeden Codeblock neu ein, und sein Zustand ("Kopiert", zugeklappter Hinweis) wäre weg. Gleiche
-// Antwort heisst deshalb: nichts tun.
+// `memo`, because ReactMarkdown parses anew on every render and the components below are created anew each time: a re-render would
+// remount every code block and lose its state ("Copied", collapsed hint). The same reply therefore means: do nothing.
 export const MarkdownMessage = memo(function MarkdownMessage({ content, typed }: { content: string; typed?: string }) {
   return (
     <div className="space-y-2.5">
@@ -31,7 +28,7 @@ export const MarkdownMessage = memo(function MarkdownMessage({ content, typed }:
         components={{
           p: ({ children }) => <p className="leading-relaxed">{children}</p>,
           // Every markdown level renders on the same <h3> DOM level, not a
-          // level-for-level shift (QA finding A-4). The old mapping (h1→h2,
+          // level-for-level shift. The old mapping (h1→h2,
           // h2→h3, h3→h4) compounded whatever depth the model happened to
           // pick: a reply opening straight with ### — a common model habit,
           // treating it as "the" section header — landed on h4, skipping
@@ -129,7 +126,7 @@ function CodeBlock({ text, typed }: { text: string; typed?: string }) {
   const noteId = useId();
 
   return (
-    // bg-surface, not a fixed bg-black/30 (QA finding U-5): a flat black
+    // bg-surface, not a fixed bg-black/30: a flat black
     // overlay reads as a subtle deepening on the dark theme it was tuned
     // against, but the same 30% black over the light theme's near-white
     // background produced a flat, off-palette grey box — the one element

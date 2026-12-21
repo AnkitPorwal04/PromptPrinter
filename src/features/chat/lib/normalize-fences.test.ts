@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { normalizeFences } from "@/features/chat/lib/normalize-fences";
 
 describe("normalizeFences", () => {
-  // Genau die Form aus dem Audit-Test vom 23.09.2026.
+  // Exactly the shape from the audit test.
   it("moves a closing fence on the content line onto its own line", () => {
     const input = "```text\nErstelle eine App.\n\nFuer Buchungsanfragen.```";
     expect(normalizeFences(input)).toBe(

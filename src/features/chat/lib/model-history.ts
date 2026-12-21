@@ -16,46 +16,40 @@ import {
   type AttachmentRecord,
 } from "@/features/chat/lib/attachment-model";
 
-// Aus dem Verlauf einer Anfrage wird das, was das Modell sieht: derselbe Text
-// wie vorher, nur dass Nutzer-Nachrichten ihre Anhänge mitbringen.
+// Turns a request's history into what the model sees: the same text as before, except that user messages bring their attachments.
 //
-// Die Anhänge kommen NICHT aus der Anfrage (ausser der neuen Nachricht, die
-// der Server eben selbst abgelegt hat), sondern aus der Datenbank: der Client
-// schickt nur die Zeilen-IDs seiner Nachrichten mit, der Server schlägt die
-// Anhänge dazu nach. Ein Browser kann dem Modell damit nichts unterschieben,
-// was nicht als echter Anhang des eigenen Chats gespeichert ist, und der
-// Verlauf muss nie Bilder hin- und herschicken.
+// The attachments do NOT come from the request (except the new message, which the server has just stored itself) but from the
+// database: the client sends only the row ids of its messages, and the server looks the attachments up. A browser therefore can't
+// slip the model anything that isn't stored as a real attachment of its own chat, and the history never has to send images back and
+// forth.
 
 type UserClient = NonNullable<Awaited<ReturnType<typeof createClient>>>;
 
-/** Was für Telemetrie und Tests von den Anhängen eines Zugs übrig bleibt. */
+/** What remains of a turn's attachments for telemetry and tests. */
 export type HistoryStats = { images: number; files: number };
 
 export async function buildModelHistory(opts: {
   supabase: UserClient;
   userId: string;
   conversationId: string;
-  /** Das Fenster, das ans Modell geht (schon auf die letzten Nachrichten gekürzt). */
+  /** The window that goes to the model (already cut to the last messages). */
   window: readonly ChatMessage[];
   /**
-   * Zeilen-ID der NEUEN Nachricht dieses Zugs. Beim Neu-Erzeugen `null`: dort
-   * gibt es keine neue Zeile, die letzte Nachricht ist eine bestehende und
-   * trägt ihre echte ID in der Anfrage.
+   * Row id of the NEW message of this turn. `null` when regenerating: there is no new row, the last message is an existing one and
+   * carries its real id in the request.
    */
   newMessageId: string | null;
   /**
-   * Bearbeitete Nachricht: Zeilen-ID der alten Fassung, deren Anhänge die neue
-   * Fassung übernimmt. Sie zeigen erst nach dem erfolgreichen Zug auf die neue
-   * Zeile, für dieses Modell hängen sie aber schon jetzt an ihr.
+   * Edited message: row id of the old version whose attachments the new version takes over. They point to the new row only after the
+   * successful turn, but for this model call they already hang on it.
    */
   inheritFrom?: string;
-  /** Bytes, die der Server in diesem Zug selbst abgelegt hat, nach Anhang-ID. */
+  /** Bytes the server stored itself in this turn, by attachment id. */
   preloaded?: ReadonlyMap<string, Buffer>;
 }): Promise<{ messages: LlmMessage[]; stats: HistoryStats }> {
   const lastIndex = opts.window.length - 1;
 
-  // Der Schlüssel einer Nachricht für die Anhangs-Suche: ihre echte Zeilen-ID,
-  // oder gar keiner (eine ungültige/fehlende ID heisst: keine Anhänge).
+  // A message's key for the attachment lookup: its real row id, or none (an invalid/missing id means: no attachments).
   const keyOf = (message: ChatMessage, index: number): string | null => {
     if (message.role !== "user") return null;
     const id = index === lastIndex ? (opts.newMessageId ?? message.id) : message.id;
@@ -73,15 +67,13 @@ export async function buildModelHistory(opts: {
         ...lookupIds,
       ]);
     } catch (err) {
-      // Ein Zug ohne seine Anhänge ist schlecht, ein Zug, der gar nicht
-      // zustande kommt, ist schlechter: der Chat läuft weiter, Finn sieht diesmal
-      // nur den Text. Beobachtbar bleibt es über den Alarm-Kanal (so fällt auch
-      // eine nicht angewendete Migration 0045 auf, bevor ein Nutzer es meldet).
+      // A turn without its attachments is bad, a turn that doesn't happen at all is worse: the chat continues, Finn sees only the text this
+      // time. It stays observable through the alert channel (so a migration 0045 that wasn't applied shows up before a user reports it).
       captureError("chat.attachments_lookup_failed", err, { userId: opts.userId });
     }
   }
 
-  // Die Anhänge der alten Fassung gehören für diesen Zug zur letzten Nachricht.
+  // The old version's attachments belong to the last message for this turn.
   const lastKey = keys[lastIndex];
   const recordsByMessage = groupByMessage(
     opts.inheritFrom && lastKey

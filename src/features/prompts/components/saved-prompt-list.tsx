@@ -22,24 +22,24 @@ import { PromptHistory } from "@/features/prompts/components/prompt-history";
 import { PromptRenameField } from "@/features/prompts/components/prompt-rename-field";
 import { useShareStatus } from "@/features/prompts/hooks/use-share-status";
 
-/** Ein gespeicherter Prompt in der Liste, mit dem Projekt, in dem ein neuer Chat ihn als Ausgangspunkt nimmt. */
+/** A saved prompt in the list, with the project in which a new chat takes it as a starting point. */
 export type ListedPrompt = SavedPrompt & { projectId?: string | null };
 
-// Die Liste der gespeicherten Prompts, neueste zuerst. Zugeklappt steht nur der Titel (beim Speichern aus der ersten
-// Zeile, umbenennbar), aufgeklappt der Text mit Kopieren, Umbenennen, Text bearbeiten, PDF und Löschen, darunter
-// Wiederverwenden, Verlauf und Teilen. Geschrieben wird mit dem Browser-Client unter RLS und zusätzlich `user_id`;
-// ein neuer Text wird in der Datenbank zur nächsten Version (Migration 0061), der Verlauf steht in prompt-history.tsx.
+// The list of saved prompts, newest first. Collapsed only the title stands (from the first line when saving, renamable), unfolded
+// the text with copy, rename, edit text, PDF and delete, below that reuse, history and sharing. Writing goes through the browser
+// client under RLS and additionally `user_id`; a new text becomes the next version in the database (migration 0061), the history
+// lives in prompt-history.tsx.
 export function SavedPromptList({
   prompts,
   userId,
 }: {
   prompts: ListedPrompt[];
-  /** Eigentümer, für das ausdrückliche user_id neben RLS (Defense-in-depth). */
+  /** Owner, for the explicit user_id next to RLS (defense in depth). */
   userId: string;
 }) {
   const [items, setItems] = useState(prompts);
 
-  // Löschen und Umbenennen wirken sofort und geben ihr Rückgängig zurück; ein gelöschter Prompt kommt an seinen Platz zurück.
+  // Delete and rename act at once and hand back their undo; a deleted prompt returns to its place.
   const removeAt = (id: string) => {
     let removed: { item: ListedPrompt; index: number } | null = null;
     setItems((list) => {
@@ -59,7 +59,7 @@ export function SavedPromptList({
     };
   };
 
-  // Bearbeiten und Wiederherstellen setzen den Text erst, wenn er geschrieben ist (der Verlauf lädt dann nach).
+  // Edit and restore set the text only once it is written (the history then reloads).
   const changeText = (id: string, content: string) =>
     setItems((list) => list.map((it) => (it.id === id ? { ...it, content } : it)));
 
@@ -122,11 +122,11 @@ function SavedPromptCard({
   const [renaming, setRenaming] = useState(false);
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(prompt.title);
-  // Was im Formular der Platzhalter steht, nimmt der Export mit.
+  // What stands in the placeholder form goes along with the export.
   const [fill, setFill] = useState<PlaceholderFill>();
-  // Löschen fragt nach, wie bei Projekt, Datei und Gedächtnis.
+  // Delete asks first, as with project, file and memory.
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  // Ob der Prompt geteilt ist: einmal je Aufklappen geladen, für Teilen, Umbenennen, Bearbeiten und Verlauf derselbe Stand.
+  // Whether the prompt is shared: loaded once per unfolding, the same state for sharing, renaming, editing and history.
   const { share, setShare, reload: reloadShare } = useShareStatus(prompt.id, open);
 
   async function exportPdf() {
@@ -139,16 +139,16 @@ function SavedPromptCard({
     setRenaming(false);
   }
 
-  // Umbenennen und Löschen sind optimistisch: die Liste ändert sich sofort, ein Fehler nimmt es zurück und sagt es.
-  // Den Titel hat das Feld schon gekürzt und, falls der Prompt geteilt sein kann, geprüft (prompt-rename-field.tsx).
+  // Rename and delete are optimistic: the list changes at once, an error takes it back and says so. The field has already trimmed the
+  // title and, if the prompt may be shared, checked it (prompt-rename-field.tsx).
   async function rename(next: string) {
     setRenaming(false);
     const undo = onRename(next);
 
-    // Nur der Titel ändert sich. Der Text bleibt, wie er in der Zeile steht, auch wenn die Karte einen älteren zeigt.
+    // Only the title changes. The text stays as it stands in the row, even if the card shows an older one.
     const written = await writeSavedPrompt(createClient(), { id: prompt.id, userId, patch: { title: next } });
     if (written.status !== "written") {
-      // Titel zurück, aber das Feld mit dem Getippten wieder öffnen, damit ein Fehler die Eingabe nicht kostet.
+      // Title back, but reopen the field with what was typed so an error doesn't cost the input.
       undo();
       setTitle(next);
       setRenaming(true);
@@ -243,8 +243,7 @@ function SavedPromptCard({
               {prompt.content}
             </pre>
           )}
-          {/* Dasselbe Formular wie im Chat. Kopieren in der Leiste darunter nimmt weiter den gespeicherten Text, die
-              ausgefüllte Fassung kopiert der Knopf im Formular. */}
+          {/* The same form as in the chat. Copy in the bar below still takes the stored text, the filled-in version is copied by the form's button. */}
           <PlaceholderForm
             prompt={prompt.content}
             hint={t.chat.fill.hintSaved}
@@ -323,7 +322,7 @@ function SavedPromptCard({
             share={share}
             onRestored={onTextChange}
           />
-          {/* Teilen per Link (Migration 0057): erst nach einer Rückfrage, widerrufbar. */}
+          {/* Sharing by link (migration 0057): only after a confirmation, revocable. */}
           <SharePrompt
             promptId={prompt.id}
             title={prompt.title}
@@ -335,8 +334,7 @@ function SavedPromptCard({
         </div>
       )}
 
-      {/* Kein Spinner: nach der Bestätigung verschwindet die Karte sofort aus
-          der Liste, es bleibt also nichts übrig, das drehen könnte. */}
+      {/* No spinner: after the confirmation the card disappears from the list at once, so nothing remains that could spin. */}
       <ConfirmDialog
         open={confirmingDelete}
         title={t.prompts.deleteConfirmTitle}

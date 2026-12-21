@@ -3,10 +3,9 @@
 import { TapChip } from "@/features/chat/components/tap-chips";
 import { useT } from "@/shared/i18n/provider";
 
-// "Verfeinern per Tipp" unter dem neuesten fertigen Prompt (#245). Jeder Tipp ist ein ganz normaler Chat-Zug
-// mit vorformulierter Nachricht in der Sprache der Oberfläche: er steht im Verlauf, zählt wie eine getippte
-// Nachricht, und Finn antwortet mit dem vollständigen neuen Prompt (Systemprompt). "Anderes" schickt nichts,
-// es setzt nur den Cursor ins Eingabefeld.
+// "Refine by tap" under the newest finished prompt (#245). Every tap is an ordinary chat turn with a prepared message in the
+// interface language: it stands in the history, counts like a typed message, and Finn answers with the complete new prompt (system
+// prompt). "Other" sends nothing, it only puts the cursor in the input.
 export function RefineChips({
   onRefine,
   onOther,

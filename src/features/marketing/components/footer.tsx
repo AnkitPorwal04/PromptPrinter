@@ -8,16 +8,16 @@ import { REPO_URL } from "@/features/marketing/lib/open-source";
 import { LINKEDIN_URL, PORTFOLIO_URL } from "@/features/marketing/lib/author-links";
 import { cn } from "@/shared/lib/utils";
 
-// Finns Abschied: die Seite beginnt mit ihm und endet mit ihm. Links Finn, ein Satz in seiner Stimme und drei
-// blaue Knöpfe nach draussen (der Code, LinkedIn, das Portfolio), rechts die Seiten in drei Spalten mit
-// Überschrift, darunter eine Linie und das Copyright. Alles gross gesetzt, mit fetten Spaltentiteln und viel Luft
-// (Kasums Vorgabe). Jede öffentliche Seite steht genau einmal hier; footer.test.tsx prüft, dass es sie gibt.
+// Finn's farewell: the page begins with him and ends with him. On the left Finn, a sentence in his voice and three blue buttons to
+// the outside (the code, LinkedIn, the portfolio), on the right the pages in three columns with headings, below a line and the
+// copyright. Everything set large, with bold column titles and plenty of air. Every public page appears exactly once here;
+// footer.test.tsx checks that they exist.
 export const FOOTER_GROUPS = [
   {
     title: "Product",
     links: [
-      // Ein Sprungziel auf der Landing Page, keine Route. Der führende "/" zählt: der Footer steht auf jeder
-      // öffentlichen Seite, ein blosses "#features" spränge dort ins Leere.
+      // A jump target on the landing page, not a route. The leading "/" matters: the footer is on every public page, a bare "#features"
+      // would jump into nothing there.
       { href: "/#features", label: "Features" },
       { href: "/open-source", label: "Open Source" },
       { href: "/skill", label: "Skill" },
@@ -48,9 +48,8 @@ export const FOOTER_GROUPS = [
 ] as const;
 
 /**
- * Die drei Knöpfe nach draussen, in dieser Reihenfolge. Auf dem Handy (unter 640 px) zeigen GitHub und LinkedIn nur
- * ihr Symbol, als quadratischer Knopf von 44 px, damit alle drei in eine Reihe passen; ihr Name bleibt für
- * Screenreader stehen. Portfolio hat kein bekanntes Symbol und behält seinen Namen.
+ * The three buttons to the outside, in this order. On a phone (below 640 px) GitHub and LinkedIn show only their icon, as a 44 px
+ * square button so all three fit in a row; their name stays for screen readers. Portfolio has no well-known icon and keeps its name.
  */
 export const FOOTER_BUTTONS = [
   { href: REPO_URL, label: "GitHub", Icon: GithubIcon, iconOnMobile: true },
@@ -62,7 +61,7 @@ export function Footer() {
   return (
     <footer className="border-t border-border">
       <div className="container-x pb-12 pt-16 md:pt-20">
-        {/* Nebeneinander erst ab 1280 px: darunter passen die drei Knöpfe nicht in eine Reihe. */}
+        {/* Side by side only from 1280 px: below that the three buttons don't fit in one row. */}
         <div className="grid gap-12 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
           <div>
             <Mascot size={72} state="idle" alt="Finn" />
@@ -94,7 +93,7 @@ export function Footer() {
                 <ul className="mt-4 space-y-1">
                   {group.links.map((link) => (
                     <li key={link.href}>
-                      {/* 40 px hoch, auf Touch mit 44 px Trefferfläche (globals.css), ohne die Liste zu strecken. */}
+                      {/* 40 px high, 44 px hit area on touch (globals.css), without stretching the list. */}
                       <Link
                         href={link.href}
                         className="touch-hit-y focus-glow relative inline-block rounded-sm py-2 text-base text-foreground/80 transition-colors duration-200 hover:text-accent-text md:text-[17px]"

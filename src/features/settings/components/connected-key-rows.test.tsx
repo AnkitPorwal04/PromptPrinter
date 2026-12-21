@@ -3,9 +3,8 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ConnectedCustomRow, ConnectedProviderRow } from "./connected-key-rows";
 
-// Die Zeilen liegen seit der Zerlegung von api-keys.tsx (Betriebs-Audit, Folgesitzung 2026-10-07, Dateigröße) in
-// connected-key-rows.tsx. Das Verhalten im Zusammenspiel prüft api-keys.rows.test.tsx über ApiKeys; hier steht,
-// dass beide auch allein tragen, und dass Entfernen erst nach der Rückfrage löscht (#407).
+// The rows live in connected-key-rows.tsx, split off from api-keys.tsx. Their interplay is checked by api-keys.rows.test.tsx through
+// ApiKeys; here it is pinned that both also stand on their own, and that removing deletes only after the confirmation (#407).
 
 const refresh = vi.fn();
 const toast = vi.fn();

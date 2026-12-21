@@ -21,9 +21,9 @@ import {
 import { fmt } from "@/shared/i18n/format";
 import { useT } from "@/shared/i18n/provider";
 
-// Der Export eines gespeicherten Prompts (shared/lib/prompt-export.ts) als aufgeklapptes Feld in der Karte: Format,
-// Schnittstelle, Systemnachricht, Vorschau, Kopieren oder Herunterladen. Alles bleibt im Browser. Was im Formular der
-// Platzhalter eingetragen ist, geht direkt in den Text, leere Platzhalter werden Variablen.
+// The export of a saved prompt (shared/lib/prompt-export.ts) as an unfolded field in the card: format, interface, system message,
+// preview, copy or download. Everything stays in the browser. What is entered in the placeholder form goes straight into the text,
+// empty placeholders become variables.
 
 type Format = "json" | "curl" | "python" | "javascript" | "file";
 const FORMATS: Format[] = ["json", "curl", "python", "javascript", "file"];

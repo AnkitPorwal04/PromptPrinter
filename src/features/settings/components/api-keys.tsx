@@ -40,7 +40,7 @@ export function ApiKeys({
   customProvider,
 }: {
   configured: AnyProvider[];
-  /** Which stored key actually runs this user's chats (Security-Audit M-6). */
+  /** Which stored key actually runs this user's chats. */
   active: AnyProvider | null;
   customProvider: CustomProviderMeta | null;
 }) {
@@ -58,9 +58,7 @@ export function ApiKeys({
         onUnrecognized={() => setCustomFormOpen(true)}
       />
 
-      {/* Wer noch keinen Key hat, findet hier den Weg zu einem kostenlosen
-          (Audit 23.09.2026, P-1). Nur solange nichts verbunden ist: danach
-          waere die Anleitung Rauschen. */}
+      {/* Whoever has no key yet finds the way to a free one here. Only as long as nothing is connected: afterwards the guide would be noise. */}
       {namedConfigured.length === 0 && !hasCustom && (
         <details className="group rounded-xl border border-border bg-surface px-3 py-2.5">
           <summary className="cursor-pointer list-none text-[12.5px] font-medium text-secondary transition-colors hover:text-foreground">
@@ -151,8 +149,7 @@ function CustomProviderForm({ onCancel }: { onCancel: () => void }) {
         }),
       });
       if (!res.ok) throw await readProblem(res, t.settings.keys.saveFailed);
-      // Ein "ok", dessen Rumpf kein JSON ist, kommt nicht von der Route (etwa die Anmeldeseite eines WLANs): nicht als
-      // gespeichert melden.
+      // An "ok" whose body isn't JSON doesn't come from the route (such as a Wi-Fi's sign-in page): don't report it as saved.
       if (!(await res.json().catch(() => null))) throw new UserError(t.settings.keys.saveFailed);
       toast({ title: fmt(t.settings.keys.connected, { name: label.trim() }), variant: "success" });
       reset();

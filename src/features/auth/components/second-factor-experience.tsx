@@ -11,15 +11,15 @@ import { Input } from "@/shared/ui/input";
 import { nextPathFromLocation } from "@/features/auth/lib/location-search";
 import { adoptPrefilledValue } from "@/features/auth/lib/prefilled-input";
 
-/** Ein Code aus der App hat sechs Ziffern; alles andere fällt beim Tippen weg. */
+/** A code from the app has six digits; anything else drops out while typing. */
 function codeDigits(value: string): string {
   return value.replace(/\D/g, "").slice(0, 6);
 }
 
 /**
- * Der zweite Schritt der Anmeldung (/login/second-factor): der Code aus der Authenticator-App, oder ohne Gerät ein
- * Wiederherstellungscode. Der Proxy schickt jede App-Seite hierher, solange die Sitzung den Faktor nicht nachgewiesen hat.
- * Braucht die Sitzung den Schritt gar nicht (kein Faktor, schon bestätigt), geht es sofort weiter.
+ * The second step of sign-in (/login/second-factor): the code from the authenticator app, or a recovery code if the device is gone.
+ * The proxy sends every app page here as long as the session has not proven the factor. If the session doesn't need the step at
+ * all (no factor, already confirmed), it continues at once.
  */
 export function SecondFactorExperience() {
   const router = useRouter();
@@ -31,7 +31,7 @@ export function SecondFactorExperience() {
   const [error, setError] = useState<string | null>(null);
   const codeRef = useRef<HTMLInputElement>(null);
 
-  // Einmal nach dem Hydrieren: ein schon eingetippter Code kommt in den State (lib/prefilled-input.ts).
+  // Once after hydration: a code already typed goes into state (lib/prefilled-input.ts).
   useEffect(() => {
     adoptPrefilledValue(codeRef.current, (value) => setCode(codeDigits(value)));
   }, []);
@@ -43,7 +43,7 @@ export function SecondFactorExperience() {
       if (cancelled || !res) return;
       const next = nextPathFromLocation();
       if (res.status === 401) {
-        // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- gewollt: ganzer Neuaufbau, es gibt keine Sitzung
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- intended: full reload, there is no session
         window.location.href = `/login?next=${encodeURIComponent(next)}`;
         return;
       }
@@ -94,9 +94,9 @@ export function SecondFactorExperience() {
     try {
       await createClient().auth.signOut({ scope: "local" });
     } catch {
-      // Scheitert das Abmelden, zeigt die Anmeldeseite den Weg hierher wieder an.
+      // If signing out fails, the sign-in page shows the way here again.
     }
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- gewollt: ganzer Neuaufbau ohne Sitzung
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- intended: full reload without a session
     window.location.href = "/login";
   }
 

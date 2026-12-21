@@ -3,9 +3,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ChatTyping, ChatUserBubble } from "./chat-transcript";
 
-// Planpunkt C-2: die eigene Frage bearbeiten. Der Bearbeiten-Knopf ist bewusst
-// ein echter <button> und die Eingabe ein echtes <textarea> — beides muss ohne
-// Maus bedienbar sein, und genau das prueft dieser Test mit.
+// Editing the own question. The edit button is deliberately a real <button> and the input a real <textarea>: both must work without
+// a mouse, and this test checks exactly that.
 
 describe("ChatUserBubble", () => {
   it("zeigt die Nachricht und sonst nichts, wenn Bearbeiten nicht erlaubt ist", () => {
@@ -15,9 +14,8 @@ describe("ChatUserBubble", () => {
     expect(screen.queryByRole("button", { name: "Nachricht bearbeiten" })).not.toBeInTheDocument();
   });
 
-  // Waehrend ein Zug laeuft, reicht chat.tsx kein onEdit durch: die Frage
-  // umzuschreiben, auf die gerade geantwortet wird, ergaebe einen Verlauf, der
-  // nicht zusammenpasst.
+  // While a turn runs, chat.tsx passes no onEdit: rewriting the question that is being answered would produce a history that doesn't
+  // fit together.
   it("bietet Bearbeiten nur an, wenn ein Handler da ist", () => {
     render(<ChatUserBubble content="Meine Frage" onEdit={vi.fn()} />);
     expect(screen.getByRole("button", { name: "Nachricht bearbeiten" })).toBeInTheDocument();
@@ -54,8 +52,7 @@ describe("ChatUserBubble", () => {
     expect(screen.getByText("Alte Frage")).toBeInTheDocument();
   });
 
-  // Ein unveraenderter Text waere ein Modellaufruf ohne Gegenwert — genau das,
-  // wogegen dieses Produkt antritt.
+  // An unchanged text would be a model call for nothing, exactly what this product stands against.
   it("loest nichts aus, wenn nichts geaendert wurde", async () => {
     const onEdit = vi.fn();
     render(<ChatUserBubble content="Gleich" onEdit={onEdit} />);
@@ -76,8 +73,7 @@ describe("ChatTyping", () => {
     expect(screen.queryByText(/dauert gerade etwas länger/)).not.toBeInTheDocument();
   });
 
-  // Der Server ist schon beim zweiten Versuch (llm-retry.ts). Ohne diesen
-  // Hinweis sähe der Wartepunkt aus wie ein Absturz.
+  // The server is already on its second attempt (llm-retry.ts). Without this hint the waiting dot would look like a crash.
   it("sagt ruhig, dass es länger dauert, solange der Server es nochmal versucht", () => {
     render(<ChatTyping retrying />);
 
@@ -92,7 +88,7 @@ describe("ChatTyping", () => {
   });
 });
 
-// EU-KI-Verordnung Art. 50 Abs. 2 (Rechts-Audit R-9): eine heruntergeladene Antwort trägt die Markierung.
+// EU AI Act Art. 50(2): a downloaded reply carries the marking.
 describe("ChatAssistantBubble: Markdown-Export", () => {
   it("lädt die Antwort mit der KI-Markierung vor dem Text herunter", async () => {
     const downloaded: { name: string; content: string }[] = [];

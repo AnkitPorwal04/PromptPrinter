@@ -8,13 +8,12 @@ import { ATTACH_NOTICE_MS, describeRejection } from "@/features/chat/lib/chat-wi
 import { useLocale, useT } from "@/shared/i18n/provider";
 import { LOCALE_TAGS } from "@/shared/i18n/locales";
 
-// Die Anhaenge des Composers samt dem Hinweis, warum einer nicht dazukam. Aus chat.tsx herausgeloest (M7).
+// The composer's attachments with the notice why one wasn't added.
 export function useAttachNotice() {
   const t = useT();
   const locale = useLocale();
-  // Warum ein Anhang nicht dazukam. Inline über dem Composer, wie die anderen
-  // Hinweise des Chats, und kein Toast: so braucht der Chat keinen
-  // Toast-Provider um sich.
+  // Why an attachment wasn't added. Inline above the composer like the chat's other notices, and no toast: so the chat needs no toast
+  // provider around it.
   const [attachNotice, setAttachNotice] = useState<string | null>(null);
   const attachments = useAttachments({
     onReject: (rejection) => {

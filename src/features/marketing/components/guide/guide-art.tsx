@@ -2,11 +2,11 @@ import Image from "next/image";
 import type { GuideArt } from "@/features/marketing/lib/guide-nav";
 import { cn } from "@/shared/lib/utils";
 
-/** Kantenlänge der Bilddateien unter public/guide/ (guide-art.test.ts prüft sie). */
+/** Edge length of the image files under public/guide/ (guide-art.test.ts checks it). */
 export const GUIDE_ART_SIZE = 560;
 
-// Eine Finn-Szene der Anleitung. `size` ist die grösste Darstellung in px, für `sizes`; die Klasse bestimmt, wie gross
-// sie auf kleinen Schirmen steht.
+// A Finn scene of the guide. `size` is the largest display in px, for `sizes`; the class determines how large it stands on small
+// screens.
 export function GuideScene({
   art,
   size,

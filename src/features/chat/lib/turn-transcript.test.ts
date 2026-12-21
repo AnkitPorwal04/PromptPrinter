@@ -8,8 +8,7 @@ import {
 } from "./turn-transcript";
 import { MAX_ASSISTANT_MESSAGE_CHARS, MAX_TRANSCRIPT_MESSAGES } from "@/shared/lib/chat-limits";
 
-// Die reinen Funktionen, die ein Chat-Zug auf dem Verlauf ausführt (aus api/chat/route.ts herausgelöst,
-// Betriebs-Audit M7). route.test.ts prüft sie über POST; hier stehen die Randfälle direkt.
+// The pure functions a chat turn applies to the history. route.test.ts tests them through POST; the edge cases are here directly.
 
 const turns = (n: number, firstRole: "user" | "assistant" = "user") =>
   Array.from({ length: n }, (_, i) => ({
@@ -24,7 +23,7 @@ describe("trimHistory", () => {
   });
 
   it("schneidet auf die letzten Nachrichten und fängt NIE mit einer Assistenten-Antwort an (K-3)", () => {
-    // 13 Nachrichten ab "user": das Fenster der letzten 12 begänne mit "assistant".
+    // 13 messages starting with "user": the window of the last 12 would begin with "assistant".
     const long = turns(CHAT_HISTORY_LIMIT + 1);
     const trimmed = trimHistory(long);
     expect(trimmed[0].role).toBe("user");
@@ -33,7 +32,7 @@ describe("trimHistory", () => {
   });
 
   it("lässt ein Fenster, das schon mit 'user' beginnt, unberührt", () => {
-    // 14 Nachrichten ab "user": die letzten 12 beginnen mit "user".
+    // 14 messages starting with "user": the last 12 begin with "user".
     const long = turns(CHAT_HISTORY_LIMIT + 2);
     expect(trimHistory(long)).toHaveLength(CHAT_HISTORY_LIMIT);
   });

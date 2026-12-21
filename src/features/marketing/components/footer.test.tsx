@@ -7,12 +7,12 @@ import { LINKEDIN_URL, PORTFOLIO_URL } from "@/features/marketing/lib/author-lin
 import { FOOTER_GROUPS, Footer } from "./footer";
 import { MARKETING_NAV } from "./navbar";
 
-// Kopf und Fuss verlinken nur Seiten, die es gibt: eine umgeleitete Adresse (/pricing, /rueckerstattung) kostet
-// jeden Klick eine Umleitung und steht für Suchmaschinen als Link auf eine tote Seite da.
+// Header and footer link only to pages that exist: a redirected address (/pricing, /rueckerstattung) costs every click a redirect
+// and shows up for search engines as a link to a dead page.
 
 const MARKETING = join(process.cwd(), "src", "app", "(marketing)");
 
-/** Hat die öffentliche Adresse eine Seite unter (marketing) oder (marketing)/(legal)? */
+/** Does the public address have a page under (marketing) or (marketing)/(legal)? */
 function hasPage(href: string): boolean {
   const path = href.split("#")[0];
   if (path === "/") return existsSync(join(MARKETING, "page.tsx"));
@@ -33,7 +33,7 @@ describe("Footer", () => {
     expect(internal).toContain("/open-source");
     for (const href of internal) expect(hasPage(href), href).toBe(true);
     for (const gone of ["/pricing", "/pro-bald", "/rueckerstattung"]) expect(internal).not.toContain(gone);
-    // Jede Seite genau einmal.
+    // Every page exactly once.
     expect(new Set(internal).size).toBe(internal.length);
   });
 
@@ -44,7 +44,7 @@ describe("Footer", () => {
       FOOTER_GROUPS.map((group) => group.title)
     );
     expect(FOOTER_GROUPS.map((group) => group.title)).toEqual(["Product", "Help and contact", "Legal"]);
-    // Die Navbar-Punkte stehen alle auch hier.
+    // The navbar items are all here too.
     const hrefs = FOOTER_GROUPS.flatMap((group) => group.links.map((link) => link.href));
     for (const item of MARKETING_NAV) expect(hrefs).toContain(item.href);
   });
@@ -67,14 +67,14 @@ describe("Footer", () => {
     expect(PORTFOLIO_URL).toBe("https://kasumbajrami.dev/");
   });
 
-  // Auf dem Handy passen drei Knöpfe mit Namen nicht in eine Reihe: GitHub und LinkedIn zeigen dort nur ihr Symbol,
-  // ihr Name bleibt für Screenreader (sr-only), Portfolio behält ihn. Ab 640 px tragen alle drei ihren Namen.
+  // On a phone three buttons with names don't fit in one row: GitHub and LinkedIn show only their icon there, their name stays for
+  // screen readers (sr-only), Portfolio keeps it. From 640 px all three carry their name.
   it("zeigt auf dem Handy GitHub und LinkedIn nur als Symbol, Portfolio mit Namen", () => {
     render(<Footer />);
     for (const name of ["GitHub", "LinkedIn"]) {
       const link = screen.getByRole("link", { name });
       expect(within(link).getByText(name)).toHaveClass("max-sm:sr-only");
-      // Quadratisch bei der Höhe des grossen Knopfs (48 px).
+      // Square at the height of the large button (48 px).
       expect(link).toHaveClass("h-12", "max-sm:w-12", "max-sm:px-0");
     }
     const portfolio = screen.getByRole("link", { name: "Portfolio" });
@@ -82,7 +82,7 @@ describe("Footer", () => {
     expect(portfolio.className).not.toContain("max-sm:w-12");
   });
 
-  // Kasums Vorgabe: der Fuss ist grosszügig gesetzt, mit fetten Spaltentiteln und grossen Links.
+  // The footer is set generously, with bold column titles and large links.
   it("setzt Spaltentitel fett und gross und die Links gross", () => {
     render(<Footer />);
     const nav = screen.getByRole("navigation", { name: "Pages" });

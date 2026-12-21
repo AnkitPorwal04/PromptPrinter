@@ -1,8 +1,8 @@
 import { cn } from "@/shared/lib/utils";
 
-// Ein nachgebautes Terminal-Fenster für /terminal und /mcp: echter Text statt Bildschirmfoto, damit es
-// mit der Seite skaliert, lesbar bleibt und sich ändert, wenn sich ein Befehl ändert. Sein Grund ist
-// tiefes Wasser (Token --header-deep), und `dark` setzt die Schrift-Tokens darin auf die Werte für dunklen Grund.
+// A replica terminal window for /terminal and /mcp: real text instead of a screenshot, so it scales with the page, stays readable and
+// changes when a command changes. Its ground is deep water (token --header-deep), and `dark` sets the font tokens inside it to the
+// values for a dark ground.
 
 export type TerminalLine =
   | { kind: "shell"; text: string }

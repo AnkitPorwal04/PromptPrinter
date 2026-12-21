@@ -10,10 +10,10 @@ import { fmt } from "@/shared/i18n/format";
 import { useT } from "@/shared/i18n/provider";
 import { SettingsCard } from "@/features/settings/components/settings-card";
 
-// "Über mich": ein freiwilliges Feld, das der Chat jedem Zug als gekennzeichneten Block mitgibt
-// (shared/lib/about-me.ts, app/api/chat/turn.ts). Der Browser schreibt die Spalte profiles.about_me direkt; die
-// Grenze von 1000 Zeichen steht deshalb auch in der Datenbank (Migration 0056). Eigener Speichern-Knopf statt der
-// Leiste der übrigen Einstellungen: das Feld ist lang, und ein Tippfehler im Namen soll nicht mitgespeichert werden.
+// "About me": an optional field the chat adds to every turn as a labelled block (shared/lib/about-me.ts, app/api/chat/turn.ts). The
+// browser writes the column profiles.about_me directly; the limit of 1000 characters therefore also stands in the database
+// (migration 0056). Its own save button instead of the bar of the other settings: the field is long, and a typo in the name
+// shouldn't be saved along.
 
 export function AboutMe({ userId, initialAboutMe }: { userId: string; initialAboutMe: string }) {
   const t = useT();
@@ -35,7 +35,7 @@ export function AboutMe({ userId, initialAboutMe }: { userId: string; initialAbo
       toast({ title: t.aboutMe.saveFailed, variant: "error" });
       return;
     }
-    // Nur ersetzen, was nicht schon weitergetippt wurde: sonst ginge Text verloren, der während des Speicherns kam.
+    // Replace only what hasn't been typed on meanwhile: otherwise text that arrived during saving would be lost.
     setValue((current) => (current === snapshot ? next : current));
     setSaved(next);
     toast({ title: t.aboutMe.saved, variant: "success" });

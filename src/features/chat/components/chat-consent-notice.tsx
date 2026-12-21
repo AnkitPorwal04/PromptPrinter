@@ -6,10 +6,9 @@ import { Loader2, ShieldCheck } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { useT } from "@/shared/i18n/provider";
 
-// Ohne eigenen Key (Gratis-Prompts, Admin-Konten) geht jede Nachricht an Z.ai (Singapur). Dafür braucht das Konto vorher eine ausdrückliche
-// Zustimmung (server/consent.ts, Rechts-Audit R-1). Der Server prüft sie bei jedem Zug; antwortet er mit
-// 403 consentRequired, steht dieser Hinweis an der Stelle des Fehlerbanners, die getippte Nachricht wartet
-// im Eingabefeld. "Einverstanden und senden" speichert die Zustimmung und schickt sie gleich ab.
+// Without an own key (free prompts, admin accounts) every message goes to Z.ai (Singapore). The account needs explicit consent
+// first (server/consent.ts). The server checks it on every turn; if it answers 403 consentRequired, this notice stands in place of
+// the error banner and the typed message waits in the input. "Agree and send" stores the consent and sends the message right away.
 export function ChatConsentNotice({ onGranted }: { onGranted: () => Promise<void> | void }) {
   const t = useT();
   const [busy, setBusy] = useState(false);

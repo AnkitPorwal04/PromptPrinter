@@ -8,8 +8,7 @@ describe("formatLongDate", () => {
     expect(formatLongDate("2026-07-25")).toBe("25 July 2026");
   });
 
-  // new Date("2026-10-01") ist Mitternacht UTC. In einer Zeitzone westlich
-  // davon wäre das ohne `timeZone: "UTC"` der 30. September.
+  // new Date("2026-10-01") is midnight UTC. In a time zone west of it that would be 30 September without `timeZone: "UTC"`.
   it("kippt am Monatsersten nicht auf den Vortag", () => {
     expect(formatLongDate("2026-01-01")).toBe("1 January 2026");
   });
@@ -50,7 +49,7 @@ describe("articleJsonLd", () => {
     expect(JSON.stringify(schema)).not.toContain("promptprinter.app");
   });
 
-  // Derselbe Name wie im Impressum, keine zweite Angabe von Hand.
+  // The same name as in the legal notice, no second hand-typed entry.
   it("nennt als Autor den Betreiber aus den Rechtsangaben", () => {
     expect(build().author).toMatchObject({ "@type": "Person", name: LEGAL.operator });
   });

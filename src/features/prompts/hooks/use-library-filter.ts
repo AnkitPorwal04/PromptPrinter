@@ -12,13 +12,13 @@ import { useEffect, useMemo, useState } from "react";
 export type LibraryItem = {
   id: string;
   name: string;
-  updatedAt: string; // ISO, drives the "Kürzlich verwendet" filter + the footer's relative time
+  updatedAt: string; // ISO, drives the "recently used" filter and the footer's relative time
   savedPromptCount: number; // prompts kept in this project's Ergebnisse
   chatCount: number; // conversations living inside this workspace
   isFavorite: boolean;
 };
 
-// Beschriftungen im Wörterbuch (t.library.filter*), hier nur die Schlüssel.
+// Labels in the dictionary (t.library.filter*), only the keys here.
 export const FILTERS = [{ key: "all" }, { key: "favorites" }, { key: "recent" }] as const;
 
 export type FilterKey = (typeof FILTERS)[number]["key"];

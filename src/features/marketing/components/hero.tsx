@@ -70,11 +70,7 @@ export function Hero() {
           </div>
 
           <div className="max-w-2xl">
-            {/* Überschrift und Unterzeile steigen per CSS ein (.enter-rise),
-                nicht per framer-motion: mit `opacity: 0` im HTML blieben die
-                zwei grössten Textblöcke der Seite unsichtbar, bis das
-                JavaScript lief. Finn, die Buttons und die Demo blenden
-                weiterhin ein, sie sind nicht das, worauf man wartet. */}
+            {/* Headline and subline rise by CSS (.enter-rise), not by framer-motion: with `opacity: 0` in the HTML the page's two largest text blocks would stay invisible until the JavaScript ran. Finn, the buttons and the demo still fade in, they are not what one waits for. */}
             <h1 className="enter-rise text-balance text-[32px] md:text-[54px] leading-[1.08] md:leading-[1.05] tracking-[-0.04em] font-semibold text-foreground">
               Tell me what you need.{" "}
               <span className="text-accent-text">I&apos;ll write the prompt.</span>
@@ -329,7 +325,7 @@ function HeroDemo() {
     for (let i = 1; i <= current.idea.length; i++) at(i * 45, () => setTyped(i));
     let t = current.idea.length * 45 + 700;
 
-    // Stage 2, Rückfrage: Finn asks, then the user answers.
+    // Stage 2, follow-up question: Finn asks, then the user answers.
     at(t, () => setStage(1));
     at(t + 500, () => setClarifyRevealed(1));
     at(t + 1500, () => setClarifyRevealed(2));

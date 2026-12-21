@@ -1,8 +1,8 @@
 import type { Messages } from "@/shared/i18n/messages/de";
 
 /**
- * Die Meldung, wenn Bearbeiten oder Wiederherstellen nicht geschrieben hat (shared/lib/saved-prompt-write.ts): anderswo
- * geändert, oder gescheitert unter dem Titel der Aktion.
+ * The message when edit or restore didn't write (shared/lib/saved-prompt-write.ts): changed elsewhere, or failed, under the
+ * action's title.
  */
 export function writeFailureToast(
   t: Messages,

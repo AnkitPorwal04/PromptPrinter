@@ -127,8 +127,7 @@ describe("ProjectBrainCard", () => {
     expect(screen.getByRole("button", { name: /Neu analysieren/ })).toBeInTheDocument();
   });
 
-  // Seit 23.09.2026 die erste Karte der Rail: fertig bleibt sie kompakt,
-  // die Einzelfelder klappen erst auf Wunsch auf.
+  // The card is first in the rail: when finished it stays compact, the single fields unfold only on request.
   it("keeps the single fields behind Details until asked", async () => {
     setup({ brain: READY });
     expect(screen.queryByText("Next.js 15 (App Router)")).not.toBeInTheDocument();
@@ -159,8 +158,7 @@ describe("ProjectBrainCard", () => {
     });
   });
 
-  // Ein aus einer einzigen README abgeleitetes Ergebnis soll nicht aussehen
-  // wie eines aus package.json plus Migrationen.
+  // A result derived from a single README shouldn't look like one from package.json plus migrations.
   it("surfaces how well-grounded the result is", () => {
     setup({ brain: READY });
     expect(screen.getByText(/gut belegt/)).toBeInTheDocument();
@@ -206,7 +204,7 @@ describe("ProjectBrainCard", () => {
     await user.clear(screen.getByLabelText(/GitHub-Repository/));
     await user.click(screen.getByRole("button", { name: /Neu analysieren/ }));
 
-    // Die Karte fragt beim Erscheinen zuerst den Stand des Repos (#244), die Analyse ist der POST.
+    // On appearing the card first asks for the repo's state (#244), the analysis is the POST.
     await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(true));
     const post = fetchMock.mock.calls.find(([, init]) => init?.method === "POST");
     expect(String(post?.[1].body)).toBe(JSON.stringify({ repoUrl: null }));
@@ -249,13 +247,10 @@ describe("ProjectBrainCard", () => {
       expect(screen.getByText(/Ich lese mich gerade ein/)).toBeInTheDocument();
     });
 
-    // M-12 (Audit 06.09.2026): die Route prueft den gespeicherten Status nie
-    // und erlaubt "Neu analysieren" bewusst jederzeit (kein Job-System im
-    // Projekt) — die Steuerung haengte hier trotzdem am liegengebliebenen
-    // "analyzing", das ohne Cron-Aufraeumer bis zu 10 Minuten stehen kann,
-    // wenn ein Request abreisst. Das sperrte einen sofortigen neuen Versuch
-    // fuer eine Zeitspanne, die der Server selbst nie verlangt hat, und liess
-    // alle Projekt-Chats so lange ohne Gedaechtnis laufen.
+    // The route never checks the stored status and deliberately allows "Analyse again" at any time (no job system in the project): the
+    // controls must not hang on a leftover "analyzing", which without a cron cleaner can stand for up to 10 minutes when a request
+    // breaks off. That would block an immediate new attempt for a span the server itself never asked for, and leave all project chats
+    // without memory for that long.
     it("keeps the controls usable even while a run looks like it might still be in progress", () => {
       setup({ brain: analyzing });
       expect(screen.getByLabelText(/GitHub-Repository/)).toBeEnabled();
@@ -263,7 +258,7 @@ describe("ProjectBrainCard", () => {
     });
 
     it("only locks the controls while THIS component has its own request in flight", async () => {
-      fetchMock.mockReturnValue(new Promise(() => {})); // löst absichtlich nie auf
+      fetchMock.mockReturnValue(new Promise(() => {})); // never resolves, on purpose
       setup({ brain: analyzing });
       const user = userEvent.setup();
       await user.click(screen.getByRole("button", { name: /Projekt analysieren/ }));
@@ -271,10 +266,8 @@ describe("ProjectBrainCard", () => {
       expect(screen.getByLabelText(/GitHub-Repository/)).toBeDisabled();
     });
 
-    // Die Analyse laeuft synchron in der Route; reisst der Request ab, bleibt
-    // der Status stehen und der Prozess, der ihn aufraeumen sollte, ist genau
-    // der, der weg ist. Die Anzeige (nicht mehr die Steuerung, siehe oben)
-    // entscheidet ueber den Zeitablauf.
+    // The analysis runs synchronously in the route; if the request breaks off, the status stays and the process that should clean it up
+    // is exactly the one that's gone. The display (no longer the controls, see above) decides on the passage of time.
     it("clears the progress panel once a stuck run is old enough", () => {
       setup({
         brain: {
@@ -286,12 +279,9 @@ describe("ProjectBrainCard", () => {
       expect(screen.queryByText(/Ich lese mich gerade ein/)).not.toBeInTheDocument();
     });
 
-    // Nachtrag zu M-12 (Audit 06.09.2026, zweiter Durchgang): der Knopf hing
-    // schon an `blocked`, dieser Hinweis darunter aber noch am alten
-    // `running` -- ohne eigene Quellen UND einem liegengebliebenen
-    // "analyzing" zeigte der Knopf weder den Spinner (der haengt an `blocked`,
-    // nicht `running`) noch erschien der Hinweis, warum er trotzdem
-    // deaktiviert ist.
+    // The button hangs on `blocked`, but the hint below it must too (not on `running`): without sources of their own AND a leftover
+    // "analyzing" the button would show neither the spinner (that hangs on `blocked`, not `running`) nor the hint explaining why it is
+    // disabled.
     it("still explains a missing-sources state even while a stuck run looks like it might be in progress", () => {
       setup({ brain: analyzing, sourceCount: 0 });
       expect(screen.getByRole("button", { name: /Projekt analysieren/ })).toBeDisabled();
@@ -330,10 +320,8 @@ describe("ProjectBrainCard", () => {
       setup({ brain: READY });
       const user = userEvent.setup();
       await user.click(screen.getByRole("button", { name: "Gedächtnis löschen" }));
-      // Innerhalb des Dialogs suchen: der Ausloeser in der Karte und der
-      // Bestaetigen-Knopf heissen gleich. Auf dem Bildschirm ist das
-      // unproblematisch (der Dialog faengt den Fokus), im Test braucht es die
-      // Eingrenzung.
+      // Search inside the dialog: the trigger in the card and the confirm button have the same name. On screen that is harmless (the
+      // dialog traps focus), in the test the scoping is needed.
       const dialog = await screen.findByRole("dialog", { name: "Gedächtnis löschen?" });
       await user.click(within(dialog).getByRole("button", { name: "Gedächtnis löschen" }));
 
@@ -348,7 +336,7 @@ describe("ProjectBrainCard", () => {
   });
 });
 
-// #244: Hinweis, wenn sich das analysierte Repo geändert hat.
+// #244: hint when the analysed repo has changed.
 describe("ProjectBrainCard: Repo-Hinweis", () => {
   const statusCalls = () => fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/brain/status"));
   let n = 0;

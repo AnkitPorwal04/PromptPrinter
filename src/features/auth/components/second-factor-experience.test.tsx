@@ -6,7 +6,7 @@ const replace = vi.fn();
 const refresh = vi.fn();
 const router = { replace, refresh };
 const visit = (url: string) => window.history.replaceState(null, "", url);
-// Ohne `useSearchParams`: die Seite liest die Adresse selbst (lib/location-search.ts).
+// Without `useSearchParams`: the page reads the address itself (lib/location-search.ts).
 vi.mock("next/navigation", () => ({
   useRouter: () => router,
 }));
@@ -108,8 +108,8 @@ describe("SecondFactorExperience", () => {
     expect(screen.getByLabelText("Code from the app")).toBeInTheDocument();
   });
 
-  // /login/second-factor ist statisch vorgerendert (lib/location-search.ts): das Formular steht im HTML, und ein vor
-  // dem Hydrieren eingetippter Code kommt danach in den State (lib/prefilled-input.ts).
+  // /login/second-factor is statically prerendered (lib/location-search.ts): the form is in the HTML, and a code typed before
+  // hydration goes into state afterwards (lib/prefilled-input.ts).
   describe("statisch vorgerendert", () => {
     it("liefert das Formular im Server-HTML, ohne die Adresse zu kennen", () => {
       const html = serverHtml(<SecondFactorExperience />, "/login/second-factor");

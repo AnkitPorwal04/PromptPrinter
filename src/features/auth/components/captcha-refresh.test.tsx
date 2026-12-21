@@ -5,8 +5,8 @@ import { SignUpExperience } from "./sign-up-experience";
 import { RequestPasswordResetExperience } from "./request-password-reset-experience";
 import { CAPTCHA_MISSING_MESSAGE } from "@/shared/ui/use-turnstile";
 
-// Mit gesetztem Site-Key und dem echten Widget: nur Cloudflares `window.turnstile` ist nachgebildet. Ein Token ist
-// einmal einlösbar, jeder Zweig, nach dem das Formular stehen bleibt, muss es also verwerfen und ein neues anfordern.
+// With the site key set and the real widget: only Cloudflare's `window.turnstile` is imitated. A token can be redeemed once, so
+// every branch after which the form stays must discard it and request a new one.
 vi.hoisted(() => {
   vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "site-key");
 });
@@ -41,7 +41,7 @@ beforeEach(() => {
   };
 });
 
-/** Das zuletzt gezeigte Widget meldet ein Token. */
+/** The widget shown last reports a token. */
 const deliver = (token: string) => act(() => callback(token));
 const type = (placeholder: string | RegExp, value: string) =>
   fireEvent.change(screen.getByPlaceholderText(placeholder), { target: { value } });
@@ -58,8 +58,8 @@ const tokens = () => postAuthAction.mock.calls.map((call) => call[1]);
 const REFUSED = { ok: false, message: "That went wrong", captchaFailed: false };
 
 /**
- * Nach einem Aufruf, der das Token verbraucht hat: das Widget stellt ein neues aus, bis dahin sendet das Formular
- * nichts, danach geht das neue Token mit.
+ * After a call that used up the token: the widget issues a new one, until then the form sends nothing, afterwards the new token
+ * goes along.
  */
 async function expectFreshTokenNeeded(widgetId: string, send: () => Promise<void>) {
   expect(reset).toHaveBeenCalledWith(widgetId);
@@ -110,7 +110,7 @@ describe("Turnstile-Token nach einem Fehlschlag", () => {
     deliver("token-1");
     await submitForm();
     expect(screen.getByText("Email on its way")).toBeInTheDocument();
-    // Das Widget des Formulars ist weg, das der Mail-Ansicht neu.
+    // The form's widget is gone, the mail view's is new.
     expect(rendered).toBe(2);
   }
 

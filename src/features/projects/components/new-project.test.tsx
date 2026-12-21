@@ -4,8 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { NewProjectButton } from "./new-project";
 import { de } from "@/shared/i18n/messages/de";
 
-// "Neues Projekt": ein Name genügt. Scheitert das Anlegen, steht im Dialog ein verständlicher Satz, nie die Meldung
-// des Browsers (#408).
+// "New project": a name is enough. If creating fails, the dialog shows an understandable sentence, never the browser's message (#408).
 
 const push = vi.fn();
 const refresh = vi.fn();
@@ -153,7 +152,7 @@ describe("NewProjectButton: wann gesendet wird", () => {
   });
 });
 
-// #368: Fokus, Tab und Escape wie bei jedem Dialog.
+// #368: focus, Tab and Escape as with any dialog.
 describe("NewProjectButton: Tastatur", () => {
   const trigger = () => screen.getByRole("button", { name: de.projects.newProject });
 

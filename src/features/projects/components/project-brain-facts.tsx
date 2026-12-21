@@ -8,10 +8,10 @@ import { useLocale, useT } from "@/shared/i18n/provider";
 import { plural } from "@/shared/i18n/format";
 import { LOCALE_TAGS } from "@/shared/i18n/locales";
 
-// Die Anzeige in der Karte des Projekt-Gedächtnisses (project-brain.tsx): die Statusmarke neben
-// der Überschrift und das Ergebnis einer fertigen Analyse. Reine Darstellung, kein Zustand der Karte.
+// The display in the project memory's card (project-brain.tsx): the status badge next to the heading and the result of a finished
+// analysis. Pure presentation, no state of the card.
 
-/** Kleine Statusmarke neben der Überschrift. */
+/** Small status badge next to the heading. */
 export function BrainStatus({
   ready,
   stale,
@@ -34,7 +34,7 @@ export function BrainStatus({
   );
 }
 
-/** Das Ergebnis einer fertigen Analyse: kompakt, Einzelfelder auf Wunsch. */
+/** The result of a finished analysis: compact, single fields on request. */
 export function BrainFacts({ brain }: { brain: ProjectBrain }) {
   const t = useT();
   const locale = useLocale();
@@ -108,9 +108,7 @@ export function BrainFacts({ brain }: { brain: ProjectBrain }) {
         </div>
       )}
 
-      {/* Die Selbsteinschaetzung des Modells sichtbar lassen: ein aus einer
-          einzigen README abgeleitetes Ergebnis soll nicht so aussehen wie
-          eines aus package.json plus Migrationen. */}
+      {/* Keep the model's self-assessment visible: a result derived from a single README shouldn't look like one from package.json plus migrations. */}
       <p className="text-[12px] text-secondary">
         {plural(t.projects.brain.sources, brain.sources.length, locale)}
         <span className={cn(facts.confidence === "low" && "text-destructive/80")}>

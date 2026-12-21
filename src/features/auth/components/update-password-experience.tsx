@@ -20,10 +20,10 @@ import { failureText } from "@/shared/lib/read-problem";
 
 const NETWORK_ERROR = "Can't reach the server. Please check your connection and try again.";
 
-// Nur bekannte Fehler bekommen ihren eigenen Satz. Alles andere ist Wortlaut von Supabase oder des Browsers: englisch
-// und nicht für Menschen geschrieben, deshalb steht dort der allgemeine Satz.
+// Only known errors get their own sentence. Everything else is the wording of Supabase or the browser: English and not written for
+// humans, so the generic sentence is shown there.
 function translatePasswordError(error: { message: string; status?: number }): string {
-  // Ohne Verbindung meldet Supabase Status 0 und den Satz des Browsers ("Failed to fetch").
+  // Without a connection Supabase reports status 0 and the browser's sentence ("Failed to fetch").
   if (error.status === 0) return NETWORK_ERROR;
   const m = error.message.toLowerCase();
   if (m.includes("different from the old") || m.includes("should be different"))
@@ -54,8 +54,7 @@ export function UpdatePasswordExperience({ email }: { email: string }) {
   const nextRef = useRef<HTMLInputElement>(null);
   const confirmRef = useRef<HTMLInputElement>(null);
 
-  // Einmal nach dem Hydrieren: der Server rendert das Formular, was schon in den Feldern stand, kommt in den State
-  // (lib/prefilled-input.ts).
+  // Once after hydration: the server renders the form, what was already in the fields goes into state (lib/prefilled-input.ts).
   useEffect(() => {
     adoptPrefilledValue(nextRef.current, setNext);
     adoptPrefilledValue(confirmRef.current, setConfirm);
@@ -73,9 +72,8 @@ export function UpdatePasswordExperience({ email }: { email: string }) {
       setError("The two passwords don't match.");
       return;
     }
-    // Hier geht die Eingabe direkt an Supabase (updateUser), nicht durch
-    // /api/auth: diese Prüfung bindet also die App, nicht jemanden, der die
-    // Supabase-API selbst ruft. Dasselbe gilt schon für die Mindestlänge.
+    // Here the input goes straight to Supabase (updateUser), not through /api/auth: this check binds the app, not someone who calls the
+    // Supabase API themselves. The same already holds for the minimum length.
     const weak = weakPasswordReason(next, email);
     if (weak) {
       setError(weakPasswordMessage(weak));

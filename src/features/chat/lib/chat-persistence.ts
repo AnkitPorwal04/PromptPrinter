@@ -11,86 +11,64 @@ import {
 } from "@/features/chat/lib/attachment-store";
 import type { AttachmentRecord } from "@/features/chat/lib/attachment-model";
 
-// Persistenz eines Chat-Zugs fuer /api/chat, in zwei Haelften (Planpunkt C-1).
+// Persistence of a chat turn for /api/chat, in two halves.
 //
-// ─── Warum zwei Haelften und nicht mehr eine ──────────────────────────────
-// Vorher schrieb `persistTurn` die Nutzer-Nachricht UND die Antwort zusammen,
-// nachdem der Stream vollstaendig durchgelaufen war. Wer den Tab schloss,
-// waehrend Finn noch schrieb, verlor damit den ganzen Zug — auch die eigene
-// Frage, die schon minutenlang getippt worden war. Sie war nie in der
-// Datenbank; der Prozess, der sie haette schreiben sollen, war genau der, den
-// das Schliessen beendet hat.
+// Why two halves: `persistTurn` used to write the user message AND the reply together after the stream had run completely. Whoever
+// closed the tab while Finn was still writing lost the whole turn, including their own question that had been typed for minutes. It
+// was never in the database; the process that should have written it was exactly the one that closing ended.
 //
-// Jetzt: `openTurn()` vor dem Modellaufruf (Konversation + Frage),
-// `completeTurn()` danach (Antwort). Aendert die Reihenfolge, nicht das
-// Datenmodell — keine neue Spalte, keine neue Tabelle, nur ein Zustand, den
-// es vorher nicht gab: eine Frage ohne Antwort.
+// Now: `openTurn()` before the model call (conversation + question), `completeTurn()` after it (reply). That changes the order, not
+// the data model: no new column, no new table, only a state that didn't exist before: a question without a reply.
 //
-// ─── Der neue Zustand, und wer ihn auffaengt ──────────────────────────────
-// Eine Konversation kann nun mit einer Nutzer-Nachricht enden. Drei Stellen
-// tragen das:
-//   * Die Leseseite rendert den Verlauf, wie er kommt — eine letzte Frage
-//     ohne Antwort ist genau das, was passiert ist, und wird auch so gezeigt.
-//   * `collapseConsecutiveRoles` in route.ts fasst zwei aufeinanderfolgende
-//     Nutzer-Zuege zusammen, bevor sie an einen Anbieter gehen (QA-Befund
-//     F-4) — Anthropic verlangt strikt abwechselnde Rollen.
-//   * Das Monatskontingent zaehlt `role = 'assistant'`, ein abgebrochener Zug
-//     kostet also weiterhin nichts.
+// The new state, and who catches it. A conversation can now end with a user message. Three places carry that:
+//   * The read page renders the history as it comes: a last question without a reply is exactly what happened and is shown that way.
+//   * `collapseConsecutiveRoles` in route.ts merges two consecutive user turns before they go to a provider: Anthropic strictly
+//     requires alternating roles.
+//   * The usage counter counts `role = 'assistant'`, so an aborted turn still costs nothing.
 //
-// ─── Warum es trotzdem ein Zuruecknehmen gibt ─────────────────────────────
-// Bei einem ANBIETER-Fehler rollt die Oberflaeche die Frage zurueck und stellt
-// die Eingabe wieder her (QA-Befund F-4/U-6). Bliebe die Zeile stehen, liefen
-// Anzeige und Datenbank auseinander: nach einem Reload staende die Frage
-// wieder da, und in der Seitenleiste haenge ein Chat, der nur aus ihr besteht.
-// `rollbackTurn()` raeumt genau diesen Fall auf — nicht den Tab-Schluss, denn
-// dort ist das Stehenbleiben ja der Sinn der Sache.
+// Why there is still a rollback: on a PROVIDER error the interface rolls the question back and restores the input. If the row stayed,
+// display and database would drift apart: after a reload the question would be back, and the sidebar would hold a chat consisting
+// only of it. `rollbackTurn()` cleans up exactly this case, not the tab close, because there the question staying is the point.
 
-/** Was `openTurn` hinterlaesst, und was `rollbackTurn` braucht. */
+/** What `openTurn` leaves behind and what `rollbackTurn` needs. */
 export type OpenedTurn = {
   conversationId: string;
-  /**
-   * Zeilen-ID der eben geschriebenen Frage — `null` beim Neu-Erzeugen, wo
-   * keine geschrieben wurde, weil die Frage schon vorher dastand.
-   */
+  /** Row id of the question just written: `null` when regenerating, where none was written because the question was already there. */
   userMessageId: string | null;
   /**
-   * Wurde die Konversation in DIESEM Request angelegt? Nur dann darf ein
-   * Zuruecknehmen sie mitloeschen — sonst raeumte ein fehlgeschlagener Zug
-   * einen laengst bestehenden Chat ab.
+   * Was the conversation created in THIS request? Only then may a rollback delete it too: otherwise a failed turn would clear away a
+   * long-existing chat.
    */
   createdConversation: boolean;
   /**
-   * Die Anhänge, die in DIESEM Zug abgelegt wurden (leer, wenn keine kamen).
-   * rollbackTurn braucht ihre Pfade, damit eine zurückgenommene Frage ihre
-   * Dateien nicht im Bucket zurücklässt.
+   * The attachments stored in THIS turn (empty if none came). rollbackTurn needs their paths so a rolled-back question doesn't leave
+   * its files in the bucket.
    */
   attachments: AttachmentRecord[];
 };
 
 /**
- * Schreibt Konversation und Frage, bevor das Modell ueberhaupt gefragt wird.
+ * Writes conversation and question before the model is even asked.
  *
- * Gibt die Konversations-ID zurueck, damit die Route sie sofort an den Client
- * senden kann (SSE-Ereignis `meta`) — ein Reload mitten im Stream landet
- * dadurch im richtigen Chat statt auf `/chats/new`.
+ * Returns the conversation id so the route can send it to the client at once (SSE event `meta`): a reload in the middle of the stream
+ * thereby lands in the right chat instead of on `/chats/new`.
  */
 export async function openTurn(
   supabase: NonNullable<Awaited<ReturnType<typeof createClient>>>,
   userId: string,
   input: ChatRequest,
-  // Explicit, ownership-verified project id (QA finding F-8) — never read
+  // Explicit, ownership-verified project id — never read
   // input.projectId directly here, that's the unverified value straight off
   // the wire. Callers pass the value buildProjectContext already confirmed
   // exists and belongs to this user (or null, for a global chat / an
   // unowned-or-missing project, which this treats identically).
   verifiedProjectId: string | null,
-  // Die geprüften Anhänge der neuen Nachricht (attachment-store.ts). Wird beim
-  // Neu-Erzeugen nicht übergeben: dort gibt es keine neue Nachricht.
+  // The checked attachments of the new message (attachment-store.ts). Not passed when regenerating: there is no new message there.
   uploads: readonly ValidatedAttachment[] = []
 ): Promise<OpenedTurn> {
   // The client appends the user message before posting, so the last entry is
   // always the new user turn. route.ts enforces this as a real validation
-  // step before calling here (Security-Audit finding L-5) — this was
+  // step before calling here — this was
   // previously an unchecked assumption, storing whatever role the wire
   // carried in that position. Asserted again here, not just documented,
   // since this function's own contract depends on it regardless of what its
@@ -100,9 +78,8 @@ export async function openTurn(
     throw new Error("openTurn: last message must be role 'user'");
   }
 
-  // Beim Neu-Erzeugen (C-2) steht die Frage schon in der Datenbank — sie wird
-  // nur noch einmal an das Modell geschickt. Ein zweites Insert haette sie im
-  // Chat doppelt.
+  // When regenerating, the question is already in the database: it is only sent to the model once more. A second insert would have it
+  // in the chat twice.
   const isRegenerate = Boolean(input.replaceMessageId);
 
   let conversationId = input.conversationId ?? null;
@@ -111,8 +88,8 @@ export async function openTurn(
   // Confirm the caller still owns the passed conversation (RLS scopes the
   // select to the owner); if it's gone or not theirs, start a fresh one.
   if (conversationId) {
-    // Ein Lesefehler ist NICHT "gibt es nicht": der Zug legte sonst eine neue Konversation an, und der laufende Chat
-    // spaltete sich still auf. Er wirft, die Route antwortet mit 503.
+    // A read error is NOT "doesn't exist": the turn would otherwise create a new conversation, and the running chat would silently split.
+    // It throws, the route answers 503.
     const { data: existing } = orThrow(
       await supabase
         .from("conversations")
@@ -152,9 +129,8 @@ export async function openTurn(
   }
 
   if (isRegenerate) {
-    // Nichts zu schreiben. `userMessageId` bleibt leer, damit ein
-    // Zuruecknehmen keine fremde Zeile trifft — beim Neu-Erzeugen gibt es
-    // ohnehin nichts zurueckzunehmen, die Frage stand schon vorher da.
+    // Nothing to write. `userMessageId` stays empty so a rollback doesn't hit a foreign row; when regenerating there is nothing to roll
+    // back anyway, the question was already there.
     return { conversationId, userMessageId: null, createdConversation, attachments: [] };
   }
 
@@ -173,11 +149,9 @@ export async function openTurn(
   const userMessageId = inserted?.id as string | undefined;
   if (!userMessageId) throw new Error("message insert returned no id");
 
-  // Die Anhänge gehören zur Frage: erst jetzt, wo die Zeile steht, auf die sie
-  // zeigen. Scheitert das Ablegen, gibt es die Frage ohne ihre Dateien nicht
-  // (eine Nachricht, die sich auf ein Bild bezieht, das fehlt, wäre eine andere
-  // Nachricht), also geht sie wieder weg. storeAttachments räumt dabei selbst,
-  // was es schon abgelegt hatte.
+  // The attachments belong to the question: only now, with the row they point to in place. If storing fails, the question doesn't
+  // exist without its files (a message referring to a missing image would be a different message), so it goes away again.
+  // storeAttachments cleans up what it had already stored itself.
   let attachments: AttachmentRecord[] = [];
   if (uploads.length > 0) {
     try {
@@ -202,16 +176,13 @@ export async function openTurn(
 }
 
 /**
- * Loescht die ersetzte Antwort — erst NACHDEM die neue gespeichert ist.
+ * Deletes the replaced reply, only AFTER the new one is stored.
  *
- * Die Reihenfolge ist der ganze Punkt: andersherum stuende der Nutzer bei
- * einem gescheiterten Anbieter-Aufruf ohne beides da. Auf Eigentuemer UND
- * Konversation eingegrenzt, damit eine erfundene ID entweder die eigene Zeile
- * trifft oder gar keine.
+ * The order is the whole point: the other way round, a failed provider call would leave the user with neither. Narrowed to owner AND
+ * conversation, so an invented id hits either the own row or none.
  *
- * Best effort: bleibt die alte Antwort stehen, sieht der Nutzer nach einem
- * Reload zwei Antworten — aergerlich, aber besser als ein Abbruch nach einem
- * bereits erfolgreichen Zug.
+ * Best effort: if the old reply stays, the user sees two replies after a reload: annoying, but better than an abort after a turn
+ * that already succeeded.
  */
 export async function dropReplacedReply(
   supabase: NonNullable<Awaited<ReturnType<typeof createClient>>>,
@@ -233,18 +204,14 @@ export async function dropReplacedReply(
 }
 
 /**
- * Haengt die Antwort an einen bereits geoeffneten Zug.
+ * Attaches the reply to an already opened turn.
  *
- * Wird auch beim Abbruch mit Teiltext aufgerufen: was schon da war, gehoert
- * gespeichert, sonst verliert ein "Stopp" den halben Prompt.
+ * Also called on abort with partial text: what was already there belongs stored, otherwise a "stop" loses half the prompt.
  *
- * Gibt die echte Zeilen-ID zurueck (K-2, Audit 06.09.2026): die Route reicht
- * sie im `done`-Ereignis an den Client durch, der seine optimistisch mit
- * `randomId()` vergebene ID damit ersetzt. Ohne das schickte "Neu erzeugen"/
- * "Bearbeiten" eine erfundene ID als `replaceMessageId`/
- * `supersededMessageIds`, `dropReplacedReply`/`dropSupersededMessages` trafen
- * damit nie eine echte Zeile, und die alte Antwort blieb nach jedem Reload
- * zusaetzlich zur neuen stehen — live nachgezaehlt: aus 4 Nachrichten wurden 5.
+ * Returns the real row id: the route passes it in the `done` event to the client, which replaces its optimistically assigned
+ * `randomId()` id with it. Without that, "Regenerate"/"Edit" would send an invented id as `replaceMessageId`/`supersededMessageIds`,
+ * `dropReplacedReply`/`dropSupersededMessages` would never hit a real row, and the old reply would stay next to the new one after
+ * every reload; counted live: 4 messages became 5.
  */
 export async function completeTurn(
   supabase: NonNullable<Awaited<ReturnType<typeof createClient>>>,
@@ -252,12 +219,10 @@ export async function completeTurn(
   conversationId: string,
   reply: string
 ): Promise<string> {
-  // Never store a reply the request contract couldn't accept back: it would be
-  // replayed on the next turn and fail validation, which is exactly how a chat
-  // used to die permanently (QA finding F-2). The provider's own max_tokens
-  // keeps real replies far below this, so it only ever fires for a BYOK custom
-  // endpoint that ignores it — in which case a truncated stored reply beats an
-  // unusable chat. The client keeps the untruncated text it already rendered.
+  // Never store a reply the request contract couldn't accept back: it would be replayed on the next turn and fail validation,
+  // which would kill the chat for good. The provider's own max_tokens keeps real replies far below this, so it only fires for a BYOK
+  // custom endpoint that ignores it, and there a truncated stored reply beats an unusable chat. The client keeps the untruncated text
+  // it already rendered.
   const storedReply = truncate(reply, MAX_ASSISTANT_MESSAGE_CHARS);
   const { data: inserted, error } = await supabase
     .from("messages")
@@ -276,17 +241,14 @@ export async function completeTurn(
 }
 
 /**
- * Raeumt die Zeilen weg, die eine bearbeitete Frage ueberholt hat (C-2).
+ * Clears away the rows an edited question has overtaken.
  *
- * Dieselbe Reihenfolge-Regel wie bei dropReplacedReply: erst wenn der neue Zug
- * steht. Ein gescheiterter Anbieter-Aufruf darf keinen Verlauf loeschen.
+ * The same order rule as dropReplacedReply: only once the new turn is in place. A failed provider call must not delete any history.
  *
- * Auf Eigentuemer UND Konversation eingegrenzt: eine erfundene Liste trifft
- * damit hoechstens eigene Zeilen desselben Chats, nie fremde.
+ * Narrowed to owner AND conversation: an invented list therefore hits at most own rows of the same chat, never foreign ones.
  *
- * Best effort, wie die anderen Aufraeumschritte — bleibt etwas stehen, sieht
- * der Nutzer einen zu langen Verlauf, was deutlich harmloser ist als ein
- * Abbruch nach einem bereits erfolgreichen Zug.
+ * Best effort like the other cleanup steps: if something stays, the user sees a history that is too long, which is much more harmless
+ * than an abort after a turn that already succeeded.
  */
 export async function dropSupersededMessages(
   supabase: NonNullable<Awaited<ReturnType<typeof createClient>>>,
@@ -296,11 +258,9 @@ export async function dropSupersededMessages(
 ): Promise<void> {
   if (messageIds.length === 0) return;
   try {
-    // Die Pfade VOR dem Löschen: danach sind die Zeilen (und mit ihnen die
-    // Pfade) weg, und die Objekte blieben als Waisen im Bucket zurück. Die
-    // Anhänge einer bearbeiteten Nachricht hängen zu diesem Zeitpunkt schon an
-    // ihrer neuen Fassung (adoptAttachments) und sind nicht dabei.
-    // Ohne Pfade bleiben die Objekte im Bucket liegen, das Löschen der Nachrichten scheitert daran aber nicht.
+    // The paths BEFORE deleting: afterwards the rows (and with them the paths) are gone, and the objects would stay as orphans in the
+    // bucket. An edited message's attachments are already attached to its new version at this point (adoptAttachments) and aren't
+    // included. Without paths the objects stay in the bucket, but deleting the messages doesn't fail because of that.
     const paths = await collectAttachmentPaths(supabase, userId, conversationId, messageIds).catch((err) => {
       captureError("chat.attachment_paths_failed", err, { userId, conversationId });
       return [] as string[];
@@ -311,8 +271,7 @@ export async function dropSupersededMessages(
       .in("id", messageIds)
       .eq("conversation_id", conversationId)
       .eq("user_id", userId);
-    // Objekte nur entfernen, wenn die Zeilen wirklich weg sind: bei einem
-    // Fehler stehen sie noch und zeigen auf diese Dateien.
+    // Remove objects only if the rows are really gone: on an error they are still there and point to these files.
     if (!error) await removeStoredObjects(paths);
   } catch {
     // siehe oben: best effort
@@ -320,14 +279,12 @@ export async function dropSupersededMessages(
 }
 
 /**
- * Nimmt einen geoeffneten Zug zurueck, wenn der Anbieter-Aufruf gescheitert ist.
+ * Rolls back an opened turn when the provider call has failed.
  *
- * Ausdruecklich NICHT beim Tab-Schluss aufrufen — dort ist das Stehenbleiben
- * der Frage genau der Zweck von C-1.
+ * Explicitly do NOT call on tab close: there the question staying is exactly the point of the two-half persistence.
  *
- * Best effort: schlaegt das Loeschen fehl, bleibt eine Frage ohne Antwort
- * stehen. Unschoen, aber harmlos — und deutlich besser als eine Ausnahme, die
- * den ohnehin schon fehlgeschlagenen Zug ein zweites Mal abbricht.
+ * Best effort: if deleting fails, a question without a reply stays. Unlovely but harmless, and much better than an exception that
+ * aborts the already failed turn a second time.
  */
 export async function rollbackTurn(
   supabase: NonNullable<Awaited<ReturnType<typeof createClient>>>,
@@ -337,8 +294,7 @@ export async function rollbackTurn(
   try {
     let error: unknown = null;
     if (opened.createdConversation) {
-      // Nimmt die Nachricht (und ihre Anhangs-Zeilen) per ON DELETE CASCADE
-      // gleich mit.
+      // Takes the message (and its attachment rows) with it by ON DELETE CASCADE.
       ({ error } = await supabase
         .from("conversations")
         .delete()
@@ -351,12 +307,10 @@ export async function rollbackTurn(
         .eq("id", opened.userMessageId)
         .eq("user_id", userId));
     } else {
-      // Beim Neu-Erzeugen wurde keine Frage geschrieben, also gibt es hier auch
-      // nichts zurueckzunehmen.
+      // When regenerating no question was written, so there is nothing to roll back here either.
       return;
     }
-    // Die Dateien gehen mit der Zeile, aber nur, wenn die Zeile wirklich weg
-    // ist: Objekte sind das Einzige, was die Kaskade nicht mitnimmt.
+    // The files go with the row, but only if the row is really gone: objects are the only thing the cascade doesn't take.
     if (!error) await removeStoredObjects(opened.attachments.map((a) => a.storagePath));
   } catch {
     // siehe oben: best effort
@@ -364,9 +318,9 @@ export async function rollbackTurn(
 }
 
 /**
- * Der Ursprung eines neuen Chats aus "Als Ausgangspunkt nutzen", nur wenn der Prompt diesem Konto gehört (RLS plus
- * `user_id`), sonst null. Die Policy auf conversations prüft dasselbe; ohne diese Abfrage scheiterte bei einer fremden
- * ID das Anlegen und damit der ganze Zug, statt still ohne Ursprung weiterzugehen.
+ * The origin of a new chat from "Use as starting point", only if the prompt belongs to this account (RLS plus `user_id`), otherwise
+ * null. The policy on conversations checks the same; without this query a foreign id would fail the creation and with it the whole
+ * turn, instead of continuing quietly without an origin.
  */
 async function ownSourcePrompt(
   supabase: NonNullable<Awaited<ReturnType<typeof createClient>>>,

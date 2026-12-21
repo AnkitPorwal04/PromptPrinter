@@ -8,13 +8,11 @@ import { LOCALES, LOCALE_NAMES } from "@/shared/i18n/locales";
 import { useChangeLocale } from "@/shared/i18n/use-change-locale";
 
 /**
- * Die Sprachwahl in den Einstellungen. Dasselbe Radio-Group-Muster wie
- * ThemePreference daneben (Pfeiltasten wechseln, nur die aktive Option im
- * Tab-Index), damit sich die beiden Karten gleich bedienen lassen.
+ * The language choice in the settings. The same radio-group pattern as ThemePreference next to it (arrow keys switch, only the
+ * active option in the tab index), so the two cards can be operated the same way.
  *
- * Jede Sprache steht in ihrem eigenen Namen ("English", "Français"), nicht
- * übersetzt: wer die aktuelle Sprache nicht lesen kann, findet seine so
- * trotzdem.
+ * Every language stands in its own name ("English", "Français"), not translated: whoever can't read the current language finds
+ * theirs anyway.
  */
 export function LanguagePreference() {
   const t = useT();

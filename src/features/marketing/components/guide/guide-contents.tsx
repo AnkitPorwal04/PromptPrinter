@@ -4,10 +4,9 @@ import { GuideSectionLinks, GuideSectionList } from "@/features/marketing/compon
 import { GUIDE_PARTS, GUIDE_PATH, guideHref, type GuideChapter } from "@/features/marketing/lib/guide-nav";
 import { cn } from "@/shared/lib/utils";
 
-// Das Inhaltsverzeichnis der Anleitung: alle Teile und Kapitel. Jedes Kapitel hat einen Pfeil, der seine Abschnitte
-// aufklappt, das offene steht aufgeklappt. Ein natives <details> je Kapitel, damit das auch ohne JavaScript geht;
-// der Titel bleibt ein eigener Link neben dem Pfeil (kein Link in einem <summary>). Dieselbe Liste steht in der
-// Seitenleiste (ab lg) und im aufklappbaren Balken am Handy.
+// The guide's table of contents: all parts and chapters. Each chapter has an arrow that unfolds its sections, the open one stands
+// unfolded. A native <details> per chapter so it works without JavaScript too; the title stays a link of its own next to the arrow
+// (no link inside a <summary>). The same list stands in the sidebar (from lg) and in the collapsible bar on a phone.
 
 function ChapterItem({ chapter, number, current }: { chapter: GuideChapter; number: number; current: boolean }) {
   return (
@@ -26,7 +25,7 @@ function ChapterItem({ chapter, number, current }: { chapter: GuideChapter; numb
         <span className="min-w-0 flex-1">{chapter.title}</span>
       </Link>
       <details open={current} className="group/chapter">
-        {/* Oben rechts in der Zeile des Titels; auf Touch mit 44 px Trefferfläche (globals.css). */}
+        {/* Top right in the title's row; on touch with a 44 px hit area (globals.css). */}
         <summary
           aria-label={`Sections of ${chapter.title}`}
           className="touch-hit focus-glow absolute right-0 top-0 flex h-8 w-9 cursor-pointer list-none items-center justify-center rounded-md text-tertiary transition-colors hover:bg-surface-hover hover:text-foreground marker:hidden max-lg:h-11"

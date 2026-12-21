@@ -1,5 +1,5 @@
-// Die Vorlagen des Kapitels "Prompt templates and checklist": nach Finns Regeln (Aufgabe, Kontext, Grenzen, Format,
-// Platzhalter statt Personendaten, nichts erfinden).
+// The templates of the chapter "Prompt templates and checklist": by Finn's rules (task, context, limits, format, placeholders
+// instead of personal data, invent nothing).
 
 export const SKELETON = `Role: You are [role] who [what they are good at].
 

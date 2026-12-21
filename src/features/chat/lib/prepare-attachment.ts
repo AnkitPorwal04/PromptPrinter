@@ -6,32 +6,28 @@ import {
 } from "@/shared/lib/chat-limits";
 import { stripImageMetadata } from "@/features/chat/lib/image-metadata";
 
-// Aus einer Datei, die der Nutzer ausgewählt hat, wird ein Anhang, den die
-// Route annimmt: Format geprüft, Bilder verkleinert und ohne Metadaten (etwa
-// den Aufnahmeort), Text als UTF-8 bestätigt.
+// Turns a file the user selected into an attachment the route accepts: format checked, images scaled down and without metadata
+// (such as the location), text confirmed as UTF-8.
 //
-// Das alles im Browser, BEVOR irgendetwas hochgeladen wird. Die Route prüft
-// dasselbe noch einmal (attachment-store.ts, sie traut dem Browser nicht),
-// aber der Nutzer soll "geht nicht" in dem Moment erfahren, in dem er die Datei
-// auswählt, und nicht erst nach dem Absenden einer Nachricht.
+// All of this in the browser, BEFORE anything is uploaded. The route checks the same again (attachment-store.ts, it doesn't trust
+// the browser), but the user should learn "doesn't work" at the moment they select the file, not only after sending a message.
 
 /**
- * Grösstes Foto, das überhaupt gelesen wird. Ein Handyfoto liegt bei 3-8 MB und
- * wird ohnehin verkleinert, aber ein 200-MB-Bild in den Speicher zu laden, um es
- * dann auf 300 KB zu schrumpfen, ist ein Absturz mit Anlauf.
+ * Largest photo that is read at all. A phone photo is 3-8 MB and is scaled down anyway, but loading a 200 MB image into memory only
+ * to shrink it to 300 KB is a crash with a run-up.
  */
 export const MAX_IMAGE_SOURCE_BYTES = 25 * 1024 * 1024;
 
-/** Ein Anhang, wie er im Composer wartet und mit der Nachricht verschickt wird. */
+/** An attachment as it waits in the composer and is sent with the message. */
 export type DraftAttachment = {
   id: string;
   name: string;
   kind: AttachmentKind;
   mediaType: string;
   sizeBytes: number;
-  /** Base64, ohne `data:`-Präfix. Das, was die Route bekommt. */
+  /** Base64, without `data:` prefix. What the route receives. */
   data: string;
-  /** Bilder: dieselben Bytes als `data:`-Adresse für die Vorschau (die CSP erlaubt `data:`). */
+  /** Images: the same bytes as a `data:` address for the preview (the CSP allows `data:`). */
   previewUrl?: string;
 };
 
@@ -41,26 +37,23 @@ export type PrepareResult =
   | { ok: true; attachment: DraftAttachment }
   | { ok: false; reason: RejectReason; maxBytes?: number };
 
-/** Die Browser-Fähigkeiten, die die Aufbereitung braucht. Austauschbar für Tests (jsdom hat kein Canvas). */
+/** The browser capabilities the processing needs. Replaceable for tests (jsdom has no canvas). */
 export type PrepareDeps = {
-  /** Dekodiert ein Bild und liefert Masse und eine Zeichenfläche dafür. */
+  /** Decodes an image and returns dimensions and a drawing surface for it. */
   decodeImage: (file: File) => Promise<DecodedImage>;
-  /** Liest ein Blob als Base64 (ohne Präfix). */
+  /** Reads a blob as Base64 (without prefix). */
   toBase64: (blob: Blob) => Promise<string>;
 };
 
 export type DecodedImage = {
   width: number;
   height: number;
-  /** Zeichnet das Bild auf `width` x `height` und kodiert es als JPEG in der gegebenen Qualität. */
+  /** Draws the image at `width` x `height` and encodes it as JPEG at the given quality. */
   encodeJpeg: (width: number, height: number, quality: number) => Promise<Blob | null>;
   close: () => void;
 };
 
-/**
- * Skaliert (width, height) so, dass die längste Kante höchstens `maxEdge`
- * lang ist. Vergrössert nie.
- */
+/** Scales (width, height) so that the longest edge is at most `maxEdge` long. Never enlarges. */
 export function fitWithin(
   width: number,
   height: number,
@@ -76,9 +69,8 @@ export function fitWithin(
 }
 
 /**
- * Stufen, in denen ein zu grosses Bild weiter verkleinert wird: erst nur die
- * Qualität, dann auch die Kantenlänge. Ein Screenshot mit viel Text bleibt
- * lesbar, solange die Kante nicht unter ~1000 px fällt.
+ * Steps in which a too-large image is reduced further: first only the quality, then the edge length too. A screenshot with a lot of
+ * text stays readable as long as the edge doesn't fall below ~1000 px.
  */
 const ENCODE_STEPS = [
   { quality: 0.85, scale: 1 },
@@ -87,7 +79,7 @@ const ENCODE_STEPS = [
   { quality: 0.5, scale: 0.65 },
 ] as const;
 
-/** Name nach dem Umkodieren: aus screen.png wird screen.jpg, damit Name und Inhalt zusammenpassen. */
+/** Name after re-encoding: screen.png becomes screen.jpg, so name and content fit together. */
 export function jpegName(name: string): string {
   return /\.(png|webp|jpe?g)$/i.test(name) ? name.replace(/\.(png|webp|jpe?g)$/i, ".jpg") : `${name}.jpg`;
 }
@@ -118,10 +110,9 @@ async function prepareImage(file: File, deps: PrepareDeps): Promise<PrepareResul
     const target = fitWithin(decoded.width, decoded.height, MAX_ATTACHMENT_IMAGE_EDGE);
     const untouched = target.width === decoded.width && target.height === decoded.height;
 
-    // Klein genug: nicht neu kodieren, ein scharfes PNG würde sonst ohne Not
-    // verlustbehaftet. Nur die Metadaten gehen heraus (image-metadata.ts), der
-    // Typ kommt aus den Bytes. Was sich nicht vollständig zerlegen lässt, kodiert
-    // der Weg darunter neu, das lässt ohnehin nur die Pixel übrig.
+    // Small enough: don't re-encode, a sharp PNG would otherwise become lossy for no reason. Only the metadata comes out
+    // (image-metadata.ts), the type comes from the bytes. What can't be fully decomposed is re-encoded by the path below, which leaves
+    // only the pixels anyway.
     if (untouched && file.size <= MAX_ATTACHMENT_IMAGE_BYTES) {
       const clean = stripImageMetadata(new Uint8Array(await file.arrayBuffer()));
       if (clean) {
@@ -176,7 +167,7 @@ async function prepareText(file: File, deps: PrepareDeps): Promise<PrepareResult
     return { ok: false, reason: "tooLarge", maxBytes: MAX_ATTACHMENT_TEXT_BYTES };
   }
   try {
-    // Dieselbe Regel wie auf dem Server: strenges UTF-8, kein NUL-Byte.
+    // The same rule as on the server: strict UTF-8, no NUL byte.
     const text = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
     if (text.includes("\u0000")) return { ok: false, reason: "notText" };
   } catch {
@@ -199,7 +190,7 @@ async function prepareText(file: File, deps: PrepareDeps): Promise<PrepareResult
   }
 }
 
-/** Die echten Browser-Fähigkeiten. */
+/** The real browser capabilities. */
 export const browserDeps: PrepareDeps = {
   async decodeImage(file) {
     const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
@@ -214,7 +205,7 @@ export const browserDeps: PrepareDeps = {
           canvas.height = height;
           const ctx = canvas.getContext("2d");
           if (!ctx) return resolve(null);
-          // JPEG kennt keine Transparenz: ohne weissen Grund wird sie schwarz.
+          // JPEG has no transparency: without a white background it turns black.
           ctx.fillStyle = "#fff";
           ctx.fillRect(0, 0, width, height);
           ctx.drawImage(bitmap, 0, 0, width, height);
@@ -235,7 +226,7 @@ export const browserDeps: PrepareDeps = {
   },
 };
 
-/** Macht aus einer ausgewählten Datei einen Anhang, oder sagt, warum nicht. */
+/** Turns a selected file into an attachment, or says why not. */
 export async function prepareAttachment(
   file: File,
   deps: PrepareDeps = browserDeps

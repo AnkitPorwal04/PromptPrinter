@@ -21,15 +21,11 @@ const HEADER_FLOATERS: FloaterSpec[] = [
 ];
 
 /**
- * Der Seitenkopf von /skill, /terminal und /mcp: nur die Überschrift, zentriert,
- * damit der Inhalt darunter sofort folgt. Eine einzelne
- * zentrierte Zeile liesse den breiten Rand links und rechts leer wirken, dafür
- * stehen dort zwei Finns und die Sterne und Blasen oben.
+ * The page header of /skill, /terminal and /mcp: only the heading, centred, so the content below follows at once. A single centred
+ * line would leave the wide margins left and right looking empty, so two Finns and the stars and bubbles stand there at the top.
  *
- * "explaining" (er hält in seinem Bild schon ein Blatt) steht links, "helping"
- * (die angebotene Flosse) rechts. Beide `hidden lg:block`: sobald die
- * Überschrift auf dem Handy umbricht, ist kein Platz für sie, und zentrierter
- * Text ohne Begleitung liest sich dort ohnehin gut.
+ * "explaining" (he already holds a sheet in his image) stands left, "helping" (the offered fin) right. Both `hidden lg:block`: as
+ * soon as the heading wraps on a phone there is no room for them, and centred text without company reads fine there anyway.
  */
 export function PageHeader({ headline }: { headline: React.ReactNode }) {
   return (
@@ -52,14 +48,10 @@ export function PageHeader({ headline }: { headline: React.ReactNode }) {
         </m.div>
 
         <h1
-          // No shrink-0 here, unlike the two mascots either side: at
-          // narrower `lg` widths there isn't room for two 112px Finns AND a
-          // full 768px headline, and the text is what should give — it wraps
-          // to an extra line instead of pushing the mascots past the
-          // container edge.
+          // No shrink-0 here, unlike the two mascots either side: at narrower `lg` widths there isn't room for two 112px Finns AND a full
+          // 768px headline, and the text is what should give: it wraps to an extra line instead of pushing the mascots past the container edge.
           //
-          // `enter-rise` statt motion.h1: die Überschrift ist das grösste
-          // Element der Seite und muss ohne JavaScript sichtbar sein (siehe
+          // `enter-rise` instead of motion.h1: the heading is the page's largest element and must be visible without JavaScript (see
           // .enter-rise in globals.css).
           className="enter-rise max-w-3xl text-balance text-[38px] font-semibold leading-[1.06] tracking-[-0.04em] text-foreground md:text-[60px] md:leading-[1.05]"
         >

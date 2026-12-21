@@ -86,16 +86,11 @@ export function AuthExperienceShell({
             and screen-reader users could not jump to the form (axe
             landmark-one-main, Rechts-Audit 28.09.2026). */}
         <main className="flex flex-1 items-center justify-center px-6 py-8 md:px-12 lg:py-16">
-          {/* Rise (reines CSS, nur transform) statt eines framer-motion-Einstiegs mit opacity 0: jede Seite mit dieser
-              Hülle kommt mit fertigem Formular vom Server (Anmelden, Registrieren und der zweite Faktor lesen die
-              Adresse erst im Browser, features/auth/lib/location-search.ts), das Formular ist also ab dem ersten Bild
-              sichtbar statt erst nach dem Hydrieren, und auf dem Handy ist ein Absatz des Formulars das grösste
-              Element. Dauer 0,4 s, Versatz 16 px und Easing wie der Seiteneinstieg. */}
+          {/* Rise (pure CSS, transform only) instead of a framer-motion entrance with opacity 0: every page with this shell arrives with the form ready from the server (sign-in, sign-up and the second factor read the address only in the browser, features/auth/lib/location-search.ts), so the form is visible from the first paint instead of after hydration, and on a phone a paragraph of the form is the largest element. Duration 0.4 s, offset 16 px and easing like the page entrance. */}
           <Rise
             style={{ animationDuration: "0.4s" }}
-            // `lg:pt-6`: unter Tailwind 3 bekam das Formular auch am Desktop 24 px Abstand nach oben, weil `space-y-6` den
-            // ausgeblendeten Finn (`lg:hidden`) mitzählte. Tailwind 4 zählt ihn nicht mehr; die 24 px bleiben, damit sich die
-            // Seite beim Umbau nicht verschiebt.
+            // `lg:pt-6`: under Tailwind 3 the form also got 24 px of top spacing on desktop, because `space-y-6` counted the hidden Finn
+            // (`lg:hidden`). Tailwind 4 no longer does; the 24 px stay so the page doesn't shift.
             className="w-full max-w-md space-y-6 lg:pt-6"
           >
             {/* Small Finn for mobile, desktop has the big one on the left. */}

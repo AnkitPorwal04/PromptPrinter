@@ -6,8 +6,7 @@ import { fillBeforeHydration, renderStaticPage, serverHtml } from "@tests/suppor
 
 const postAuthAction = vi.fn();
 
-// Das Formular schickt an /api/auth (Turnstile wird dort eingelöst); geprüft wird, was es SENDET und wie es die
-// Antwort zeigt.
+// The form posts to /api/auth (Turnstile is redeemed there); what is checked is what it SENDS and how it shows the answer.
 vi.mock("@/shared/lib/auth-client", () => ({
   postAuthAction: (...args: unknown[]) => postAuthAction(...args),
 }));
@@ -40,8 +39,8 @@ describe("RequestPasswordResetExperience", () => {
     expect(await screen.findByText("Email on its way")).toBeInTheDocument();
   });
 
-  // /reset-password ist statisch vorgerendert: das Formular steht im HTML, und was bis zum Hydrieren eingetragen
-  // wurde, übernimmt die Seite danach (lib/prefilled-input.ts).
+  // /reset-password is statically prerendered: the form is in the HTML, and what was entered before hydration is adopted afterwards
+  // (lib/prefilled-input.ts).
   describe("statisch vorgerendert", () => {
     it("liefert das Formular im Server-HTML", () => {
       const html = serverHtml(<RequestPasswordResetExperience />, "/reset-password");

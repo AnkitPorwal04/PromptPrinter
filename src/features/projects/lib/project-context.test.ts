@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// getCachedFileContent läuft ohne Upstash ohnehin direkt auf `download` durch, aber der Mock hält den Test
-// unabhängig davon, ob in der Umgebung zufällig Redis-Variablen gesetzt sind. `cacheHits` spielt einen Treffer
-// nach, der an `download` vorbeigeht.
+// getCachedFileContent runs straight through to `download` without Upstash anyway, but the mock keeps the test independent of
+// whether Redis variables happen to be set in the environment. `cacheHits` replays a hit that bypasses `download`.
 const cacheHits = vi.hoisted(() => new Map<string, unknown>());
 vi.mock("@/server/project-file-cache", () => ({
   getCachedFileContent: async (_owner: string, path: string, download: () => Promise<string | null>) =>
@@ -83,8 +82,7 @@ describe("buildProjectContext", () => {
     expect(context).toContain("Idea: Ein Zeiterfasser");
   });
 
-  // Das Struktur-Feld "Ziel-KI" ist seit 23.09.2026 weg. Ein Altwert darf
-  // nicht mehr in den Prompt wandern, solange Migration 0044 nicht lief.
+  // The structure field "Ziel-KI" is gone. An old value must no longer travel into the prompt as long as migration 0044 hasn't run.
   it("ignores the removed Ziel-KI field in stored context", async () => {
     const context = await buildProjectContext(
       supabaseWith({
@@ -109,7 +107,7 @@ describe("buildProjectContext", () => {
       expect(context).toContain("- Datenbank: Postgres über Supabase (RLS)");
     });
 
-    // Die Angabe des Nutzers ist die Absicht, das Brain nur der Befund.
+    // The user's own entry is the intent, the brain only the finding.
     it("places the user's own structure above the derived facts", async () => {
       const context = await buildProjectContext(
         supabaseWith({
@@ -122,9 +120,8 @@ describe("buildProjectContext", () => {
       expect(context!.indexOf("- frontend: Vue")).toBeLessThan(context!.indexOf("Project Brain"));
     });
 
-    // Ein laufender oder gescheiterter Lauf traegt entweder nichts oder den
-    // Stand von vorhin — beides als gesichertes Wissen zu verkaufen waere
-    // schlimmer als zu schweigen.
+    // A running or failed run carries either nothing or the earlier state: selling either as established knowledge would be worse than
+    // staying silent.
     it.each(["idle", "analyzing", "failed"])("stays silent while status is %s", async (status) => {
       const context = await buildProjectContext(
         supabaseWith({ projects: PROJECT, project_brains: { ...READY_BRAIN, status } }),
@@ -146,8 +143,7 @@ describe("buildProjectContext", () => {
       expect(context).not.toContain("Project Brain");
     });
 
-    // Was aus der Datenbank in einen Systemprompt wandert, wird geprueft,
-    // nicht geglaubt.
+    // What travels from the database into a system prompt is checked, not believed.
     it("re-validates the stored facts instead of trusting the row", async () => {
       const context = await buildProjectContext(
         supabaseWith({
@@ -189,13 +185,12 @@ describe("buildProjectContext", () => {
 
       expect(withoutBrain).toBeGreaterThan(12000);
       expect(withBrain).toBeLessThan(7000);
-      // Der eigentliche Punkt des Features: destilliert ist billiger als die
-      // Quellen, aus denen destilliert wurde.
+      // The feature's actual point: distilled is cheaper than the sources it was distilled from.
       expect(withBrain).toBeLessThan(withoutBrain);
     });
 
-    // Kam eine package.json aus Upstash als Objekt zurück, stand "[object Object]" im Prompt, das Budget wurde NaN,
-    // und jede Datei danach ging ungekürzt durch.
+    // If a package.json came back from Upstash as an object, "[object Object]" stood in the prompt, the budget became NaN, and every
+    // file after it passed through uncut.
     it("lässt einen Inhalt aus, der kein Text ist, und hält das Budget für die Dateien danach", async () => {
       cacheHits.set("p/1", { name: "demo" });
       const context = await buildProjectContext(
@@ -233,8 +228,8 @@ describe("buildProjectContext", () => {
   });
 
   describe("Dateien", () => {
-    // Die Zeile schreibt der Browser, und der Name zählt gegen kein Budget: ein Name von Megabytes ginge sonst bei
-    // jedem Zug ganz in den Systemprompt, gelesen wie auch genannt.
+    // The browser writes the row, and the name counts against no budget: a name of megabytes would otherwise go into the system prompt
+    // entirely on every turn, both read and named.
     it("kürzt lange Dateinamen, im Block und in der Liste der ausgelassenen", async () => {
       const long = (i: number) => `${i}`.padEnd(2000, "n") + ".md";
       const files = Array.from({ length: 6 }, (_, i) => ({ name: long(i), storage_path: `p/${i}` }));
@@ -270,9 +265,8 @@ describe("buildProjectContext", () => {
       expect(context!.indexOf("File: notes.md")).toBeLessThan(context!.indexOf("File: data.json"));
     });
 
-    // Bilder sind Analysequellen, kein Chat-Kontext: als Text dekodiert waeren
-    // sie Muell im Prompt, und der Download waere pro Zug bis zu 2 MB fuer
-    // nichts.
+    // Images are analysis sources, not chat context: decoded as text they would be garbage in the prompt, and the download would be up
+    // to 2 MB per turn for nothing.
     it("never puts an image into the prompt", async () => {
       const context = await buildProjectContext(
         supabaseWith(

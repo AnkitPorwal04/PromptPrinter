@@ -5,8 +5,8 @@ import { useLibraryFavorites } from "@/features/prompts/hooks/use-library-favori
 import type { LibraryItem } from "@/features/prompts/hooks/use-library-filter";
 import { de } from "@/shared/i18n/messages/de";
 
-// Favoriten der Projektliste: der Stern wechselt sofort, und scheitert das Schreiben, geht er zurück und es steht ein
-// Hinweis. Geschrieben wird nur die eigene Zeile (RLS und zusätzlich user_id).
+// Favourites of the project list: the star switches at once, and if writing fails it goes back and a hint appears. Only the user's
+// own row is written (RLS and additionally user_id).
 
 const refresh = vi.fn();
 const toast = vi.fn();
@@ -71,7 +71,7 @@ describe("useLibraryFavorites", () => {
       ["id", id],
       ["user_id", "user-1"],
     ]);
-    // Die angepinnten Projekte der Seitenleiste rendert der Server.
+    // The sidebar's pinned projects are rendered by the server.
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(toast).not.toHaveBeenCalled();
   });

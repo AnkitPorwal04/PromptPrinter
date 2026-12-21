@@ -4,9 +4,9 @@ import userEvent from "@testing-library/user-event";
 import { DeleteAccount } from "./delete-account";
 import { de } from "@/shared/i18n/messages/de";
 
-// #132: der Server verlangt für "Konto löschen" eine frische Anmeldung und antwortet bei einer alten Sitzung mit
-// 403 und `code: "reauth_required"`. Der Dialog zeigt dann statt des Eingabefelds den Grund und führt zur
-// erneuten Anmeldung. Hier zählt vor allem, dass er in diesem Fall NICHT als gewöhnlicher Fehler endet.
+// #132: for "Delete account" the server demands a fresh sign-in and answers an old session with 403 and `code: "reauth_required"`.
+// The dialog then shows the reason instead of the input field and leads to signing in again. What matters here above all is that it
+// does NOT end as an ordinary error in this case.
 
 const toast = vi.fn();
 const signOut = vi.fn();
@@ -69,9 +69,9 @@ describe("DeleteAccount: alte Sitzung", () => {
     await user.click(await within(dialog).findByRole("button", { name: de.settings.deleteAccount.reauthAction }));
 
     await waitFor(() => expect(window.location.href).toBe("/login?next=%2Fsettings"));
-    // "local": die anderen Geräte bleiben angemeldet.
+    // "local": the other devices stay signed in.
     expect(signOut).toHaveBeenCalledWith({ scope: "local" });
-    // Gelöscht wurde nichts, es gab genau den einen Aufruf.
+    // Nothing was deleted, there was exactly this one call.
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
@@ -130,7 +130,7 @@ describe("DeleteAccount: andere Antworten", () => {
   });
 });
 
-// #368: der Dialog hält den Tastaturfokus, auch ohne Eingabefeld.
+// #368: the dialog holds the keyboard focus, also without an input field.
 describe("DeleteAccount: Tastatur", () => {
   const trigger = () => screen.getByRole("button", { name: de.common.delete });
 
@@ -139,7 +139,7 @@ describe("DeleteAccount: Tastatur", () => {
     render(<DeleteAccount email={EMAIL} />);
     await user.click(trigger());
     const dialog = await screen.findByRole("dialog");
-    // Der Fokus kommt erst einen Moment nach dem Öffnen.
+    // The focus comes only a moment after opening.
     await waitFor(() => expect(within(dialog).getByPlaceholderText(EMAIL)).toHaveFocus());
     return { user, dialog };
   }
@@ -149,7 +149,7 @@ describe("DeleteAccount: Tastatur", () => {
     const field = within(dialog).getByPlaceholderText(EMAIL);
     const cancel = within(dialog).getByRole("button", { name: de.common.cancel });
 
-    // Der Löschen-Knopf ist noch gesperrt, Abbrechen ist das letzte erreichbare Element.
+    // The delete button is still locked, Cancel is the last reachable element.
     await user.tab();
     expect(cancel).toHaveFocus();
     await user.tab();
@@ -193,7 +193,7 @@ describe("DeleteAccount: Tastatur", () => {
     fetchMock.mockResolvedValue(response(403, { detail: "x", code: "reauth_required" }));
     const { user, dialog } = await openAndConfirm();
     await user.click(await within(dialog).findByRole("button", { name: de.settings.deleteAccount.reauthAction }));
-    // Beide Knöpfe sind gesperrt, der Ausweg ist die Tastatur oder der Klick daneben.
+    // Both buttons are locked, the way out is the keyboard or a click beside.
     expect(within(dialog).getByRole("button", { name: de.common.cancel })).toBeDisabled();
 
     await user.keyboard("{Escape}");

@@ -1,6 +1,5 @@
-// Die offiziellen Prompting-Anleitungen der Anbieter, auf die sich die Prompting-Anleitung stützt. Jede fachliche
-// Aussage der Anleitung zeigt auf eine davon; eine neue Quelle kommt nur hier dazu. Nur Seiten der Anbieter selbst
-// (guide-sources.test.ts prüft die Adressen).
+// The providers' official prompting guides that the prompting guide rests on. Every factual statement in the guide points to one of
+// them; a new source is added only here. Only pages of the providers themselves (guide-sources.test.ts checks the addresses).
 
 export const GUIDE_SOURCES = {
   "anthropic-overview": {

@@ -46,9 +46,8 @@ vi.mock("@/shared/supabase/client", () => ({
         return chain;
       },
       insert: filesInsert,
-      // Wie beim select oben: das Löschen filtert inzwischen auf id UND
-      // user_id, also muss auch diese Kette das zweite .eq() überleben.
-      // filesDelete bleibt der Spion, der das Ergebnis liefert.
+      // As with the select above: the delete now filters on id AND user_id, so this chain must survive the second .eq() too. filesDelete
+      // stays the spy that delivers the result.
       delete: () => {
         const chain = {
           eq: () => chain,
@@ -110,9 +109,8 @@ describe("ProjectFiles", () => {
     expect(storageUpload).not.toHaveBeenCalled();
   });
 
-  // Die Groessengrenze gilt pro Art, nicht pauschal (maxBytesFor): waere sie
-  // eine Zahl, koennte das Projekt-Gedaechtnis kein einziges echtes Lockfile
-  // und keinen Screenshot analysieren.
+  // The size limit applies per kind, not across the board (maxBytesFor): if it were one number, the project memory couldn't analyse a
+  // single real lockfile or screenshot.
   it("accepts a lockfile above the text limit", async () => {
     render(<ProjectFiles projectId="p1" userId="u1" initialFiles={[]} />);
     await uploadFile(makeFile("pnpm-lock.yaml", 600 * 1024));
@@ -137,7 +135,7 @@ describe("ProjectFiles", () => {
     expect(storageUpload).not.toHaveBeenCalled();
   });
 
-  // Die Summe ist die eigentliche Schranke, seit Einzeldateien 2 MB duerfen.
+  // The sum is the real barrier, since single files may be 2 MB.
   it("refuses an upload that would blow the project's total storage budget", async () => {
     const initialFiles: ProjectFile[] = [
       {
@@ -194,7 +192,7 @@ describe("ProjectFiles", () => {
     expect(screen.queryByText("notes.md")).not.toBeInTheDocument();
   });
 
-  // Grössen in der Einheit, die man liest ("25 MB", nicht "25600 KB"), mit dem Dezimalzeichen der Sprache.
+  // Sizes in the unit one reads ("25 MB", not "25600 KB"), with the language's decimal sign.
   describe.each<[Locale, Messages]>([
     ["de", de],
     ["en", en],
@@ -262,7 +260,7 @@ describe("ProjectFiles", () => {
     expect(screen.getByText("1,5 MB")).toBeInTheDocument();
   });
 
-  // #408: auch ohne Netz steht nur der eigene Satz da, nie die Meldung des Browsers oder von Postgres.
+  // #408: even without a network only the app's own sentence stands there, never the message of the browser or Postgres.
   it.each([
     ["der Upload ohne Netz scheitert", () => storageUpload.mockRejectedValue(new TypeError("Failed to fetch"))],
     ["Supabase den Netzfehler meldet", () => storageUpload.mockResolvedValue({ error: { message: "Failed to fetch" } })],
@@ -310,9 +308,8 @@ describe("ProjectFiles", () => {
     expect(await screen.findByText(/Dieses Format kann ich nicht lesen/)).toBeInTheDocument();
   });
 
-  // QA finding A-2: the row's own delete button now only opens a confirm
-  // dialog (ConfirmDialog, shared with DeleteProjectButton); the actual
-  // delete only fires once "Datei löschen" inside it is clicked.
+  // The row's own delete button only opens a confirm dialog (ConfirmDialog, shared with DeleteProjectButton); the actual delete
+  // fires only once "Datei löschen" inside it is clicked.
   async function deleteViaDialog(user: ReturnType<typeof userEvent.setup>, fileName: string) {
     await user.click(screen.getByRole("button", { name: `${fileName} löschen` }));
     await user.click(await screen.findByRole("button", { name: "Datei löschen" }));

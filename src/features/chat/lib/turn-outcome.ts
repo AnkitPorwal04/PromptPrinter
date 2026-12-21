@@ -2,20 +2,19 @@ import { StreamProtocolError, toWire, type Msg } from "@/features/chat/lib/chat-
 import type { DraftAttachment } from "@/features/chat/lib/prepare-attachment";
 import { MAX_TRANSCRIPT_MESSAGES } from "@/shared/lib/chat-limits";
 
-// Was bei einem Chat-Zug vor und nach dem Strom passiert, ohne React: die Anfrage bauen, eine abgelehnte Anfrage
-// lesen, einen Fehler einer Klasse zuordnen. runChatTurn setzt daraus den Ablauf zusammen.
+// What happens in a chat turn before and after the stream, without React: build the request, read a rejected request, assign an
+// error to a class. runChatTurn composes the flow from these.
 
 /**
- * Der Rumpf von POST /api/chat. `next` bleibt für die Anzeige vollständig; über die Leitung gehen nur die
- * neuesten Nachrichten. Die Route reicht ohnehin nur die letzten 12 an das Modell und kürzt alles Längere selbst,
- * den ganzen Verlauf zu schicken war reine Last: ein langer Chat schickte Hunderte KB je Zug, damit der
- * Server das meiste wegwarf. Nur an der NEUEN Nachricht reisen Dateien mit (toWire).
+ * The body of POST /api/chat. `next` stays complete for display; only the newest messages go over the wire. The route only passes
+ * the last 12 to the model anyway and cuts anything longer itself; sending the whole history was pure load: a long chat sent hundreds
+ * of KB per turn so the server could throw most of it away. Only the NEW message carries files (toWire).
  */
 export function buildChatBody(args: {
   next: Msg[];
   conversationId: string | undefined;
   projectId: string | undefined;
-  /** Der gespeicherte Prompt aus "Als Ausgangspunkt nutzen"; geht nur mit, solange der Chat noch keine ID hat. */
+  /** The saved prompt from "Use as starting point"; goes along only while the chat has no id yet. */
   fromPromptId?: string;
   replaceMessageId?: string;
   supersededMessageIds?: string[];
@@ -28,28 +27,28 @@ export function buildChatBody(args: {
     projectId: args.projectId,
     ...(args.fromPromptId && !args.conversationId ? { fromPromptId: args.fromPromptId } : {}),
     messages: windowed.map((m, i) => toWire(m, i === windowed.length - 1 ? attach?.uploads : undefined)),
-    // Nur beim Neu-Erzeugen gesetzt (C-2). Die Route liest daran zwei Dinge ab: die Frage nicht ein zweites
-    // Mal speichern, und die alte Antwort erst wegnehmen, wenn die neue sicher steht.
+    // Set only when regenerating. The route reads two things from it: don't store the question a second time, and only remove the old
+    // reply once the new one is safely there.
     ...(args.replaceMessageId ? { replaceMessageId: args.replaceMessageId } : {}),
     ...(args.supersededMessageIds?.length ? { supersededMessageIds: args.supersededMessageIds } : {}),
     ...(attach?.inheritFrom ? { inheritAttachmentsFrom: attach.inheritFrom } : {}),
   };
 }
 
-/** Die Route hat die Anfrage selbst abgelehnt (kein Strom), mit ihrer maschinenlesbaren Art und Wartezeit. */
+/** The route rejected the request itself (no stream), with its machine-readable kind and waiting time. */
 export class TurnHttpError extends Error {
   constructor(
     message: string,
-    /** Sekunden bis zum nächsten erlaubten Versuch (429); zeigt dem Nutzer, wann es wieder geht. */
+    /** Seconds until the next allowed attempt (429); shows the user when it works again. */
     readonly retryAfter: number | null,
-    /** Die Art des Fehlers (api-problem), damit zum Beispiel ein 403 byokRequired einen eigenen Weg bekommt. */
+    /** The kind of error (api-problem), so that for example a 403 byokRequired gets its own path. */
     readonly kind: string | null
   ) {
     super(message);
   }
 }
 
-/** Liest die Ablehnung einer Anfrage (nicht ok) in einen TurnHttpError. */
+/** Reads the rejection of a request (not ok) into a TurnHttpError. */
 export async function readHttpFailure(res: Response, fallbackMessage: string): Promise<TurnHttpError> {
   const json = await res.json().catch(() => ({}) as Record<string, unknown>);
   return new TurnHttpError(
@@ -60,33 +59,32 @@ export async function readHttpFailure(res: Response, fallbackMessage: string): P
 }
 
 /**
- * Der Strom endete ohne `done` und ohne `error`: die Verbindung ging zu, bevor die Route den Zug abschliessen
- * konnte (Zeitgrenze der Plattform, ein Proxy). Für die Einordnung dasselbe wie eine Verbindung, die von selbst
- * reisst; die Meldung gilt dem Fall ohne Text (#416).
+ * The stream ended without `done` and without `error`: the connection closed before the route could finish the turn (platform time
+ * limit, a proxy). For classification the same as a connection that breaks by itself; the message is for the case without text (#416).
  */
 export class TurnUnfinishedError extends Error {}
 
-/** Wie ein Zug endete, wenn er nicht bis `done` kam. */
+/** How a turn ended when it didn't reach `done`. */
 export type TurnOutcome =
-  /** Der Nutzer hat gestoppt: der bisherige Text bleibt als Antwort stehen. */
+  /** The user stopped: the text so far stays as the reply. */
   | { kind: "stopped" }
-  /** Neu-Erzeugen, gestoppt bevor ein Wort kam: es gibt nichts Neues, die alte Antwort bleibt. */
+  /** Regenerate, stopped before a word came: there is nothing new, the old reply stays. */
   | { kind: "stoppedBeforeFirstWord" }
-  /** Die Verbindung riss mitten im Strom oder ging ohne Abschluss zu, nachdem schon Text da war. */
+  /** The connection broke mid-stream or closed without completion after text had arrived. */
   | { kind: "connectionDropped" }
   | {
       kind: "failed";
-      /** Die Art der Ablehnung der Route; null für alles andere. */
+      /** The kind of the route's rejection; null for anything else. */
       failure: string | null;
       retryAfter: number | null;
       error: unknown;
     };
 
 /**
- * Ordnet den Fehler eines Zugs ein. Der Nutzerabbruch (AbortError) ist kein Fehler. Danach unterscheidet sich eine
- * Verbindung, die von selbst riss oder ohne Abschluss zuging (TurnUnfinishedError; nachdem Text kam: sie hat nichts
- * verloren, die Route sichert den Teiltext womöglich selbst, also wird gewarnt statt gemeldet), von einem Fehler,
- * den die Route selbst meldet (StreamProtocolError) oder der vor dem ersten Wort eintritt.
+ * Classifies a turn's error. The user's abort (AbortError) is no error. Beyond that it distinguishes a connection that broke by
+ * itself or closed without completion (TurnUnfinishedError; after text arrived: it lost nothing, the route may save the partial text
+ * itself, so a warning rather than an error is shown) from an error the route reports itself (StreamProtocolError) or one that
+ * occurs before the first word.
  */
 export function classifyTurnError(
   error: unknown,

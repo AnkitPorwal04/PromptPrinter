@@ -3,8 +3,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { CAPTCHA_MISSING_MESSAGE } from "@/shared/ui/use-turnstile";
 import { ContactForm } from "./contact-form";
 
-// Mit gesetztem Site-Key und dem echten Widget: nur Cloudflares `window.turnstile` ist nachgebildet. Ein Token ist
-// einmal einlösbar, nach jedem Aufruf, nach dem das Formular wieder erscheint, braucht es ein neues.
+// With the site key set and the real widget: only Cloudflare's `window.turnstile` is imitated. A token can be redeemed once; after
+// every call after which the form reappears it needs a new one.
 vi.hoisted(() => {
   vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "site-key");
 });

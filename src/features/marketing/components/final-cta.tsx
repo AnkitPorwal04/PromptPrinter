@@ -33,8 +33,7 @@ export function FinalCTA() {
               The idea is the hard part.{" "}
               <span className="text-accent-text">We&apos;ll do the rest together.</span>
             </h2>
-            {/* Kein Wort zu Zahlungsmitteln: es gibt nichts zu bezahlen. Der zweite Satz sagt, dass der Code offen
-                liegt; wie man PromptPrinter selbst betreibt, steht in der Karte unter den drei Schritten. */}
+            {/* No word on payment methods: there is nothing to pay. The second sentence says the code is open; how to run PromptPrinter yourself is in the card under the three steps. */}
             <p className="mt-6 text-[17px] text-secondary max-w-xl mx-auto">
               Your first three prompts are on me. After that, you bring an AI key, and the easiest is a
               free one from Google. If you want to know how I work: all of my code is open on{" "}

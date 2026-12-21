@@ -35,7 +35,7 @@ describe("ChatResultPanel", () => {
     expect(screen.getByText("Ein Absatz.")).toBeInTheDocument();
   });
 
-  // #150: die Überschrift folgt dem Inhalt. Finns Rückfrage ist kein Ergebnis.
+  // #150: the heading follows the content. Finn's follow-up question is no result.
   it("nennt eine Antwort mit Prompt-Block „Dein Prompt“", () => {
     render(<ChatResultPanel content={PROMPT_REPLY} />);
     expect(screen.getByText("Dein Prompt")).toBeInTheDocument();
@@ -49,8 +49,7 @@ describe("ChatResultPanel", () => {
     expect(screen.queryByRole("button", { name: "Speichern" })).not.toBeInTheDocument();
   });
 
-  // #150: die neueste Antwort hatte "Prompt kopieren" und "Speichern", aber keinen Export,
-  // eine ältere Antwort (Blase) schon.
+  // #150: the newest reply had "Copy prompt" and "Save" but no export, an older reply (bubble) did.
   it("bietet dieselben Aktionen wie eine ältere Antwort: Antwort kopieren und Export", () => {
     render(<ChatResultPanel content={PROMPT_REPLY} />);
     expect(screen.getByRole("button", { name: "Antwort kopieren" })).toBeInTheDocument();
@@ -105,7 +104,7 @@ describe("ChatResultPanel", () => {
   });
 });
 
-// #224: Platzhalter direkt im Ergebnis ausfüllen, alles im Browser.
+// #224: fill in placeholders directly in the result, all in the browser.
 describe("ChatResultPanel: Platzhalter ausfüllen", () => {
   const WITH_SLOTS =
     "```text\nBrief von [mein Name] an [Vermieter]. Gruss, [mein Name]. Siehe [Doku](https://docs.firma.ch) und [1].\n```";
@@ -219,8 +218,8 @@ describe("ChatResultPanel: Platzhalter ausfüllen", () => {
       expect(await screen.findByTestId("result-finn")).toHaveAttribute("data-state", "celebrating");
     });
 
-    // Das Feiern zeichnet das Panel neu. Der Codeblock darf davon nicht neu eingehängt werden, sonst ist seine
-    // Rückmeldung im selben Moment wieder weg (#418).
+    // Celebrating redraws the panel. The code block must not be remounted by that, otherwise its feedback is gone again at the same
+    // moment (#418).
     it("sagt am Codeblock „Kopiert“, auch während Finn feiert", async () => {
       const user = userEvent.setup();
       render(<ChatResultPanel content={PROMPT_REPLY} />);

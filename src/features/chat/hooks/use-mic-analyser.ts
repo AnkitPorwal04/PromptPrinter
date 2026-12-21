@@ -8,8 +8,8 @@ import { readBands, speechBands } from "@/features/chat/lib/voice-engine";
 export type MicStatus = "idle" | "starting" | "running" | "denied" | "unsupported" | "failed";
 
 /**
- * Warum das Mikrofon nicht läuft, als Code statt als Satz: den Text wählt
- * VoiceBar aus dem Wörterbuch der aktiven Sprache (t.voice.errors).
+ * Why the microphone isn't running, as a code instead of a sentence: VoiceBar picks the text from the dictionary of the active
+ * language (t.voice.errors).
  */
 export type MicError = "micUnsupported" | "micDenied" | "micNotFound" | "micFailed";
 

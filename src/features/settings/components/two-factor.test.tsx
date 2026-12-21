@@ -20,7 +20,7 @@ const CODES = ["BCDF-GHJK-LMNP-QRST", "VWXZ-2345-6789-BCDF"];
 
 type Answer = { status: number; body: unknown };
 
-/** Die Antworten je Aktion, GET liefert den Status. */
+/** The answers per action, GET delivers the status. */
 function server(status: unknown, answers: Record<string, Answer> = {}) {
   fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => {
     if (!init) return reply(200, status);
@@ -121,7 +121,7 @@ describe("TwoFactor", () => {
     fetchMock.mockResolvedValue(reply(503, {}));
     render(<TwoFactor />);
     expect(await screen.findByText(de.settings.twoFactor.loadFailed)).toBeInTheDocument();
-    // Nur der Knopf zum Neuladen, keine Schalter.
+    // Only the reload button, no switches.
     expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([de.common.retry]);
 
     fetchMock.mockResolvedValue(reply(200, { enabled: false, recoveryCodesLeft: 0 }));

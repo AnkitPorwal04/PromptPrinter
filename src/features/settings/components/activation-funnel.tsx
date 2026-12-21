@@ -4,8 +4,8 @@ import { fmt } from "@/shared/i18n/format";
 import type { Messages } from "@/shared/i18n/messages/de";
 import type { ActivationFunnel } from "@/server/activation-funnel";
 
-// Die Aktivierung nach Anmeldewoche, Abschnitt "Betrieb" der Seite /usage (nur Admins, #128).
-// Reine Darstellung: die Zahlen liefert `loadActivationFunnel`, hier wird nichts abgefragt.
+// Activation by sign-up week, the "Operations" section of the /usage page (admins only, #128). Pure presentation: the numbers come
+// from `loadActivationFunnel`, nothing is queried here.
 
 function share(part: number, whole: number): string {
   return whole > 0 ? `${Math.round((part / whole) * 100)} %` : "–";

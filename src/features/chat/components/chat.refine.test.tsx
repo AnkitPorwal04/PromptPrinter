@@ -3,8 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Chat } from "./chat";
 
-// Verfeinern per Tipp (#245), durch die ganze Oberfläche: was ein Tipp wirklich über die Leitung schickt und was
-// er im Eingabefeld tut.
+// Refining by tap (#245), through the whole interface: what a tap really sends over the wire and what it does in the input.
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }) }));
 vi.mock("@/shared/ui/toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
@@ -64,7 +63,7 @@ describe("Verfeinern per Tipp (#245)", () => {
       "Auf Englisch",
       "Anderes",
     ]);
-    // Die ältere Antwort ist eine Blase ohne Verfeinern.
+    // The older reply is a bubble without refining.
     expect(screen.getByRole("region", { name: "Aktuelle Antwort von Finn" })).toContainElement(groups[0]);
   });
 

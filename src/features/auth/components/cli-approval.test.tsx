@@ -52,7 +52,7 @@ describe("CliApproval (Bestätigungsseite der Terminal-Anmeldung)", () => {
     render(<CliApproval />);
     const user = await typeCode("bcdf ghja!");
 
-    // "A" (Vokal), Leerzeichen und "!" fallen weg, der Rest steht in Großbuchstaben.
+    // "A" (a vowel), spaces and "!" drop out, the rest is upper case.
     expect(screen.getByLabelText("Code aus dem Terminal")).toHaveValue("BCDF-GHJ");
     expect(screen.getByRole("button", { name: "Weiter" })).toBeDisabled();
 

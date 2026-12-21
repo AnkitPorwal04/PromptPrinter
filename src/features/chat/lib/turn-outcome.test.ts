@@ -3,8 +3,8 @@ import { StreamProtocolError, type Msg } from "@/features/chat/lib/chat-wire";
 import { MAX_TRANSCRIPT_MESSAGES } from "@/shared/lib/chat-limits";
 import { buildChatBody, classifyTurnError, readHttpFailure, TurnHttpError, TurnUnfinishedError } from "./turn-outcome";
 
-// Die Einordnung eines gescheiterten Zugs und die Anfrage, ohne DOM (#212). Dass die Oberfläche daraus das
-// Richtige zeigt, halten chat.test.tsx und chat.turn.test.tsx fest.
+// Classifying a failed turn and the request, without DOM (#212). That the interface shows the right thing from it is pinned by
+// chat.test.tsx and chat.turn.test.tsx.
 
 const abort = () => new DOMException("aborted", "AbortError");
 

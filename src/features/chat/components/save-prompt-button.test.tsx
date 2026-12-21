@@ -19,8 +19,8 @@ vi.mock("@/shared/ui/toast", () => ({
   useToast: () => ({ toast }),
 }));
 
-// insert(...).select() und update(...).eq().eq().select() enden beide in `written`, dem Ergebnis der Datenbank. Vor
-// einer neuen Version liest der Knopf die Zeile (select("outputs")…maybeSingle()): `stored`.
+// insert(...).select() and update(...).eq().eq().select() both end in `written`, the database's result. Before a new version the
+// button reads the row (select("outputs")…maybeSingle()): `stored`.
 vi.mock("@/shared/supabase/client", () => ({
   createClient: () => ({
     auth: { getUser },
@@ -52,10 +52,10 @@ vi.mock("@/shared/supabase/client", () => ({
 }));
 
 const target = { id: "prompt-7", title: "Brief an Anna", prompt: "Alte Fassung." };
-// Was beim Speichern einer neuen Version in der Zeile des Kandidaten steht; null: gelöscht.
+// What is in the candidate's row when a new version is saved; null: deleted.
 let stored: { prompt: string; title: string } | null;
 
-// Der Stand der Freigabe kommt von /api/prompts/<id>/share.
+// The state of the share comes from /api/prompts/<id>/share.
 const fetchMock = vi.fn();
 const shareAnswer = (token: string | null, ok = true) =>
   Promise.resolve({ ok, json: async () => ({ token }) } as Response);
@@ -212,7 +212,7 @@ describe("SavePromptButton", () => {
       expect(update).not.toHaveBeenCalled();
     });
 
-    // #382: Ein anderer Tab hat den Kandidaten inzwischen geändert; die Fassung aus diesem Chat ersetzt ihn nicht.
+    // #382: another tab has changed the candidate in the meantime; the version from this chat does not replace it.
     it("schreibt keine neue Version, wenn der Kandidat inzwischen anderswo geändert wurde", async () => {
       stored = { prompt: "Anderswo geändert.", title: target.title };
       render(<SavePromptButton prompt="Neue Fassung." versionTarget={target} />);
@@ -245,8 +245,8 @@ describe("SavePromptButton", () => {
     });
   });
 
-  // Ein geteilter Prompt steht in seiner aktuellen Fassung sofort unter dem Link: eine neue Version mit Schlüssel oder
-  // persönlichen Angaben fragt vorher nach, wie Bearbeiten und Wiederherstellen an der Karte.
+  // A shared prompt is immediately under the link in its current version: a new version with a key or personal details asks first,
+  // like editing and restoring on the card.
   describe("neue Version eines geteilten Prompts", () => {
     const TOKEN = "abcdefghijABCDEFGHIJ0123456789_-";
     const risky = "Nutze den Key sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789";

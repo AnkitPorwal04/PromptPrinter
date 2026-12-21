@@ -8,11 +8,10 @@ import { socialImageUrl } from "./social-card";
 import { TASK_GUIDES_UPDATED, taskGuideHref, type TaskGuide } from "./task-guides";
 import { GUIDE_INDEX, GUIDE_PATH, guideHref, type GuideChapter } from "./guide-nav";
 
-// Die Metadaten der Seiten mit Autorenzeile (Hilfe-Artikel, Vergleiche, Aufgabenseiten, Kapitel der Prompting-Anleitung):
-// eigene Vorschaukarte mit dem Titel der Seite und `og:type` "article" mit denselben Daten, die die Autorenzeile und das
-// JSON-LD (article-schema.ts) nennen.
+// The metadata of the pages with a byline (help articles, comparisons, task pages, chapters of the prompting guide): own preview
+// card with the page's title and `og:type` "article" with the same data the byline and the JSON-LD (article-schema.ts) state.
 
-/** Metadaten eines Hilfe-Artikels; `docs-nav.ts` ist die Quelle von Titel, Zusammenfassung und Datum. */
+/** Metadata of a help article; `docs-nav.ts` is the source of title, summary and date. */
 export function docMetadata(doc: DocArticle): Metadata {
   return pageMetadata({
     title: doc.title,
@@ -27,7 +26,7 @@ export function docMetadata(doc: DocArticle): Metadata {
   });
 }
 
-/** Metadaten eines Vergleichs. Jede Frage nennt PromptPrinter schon selbst, der Titel steht allein. */
+/** Metadata of a comparison. Every question already names PromptPrinter itself, the title stands alone. */
 export function comparisonMetadata(comparison: Comparison): Metadata {
   return pageMetadata({
     title: comparison.question,
@@ -43,7 +42,7 @@ export function comparisonMetadata(comparison: Comparison): Metadata {
   });
 }
 
-/** Metadaten eines Kapitels der Prompting-Anleitung; `guide-nav.ts` ist die Quelle von Titel, Zusammenfassung und Datum. */
+/** Metadata of a chapter of the prompting guide; `guide-nav.ts` is the source of title, summary and date. */
 export function guideMetadata(chapter: GuideChapter): Metadata {
   return pageMetadata({
     title: chapter.title,
@@ -58,12 +57,12 @@ export function guideMetadata(chapter: GuideChapter): Metadata {
   });
 }
 
-/** Metadaten der Startseite der Prompting-Anleitung. */
+/** Metadata of the prompting guide's start page. */
 export function guideIndexMetadata(): Metadata {
   return pageMetadata({ title: GUIDE_INDEX.title, description: GUIDE_INDEX.summary, path: GUIDE_PATH });
 }
 
-/** Metadaten einer Aufgabenseite. Die Frage steht allein im Titel, sie nennt die Marke nicht und braucht ihren Platz. */
+/** Metadata of a task page. The question stands alone in the title, it doesn't name the brand and needs its room. */
 export function taskGuideMetadata(guide: TaskGuide): Metadata {
   return pageMetadata({
     title: guide.question,

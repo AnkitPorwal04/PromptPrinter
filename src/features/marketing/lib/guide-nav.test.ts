@@ -25,7 +25,7 @@ describe("Inhaltsverzeichnis der Prompting-Anleitung", () => {
     }
   });
 
-  // "sources" ist die Überschrift der Quellenliste unter jedem Kapitel; ein Abschnitt mit derselben id verlöre den Sprung.
+  // "sources" is the heading of the source list under every chapter; a section with the same id would lose its jump.
   it("lässt keine Abschnitts-id mit der Quellenliste zusammenfallen", () => {
     const ids = GUIDE_CHAPTERS.flatMap((chapter) => chapter.sections.map((section) => section.id));
     expect(ids).not.toContain("sources");

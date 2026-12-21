@@ -18,7 +18,7 @@ import { locationSearchParam, nextPathFromLocation } from "@/features/auth/lib/l
 import { adoptPrefilledValue } from "@/features/auth/lib/prefilled-input";
 
 // Login validates an EXISTING password, so it deliberately checks only that
-// something was typed — no length rule (Security-Audit finding M-5).
+// something was typed — no length rule.
 //
 // It used to require 8 characters here, which is a client-side lockout waiting
 // to happen: Supabase's own default minimum is 6, so an account created under a
@@ -33,11 +33,9 @@ const schema = z.object({
   password: z.string().min(1, "Please enter your password"),
 });
 
-// M-8 (Audit 06.09.2026): /auth/callback unterscheidet seither drei Faelle
-// statt einem — vorher landete jeder Fehlschlag hier im selben
-// "auth_callback_failed"-Satz, auch ein bei Google auf "Abbrechen" geklickter
-// OAuth-Versuch, der weder einen Bestaetigungs- noch einen Reset-Link kennt
-// und fuer den "request a new one" keine sinnvolle Handlung ist.
+// /auth/callback distinguishes three cases rather than one: every failure used to land here with the same "auth_callback_failed"
+// sentence, even an OAuth attempt cancelled at Google, which knows neither a confirmation nor a reset link, and for which
+// "request a new one" is no sensible action.
 function authCallbackErrorMessage(code: string | null): string | null {
   switch (code) {
     case "auth_callback_failed":
@@ -68,8 +66,8 @@ export function SignInExperience() {
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
 
-  // Einmal nach dem Hydrieren: die Seite ist statisch gerendert, erst hier ist die Adresse bekannt
-  // (lib/location-search.ts), und was vorher in den Feldern stand, kommt in den State (lib/prefilled-input.ts).
+  // Once after hydration: the page is statically rendered, only here is the address known (lib/location-search.ts), and what was in
+  // the fields before goes into state (lib/prefilled-input.ts).
   useEffect(() => {
     adoptPrefilledValue(emailRef.current, setEmail);
     adoptPrefilledValue(passwordRef.current, setPassword);
@@ -95,8 +93,8 @@ export function SignInExperience() {
 
     setLoading(true);
     try {
-      // Das Token wird serverseitig in derselben Anfrage eingelöst, die anmeldet (shared/lib/auth-client.ts): von hier
-      // aus lässt sich die Prüfung nicht überspringen.
+      // The token is redeemed on the server in the same request that signs in (shared/lib/auth-client.ts): the check can't be skipped from
+      // here.
       const result = await postAuthAction({ action: "sign-in", email, password }, captcha.token);
       if (!result.ok) {
         setError(result.message);

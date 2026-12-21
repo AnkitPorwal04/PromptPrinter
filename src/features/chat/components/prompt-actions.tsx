@@ -9,9 +9,9 @@ import { useT } from "@/shared/i18n/provider";
 import { UserError, failureText, readJson, readProblem } from "@/shared/lib/read-problem";
 import { cn } from "@/shared/lib/utils";
 
-// Was man mit dem fertigen Prompt gleich tun kann: ihn in ChatGPT oder Claude öffnen, oder einmal ausprobieren
-// (Probelauf, api/test-run). Beides nimmt die Fassung mit ausgefüllten Platzhaltern, wenn es eine gibt.
-// `original` ist der Prompt, wie Finn ihn geliefert hat: im Gratis-Rahmen prüft der Server den Probelauf daran.
+// What one can do with the finished prompt right away: open it in ChatGPT or Claude, or try it once (trial run, api/test-run). Both
+// take the version with filled-in placeholders if there is one. `original` is the prompt as Finn delivered it: in the free allowance
+// the server checks the trial run against it.
 export function PromptActions({ prompt, original }: { prompt: string; original?: string }) {
   const t = useT();
   const promptCopied = usePromptCopied();
@@ -24,8 +24,8 @@ export function PromptActions({ prompt, original }: { prompt: string; original?:
 
   async function openIn(target: OpenTarget) {
     const plan = openTargetFor(target);
-    // Der Prompt geht über die Zwischenablage (open-in.ts). Das Kopieren startet vor dem neuen Tab, solange diese Seite den Fokus hat; das Öffnen bleibt im Klick selbst,
-    // sonst hielte es ein Popup-Blocker auf.
+    // The prompt goes through the clipboard (open-in.ts). Copying starts before the new tab, while this page still has focus; opening
+    // stays within the click itself, otherwise a popup blocker would stop it.
     const copied = navigator.clipboard?.writeText(prompt).then(
       () => true,
       () => false

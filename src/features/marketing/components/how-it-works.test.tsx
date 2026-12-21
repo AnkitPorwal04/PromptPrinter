@@ -1,9 +1,9 @@
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// Die GSAP-Linie (how-it-works-spine.tsx) ist reine Dekoration; ihr Chunk soll erst laden, wenn die Schrittleiste
-// in die Nähe des sichtbaren Bereichs kommt, nicht beim Hydrieren der Startseite. next/dynamic ist hier durch einen
-// Platzhalter ersetzt: ob er im Baum steht, ist genau die Frage, ob der Chunk angefordert wird.
+// The GSAP line (how-it-works-spine.tsx) is pure decoration; its chunk should only load when the step bar comes near the visible
+// area, not when the landing page hydrates. next/dynamic is replaced by a placeholder here: whether it is in the tree is exactly the
+// question of whether the chunk is requested.
 vi.mock("next/dynamic", () => ({
   default: () =>
     function SpineStub() {
@@ -11,7 +11,7 @@ vi.mock("next/dynamic", () => ({
     },
 }));
 
-// reduced-motion schaltbar, sonst bleibt framer-motion echt: der Server kennt die Einstellung nie, der Browser schon.
+// reduced-motion switchable, otherwise framer-motion stays real: the server never knows the setting, the browser does.
 const motion = vi.hoisted(() => ({ reduce: false }));
 vi.mock("framer-motion", async (importOriginal) => {
   const actual = await importOriginal<typeof import("framer-motion")>();
@@ -45,8 +45,8 @@ class FakeObserver {
   }
 }
 
-// FakeObserver.all wird nicht zwischen den Tests geleert: framer-motion darf einen Beobachter je Einstellung über alle
-// Renderings teilen, auch über Tests hinweg, und legt ihn dann nur beim ersten Mal an.
+// FakeObserver.all isn't cleared between tests: framer-motion may share one observer per setting across all renderings, also across
+// tests, and then creates it only the first time.
 beforeEach(() => {
   motion.reduce = false;
   vi.stubGlobal("IntersectionObserver", FakeObserver);
@@ -56,8 +56,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-// Der Puls um die drei Knoten läuft per CSS (`.finn-pulse` in app/globals.css) und steht immer im Baum: ein Rendern
-// nur ohne reduzierte Bewegung gäbe auf dem Server ein anderes HTML als im Browser (React-Fehler #418).
+// The pulse around the three nodes runs by CSS (`.finn-pulse` in app/globals.css) and is always in the tree: rendering it only
+// without reduced motion would give different HTML on the server than in the browser (React error #418).
 describe("HowItWorks, Puls der Knoten", () => {
   const css = readFileSync(join(process.cwd(), "src", "app", "globals.css"), "utf8").replace(/\s+/g, " ");
   const rings = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>(".finn-pulse")];
@@ -93,8 +93,8 @@ describe("HowItWorks, Puls der Knoten", () => {
 });
 
 describe("HowItWorks, Server und Browser", () => {
-  // Der Server rendert immer ohne reduzierte Bewegung, der erste Durchgang im Browser mit der Einstellung des Besuchers.
-  // Weicht auch nur ein Attribut ab, meldet React einen Fehler beim Hydrieren und lässt das Server-HTML stehen.
+  // The server always renders without reduced motion, the browser's first pass with the visitor's setting. If even one attribute
+  // differs, React reports an error when hydrating and leaves the server HTML in place.
   it("liefert unter reduzierter Bewegung in der ganzen Sektion dasselbe HTML wie der Server", () => {
     const server = renderToStaticMarkup(<HowItWorks />);
     motion.reduce = true;
@@ -126,7 +126,7 @@ describe("HowItWorks, Server und Browser", () => {
 });
 
 describe("HowItWorks, GSAP-Linie", () => {
-  // Der jüngste Beobachter mit dem Rand der Leiste; sein zuletzt beobachtetes Ziel gehört zum laufenden Rendern.
+  // The youngest observer with the bar's margin; its last observed target belongs to the running render.
   const newestSpineObserver = () => FakeObserver.all.findLast((o) => o.options.rootMargin === SPINE_MARGIN);
 
   it("lädt die Linie erst, wenn die Schrittleiste auf 600 px herankommt", () => {

@@ -2,8 +2,7 @@
 
 import { m } from "framer-motion";
 
-// Die Mitschrift des Sprachmodus, ausgelagert aus voice-bar.tsx (Betriebs-Audit, Folgesitzung
-// 2026-10-07, Dateigroesse).
+// The voice mode's transcript, split out of voice-bar.tsx (file size).
 
 /**
  * Renders text word by word, fading each new word in as it arrives.

@@ -1,33 +1,31 @@
-// Hat sich die Person gerade erst angemeldet? (#132)
+// Has the person only just signed in? (#132)
 //
-// `DELETE /api/account` löscht das Konto samt Chats, Projekten, Dateien und Keys unwiderruflich. Der Server
-// prüft sonst nur getUser(): "irgendeine gültige Sitzung". Das Sitzungs-Cookie ist aber bewusst nicht httpOnly
-// (createBrowserClient muss es lesen, siehe recovery-session.ts und server/supabase/cookie-options.ts). Ein
-// ausgelesenes Cookie, ein offener Rechner oder ein geteiltes Gerät genügt damit, alle Daten eines Nutzers
-// endgültig zu vernichten, und das Ratenlimit (5 je Stunde) hilft nicht, ein einziger Aufruf reicht.
+// `DELETE /api/account` irrevocably deletes the account with chats, projects, files and keys. The server otherwise only checks
+// getUser(): "any valid session". The session cookie is deliberately not httpOnly (createBrowserClient must read it, see
+// recovery-session.ts and server/supabase/cookie-options.ts). A read-out cookie, an unlocked computer or a shared device is thus
+// enough to destroy all of a user's data for good, and the rate limit (5 an hour) doesn't help, a single call is enough.
 //
-// Wie bei der Seite "Neues Passwort" (recovery-session.ts) trägt GoTrue in jedes JWT eine AMR-Liste ein, Eintraege
-// `{ method, timestamp }` (Sekunden). Der `timestamp` eines Eintrags ist der Zeitpunkt der letzten Anmeldung mit
-// genau dieser Methode (Passwort, OAuth, Mail-Link). Eine Sitzung, die vor Tagen entstand und nur erneuert wurde,
-// trägt dort ein altes Datum; wer das Konto löschen will, meldet sich vorher erneut an.
+// As with the "New password" page (recovery-session.ts), GoTrue puts an AMR list into every JWT, entries `{ method, timestamp }`
+// (seconds). An entry's `timestamp` is the time of the last sign-in by exactly that method (password, OAuth, mail link). A session
+// that came into being days ago and was only renewed carries an old date there; whoever wants to delete the account signs in again
+// first.
 //
-// ─── `token_refresh` zählt nicht ───────────────────────────────────────────
-// GoTrue haengt beim Erneuern des Zugriffstokens (stuendlich) einen Eintrag `token_refresh` mit dem Zeitpunkt der
-// Erneuerung an. Er belegt keine Anmeldung, sondern nur, dass die Sitzung lebt. Zählte er mit, wäre jede Sitzung
-// im Schnitt eine halbe Stunde "frisch" und die Prüfung wirkungslos.
+// `token_refresh` doesn't count: when renewing the access token (hourly) GoTrue appends a `token_refresh` entry with the time of
+// renewal. It proves no sign-in, only that the session is alive. If it counted, every session would be "fresh" for half an hour on
+// average and the check would do nothing.
 
-/** So lange nach einer Anmeldung darf das Konto noch gelöscht werden. */
+/** How long after signing in the account may still be deleted. */
 export const FRESH_SIGN_IN_WINDOW_MS = 10 * 60 * 1000;
 
-/** Die Uhren von GoTrue und Server gehen etwas auseinander: ein Zeitpunkt knapp in der Zukunft ist kein Betrug. */
+/** The clocks of GoTrue and the server drift a little: a time just in the future is no fraud. */
 const CLOCK_SKEW_MS = 60 * 1000;
 
 const NOT_A_SIGN_IN = new Set(["token_refresh"]);
 
 /**
- * @param amr der `amr`-Claim des JWT: Liste von `{ method, timestamp }` (Sekunden). Die Textform nach RFC 8176
- *   kennt keinen Zeitpunkt und gilt nicht als frisch.
- * @param now Uhrzeit in Millisekunden, nur für Tests.
+ * @param amr the JWT's `amr` claim: list of `{ method, timestamp }` (seconds). The text form per RFC 8176 has no time and does not
+ *   count as fresh.
+ * @param now time in milliseconds, for tests only.
  */
 export function signedInRecently(amr: unknown, now: number = Date.now()): boolean {
   if (!Array.isArray(amr)) return false;

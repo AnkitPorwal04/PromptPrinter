@@ -1,29 +1,27 @@
-// Die Adressen und Texte der Seite /skill, an einer Stelle und gegen den Skill in skill/ gelesen (README,
-// Skill 0.4.1 im Download). Die Messung des Skills steht in skill/README.md, nicht auf der Seite: sie führt
-// direkt zum Download.
+// The addresses and texts of the /skill page, in one place and read against the skill in skill/ (README, skill 0.4.1 in the
+// download). The skill's measurement is in skill/README.md, not on the page: it leads directly to the download.
 
-/** Der Quelltext des Skills in diesem Repo, für den Link "auf GitHub". */
+/** The skill's source in this repo, for the "on GitHub" link. */
 export const SKILL_SOURCE_URL = "https://github.com/BajKasum/PromptPrinter/tree/main/skill";
 
-/** Der Skill in der Fassung, die das ZIP trägt (Datei SKILL.md, Feld version). */
+/** The skill in the version the ZIP carries (file SKILL.md, field version). */
 export const SKILL_VERSION = "0.4.1";
 
-/** Der Name der Datei, auch in den Befehlen zum Vergleichen der Prüfsumme. */
+/** The file's name, also in the commands for comparing the checksum. */
 export const SKILL_ZIP_FILENAME = `promptprinter-pp-${SKILL_VERSION}.zip`;
 
 /**
- * Das ZIP liegt in public/skill/ und kommt von dieser Seite selbst: eine feste Datei, deren Bytes sich nie ändern,
- * anders als ein Archiv, das GitHub bei jeder Anfrage neu packt. Unter /skill, weil der Pfad schon öffentlich ist
- * (PUBLIC_PREFIXES in shared/lib/app-routes.ts); ein eigener Ordner wie /downloads leitete Besucher ohne Konto zur
- * Anmeldung.
+ * The ZIP lives in public/skill/ and comes from this page itself: a fixed file whose bytes never change, unlike an archive GitHub
+ * packs anew on every request. Under /skill because the path is already public (PUBLIC_PREFIXES in shared/lib/app-routes.ts); an
+ * own folder like /downloads would send visitors without an account to sign-in.
  */
 export const SKILL_ZIP_URL = `/skill/${SKILL_ZIP_FILENAME}`;
 
 /**
- * SHA-256 der Datei unter SKILL_ZIP_URL. Version, Datei und Prüfsumme ändern sich nur zusammen; skill-data.test.ts
- * rechnet die Prüfsumme der Datei in public/ bei jedem Testlauf nach. Das ZIP ist der Ordner skill/ so, wie er im
- * Repo steht, gepackt mit (ohne core.autocrlf=false bekäme unter Windows jede Textdatei CRLF):
- *   git -c core.autocrlf=false archive --format=zip --prefix=promptprinter-pp-<Version>/ -o <Datei> HEAD:skill
+ * SHA-256 of the file at SKILL_ZIP_URL. Version, file and checksum change only together; skill-data.test.ts recomputes the checksum
+ * of the file in public/ on every test run. The ZIP is the skill/ folder as it stands in the repo, packed with (without
+ * core.autocrlf=false on Windows every text file would get CRLF):
+ *   git -c core.autocrlf=false archive --format=zip --prefix=promptprinter-pp-<version>/ -o <file> HEAD:skill
  */
 export const SKILL_ZIP_SHA256 = "25ee9101377a220e4548ae7ef97cf5cd8ad8280ba7c65608e66d92b4dbc01b52";
 

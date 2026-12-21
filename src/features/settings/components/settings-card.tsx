@@ -1,7 +1,7 @@
 import { cn, hslVar } from "@/shared/lib/utils";
 import type { LucideIcon } from "lucide-react";
 
-// Die Bausteine der Einstellungsseite: die Karte mit Kopf und Akzent, ein beschriftetes Feld, eine Info-Zeile.
+// The building blocks of the settings page: the card with header and accent, a labelled field, an info row.
 
 /* ─── Presentational pieces ─────────────────────────────────────────────── */
 
@@ -15,7 +15,7 @@ export function SettingsCard({
   className,
   children,
 }: {
-  /** Sprunganker, z. B. für den Key-Hinweis im Chat (/settings#api-keys). */
+  /** Jump anchor, e.g. for the key hint in the chat (/settings#api-keys). */
   id?: string;
   Icon: LucideIcon;
   /** A design-token CSS variable name (e.g. "--accent"), not a literal color — see hslVar. */

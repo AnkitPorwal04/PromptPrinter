@@ -5,9 +5,9 @@ import "client-only";
 import { useCallback, useLayoutEffect, useRef } from "react";
 
 /**
- * Eine Funktion mit gleichbleibender Identität, die immer die Fassung des letzten Renders ausführt. Für Rückrufe an
- * `memo`-Komponenten: eine neue Funktion je Render zeichnete sie jedes Mal neu, eine mit festen Abhängigkeiten sähe
- * einen veralteten Stand. Nur aus Ereignissen aufrufen, nie während des Renderns.
+ * A function with a stable identity that always runs the version of the latest render. For callbacks to `memo` components: a new
+ * function per render would redraw them each time, one with fixed dependencies would see a stale state. Call only from events,
+ * never while rendering.
  */
 export function useStableCallback<A extends unknown[], R>(fn: (...args: A) => R): (...args: A) => R {
   const latest = useRef(fn);

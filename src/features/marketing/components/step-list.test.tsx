@@ -17,7 +17,7 @@ describe("InstallSteps", () => {
       "Starten",
     ]);
     expect(within(items[0]).getByText("Lade es herunter.")).toBeInTheDocument();
-    // Die Nummer ist Dekoration, die Liste selbst zählt schon.
+    // The number is decoration, the list itself already counts.
     expect(items[0].querySelector("span")).toHaveAttribute("aria-hidden", "true");
   });
 

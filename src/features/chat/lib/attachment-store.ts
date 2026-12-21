@@ -8,29 +8,24 @@ import type { AttachmentKind, AttachmentView } from "@/shared/lib/chat-attachmen
 import type { AttachmentRecord } from "@/features/chat/lib/attachment-model";
 import type { ValidatedAttachment } from "@/features/chat/lib/attachment-validation";
 
-// Anhänge von Chat-Nachrichten: prüfen, ablegen, nachschlagen, aufräumen.
+// Attachments of chat messages: check, store, look up, clean up.
 //
-// Alles, was Bytes in den Bucket `chat-attachments` oder wieder heraus bewegt,
-// steht hier und nirgends sonst. Der Bucket hat bewusst keine insert-Policy
-// (Migration 0045): geschrieben wird nur von hier, über den Service-Role-
-// Client, nachdem validateUploads den Inhalt geprüft hat. Der Browser sagt der
-// Route, was er hochladen WILL; was es WIRKLICH ist, entscheidet dieser Code.
+// Everything that moves bytes into the bucket `chat-attachments` or back out stands here and nowhere else. The bucket deliberately
+// has no insert policy (migration 0045): writing happens only from here, through the service-role client, after validateUploads
+// has checked the content. The browser tells the route what it WANTS to upload; what it REALLY is is decided by this code.
 
 type UserClient = NonNullable<Awaited<ReturnType<typeof createClient>>>;
 
-// Der Bucket-Name steht in shared/, weil auch das Löschen von Chat und Projekt
-// (zwei andere Features) ihn braucht.
+// The bucket name is in shared/ because deleting a chat and a project (two other features) needs it too.
 export { ATTACHMENT_BUCKET };
 
-// Das Prüfen steht in attachment-validation.ts (Dateigröße), die Namen bleiben hier erreichbar.
+// Checking is in attachment-validation.ts; the names stay reachable from here.
 export { AttachmentError, sniffImageType, validateUploads } from "@/features/chat/lib/attachment-validation";
 export type { AttachmentErrorCode, ValidatedAttachment } from "@/features/chat/lib/attachment-validation";
 
 /**
- * Wie lange eine signierte Adresse für eine Bildvorschau gilt. Eine Chat-Seite
- * bleibt oft stundenlang offen, bei einer Stunde Gültigkeit wären die Bilder
- * darin nach der Mittagspause kaputt. Die Adresse ist nur für den Eigentümer
- * erzeugt worden und läuft von allein ab.
+ * How long a signed address for an image preview is valid. A chat page often stays open for hours; with one hour of validity the
+ * images in it would be broken after the lunch break. The address was only generated for the owner and expires by itself.
  */
 export const SIGNED_URL_TTL_SECONDS = 4 * 60 * 60;
 
@@ -50,12 +45,10 @@ function extensionFor(attachment: ValidatedAttachment): string {
 }
 
 /**
- * Legt die geprüften Anhänge einer Nachricht ab: erst die Objekte, dann die
- * Zeilen. Scheitert irgendetwas, geht alles wieder weg, was schon geschrieben
- * war: ein halber Satz Anhänge ist schlimmer als keiner.
+ * Stores the checked attachments of a message: first the objects, then the rows. If anything fails, everything already written goes
+ * away again: half a set of attachments is worse than none.
  *
- * Pfad: {userId}/{conversationId}/{id}.{ext}. Nie der Dateiname des Nutzers,
- * er steht nur in der Zeile und wird dort angezeigt.
+ * Path: {userId}/{conversationId}/{id}.{ext}. Never the user's file name, it stands only in the row and is displayed from there.
  */
 export async function storeAttachments(opts: {
   userId: string;
@@ -110,10 +103,9 @@ export async function storeAttachments(opts: {
 }
 
 /**
- * Räumt Objekte aus dem Bucket, Best effort: ein übrig gebliebenes Objekt kostet
- * Platz und wird nie ausgeliefert (kein Eintrag, keine signierte Adresse), ein
- * Abbruch wegen eines Aufräumfehlers wäre schlimmer. Waisen findet
- * scripts/reconcile-project-files-storage.mjs --bucket=chat-attachments.
+ * Clears objects out of the bucket, best effort: a leftover object costs space and is never served (no entry, no signed address),
+ * an abort because of a cleanup error would be worse. Orphans are found by scripts/reconcile-project-files-storage.mjs
+ * --bucket=chat-attachments.
  */
 export async function removeStoredObjects(
   paths: readonly string[]
@@ -132,7 +124,7 @@ export async function removeStoredObjects(
 
 // ─── Nachschlagen ──────────────────────────────────────────────────────────
 
-/** Wie viel Anhang-Speicher das angemeldete Konto gerade belegt, in Bytes. */
+/** How much attachment storage the signed-in account currently uses, in bytes. */
 export async function attachmentBytesUsed(supabase: UserClient): Promise<number> {
   const { data, error } = await supabase.rpc("attachment_bytes_used");
   if (error) throw error;
@@ -164,10 +156,9 @@ export function recordFromRow(row: AttachmentRow): AttachmentRecord {
 }
 
 /**
- * Die Anhänge dieser Nachrichten, in Anlege-Reihenfolge.
+ * The attachments of these messages, in creation order.
  *
- * Auf Eigentümer UND Konversation eingegrenzt: die IDs kommen vom Client, eine
- * erfundene Liste trifft also höchstens eigene Zeilen desselben Chats.
+ * Narrowed to owner AND conversation: the ids come from the client, so an invented list hits at most own rows of the same chat.
  */
 export async function loadAttachmentRecords(
   supabase: UserClient,
@@ -197,7 +188,7 @@ export function groupByMessage(records: readonly AttachmentRecord[]): Map<string
   return grouped;
 }
 
-/** Die Bytes eines Anhangs, `null` wenn das Objekt fehlt oder nicht lesbar ist. */
+/** An attachment's bytes, `null` if the object is missing or unreadable. */
 export async function downloadAttachment(storagePath: string): Promise<Buffer | null> {
   try {
     const { data, error } = await createAdminClient()
@@ -210,7 +201,7 @@ export async function downloadAttachment(storagePath: string): Promise<Buffer | 
   }
 }
 
-/** Die Speicherpfade der Anhänge dieser Nachrichten, zum Aufräumen. */
+/** The storage paths of these messages' attachments, for cleaning up. */
 export async function collectAttachmentPaths(
   supabase: UserClient,
   userId: string,
@@ -229,13 +220,11 @@ export async function collectAttachmentPaths(
 }
 
 /**
- * Hängt die Anhänge einer bearbeiteten Nachricht an ihre neue Fassung.
+ * Attaches the attachments of an edited message to its new version.
  *
- * Erst NACH dem erfolgreichen Zug aufgerufen (siehe inheritAttachmentsFrom im
- * Schema): scheitert der Anbieter, bleibt die alte Nachricht samt Anhängen
- * unberührt. Läuft über den Service-Role-Client, weil `authenticated` keinen
- * update-Grant auf die Tabelle hat (0045), und bleibt trotzdem auf Eigentümer
- * und Konversation eingegrenzt.
+ * Called only AFTER the successful turn (see inheritAttachmentsFrom in the schema): if the provider fails, the old message with its
+ * attachments stays untouched. Runs through the service-role client because `authenticated` has no update grant on the table (0045),
+ * and is still narrowed to owner and conversation.
  */
 export async function adoptAttachments(opts: {
   userId: string;
@@ -255,10 +244,9 @@ export async function adoptAttachments(opts: {
 // ─── Anzeigen ──────────────────────────────────────────────────────────────
 
 /**
- * Signierte Adressen für die Bildvorschauen: Anhang-ID → Adresse. Nur Bilder,
- * eine Textdatei hat nichts zu zeigen. Mit dem Nutzer-Client erzeugt, die
- * select-Policy des Buckets (0045) lässt das nur für eigene Objekte zu. Ein
- * Fehler lässt die Vorschau einfach weg, er darf keine Chat-Seite kippen.
+ * Signed addresses for the image previews: attachment id → address. Images only, a text file has nothing to show. Created with the
+ * user client; the bucket's select policy (0045) allows it only for own objects. An error simply leaves the preview out, it must not
+ * topple a chat page.
  */
 export async function signImageUrls(
   supabase: UserClient,
@@ -283,7 +271,7 @@ export async function signImageUrls(
       if (url) urls.set(record.id, url);
     }
   } catch {
-    // Vorschau fehlt, der Anhang bleibt als Name sichtbar.
+    // Preview missing, the attachment stays visible as a name.
   }
   return urls;
 }

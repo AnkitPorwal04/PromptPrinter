@@ -1,33 +1,32 @@
 import type { GuideSourceId } from "./guide-sources";
 
-// Die eine Quelle der Prompting-Anleitung unter /prompt-engineering: Seitenleiste, Inhaltsverzeichnis der Startseite,
-// Seitenfuss, Sitemap, llms.txt und die Vorschaukarten lesen diese Liste. Die Abschnitte stehen hier und nirgends sonst:
-// jede Seite holt sie über guideSection(), das Inhaltsverzeichnis kann also nicht von den Seiten abweichen
-// (guide-pages.test.tsx prüft es an der gerenderten Seite).
+// The one source of the prompting guide under /prompt-engineering: sidebar, the start page's table of contents, page footer,
+// sitemap, llms.txt and the preview cards read this list. The sections stand here and nowhere else: every page fetches them through
+// guideSection(), so the table of contents can't deviate from the pages (guide-pages.test.tsx checks it on the rendered page).
 
 export const GUIDE_PATH = "/prompt-engineering";
 
 export type GuideSection = { id: string; title: string };
 
-/** Eine Finn-Szene unter public/guide/, quadratisch und freigestellt. */
+/** A Finn scene under public/guide/, square and cut out. */
 export type GuideArt = { src: string; alt: string };
 
 export type GuideChapter = {
   slug: string;
   title: string;
-  /** Ein Satz bis zwei: Kapitelliste und Meta-Beschreibung. */
+  /** One to two sentences: chapter list and meta description. */
   summary: string;
-  /** ISO-Datum der letzten inhaltlichen Änderung, wie `updated` in docs-nav.ts. */
+  /** ISO date of the last change in content, like `updated` in docs-nav.ts. */
   updated: string;
   art: GuideArt;
   sections: GuideSection[];
-  /** Die offiziellen Quellen unter dem Kapitel; jede Fundstelle im Text (Cite) steht auch hier. */
+  /** The official sources under the chapter; every citation in the text (Cite) also stands here. */
   sources: GuideSourceId[];
 };
 
 export type GuidePart = { title: string; chapters: GuideChapter[] };
 
-/** Die Startseite der Anleitung (das ganze Inhaltsverzeichnis). */
+/** The guide's start page (the whole table of contents). */
 export const GUIDE_INDEX = {
   title: "Prompt engineering guide",
   summary:
@@ -246,7 +245,7 @@ export function guideChapterBySlug(slug: string): GuideChapter | undefined {
   return GUIDE_CHAPTERS.find((chapter) => chapter.slug === slug);
 }
 
-/** Wie guideChapterBySlug, aber für die Seite selbst: ein Tippfehler im Slug bricht den Build statt die Seite. */
+/** Like guideChapterBySlug, but for the page itself: a typo in the slug breaks the build instead of the page. */
 export function guideChapter(slug: string): GuideChapter {
   const chapter = guideChapterBySlug(slug);
   if (!chapter) throw new Error(`Unbekanntes Kapitel der Anleitung: ${slug}`);
@@ -259,14 +258,14 @@ export function guideSection(chapter: GuideChapter, id: string): GuideSection {
   return section;
 }
 
-/** "Techniques · Chapter 7 of 11": Teil und Position in der Lesereihenfolge. */
+/** "Techniques · Chapter 7 of 11": part and position in the reading order. */
 export function guideEyebrow(slug: string): string {
   const part = GUIDE_PARTS.find((candidate) => candidate.chapters.some((chapter) => chapter.slug === slug));
   const position = GUIDE_CHAPTERS.findIndex((chapter) => chapter.slug === slug) + 1;
   return `${part?.title ?? "Guide"} · Chapter ${position} of ${GUIDE_CHAPTERS.length}`;
 }
 
-/** Das Kapitel davor und danach; an den Enden null. */
+/** The chapter before and after; null at the ends. */
 export function guideNeighbours(slug: string): { prev: GuideChapter | null; next: GuideChapter | null } {
   const index = GUIDE_CHAPTERS.findIndex((chapter) => chapter.slug === slug);
   if (index === -1) return { prev: null, next: null };

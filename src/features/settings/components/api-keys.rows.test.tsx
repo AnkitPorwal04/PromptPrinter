@@ -3,9 +3,8 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ApiKeys } from "./api-keys";
 
-// Die Zeilen der verbundenen Anbieter (Aktivieren, Entfernen, gesperrt während einer Anfrage) und die Zeile des
-// eigenen Endpunkts: festgenagelt vor der Zerlegung von api-keys.tsx (Betriebs-Audit, Folgesitzung 2026-10-07,
-// Dateigröße), über dieselbe Fläche wie api-keys.test.tsx. Nach dem Schnitt bleiben diese Tests unverändert.
+// The rows of the connected providers (activate, remove, locked during a request) and the row of the own endpoint: pinned before
+// api-keys.tsx was split, over the same surface as api-keys.test.tsx. After the split these tests stay unchanged.
 
 const refresh = vi.fn();
 const toast = vi.fn();
@@ -29,7 +28,7 @@ function deferred<T>() {
 
 const custom = { label: "Z.ai", baseUrl: "https://api.z.ai", model: "glm-4.6" };
 
-// Der Papierkorb fragt nach (#407): erst die Bestätigung im Dialog entfernt.
+// The trash can asks (#407): only the confirmation in the dialog removes.
 async function removeKey(user: ReturnType<typeof userEvent.setup>, trigger: HTMLElement) {
   await user.click(trigger);
   const dialog = await screen.findByRole("dialog");

@@ -4,13 +4,11 @@ import { useEffect, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { useT } from "@/shared/i18n/provider";
 
-// Der Hinweis "Das Repo hat sich seit der Analyse vielleicht geändert" (#244). Er fragt selbst, wenn die Karte des
-// Gedächtnisses erscheint (nie das Workspace-Layout) und bleibt bei jeder Unsicherheit still: GitHub nicht
-// erreichbar, Limit, gelöschtes Repo, alter Eintrag. "Vielleicht", weil die Baum-SHA sich auch bei Doku oder
-// Tests ändert, die die Analyse nie liest.
+// The hint "The repo may have changed since the analysis" (#244). It asks by itself when the memory's card appears (never the
+// workspace layout) and stays silent on any uncertainty: GitHub unreachable, limit, deleted repo, old entry. "May", because the
+// tree SHA also changes for docs or tests the analysis never reads.
 //
-// Eine Antwort gilt in dieser Sitzung fünf Minuten je Analyse, damit das Wechseln zwischen Chats desselben
-// Projekts nicht jedes Mal fragt.
+// An answer holds for five minutes per analysis in this session, so switching between chats of the same project doesn't ask every time.
 
 const FRESH_MS = 5 * 60 * 1000;
 const checked = new Map<string, { at: number; stale: boolean }>();

@@ -19,18 +19,13 @@ export function resolveVariant(projectId: string | undefined): Variant {
 
 export type ResolvedEmptyState = { heading: string; placeholder: string };
 
-// Finn's opening line. The starter ideas of a fresh standalone chat (#156) are
-// not part of this: they come from the dictionary and are wired in chat.tsx,
-// only for the "general" variant. Inside a project the copy depends on whether results
-// exist: refining a saved prompt vs. doing the project's first work (a
-// project chat before any result exists is where the project's first work
-// happens, briefed by the context rail). `name` (the user's display name, or
-// undefined if unset) personalizes only the unified greeting, "Woran arbeiten
-// wir, Kasum?", the project/refine headings read fine as-is and stay
-// untouched.
+// Finn's opening line. The starter ideas of a fresh standalone chat (#156) are not part of this: they come from the dictionary and
+// are wired in chat.tsx, only for the "general" variant. Inside a project the copy depends on whether results exist: refining a
+// saved prompt vs. doing the project's first work (a project chat before any result exists is where the project's first work
+// happens, briefed by the context rail). `name` (the user's display name, or undefined if unset) personalizes only the unified
+// greeting; the project/refine headings read fine as they are and stay untouched.
 //
-// Die Texte kommen seit 29.09.2026 aus dem Wörterbuch der aktiven Sprache
-// (`m`); ohne Angabe Deutsch, wie vorher.
+// The texts come from the dictionary of the active language (`m`).
 export function resolveEmptyState(
   variant: Variant,
   hasResults: boolean,

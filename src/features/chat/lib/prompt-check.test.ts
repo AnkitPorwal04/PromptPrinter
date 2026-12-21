@@ -4,8 +4,8 @@ import { stubReply } from "@/features/chat/lib/chat-stub";
 import { extractPrompt } from "@/shared/lib/saved-prompts";
 import { CORPUS } from "@tests/support/prompt-corpus";
 
-// Schlüsselformate werden zusammengesetzt, nicht ausgeschrieben: ein Test, der sie wörtlich trüge, liesse
-// die Geheimnis-Suche von GitHub anschlagen (Push-Schutz), und echte sind es ohnehin nicht.
+// Key formats are assembled, not written out: a test that carried them literally would trigger GitHub's secret scanning (push
+// protection), and real ones they aren't anyway.
 const fake = (...parts: string[]) => parts.join("");
 const filler = (n: number, unit = "a1B2") => unit.repeat(Math.ceil(n / unit.length)).slice(0, n);
 

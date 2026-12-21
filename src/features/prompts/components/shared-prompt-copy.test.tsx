@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SharedPromptCopy } from "./shared-prompt-copy";
 
-// Der Kopieren-Knopf von /shared/<token>: ohne ToastProvider steht ein Fehlschlag neben dem Knopf (#421).
+// The copy button of /shared/<token>: without a ToastProvider a failure stands next to the button (#421).
 
 const execCommand = vi.fn<(command: string) => boolean>();
 

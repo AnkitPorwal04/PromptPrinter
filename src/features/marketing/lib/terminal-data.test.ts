@@ -11,9 +11,8 @@ import {
   mcpSetup,
 } from "./terminal-data";
 
-// Zwei Zustände, beide festgehalten: vor der Veröffentlichung auf npm darf keine Seite einen npm- oder
-// npx-Befehl zeigen (ein fremdes Paket gleichen Namens wäre sonst einen Befehl entfernt), danach keine
-// Installation aus dem Quellcode mehr.
+// Two states, both pinned: before the publication on npm no page may show an npm or npx command (a foreign package of the same
+// name would otherwise be one command away), afterwards no more installation from source.
 
 const all = (published: boolean) =>
   [
@@ -52,12 +51,12 @@ describe("terminal-data", () => {
   });
 
   it("steht auf dem heutigen Stand: das Paket liegt auf npm", () => {
-    // Diese Zeile und NPM_PUBLISHED ändern sich zusammen (cli/CLAUDE.md, "Veröffentlichung").
+    // This line and NPM_PUBLISHED change together (cli/CLAUDE.md, "Veröffentlichung").
     expect(NPM_PUBLISHED).toBe(true);
   });
 
-  // Der Weg ohne Konto, gegen README und Quellcode (local.mjs) in cli/ gelesen: `--local` steht als erstes
-  // Argument, Standard ist Ollama, ein Key nur über die Umgebung.
+  // The way without an account, read against the README and source (local.mjs) in cli/: `--local` stands as the first argument, the
+  // default is Ollama, a key only through the environment.
   it("zeigt den Weg ohne Konto mit --local, vor und nach der Veröffentlichung", () => {
     const before = cliLocalSteps(false).map((s) => s.code);
     expect(before).toEqual([
@@ -82,7 +81,7 @@ describe("terminal-data", () => {
         .join("\n");
       expect(text).toContain(CLI_LOCAL_DEFAULT_BASE_URL);
       expect(text).toContain(CLI_LOCAL_KEY_ENV);
-      // Kein Key in einem Befehl: weder ein Argument dafür noch ein Wert, der wie ein Key aussieht.
+      // No key in a command: neither an argument for it nor a value that looks like a key.
       expect(text).not.toMatch(/--api-key|--key\b|\bsk-[\w-]+|PROMPTPRINTER_API_KEY=/);
     }
   });

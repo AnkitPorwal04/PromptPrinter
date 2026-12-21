@@ -1,8 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { Figure } from "@/features/marketing/components/guide/guide-blocks";
 
-// Was im Prompt fehlt, füllt das Modell selbst. Die Vermutungen sind ein Beispiel, keine Messung, das sagt auch die
-// Bildunterschrift.
+// What is missing in the prompt, the model fills in itself. The guesses are an example, not a measurement, as the caption says too.
 
 const GAPS = [
   { question: "Who is it for?", guess: "Some general business contact" },

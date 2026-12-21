@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { GUIDE_SOURCES } from "./guide-sources";
 
-// Die Anleitung stützt sich auf die Anleitungen der Anbieter selbst, nicht auf Blogs oder Zusammenfassungen Dritter.
+// The guide rests on the providers' own guides, not on blogs or third-party summaries.
 const PROVIDER_HOSTS: Record<string, string[]> = {
   Anthropic: ["platform.claude.com"],
   OpenAI: ["developers.openai.com"],

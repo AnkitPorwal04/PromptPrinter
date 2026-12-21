@@ -7,9 +7,8 @@ import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/i18n/provider";
 
 /**
- * Die Rückfrage vor einem neuen Text, der unter einem Link öffentlich sein kann: was die Prüfung an Schlüsseln und
- * persönlichen Angaben gefunden hat. Steht an der Karte beim Bearbeiten und Wiederherstellen; der Knopf daneben heisst
- * dann "trotzdem".
+ * The confirmation before a new text that may be public under a link: what the check found in keys and personal details. Stands on
+ * the card when editing and restoring; the button beside it is then "anyway".
  */
 export function PublicRiskAlert({ risks, className }: { risks: PromptRisk[]; className?: string }) {
   const t = useT();

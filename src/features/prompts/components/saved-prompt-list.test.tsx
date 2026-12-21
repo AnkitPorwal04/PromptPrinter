@@ -19,9 +19,9 @@ vi.mock("@/shared/ui/toast", () => ({
   useToast: () => ({ toast }),
 }));
 
-// Die Karte liest beim Aufklappen die Zahl der Versionen (saved_prompt_versions, `head`), im offenen Verlauf eine Seite
-// (`.range()`) und die Texte der verglichenen Fassungen (`.in()`), dazu den Stand der Freigabe über
-// /api/prompts/<id>/share (fetch); nach diesem Stand prüfen Umbenennen, Bearbeiten und Wiederherstellen.
+// On unfolding the card reads the number of versions (saved_prompt_versions, `head`), in the open history a page (`.range()`) and
+// the texts of the compared versions (`.in()`), plus the share state through /api/prompts/<id>/share (fetch); by this state
+// renaming, editing and restoring check.
 let versionRows: { version: number; content: string; created_at: string }[] = [];
 function readChain(options?: { head?: boolean }) {
   let versions: number[] = [];
@@ -43,7 +43,7 @@ function readChain(options?: { head?: boolean }) {
   };
   return chain;
 }
-// Vor jedem Schreiben liest die Karte die Zeile (select("outputs")…maybeSingle()): `stored`, null heisst gelöscht.
+// Before every write the card reads the row (select("outputs")…maybeSingle()): `stored`, null means deleted.
 let stored: { prompt: string; title: string } | null;
 function storedRow() {
   const chain = { eq: () => chain, maybeSingle: async () => ({ data: stored && { outputs: stored }, error: null }) };
@@ -63,7 +63,7 @@ const fetchMock = vi.fn();
 const shareAnswer = (token: string | null, ok = true) =>
   Promise.resolve({ ok, json: async () => ({ token }) } as Response);
 
-/** update().eq().eq().select("id"): die Zeile ist geschrieben, oder das Schreiben scheitert. */
+/** update().eq().eq().select("id"): the row is written, or the write fails. */
 function writtenRow(error: { message: string } | null = null) {
   const chain = {
     eq: vi.fn((_column: string, _value: unknown) => chain),
@@ -79,8 +79,7 @@ const prompt: SavedPrompt = {
   createdAt: new Date().toISOString(),
 };
 
-// Seit 23.09.2026 eine Titelliste: zugeklappt nur der Name, ein Klick klappt
-// den Prompt samt Aktionen auf.
+// A title list: collapsed only the name, a click unfolds the prompt with its actions.
 async function openPrompt(user: ReturnType<typeof userEvent.setup>, name = "Alter Name") {
   await user.click(screen.getByRole("button", { name }));
 }
@@ -96,7 +95,7 @@ describe("SavedPromptList", () => {
     del.mockReturnValue(okWrite());
     stored = { prompt: prompt.content, title: prompt.title };
     versionRows = [{ version: 1, content: prompt.content, created_at: prompt.createdAt }];
-    // Vorgabe: nicht geteilt.
+    // Default: not shared.
     fetchMock.mockReset().mockImplementation(() => shareAnswer(null));
     vi.stubGlobal("fetch", fetchMock);
     // Deliberately not defining navigator.clipboard here: user-event's
@@ -298,8 +297,8 @@ describe("SavedPromptList", () => {
       expect(update).not.toHaveBeenCalled();
     });
 
-    // #382: Die Karte stammt aus einem alten Tab, in der Zeile steht inzwischen ein anderer Text (etwa eine neue Version
-    // aus dem Chat, oder ein entfernter Schlüssel). Umbenennen darf den alten Text nicht zurückschreiben.
+    // #382: The card comes from an old tab, a different text stands in the row meanwhile (such as a new version from the chat, or a
+    // removed key). Renaming must not write the old text back.
     it("benennt um, ohne einen anderswo geänderten Text zurückzusetzen, und zeigt ihn danach", async () => {
       stored = { prompt: "Fassung aus dem anderen Tab.", title: prompt.title };
       const user = userEvent.setup();
@@ -319,10 +318,8 @@ describe("SavedPromptList", () => {
     });
   });
 
-  // K-6 (Audit 06.09.2026): ein Klick auf das Loesch-Icon entfernte den
-  // Prompt bisher sofort, ohne Rueckfrage und ohne Undo — live ausgeloest.
-  // Projekt, Datei und Gedaechtnis fragen alle ueber dieselbe ConfirmDialog
-  // nach, hier fehlte sie.
+  // A click on the delete icon used to remove the prompt at once, without confirmation and without undo. Project, file and memory all
+  // ask through the same ConfirmDialog, here it was missing.
   describe("deleting", () => {
     it("does not delete on the first click, only after confirming", async () => {
       const chain = okWrite();
@@ -398,8 +395,8 @@ describe("SavedPromptList", () => {
         { version: 1, content: "Erste Fassung.", created_at: prompt.createdAt },
         { version: 2, content: prompt.content, created_at: prompt.createdAt },
       ];
-      // Bearbeiten schreibt update().eq().eq().select("id"); die dritte Version steht erst in der Datenbank, wenn die
-      // Antwort ankommt (verzögert wie im Netz). Ein Nachladen davor sähe noch zwei.
+      // Editing writes update().eq().eq().select("id"); the third version stands in the database only when the answer arrives (delayed
+      // as on the network). A reload before that would still see two.
       const written = {
         eq: () => written,
         select: () =>
@@ -423,16 +420,16 @@ describe("SavedPromptList", () => {
       await user.click(screen.getByRole("button", { name: "Als neue Version speichern" }));
 
       expect(update).toHaveBeenCalledWith({ outputs: { prompt: "Neuer Text.", title: "Alter Name" } });
-      // Ein gesteuertes <textarea> trägt seinen Wert auch als Textknoten: ohne `selector` träfe die Suche das Feld des
-      // Editors, solange er offen ist. Gemeint ist der Text der Karte, und der Editor ist dann zu.
+      // A controlled <textarea> also carries its value as a text node: without `selector` the search would hit the editor's field while
+      // it is open. The card's text is meant, and the editor is closed then.
       expect(await screen.findByText("Neuer Text.", { selector: "pre" })).toBeInTheDocument();
       expect(screen.queryByLabelText("Text von „Alter Name“", { exact: true })).toBeNull();
       expect(await screen.findByRole("button", { name: "Verlauf (3 Versionen)" })).toBeInTheDocument();
     });
   });
 
-  // Ein geteilter Prompt steht in seiner aktuellen Fassung sofort unter dem Link. Bearbeiten und Wiederherstellen fragen
-  // vor Schlüsseln und persönlichen Angaben nach, auch solange der Stand noch lädt oder sich nicht lesen liess.
+  // A shared prompt stands in its current version immediately under the link. Editing and restoring ask before keys and personal
+  // details, also while the state is still loading or couldn't be read.
   describe("geteilter Prompt", () => {
     const KEY_TEXT = "Nutze den Key sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789";
     const KEY_FINDING = "Sieht nach einem Schlüssel oder Passwort aus";
@@ -507,7 +504,7 @@ describe("SavedPromptList", () => {
       expect(await screen.findByText(`${window.location.origin}/shared/${TOKEN}`)).toBeInTheDocument();
 
       await user.click(await screen.findByRole("button", { name: "Verlauf (2 Versionen)" }));
-      // Den Text der alten Fassung lädt der Verlauf erst jetzt, erst danach gibt es etwas wiederherzustellen.
+      // The history loads the text of the old version only now, only then is there anything to restore.
       await user.click(await screen.findByRole("button", { name: "Version 1 wiederherstellen" }));
       expect(update).not.toHaveBeenCalled();
       expect(screen.getByRole("alert")).toHaveTextContent(KEY_FINDING);
@@ -533,8 +530,8 @@ describe("SavedPromptList", () => {
     });
   });
 
-  // Die Seite unter dem Link zeigt den Titel als Überschrift: ein neuer Titel mit Schlüssel oder persönlichen Angaben
-  // fragt vorher nach, solange der Prompt geteilt sein kann. Enter fragt nur, erst "Trotzdem umbenennen" schreibt.
+  // The page under the link shows the title as a heading: a new title with a key or personal details asks beforehand as long as the
+  // prompt may be shared. Enter only asks, only "Trotzdem umbenennen" writes.
   describe("Umbenennen, solange der Prompt geteilt sein kann", () => {
     const KEY_TITLE = "Key sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789";
     const PERSONAL_TITLE = "Angebot für Anna Muster, anna.muster@beispiel.ch";

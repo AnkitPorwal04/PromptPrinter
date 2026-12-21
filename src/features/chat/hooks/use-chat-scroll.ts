@@ -6,8 +6,7 @@ import { useRef, useEffect } from "react";
 import { useReducedMotion } from "framer-motion";
 import type { Msg } from "@/features/chat/lib/chat-wire";
 
-// Das Scrollverhalten des Chats: dem Strom folgen, solange der Nutzer unten ist, und eine fertige Antwort an
-// ihrem Anfang zeigen. Aus chat.tsx herausgeloest (M7).
+// The chat's scrolling: follow the stream while the user is at the bottom, and show a finished reply at its beginning.
 export function useChatScroll({
   messages,
   busy,

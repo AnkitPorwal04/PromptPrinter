@@ -9,13 +9,12 @@ const toast = vi.fn();
 const update = vi.fn();
 const filters = vi.fn();
 const written = vi.fn();
-// Was beim Schreiben gerade in der Zeile steht: der Editor liest sie frisch (shared/lib/saved-prompt-write.ts).
+// What currently stands in the row when writing: the editor reads it fresh (shared/lib/saved-prompt-write.ts).
 let stored: { prompt: string; title: string };
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/shared/ui/toast", () => ({ useToast: () => ({ toast }) }));
-// Der Editor liest die Zeile (select("outputs")…maybeSingle()) und schreibt sie (update()…select("id")). Den Stand der
-// Freigabe bekommt er von der Karte.
+// The editor reads the row (select("outputs")…maybeSingle()) and writes it (update()…select("id")). It gets the share state from the card.
 vi.mock("@/shared/supabase/client", () => ({
   createClient: () => ({
     from: (table: string) => {
@@ -106,7 +105,7 @@ describe("PromptTextEditor", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  // #382: Ein zweiter Tab oder Gerät hat den Text inzwischen geändert. Der Entwurf darf ihn nicht überschreiben.
+  // #382: A second tab or device has changed the text meanwhile. The draft must not overwrite it.
   it("schreibt nichts, wenn der Text inzwischen anderswo geändert wurde, und behält den Entwurf", async () => {
     stored = { prompt: "Anderswo geändert.", title: "Brief" };
     const { field, onClose, onSaved } = renderEditor();
@@ -140,8 +139,8 @@ describe("PromptTextEditor", () => {
     expect(update).toHaveBeenCalledWith({ outputs: { prompt: "Alter Text. Mehr.", title: "Inzwischen umbenannt" } });
   });
 
-  // Stellt die Karte darunter eine alte Fassung wieder her, bekommt der Editor einen neuen Text als Eigenschaft. Sein
-  // Entwurf beruht aber auf dem Text beim Öffnen und überschreibt den wiederhergestellten nicht.
+  // If the card below restores an old version, the editor gets a new text as a property. Its draft is based on the text at opening,
+  // though, and doesn't overwrite the restored one.
   it("beruht auf dem Text beim Öffnen, nicht auf einem späteren der Karte", async () => {
     const view = renderEditor();
     const user = userEvent.setup();
@@ -166,7 +165,7 @@ describe("PromptTextEditor", () => {
     expect(update).not.toHaveBeenCalled();
   });
 
-  // Der Verlauf lädt bei einem neuen Text nach. Käme der Text vor dem Schreiben in die Karte, sähe er die alte Zahl.
+  // The history reloads on a new text. If the text came into the card before writing, it would see the old count.
   it("gibt den neuen Text erst weiter, wenn er geschrieben ist", async () => {
     let finish: (value: unknown) => void = () => {};
     written.mockReturnValue(new Promise((resolve) => (finish = resolve)));
@@ -203,7 +202,7 @@ describe("PromptTextEditor", () => {
     expect(update).toHaveBeenCalledTimes(1);
   });
 
-  // Lädt der Stand noch oder liess er sich nicht lesen, kann der Prompt geteilt sein: dann gilt dieselbe Rückfrage.
+  // If the state is still loading or couldn't be read, the prompt may be shared: the same confirmation then applies.
   it.each<[string, ShareStatus]>([
     ["noch unterwegs", { status: "loading" }],
     ["nicht lesbar", { status: "error" }],
@@ -233,8 +232,7 @@ describe("PromptTextEditor", () => {
     expect(update).toHaveBeenCalledWith({ outputs: { prompt: KEY_TEXT, title: "Brief" } });
   });
 
-  // "Trotzdem" bestätigt nur, was die Rückfrage zeigt: meldet die Karte inzwischen "privat", ist sie weg, und Speichern
-  // ist wieder ein gewöhnliches Speichern.
+  // "Anyway" confirms only what the confirmation shows: if the card reports "private" meanwhile, it is gone, and saving is an ordinary save again.
   it("lässt die Rückfrage fallen, wenn der Stand inzwischen privat ist", async () => {
     const view = renderEditor({ status: "loading" });
     const user = userEvent.setup();
@@ -250,7 +248,7 @@ describe("PromptTextEditor", () => {
   });
 });
 
-// #407: Escape verwirft keine Änderung ohne Rückfrage.
+// #407: Escape discards no change without a question.
 describe("PromptTextEditor: Escape mit Änderungen", () => {
   beforeEach(() => {
     refresh.mockReset();
@@ -266,8 +264,8 @@ describe("PromptTextEditor: Escape mit Änderungen", () => {
     await user.type(view.field, " Neu.");
     await user.keyboard("{Escape}");
     const dialog = await screen.findByRole("dialog", { name: "Änderungen verwerfen?" });
-    // Die Rückfrage holt sich den Fokus erst einen Moment später (ConfirmDialog). Ein Escape davor ginge noch ins
-    // Textfeld, das es nicht weitergibt, und die Rückfrage bliebe stehen.
+    // The confirmation takes focus only a moment later (ConfirmDialog). An Escape before that would still go into the text field,
+    // which doesn't pass it on, and the confirmation would stay.
     await waitFor(() => expect(within(dialog).getByRole("button", { name: "Abbrechen" })).toHaveFocus());
     return { ...view, user, dialog };
   }
@@ -306,7 +304,7 @@ describe("PromptTextEditor: Escape mit Änderungen", () => {
     expect(update).not.toHaveBeenCalled();
   });
 
-  // Die Rückfrage hört selbst am window auf Escape: liefe das Ereignis weiter, schlösse sie sich sofort wieder.
+  // The confirmation itself listens to Escape on the window: if the event ran on, it would close again at once.
   it("lässt das Escape nicht weiterlaufen, wenn die Rückfrage kommt", async () => {
     const { field } = renderEditor();
     await userEvent.setup().type(field, " Neu.");

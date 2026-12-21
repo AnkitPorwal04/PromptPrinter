@@ -15,10 +15,10 @@ import { projectKind, structureFields, type ProjectKind } from "@/shared/lib/pro
 import { useT } from "@/shared/i18n/provider";
 
 // The workspace context rail (REDESIGN.md, Phase 3+4): the living briefing of
-// a project. Anweisungen (free text) and Struktur (fixed optional fields)
+// a project. Instructions (free text) and Structure (fixed optional fields)
 // save on blur via the browser client (RLS scopes writes to the owner),
 // every project chat reads them server-side on the next turn, so there is
-// nothing to sync beyond the DB row. Dateien (Phase 4) is a real upload list,
+// nothing to sync beyond the DB row. Files (phase 4) is a real upload list,
 // injected into chats by buildProjectContext.
 //
 // Removed on request (2026-09-28): an "Ergebnisse" status card used to sit
@@ -28,13 +28,11 @@ import { useT } from "@/shared/i18n/provider";
 // comment) — this only dropped the confusing project-scoped shortcut, not
 // the feature or the route itself.
 
-// Keine Beispiel-Platzhalter in den Feldern ("z. B. Next.js, React"): sie wirkten wie eine
-// Anleitung, die selbst erklärungsbedürftig ist, das Label links sagt schon, was gemeint ist.
-// "Weiteres" bleibt die Ausnahme, dessen Label allein wäre zu vage, um das Feld zu füllen.
-// Welche Felder da sind, hängt von der Art des Projekts ab (shared/lib/project-kind.ts):
-// Zielgruppe, Ton und Hintergrund für jedes, Frontend bis Datenbank nur für ein Softwareprojekt.
-// Beschriftungen kommen aus dem Wörterbuch (t.projects.structureFields); der
-// Schlüssel ist zugleich der Name im gespeicherten projects.context.
+// No example placeholders in the fields ("e.g. Next.js, React"): they read like instructions that need explaining themselves, the
+// label on the left already says what is meant. "Weiteres" stays the exception, its label alone would be too vague to fill the
+// field. Which fields exist depends on the project's kind (shared/lib/project-kind.ts): audience, tone and background for every
+// one, frontend to database only for a software project. Labels come from the dictionary (t.projects.structureFields); the key is
+// also the name in the stored projects.context.
 
 const INSTRUCTIONS_MAX = 4000;
 
@@ -51,18 +49,19 @@ export function ProjectRail({
   brainDigest,
 }: {
   projectId: string;
-  /** Owner, fuer das explizite user_id neben RLS (Defense-in-depth). Kommt
-   *  vom Workspace-Layout, das die ID ohnehin schon hat — deshalb kostet die
-   *  Absicherung hier keinen zusaetzlichen Auth-Roundtrip. */
+  /**
+   * Owner, for the explicit user_id next to RLS (defense in depth). Comes from the workspace layout, which has the ID anyway, so the
+   * safeguard costs no extra auth round trip.
+   */
   userId: string;
-  /** `projects.type`: 'software' oder 'general', siehe shared/lib/project-kind.ts. */
+  /** `projects.type`: 'software' or 'general', see shared/lib/project-kind.ts. */
   projectType: string;
   initialInstructions: string | null;
   initialContext: Record<string, string>;
   files: ProjectFile[];
-  /** Stand des Projekt-Gedaechtnisses, serverseitig gelesen. */
+  /** State of the project memory, read on the server. */
   brain: ProjectBrain;
-  /** Fingerabdruck der Quellen jetzt — daraus faellt "veraltet" ab. */
+  /** Fingerprint of the sources now: "outdated" follows from it. */
   brainDigest: string;
 }) {
   const t = useT();
@@ -80,12 +79,8 @@ export function ProjectRail({
   const persistedInstructions = useRef(initialInstructions ?? "");
   const persistedContext = useRef(initialContext);
 
-  // Die beiden "gespeichert"-Häkchen blenden sich nach zwei Sekunden selbst
-  // aus. Die Timer liefen bisher ungebremst weiter, wenn die Rail vorher
-  // verschwand (Projektwechsel, Navigation) — folgenlos, weil React 18 ein
-  // setState auf einer toten Komponente verwirft, aber sie hielten je einen
-  // Closure über die Laufzeit hinaus am Leben. Gesammelt und beim Unmount
-  // abgeräumt, wie beim Scroll-Listener im Chat.
+  // The two "saved" ticks fade out by themselves after two seconds. The timers are collected and cleared on unmount, as with the
+  // scroll listener in the chat, so a closure doesn't outlive the rail.
   const fadeTimers = useRef<number[]>([]);
   const fadeOutLater = (fn: () => void) => {
     fadeTimers.current.push(window.setTimeout(fn, 2000));
@@ -150,8 +145,8 @@ export function ProjectRail({
     router.refresh();
   }
 
-  // Die Art des Projekts steht in projects.type und schaltet Felder und Gedächtnis um. Der Wechsel
-  // gilt sofort in der Anzeige und wird zurückgenommen, wenn das Speichern scheitert.
+  // The project's kind lives in projects.type and switches fields and memory. The change applies at once in the display and is taken
+  // back if saving fails.
   async function changeKind(next: ProjectKind) {
     const previous = kind;
     setKind(next);
@@ -175,12 +170,7 @@ export function ProjectRail({
 
   return (
     <aside className="space-y-4" aria-label={t.projects.contextLabel}>
-      {/* Zuoberst (Audit 23.09.2026, P-3): stand bisher als vierte Karte
-          unter den Dateien, "weil es aus ihnen entsteht" — logisch, aber
-          damit das am wenigsten sichtbare Element der Rail, obwohl es das
-          ist, was ein Projekt von einem normalen Chat unterscheidet. Das
-          GitHub-Feld in der Karte ist ohnehin der schnellere Weg als ein
-          Upload. */}
+      {/* On top: the memory is what sets a project apart from an ordinary chat, so it must not be the least visible element of the rail. The GitHub field in the card is the faster way than an upload anyway. */}
       <ProjectBrainCard
         projectId={projectId}
         brain={brain}

@@ -18,8 +18,8 @@ function compactNumber(n: number, units: { thousand: string; million: string }):
 }
 
 /**
- * Eine Kennzahl im Verhältnis zu ihrer Grenze, nicht nur eine Zahl: der Balken ist der Punkt. Die Nutzungsseite
- * und der Betrieb-Abschnitt der Admins nutzen dieselbe Form, damit eine Kennzahl nie wie zwei Bauteile aussieht.
+ * A figure in relation to its limit, not just a number: the bar is the point. The usage page and the admins' operations section use
+ * the same form, so a figure never looks like two components.
  */
 export function UsageMeter({
   label,
@@ -31,9 +31,9 @@ export function UsageMeter({
   used: number;
   limit: number;
   /**
-   * Steht statt eines Balkens, wenn `limit` genau 0 ist: die Grenze gilt für dieses Konto nicht, und der Text sagt
-   * warum (auf der Nutzungsseite die Gratis-Prompts mit eigenem Key, für Admins oder im Einzelbetrieb), statt
-   * eines verwirrenden "0 / 0". Ohne den Text bleibt es beim Balken.
+   * Stands instead of a bar when `limit` is exactly 0: the limit doesn't apply to this account, and the text says why (on the usage
+   * page the free prompts with an own key, for admins or in single-user operation), instead of a confusing "0 / 0". Without the text
+   * the bar stays.
    */
   zeroLabel?: string;
 }) {
@@ -58,7 +58,7 @@ export function UsageMeter({
   // short. A plain `truncate` would just clip the digits with an ellipsis,
   // which reads as "the number got cut off, guess the rest"; a compact
   // format (12,3 Tsd.) stays a real number at a bounded width instead
-  // (QA finding E-3). The full value is still one hover away via `title`.
+  //. The full value is still one hover away via `title`.
   const displayUsed = compactNumber(used, t.usage);
   const tone =
     !unlimited && pct >= 100

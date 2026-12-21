@@ -1,7 +1,7 @@
-// Die Profile des Betreibers, im Footer als Knöpfe neben dem Code auf GitHub (REPO_URL in open-source.ts).
+// The operator's profiles, in the footer as buttons next to the code on GitHub (REPO_URL in open-source.ts).
 
-/** LinkedIn-Profil von Kasum Bajrami. */
+/** LinkedIn profile of Kasum Bajrami. */
 export const LINKEDIN_URL = "https://www.linkedin.com/in/kasum-bajrami-885a653a6/";
 
-/** Sein Portfolio, mit der Projektseite zu PromptPrinter. */
+/** His portfolio, with the project page for PromptPrinter. */
 export const PORTFOLIO_URL = "https://kasumbajrami.dev/";

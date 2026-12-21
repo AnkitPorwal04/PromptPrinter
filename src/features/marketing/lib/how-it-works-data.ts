@@ -8,10 +8,10 @@ import { Pencil, MessageSquare, Copy } from "lucide-react";
 // from here, so there's still exactly one list of steps.
 export const title = "From idea to finished prompt in three steps.";
 
-// Der eine Absatz, der sagt, was PromptPrinter ist (#247): Name und Kategorie im selben Satz, in Finns Stimme. Die
-// Überschriften der Startseite sprechen alle in der Ich-Form und nennen den Namen nirgends; Suchmaschinen und
-// Antwortsysteme bauen die Beschreibung einer Marke aus dem Text der Seite, nicht aus <title> und Meta-Tags. Die
-// Kategorie "prompt generator" steht auch in den Schlüsselwörtern des Root-Layouts.
+// The one paragraph that says what PromptPrinter is (#247): name and category in the same sentence, in Finn's voice. The landing
+// page's headings all speak in the first person and name the name nowhere; search engines and answer systems build a brand's
+// description from the page text, not from <title> and meta tags. The category "prompt generator" also stands in the root layout's
+// keywords.
 export const intro =
   "PromptPrinter is a prompt generator that asks first. I'm Finn: you tell me what you have in mind, I ask you the questions that matter for your task, all at once, and then I write the finished prompt for ChatGPT, Claude, Gemini or any other AI.";
 

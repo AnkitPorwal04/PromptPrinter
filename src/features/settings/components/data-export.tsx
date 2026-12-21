@@ -5,11 +5,9 @@ import { Button } from "@/shared/ui/button";
 import { useT } from "@/shared/i18n/provider";
 
 /**
- * Der Datenexport (Betriebs-Audit 04.10.2026): ein gewöhnlicher Link mit
- * `download` auf /api/account/export, keine fetch-Logik. Der Browser legt die
- * Datei selbst ab und zeigt Fortschritt, Abbruch und einen fehlgeschlagenen
- * Download an; eine Seite, die die Datei erst in den Speicher lädt, könnte das
- * bei grossen Konten nicht, und ein Fehler mitten im Strom bliebe ihr verborgen.
+ * The data export: an ordinary link with `download` to /api/account/export, no fetch logic. The browser stores the file itself and
+ * shows progress, cancellation and a failed download; a page that first loads the file into memory couldn't do that for large
+ * accounts, and an error in the middle of the stream would stay hidden from it.
  */
 export function DataExport() {
   const t = useT();

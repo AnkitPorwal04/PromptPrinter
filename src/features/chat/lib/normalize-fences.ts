@@ -1,28 +1,24 @@
-// Repariert einen Codeblock, den das Modell auf derselben Zeile schliesst.
+// Repairs a code block that the model closes on the same line.
 //
-// Audit 23.09.2026, F-3: glm-4.5-air beendet den Prompt-Block regelmaessig so:
+// glm-4.5-air regularly ends the prompt block like this:
 //
 //   ```text
-//   …fuer Buchungsanfragen.```
+//   …for booking requests.```
 //
-// CommonMark erkennt eine schliessende Fence nur auf einer eigenen Zeile. Der
-// Block bleibt dann offen bis zum Ende der Antwort, die drei Backticks stehen
-// sichtbar im Prompt, und "Prompt kopieren" kopiert sie mit in die KI.
-// "Speichern" war davon nie betroffen, extractPrompt (saved-prompts.ts) sucht
-// mit einer Regex, die das Ende auch mitten in der Zeile findet — Kopieren und
-// Speichern lieferten also verschiedene Texte.
+// CommonMark recognises a closing fence only on a line of its own. The block then stays open until the end of the reply, the three
+// backticks are visible in the prompt, and "Copy prompt" copies them into the AI. "Save" was never affected: extractPrompt
+// (saved-prompts.ts) searches with a regex that also finds the end in the middle of a line, so copying and saving delivered
+// different texts.
 //
-// Die Reparatur: innerhalb eines offenen Blocks eine Zeile, die auf
-// mindestens so viele Backticks endet, wie der Block geoeffnet hat, in Inhalt
-// und eigene Schlusszeile aufteilen. Nur innerhalb eines offenen Blocks, damit
-// normaler Fliesstext mit Backticks unangetastet bleibt.
+// The repair: inside an open block, split a line that ends in at least as many backticks as the block opened with into content and
+// a closing line of its own. Only inside an open block, so ordinary running text with backticks stays untouched.
 
 const OPENING_FENCE = /^ {0,3}(`{3,}|~{3,})/;
 
 export function normalizeFences(markdown: string): string {
   const lines = markdown.split("\n");
   const out: string[] = [];
-  // Das oeffnende Fence-Zeichen samt Laenge, solange ein Block offen ist.
+  // The opening fence character with its length while a block is open.
   let open: { char: string; length: number } | null = null;
 
   for (const line of lines) {
@@ -41,7 +37,7 @@ export function normalizeFences(markdown: string): string {
       open = null;
       out.push(line);
     } else if (run >= open.length && open.char === "`") {
-      // Inhalt plus Fence auf derselben Zeile: in zwei Zeilen aufteilen.
+      // Content plus fence on the same line: split into two lines.
       out.push(line.replace(/\s*`+\s*$/, ""));
       out.push("`".repeat(open.length));
       open = null;
@@ -53,7 +49,7 @@ export function normalizeFences(markdown: string): string {
   return out.join("\n");
 }
 
-/** Wie viele `char` am Ende von `text` stehen. */
+/** How many `char` stand at the end of `text`. */
 function fenceRun(text: string, char: string): number {
   let count = 0;
   for (let i = text.length - 1; i >= 0 && text[i] === char; i--) count++;

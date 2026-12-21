@@ -9,10 +9,9 @@ import { PromptExportPanel } from "@/features/prompts/components/prompt-export-p
 import { fmt } from "@/shared/i18n/format";
 import { useT } from "@/shared/i18n/provider";
 
-// Weiterverwenden eines gespeicherten Prompts, als eigene Leiste unter Kopieren, Umbenennen, PDF und Löschen.
-// "Als Ausgangspunkt nutzen" öffnet einen neuen Chat (im Projekt des Prompts, sonst global) mit `?from=<id>`; den Text
-// lädt die Seite auf dem Server. Passt der Prompt samt Zeile für die Änderung nicht in eine Nachricht, fehlt der Weg.
-// "Für Entwickler exportieren" klappt das Export-Feld darunter auf.
+// Reusing a saved prompt, as a bar of its own under copy, rename, PDF and delete. "Use as starting point" opens a new chat (in the
+// prompt's project, otherwise global) with `?from=<id>`; the page loads the text on the server. If the prompt plus a line for the
+// change doesn't fit in one message, the path is missing. "Export for developers" unfolds the export field below.
 const ACTION =
   "touch-hit-y relative inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[12.5px] font-medium text-accent-text transition-colors hover:bg-accent-subtle focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/50";
 
@@ -27,7 +26,7 @@ export function PromptReuseBar({
   title: string;
   content: string;
   projectId?: string | null;
-  /** Was im Formular der Platzhalter eingetragen ist, für den Export. */
+  /** What is entered in the placeholder form, for the export. */
   fill?: PlaceholderFill;
 }) {
   const t = useT();

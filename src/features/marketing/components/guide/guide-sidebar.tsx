@@ -8,23 +8,23 @@ import { cn } from "@/shared/lib/utils";
 const PANEL_ID = "guide-sidebar-panel";
 const noUpdates = () => () => {};
 
-/** Das offene Kapitel in der Leiste sichtbar machen. Es scrollt nur die Leiste, nie die Seite. */
+/** Make the open chapter visible in the sidebar. Only the sidebar scrolls, never the page. */
 export function revealCurrent(panel: HTMLElement | null) {
   const item = panel?.querySelector('a[aria-current="page"]')?.closest("li");
   if (!panel || !item) return;
   const frame = panel.getBoundingClientRect();
   const box = item.getBoundingClientRect();
   const below = box.bottom - frame.bottom;
-  // Passt das Kapitel samt Abschnitten nicht in die Leiste, gewinnt sein Titel oben.
+  // If the chapter with its sections doesn't fit in the sidebar, its title wins at the top.
   if (below > 0) panel.scrollTop += Math.min(below, box.top - frame.top);
   else if (box.top < frame.top) panel.scrollTop -= frame.top - box.top;
 }
 
-// Die Seitenleiste ab `lg`: am linken Fensterrand, unter dem Kopf der Website, mit eigenem Scrollstand. Der Knopf
-// oben klappt sie zu einem schmalen Streifen zusammen. Die Wahl steht nur im Speicher der Seite (kein Cookie, kein
-// localStorage). Ohne JavaScript ist die Leiste offen.
+// The sidebar from `lg`: at the left window edge, under the site's header, with its own scroll position. The button at the top
+// collapses it into a narrow strip. The choice lives only in the page's memory (no cookie, no localStorage). Without JavaScript the
+// sidebar is open.
 export function GuideSidebar({ slug, open, onToggle }: { slug?: string; open: boolean; onToggle: () => void }) {
-  // Ohne JavaScript schaltet der Knopf nichts: er erscheint erst, wenn der Browser die Seite übernommen hat.
+  // Without JavaScript the button switches nothing: it appears only once the browser has taken over the page.
   const ready = useSyncExternalStore(noUpdates, () => true, () => false);
   const panel = useRef<HTMLDivElement>(null);
   const Icon = open ? PanelLeftClose : PanelLeftOpen;
@@ -37,7 +37,7 @@ export function GuideSidebar({ slug, open, onToggle }: { slug?: string; open: bo
     <aside
       aria-label="Guide contents"
       className={cn(
-        // pt-6 am Kopf der Leiste: die Wasserkante hängt 18 px über ihren oberen Rand.
+        // pt-6 at the head of the sidebar: the water edge hangs 18 px over its upper edge.
         "sticky top-16 hidden h-[calc(100dvh-4rem)] shrink-0 flex-col self-start border-r border-border lg:flex",
         open ? "w-64 xl:w-80" : "w-14"
       )}

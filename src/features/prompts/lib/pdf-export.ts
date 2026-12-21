@@ -1,11 +1,10 @@
 import { jsPDF } from "jspdf";
 import { AI_GENERATED_FOOTER, AI_GENERATED_KEYWORD, AI_GENERATED_SUBJECT } from "@/shared/lib/ai-marker";
 
-// Export eines gespeicherten Prompts als PDF, für jedes Konto. Der Markdown wird als echter, markierbarer Text
-// gesetzt, nicht als gerastertes Bildschirmfoto (der Weg über jsPDFs `.html()` und html2canvas): die Datei bleibt
-// klein, scharf in jeder Vergrösserung, durchsuchbar und kopierbar. Markdown nur flach (Überschriften,
-// Aufzählungen, Hervorhebungszeichen entfernt): es sind Dokumente zum Lesen, kein vollständiger Markdown-Renderer,
-// dafür reichen eine Gliederung und lesbarer Fliesstext.
+// Export of a saved prompt as a PDF, for every account. The markdown is set as real, selectable text, not as a rasterised
+// screenshot (the path through jsPDF's `.html()` and html2canvas): the file stays small, sharp at any magnification, searchable and
+// copyable. Markdown only flat (headings, lists, emphasis characters removed): these are documents to read, no full markdown
+// renderer, an outline and readable running text suffice for that.
 
 const MARGIN = 18; // mm
 const LINE_HEIGHT = 5.2; // mm
@@ -39,8 +38,8 @@ function* exportLines(markdown: string) {
 
 export function markdownToPdf(title: string, markdown: string): jsPDF {
   const doc = new jsPDF({ unit: "mm", format: "a4" });
-  // Als KI-Inhalt maschinenlesbar gekennzeichnet (EU-KI-Verordnung Art. 50 Abs. 2): Dokumenteigenschaften
-  // der PDF, dazu unten auf jeder Seite sichtbar (shared/lib/ai-marker.ts).
+  // Marked machine-readably as AI content (EU AI Act Art. 50(2)): the PDF's document properties, plus visibly at the bottom of every
+  // page (shared/lib/ai-marker.ts).
   doc.setProperties({
     title,
     subject: AI_GENERATED_SUBJECT,

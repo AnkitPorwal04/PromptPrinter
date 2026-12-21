@@ -28,15 +28,13 @@ export function ChatUserBubble({
 }: {
   content: string;
   /**
-   * Fotos und Dateien, die diese Nachricht mitgebracht hat. Sie stehen ÜBER der
-   * Sprechblase und nicht darin: ein Bild ist kein Text, und eine Vorschau in
-   * einer text-grossen Blase gäbe ihr die falsche Breite.
+   * Photos and files this message brought along. They stand ABOVE the bubble and not in it: an image is no text, and a preview in a
+   * text-sized bubble would give it the wrong width.
    */
   attachments?: AttachmentView[];
   /**
-   * Bearbeiten der eigenen Frage (Planpunkt C-2). Fehlt, solange ein Zug
-   * laeuft — mitten im Streamen die Frage umzuschreiben, auf die gerade
-   * geantwortet wird, ergaebe einen Verlauf, der nicht zusammenpasst.
+   * Editing the own question. Missing while a turn runs: rewriting the question that is being answered mid-stream would produce a
+   * history that doesn't fit together.
    */
   onEdit?: (next: string) => void;
 }) {
@@ -64,7 +62,7 @@ export function ChatUserBubble({
     return (
       <div className="flex justify-end">
         <div className="w-full max-w-[80%]">
-          {/* Bearbeitet wird nur der Text, die Dateien bleiben dran. */}
+          {/* Only the text is edited, the files stay attached. */}
           {attachments && attachments.length > 0 && (
             <div className="mb-2">
               <MessageAttachments attachments={attachments} />
@@ -77,8 +75,7 @@ export function ChatUserBubble({
             rows={Math.min(10, draft.split("\n").length + 1)}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
-              // Wie im Composer: Enter schickt ab, Shift+Enter bricht die
-              // Zeile um, Escape verwirft.
+              // As in the composer: Enter sends, Shift+Enter breaks the line, Escape discards.
               if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
                 save();
@@ -119,9 +116,8 @@ export function ChatUserBubble({
           type="button"
           onClick={start}
           aria-label={t.chat.editMessage}
-          // Auf Touch dauerhaft sichtbar (QA-Befund K-2, dieselbe Begruendung
-          // wie bei den Zeilen-Aktionen der Chat-Liste): ein Hover-Reveal
-          // laesst Touch-Geraete ohne verlaesslichen Weg zum Knopf.
+          // Permanently visible on touch (same reason as for the chat list's row actions): a hover reveal leaves touch devices without a
+          // reliable way to the button.
           className="touch-hit relative mt-1.5 flex h-6 w-6 shrink-0 items-center justify-center rounded text-muted-foreground opacity-100 transition-opacity hover:text-foreground focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100"
         >
           <Pencil className="h-3.5 w-3.5" strokeWidth={1.8} />
@@ -167,7 +163,7 @@ export function ChatReplyActions({ content, index }: { content: string; index: n
   );
 }
 
-// `memo`: eine fertige Antwort ändert sich nicht, während die nächste geschrieben oder getippt wird.
+// `memo`: a finished reply doesn't change while the next one is written or typed.
 export const ChatAssistantBubble = memo(function ChatAssistantBubble({
   content,
   index,
@@ -175,7 +171,7 @@ export const ChatAssistantBubble = memo(function ChatAssistantBubble({
 }: {
   content: string;
   index: number;
-  /** Was die Person im Gespräch geschrieben hat; schaltet die Prompt-Prüfung ein. */
+  /** What the person wrote in the conversation; turns on the prompt check. */
   typed?: string;
 }) {
   return (

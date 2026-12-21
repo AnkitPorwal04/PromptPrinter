@@ -14,20 +14,15 @@ import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { extractPrompt } from "@/shared/lib/saved-prompts";
 import { useT } from "@/shared/i18n/provider";
 
-// The current result, first-class: a document-like panel (not a chat bubble)
-// that carries the newest assistant reply. Reading is calm and full-width.
-// Copying the prompt stays on the prompt block itself (MarkdownMessage's
-// CodeBlock); the header offers "Speichern" so a good prompt can be kept in the
-// user's saved-prompt library, and the footer carries the same copy/export
-// actions as an older reply (#150). The title follows the content: "Dein Prompt"
-// once there is a prompt block, "Finns Antwort" for anything else, e.g. his
+// The current result, first-class: a document-like panel (not a chat bubble) that carries the newest assistant reply. Reading is
+// calm and full-width. Copying the prompt stays on the prompt block itself (MarkdownMessage's CodeBlock); the header offers "Save"
+// so a good prompt can be kept in the user's saved-prompt library, and the footer carries the same copy/export actions as an older
+// reply (#150). The title follows the content: "Your prompt" once there is a prompt block, "Finn's reply" for anything else, e.g. his
 // follow-up question, which is not a result.
 //
-// QA finding N-1 (reworked, see save-prompt-button.tsx's own comment): used
-// to require a projectId — a global chat had nowhere to save into. Saving is
-// project-independent now, so this only needs an actual prompt to exist.
+// Saving is project-independent, so it only needs an actual prompt to exist.
 //
-// `memo`: das Panel zeigt eine fertige Antwort. Während die nächste ankommt oder getippt wird, bleibt es stehen.
+// `memo`: the panel shows a finished reply. While the next one arrives or is typed, it stays put.
 export const ChatResultPanel = memo(function ChatResultPanel({
   content,
   projectId,
@@ -46,29 +41,29 @@ export const ChatResultPanel = memo(function ChatResultPanel({
   projectId?: string | null;
   /** Prompt text of every result already saved (project-scoped, or every one of this user's for a global chat). */
   savedPrompts?: string[];
-  /** Der Chat, aus dem gespeichert wird; ein neuer Prompt vermerkt ihn. */
+  /** The chat saved from; a new prompt records it. */
   conversationId?: string;
-  /** Wovon Speichern eine neue Version anbietet. */
+  /** What saving offers a new version of. */
   versionTarget?: VersionTarget | null;
   /** Position of the reply in the chat, names the export file the same way the older replies do. */
   index?: number;
-  /** Was die Person im Gespräch geschrieben hat; schaltet die Prompt-Prüfung ein. */
+  /** What the person wrote in the conversation; turns on the prompt check. */
   typed?: string;
-  /** Während ein Zug läuft, bietet das Panel kein Verfeinern an. */
+  /** While a turn runs, the panel offers no refining. */
   busy?: boolean;
-  /** Die Antwort ist nicht zu Ende: ein Hinweis steht über ihr, bevor man sie kopiert. */
+  /** The reply is not complete: a notice stands above it before it is copied. */
   truncated?: boolean;
-  /** Ein Tipp auf "Kürzer", "Förmlicher" ...: schickt die vorformulierte Nachricht (#245). */
+  /** A tap on "Shorter", "More formal" …: sends the prepared message (#245). */
   onRefine?: (message: string) => void;
-  /** "Anderes": setzt nur den Cursor ins Eingabefeld. */
+  /** "Other": only puts the cursor in the input. */
   onRefineOther?: () => void;
 }) {
   const t = useT();
   const savablePrompt = extractPrompt(content);
   const alreadySaved = savablePrompt ? (savedPrompts?.includes(savablePrompt) ?? false) : false;
-  // Sind Platzhalter ausgefüllt, nehmen Öffnen und Probelauf diese Fassung (gespeichert wird weiter die mit Platzhaltern).
+  // Once placeholders are filled in, open and trial run take this version (what is saved is still the one with placeholders).
   const [filled, setFilled] = useState<string | null>(null);
-  // Finn am Ergebnis: denkt, solange ein Zug läuft, liefert beim fertigen Prompt und freut sich kurz nach dem Kopieren.
+  // Finn at the result: thinks while a turn runs, delivers at the finished prompt and is briefly happy after copying.
   const [celebrating, setCelebrating] = useState(false);
   const celebrateTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onPromptCopied = useCallback(() => {
@@ -89,8 +84,7 @@ export const ChatResultPanel = memo(function ChatResultPanel({
     >
       <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-3 md:px-7">
         <div className="flex items-center gap-2">
-          {/* Klein und ruhig: der Zustand wechselt, die Bewegung ist das sanfte Preset des Zustands und fällt bei
-              reduzierter Bewegung weg (AnimatedMascot). */}
+          {/* Small and calm: the state changes, the motion is the state's gentle preset and drops out under reduced motion (AnimatedMascot). */}
           <span data-testid="result-finn" data-state={finnState} className="shrink-0">
             <AnimatedMascot state={finnState} size={22} alt="" />
           </span>
@@ -114,8 +108,7 @@ export const ChatResultPanel = memo(function ChatResultPanel({
         <MarkdownMessage content={content} typed={typed} />
       </div>
 
-      {/* Zwei Geschwister, zwei Schlüsselräume: ohne ausgefüllte Platzhalter wäre der Text für beide derselbe, und
-          React ordnet Kinder mit gleichem Schlüssel falsch zu (das Formular verlöre beim Tippen seinen Stand). */}
+      {/* Two siblings, two key spaces: without filled-in placeholders the text would be the same for both, and React matches children with equal keys wrongly (the form would lose its state while typing). */}
       {savablePrompt && (
         <PlaceholderForm key={`platzhalter:${savablePrompt}`} prompt={savablePrompt} onFilledChange={setFilled} />
       )}

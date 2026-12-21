@@ -1,60 +1,59 @@
-// Die Aufgabenseiten unter /tasks, an EINER Stelle: die Übersicht, jede einzelne Seite, die Sitemap und llms.txt
-// lesen dieses Array (dasselbe Muster wie comparisons.ts).
+// The task pages under /tasks, in ONE place: the overview, every single page, the sitemap and llms.txt read this array (the same
+// pattern as comparisons.ts).
 //
-// ─── Regeln für den Inhalt ─────────────────────────────────────────────────
-// 1. Jede Seite beantwortet eine Frage, die jemand stellt, bevor er PromptPrinter kennt: was muss eine KI wissen,
-//    damit sie für diese Aufgabe etwas Brauchbares liefert. Die Antwort kommt aus den Regeln, nach denen Finn fragt
-//    (server/system-prompt.ts): für einen Text Leser, Ton, Länge, Form; für Software Seiten oder Abläufe, Daten,
-//    Anmeldung, Aussehen; für Datenbank, Analyse und Sicherheitsprüfung System, Umfang, Ergebnis. Nichts anderes.
-// 2. Das Beispiel ist ein Prompt, den der Autor nach genau diesen Regeln von Hand geschrieben hat: ein Gespräch in
-//    drei Schritten (Idee, Rückfrage, Antwort) und der fertige Prompt. Es ist als Beispiel gekennzeichnet und stammt
-//    nicht aus einem echten Gespräch. Keine Messwerte, keine Kundenstimmen, kein Versprechen über das Ergebnis.
-// 3. Jede Seite sagt, wann man das nicht braucht (dasselbe Versprechen wie in comparisons.ts und auf /about).
-// 4. Keine fremden Werkzeuge als Versprechen, keine Gesetze und Paragrafen, keine Preise. Persönliche Daten stehen
-//    als Platzhalter wie [my name] im Prompt, nie als Angabe.
+// Rules for the content:
+// 1. Every page answers a question someone asks before they know PromptPrinter: what must an AI know to deliver something usable
+//    for this task. The answer comes from the rules Finn asks by (server/system-prompt.ts): for a text reader, tone, length, form;
+//    for software pages or flows, data, sign-in, look; for database, analysis and security review system, scope, result. Nothing else.
+// 2. The example is a prompt the author wrote by hand by exactly these rules: a conversation in three steps (idea, follow-up
+//    question, answer) and the finished prompt. It is marked as an example and doesn't come from a real conversation. No
+//    measurements, no customer quotes, no promise about the result.
+// 3. Every page says when you don't need this (the same promise as in comparisons.ts and on /about).
+// 4. No foreign tools as a promise, no laws and paragraphs, no prices. Personal data stands as a placeholder like [my name] in the
+//    prompt, never as a statement.
 //
-// Alle Texte sind einfache Strings, kein JSX: dieselben Fragen und Antworten gehen als FAQPage-JSON-LD an
-// Suchmaschinen, und das muss wörtlich das sein, was auf der Seite steht.
+// All texts are plain strings, no JSX: the same questions and answers go to search engines as FAQPage JSON-LD, and that must be
+// literally what stands on the page.
 
 export type TaskNeed = {
-  /** Die Angabe als Frage, die Finn stellen würde. */
+  /** The detail as a question Finn would ask. */
   question: string;
-  /** Warum sie das Ergebnis ändert. */
+  /** Why it changes the result. */
   why: string;
 };
 
 export type TaskExample = {
-  /** Der Satz, mit dem die Person anfängt. */
+  /** The sentence the person starts with. */
   idea: string;
-  /** Die gebündelte Rückfrage, wie Finn sie nach seinen Regeln stellt (höchstens vier Fragen). */
+  /** The bundled follow-up question as Finn asks it by his rules (at most four questions). */
   question: string;
-  /** Was die Person darauf antwortet. */
+  /** What the person answers. */
   reply: string;
-  /** Der fertige Prompt, an eine KI gerichtet. */
+  /** The finished prompt, addressed to an AI. */
   prompt: string;
 };
 
 export type TaskGuide = {
   slug: string;
-  /** ISO-Datum, an dem diese Adresse zum ersten Mal erreichbar war (datePublished). */
+  /** ISO date on which this address was first reachable (datePublished). */
   published: string;
-  /** Die Frage, als h1 und als Seitentitel. */
+  /** The question, as h1 and as page title. */
   question: string;
-  /** Kurzform für Übersicht, Breadcrumb und llms.txt. */
+  /** Short form for overview, breadcrumb and llms.txt. */
   label: string;
-  /** Meta-Beschreibung und Teaser auf der Übersicht. */
+  /** Meta description and teaser on the overview. */
   summary: string;
-  /** Die Antwort in drei Sätzen, direkt unter der h1. */
+  /** The answer in three sentences, directly below the h1. */
   answer: string;
   needs: TaskNeed[];
   example: TaskExample;
-  /** Wann man diesen Weg nicht braucht, als Absätze unter "When don't you need this?". */
+  /** When you don't need this way, as paragraphs under "When don't you need this?". */
   notNeeded: string[];
-  /** Passende Hilfe-Artikel und Seiten, am Ende verlinkt. */
+  /** Matching help articles and pages, linked at the end. */
   related: { href: string; label: string }[];
 };
 
-/** Wann die Aufgabenseiten zuletzt inhaltlich geprüft wurden. */
+/** When the task pages were last checked in content. */
 export const TASK_GUIDES_UPDATED = "2026-11-30";
 
 export const TASK_GUIDES: TaskGuide[] = [

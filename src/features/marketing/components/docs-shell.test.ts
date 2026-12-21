@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// Ein Codeblock in einem Hilfe-Artikel (`<pre>`, etwa der Befehl für Claude Code in "Terminal and MCP" oder die
-// Zeilen für .env.local in "Self-hosting") ist breiter als ein Handy. Ohne eigenes Scrollen verbreitert er die
-// ganze Seite (bei 375 px gemessen: 357 und 574 px). Die Prosa der Hilfe muss ihn deshalb in sich scrollen lassen.
+// A code block in a help article (`<pre>`, such as the command for Claude Code in "Terminal and MCP" or the lines for .env.local in
+// "Self-hosting") is wider than a phone. Without its own scrolling it widens the whole page (measured at 375 px: 357 and 574 px).
+// The help's prose must therefore let it scroll inside itself.
 
 const source = readFileSync(join(__dirname, "docs-shell.tsx"), "utf8");
 

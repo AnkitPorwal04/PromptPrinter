@@ -4,14 +4,14 @@ import { describe, expect, it } from "vitest";
 import { GUIDE_CHAPTERS, GUIDE_INDEX } from "@/features/marketing/lib/guide-nav";
 import { GUIDE_ART_SIZE } from "./guide-art";
 
-// Die Finn-Szenen der Anleitung: jede Datei gibt es, sie ist quadratisch in der Grösse, die next/image angesagt
-// bekommt, bleibt klein genug fürs Handy, und keine liegt ungenutzt herum.
+// The guide's Finn scenes: every file exists, is square at the size next/image is told, stays small enough for a phone, and none
+// lies around unused.
 
 const DIR = join(process.cwd(), "public", "guide");
 const ART = [GUIDE_INDEX.art, ...GUIDE_CHAPTERS.map((chapter) => chapter.art)];
 const MAX_BYTES = 80 * 1024;
 
-/** Breite und Höhe aus dem Kopf einer WebP-Datei mit Alphakanal (VP8X). */
+/** Width and height from the header of a WebP file with alpha channel (VP8X). */
 function webpSize(file: string): { width: number; height: number } {
   const bytes = readFileSync(file);
   expect(bytes.subarray(0, 4).toString(), file).toBe("RIFF");

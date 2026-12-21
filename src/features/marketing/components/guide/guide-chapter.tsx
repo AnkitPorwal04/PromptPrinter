@@ -18,7 +18,7 @@ import { siteUrl } from "@/shared/lib/site-url";
 import { Rise } from "@/shared/motion/rise";
 import { JsonLd } from "@/shared/ui/json-ld";
 
-// Der Rahmen eines Kapitels: Kopf mit Autorenzeile, der Text, die Quellen und der Weg zum nächsten Kapitel.
+// The frame of a chapter: header with byline, the text, the sources and the way to the next chapter.
 
 function chapterJsonLd(chapter: GuideChapter) {
   const base = siteUrl();
@@ -47,7 +47,7 @@ function chapterJsonLd(chapter: GuideChapter) {
 function Sources({ ids }: { ids: GuideSourceId[] }) {
   return (
     <section aria-labelledby="sources" className="mt-16 border-t border-border pt-8">
-      {/* scroll-mt wie bei den Überschriften im Text (globals.css, .guide-prose). */}
+      {/* scroll-mt as for the headings in the text (globals.css, .guide-prose). */}
       <h2 id="sources" className="mb-3 scroll-mt-14 text-[17px] font-semibold text-foreground">
         Sources
       </h2>
@@ -111,7 +111,7 @@ export function GuideChapterPage({
 }: {
   chapter: GuideChapter;
   intro: string;
-  /** Das Kapitel zeigt seine Szene selbst in einer Abbildung, der Kopf bleibt dann ohne Bild: ein Finn je Bildschirm. */
+  /** The chapter shows its scene itself in a figure, the header then stays without an image: one Finn per screen. */
   hideScene?: boolean;
   children: ReactNode;
 }) {
@@ -122,7 +122,7 @@ export function GuideChapterPage({
       <JsonLd data={breadcrumbs} />
       <JsonLd data={article} />
       <Rise>
-        {/* Am Handy steht die Szene über der Überschrift, ab sm rechts daneben. */}
+        {/* On a phone the scene stands above the heading, from sm to its right. */}
         <header className="flex flex-col-reverse gap-4 sm:flex-row sm:justify-between">
           <div className="min-w-0">
             <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.08em] text-accent-text">

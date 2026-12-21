@@ -60,18 +60,18 @@ export function SettingsWorkspace({
   email: string;
   initialDisplayName: string;
   plan: PlanKey;
-  /** Eine Rolle (profiles.is_admin), kein Plan: nur sie bekommt ein Abzeichen ("Admin"). */
+  /** A role (profiles.is_admin), not a plan: only it gets a badge ("Admin"). */
   isAdmin?: boolean;
   memberSince: string | null;
   /** Which BYOK providers this user already has a key stored for. */
   configuredProviders: ByokProvider[];
-  /** Which stored key actually runs this user's chats (Security-Audit M-6). */
+  /** Which stored key actually runs this user's chats. */
   activeProvider: ByokProvider | null;
   /** The user's custom-endpoint BYOK config (no key), if any. */
   customProvider: CustomProviderMeta | null;
-  /** Wann das Konto der Übermittlung an Z.ai zugestimmt hat (server/consent.ts), sonst null. */
+  /** When the account consented to the transfer to Z.ai (server/consent.ts), otherwise null. */
   zaiConsentAt?: string | null;
-  /** Was Finn über die Person wissen soll (profiles.about_me), leer ohne Angaben. */
+  /** What Finn should know about the person (profiles.about_me), empty without details. */
   aboutMe?: string;
 }) {
   const t = useT();
@@ -79,10 +79,8 @@ export function SettingsWorkspace({
   const router = useRouter();
   const { toast } = useToast();
 
-  // Der Key-Hinweis im Chat verlinkt /settings#api-keys (Audit 23.09.2026,
-  // F-1). Next scrollt bei einer Client-Navigation nur dann zum Anker, wenn
-  // das Ziel schon steht, wenn die Route wechselt; diese Seite blendet aber
-  // erst ein. Deshalb hier einmal nach dem Mount selbst hinscrollen.
+  // The key hint in the chat links to /settings#api-keys. On a client navigation Next scrolls to the anchor only if the target
+  // already stands when the route changes; this page fades in first, though. So scroll there once ourselves after the mount.
   useEffect(() => {
     const id = window.location.hash.slice(1);
     if (!id) return;
@@ -178,9 +176,7 @@ export function SettingsWorkspace({
                 <div className="flex h-11 items-center rounded-lg border border-border bg-surface px-3.5 text-sm text-secondary">
                   {email}
                 </div>
-                {/* Die Adresse lässt sich nicht selbst ändern (#155): eine neue braucht eine Bestätigung an
-                    die alte und die neue Adresse, die dieser Dienst nicht verschickt. Bis dahin der Weg ueber
-                    das Kontaktformular, auch in /docs/account-and-data. */}
+                {/* The address can't be changed by oneself (#155): a new one needs a confirmation to the old and the new address, which this service doesn't send. Until then the way through the contact form, also in /docs/account-and-data. */}
                 <p className="text-[12px] text-tertiary">
                   {t.settings.emailHint} {t.settings.emailChange}{" "}
                   <Link
@@ -227,8 +223,7 @@ export function SettingsWorkspace({
 
         <AboutMe userId={userId} initialAboutMe={aboutMe} />
 
-        {/* Sprache (29.09.2026): dieselbe Wahl wie im Kontomenü, hier für
-            alle, die sie in den Einstellungen suchen. */}
+        {/* Language: the same choice as in the account menu, here for everyone who looks for it in the settings. */}
         <SettingsCard
           id="language"
           Icon={Languages}
@@ -280,11 +275,7 @@ export function SettingsWorkspace({
           <TerminalSessions />
         </SettingsCard>
 
-        {/* Zustimmung zur Übermittlung an Z.ai (Server-Key: Gratis-Prompts und Admins).
-            Nur dort, wo der Server-Key ohne Gratis-Rahmen läuft (Admin), oder wo schon einmal
-            zugestimmt wurde, damit ein Widerruf immer möglich bleibt (#153). Ein Konto mit eigenem
-            Key schickt nichts an Z.ai und soll dafür nichts erteilen; wer Gratis-Prompts nutzt,
-            stimmt im Chat zu. */}
+        {/* Consent to the transfer to Z.ai (server key: free prompts and admins). Only where the server key runs without the free allowance (admin), or where consent was given once, so a revocation always stays possible (#153). An account with its own key sends nothing to Z.ai and shouldn't give anything for it; whoever uses free prompts consents in the chat. */}
         {(effectiveLimits(plan, isAdmin).chatMessages > 0 || zaiConsentAt !== null) && (
           <SettingsCard
             Icon={ShieldCheck}

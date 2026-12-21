@@ -3,8 +3,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { intro, steps, title } from "./how-it-works-data";
 
-// #247: Die Startseite sagte in keinem sichtbaren Satz, was PromptPrinter ist. Der Absatz nennt Namen und Kategorie
-// im selben Satz und hält die Markenregeln ein (CLAUDE.md): Finns Ich-Form, kein Jargon, keine Bau-Tools.
+// #247: no visible sentence on the landing page said what PromptPrinter is. The paragraph names name and category in the same
+// sentence and keeps the brand rules (CLAUDE.md): Finn's first person, no jargon, no build tools.
 describe("Startseite: Absatz zu dem, was PromptPrinter ist", () => {
   it("beginnt mit dem Namen und sagt in diesem Satz, was es ist", () => {
     const first = intro.split(". ")[0];
@@ -29,9 +29,8 @@ describe("Startseite: Absatz zu dem, was PromptPrinter ist", () => {
     expect(intro).not.toMatch(/€|\$|\d+\s?%|\bfree\b|\bguarantee/i);
   });
 
-  // Entscheid zu #247: die Schlüsselwörter im Root-Layout bleiben (Google ignoriert sie, bei sechs Einträgen schaden sie
-  // nicht), und der Begriff steht jetzt zusätzlich im sichtbaren Text. Fällt er dort aus den Schlüsselwörtern, stimmt
-  // der Kommentar in how-it-works-data.ts nicht mehr.
+  // Decision on #247: the keywords in the root layout stay (Google ignores them, with six entries they do no harm), and the term now
+  // also stands in the visible text. If it drops out of the keywords there, the comment in how-it-works-data.ts is no longer true.
   it("der Begriff steht auch in den Schlüsselwörtern des Root-Layouts", () => {
     const layout = readFileSync(join(process.cwd(), "src", "app", "layout.tsx"), "utf8");
     expect(layout).toContain('"prompt generator"');

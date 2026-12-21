@@ -3,9 +3,9 @@
 import { Check, Copy } from "lucide-react";
 import { useCopyToClipboard } from "@/shared/lib/use-copy-to-clipboard";
 
-// Ein Prompt zum Mitnehmen: Überschrift, Kopierknopf, der Text mit Umbruch statt seitlichem Scrollen (ein Prompt ist
-// Fliesstext). Braucht den I18nProvider aus app/(marketing)/prompt-engineering/layout.tsx, weil der Kopier-Hook seine
-// Fehlermeldung aus dem Wörterbuch nimmt.
+// A prompt to take along: heading, copy button, the text with wrapping instead of sideways scrolling (a prompt is running text).
+// Needs the I18nProvider from app/(marketing)/prompt-engineering/layout.tsx because the copy hook takes its error message from the
+// dictionary.
 export function PromptBlock({ label, text }: { label: string; text: string }) {
   const { copied, failed, copy } = useCopyToClipboard();
   const status = copied ? "Copied" : failed ? "Select the text to copy it" : "Copy";

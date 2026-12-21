@@ -1,22 +1,22 @@
-// Die Befehle der Seiten /terminal (im Header "CLI") und /mcp und der Hilfe /docs/terminal-and-mcp, an einer Stelle
-// und gegen das Programm in `cli/` dieses Repos gelesen (README, package.json: Befehl `promptprinter`, Einstieg die Datei promptprinter.mjs im
-// Ordner bin, Node 22 oder neuer, keine Abhängigkeiten; ohne Konto `--local` mit `--base-url`, `--model` und dem
-// Key nur in `PROMPTPRINTER_API_KEY`).
+// The commands of the /terminal page (headed "CLI" in the header), /mcp and the help /docs/terminal-and-mcp, in one place and read
+// against the program in this repo's `cli/` (README, package.json: command `promptprinter`, entry the file promptprinter.mjs in the
+// bin folder, Node 22 or newer, no dependencies; without an account `--local` with `--base-url`, `--model` and the key only in
+// `PROMPTPRINTER_API_KEY`).
 //
-// Das Paket liegt als `promptprinter` auf npm, alle drei zeigen die Installation von dort. Mit NPM_PUBLISHED =
-// false zeigen sie die Installation aus dem Quellcode, etwa wenn das Paket zurückgezogen ist: ein fremdes Paket
-// gleichen Namens soll niemand wegen dieser Seiten installieren. Wer den Schalter stellt, zieht in
-// shared/lib/docs-nav.ts `updated` des Artikels nach; die Tests daneben halten beide Zustände fest.
+// The package lives on npm as `promptprinter`, all three show the installation from there. With NPM_PUBLISHED = false they show the
+// installation from source, for example when the package has been withdrawn: nobody should install a foreign package of the same
+// name because of these pages. Whoever flips the switch also updates `updated` of the article in shared/lib/docs-nav.ts; the tests
+// next to it pin both states.
 
 export const NPM_PUBLISHED = true;
 
 export const CLI_REPO_URL = "https://github.com/BajKasum/PromptPrinter";
-/** Der Ordner des Programms im Repo, für den Link "auf GitHub". */
+/** The program's folder in the repo, for the "on GitHub" link. */
 export const CLI_SOURCE_URL = `${CLI_REPO_URL}/tree/main/cli`;
 export const CLI_PACKAGE = "promptprinter";
 export const CLI_NODE_MIN = 22;
 
-/** Der Platzhalter für den Ordner des Programms im geklonten Repo. */
+/** The placeholder for the program's folder in the cloned repo. */
 export const CLI_PATH_PLACEHOLDER = "/path/to/PromptPrinter/cli";
 
 export type InstallStep = { title: string; body: string; code?: string };
@@ -60,26 +60,26 @@ export function cliInstallSteps(published: boolean = NPM_PUBLISHED): InstallStep
   ];
 }
 
-/** Der Befehl, der die Terminal-App startet, je nach Stand. */
+/** The command that starts the terminal app, depending on the state. */
 export function cliStartCommand(published: boolean = NPM_PUBLISHED): string {
   return published ? CLI_PACKAGE : "node bin/promptprinter.mjs";
 }
 
-/** Mit `--local` ohne `--base-url`: Ollama auf diesem Rechner, über die Chat-Schnittstelle von OpenAI. */
+/** With `--local` without `--base-url`: Ollama on this machine, through OpenAI's chat interface. */
 export const CLI_LOCAL_DEFAULT_BASE_URL = "http://localhost:11434/v1";
 
 /**
- * Der einzige Weg für einen Key mit `--local`: diese Umgebungsvariable. Als Argument landete er im Verlauf der Shell
- * und in der Prozessliste, deshalb kennt das Programm kein Argument dafür.
+ * The only way to give a key with `--local`: this environment variable. As an argument it would end up in the shell history and the
+ * process list, so the program has no argument for it.
  */
 export const CLI_LOCAL_KEY_ENV = "PROMPTPRINTER_API_KEY";
 
-/** Das freie Modell, mit dem das README in cli/ den Weg ohne Konto zeigt. */
+/** The free model the README in cli/ uses to show the way without an account. */
 export const CLI_LOCAL_MODEL = "qwen3";
 
 /**
- * Finn ohne Konto (`--local`): an einem Modell auf dem eigenen Rechner oder an jedem Server mit der Chat-Schnittstelle
- * von OpenAI. Nichts davon geht an PromptPrinter. Der Code kommt aus der Installation oben (cliInstallSteps).
+ * Finn without an account (`--local`): on a model on your own machine or any server with OpenAI's chat interface. None of it goes
+ * to PromptPrinter. The code comes from the installation above (cliInstallSteps).
  */
 export function cliLocalSteps(published: boolean = NPM_PUBLISHED): InstallStep[] {
   const start = `${cliStartCommand(published)} --local`;
@@ -102,7 +102,7 @@ export function cliLocalSteps(published: boolean = NPM_PUBLISHED): InstallStep[]
   ];
 }
 
-/** Was man im Programm tippt. Reihenfolge wie im README des Repos. */
+/** What you type in the program. Same order as in the repo's README. */
 export const CLI_COMMANDS = [
   { command: "/pp <idea>", body: "A new prompt: I ask a quick question, then I write it." },
   {
@@ -115,7 +115,7 @@ export const CLI_COMMANDS = [
   { command: "/an codex", body: "Hands the finished prompt to Codex." },
 ] as const;
 
-/** Die Werkzeuge, die der MCP-Server anbietet (`promptprinter mcp`, stdio). */
+/** The tools the MCP server offers (`promptprinter mcp`, stdio). */
 export const MCP_TOOLS = [
   {
     name: "create_prompt",
@@ -127,7 +127,7 @@ export const MCP_TOOLS = [
 
 export type McpSetup = { claudeCode: string; claudeDesktop: string };
 
-/** Die Einrichtung in Claude Code (ein Befehl) und Claude Desktop (JSON), je nach Stand. */
+/** The setup in Claude Code (one command) and Claude Desktop (JSON), depending on the state. */
 export function mcpSetup(published: boolean = NPM_PUBLISHED): McpSetup {
   if (published) {
     return {

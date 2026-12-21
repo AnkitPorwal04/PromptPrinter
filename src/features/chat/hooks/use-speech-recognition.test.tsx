@@ -2,9 +2,8 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useSpeechRecognition } from "./use-speech-recognition";
 
-// Die Erkennung gegen eine nachgebaute SpeechRecognition, nie gegen ein echtes Mikrofon. Wie im Browser kommt, was
-// nach start() geschieht (ein Fehler, danach das Ende), erst einen Takt später; der Test gibt es je Versuch vor und
-// zählt die Versuche.
+// Recognition against an imitated SpeechRecognition, never against a real microphone. As in the browser, what happens after start()
+// (an error, then the end) comes one tick later; the test prescribes it per attempt and counts the attempts.
 
 type Script = (recognition: FakeRecognition, attempt: number) => void;
 
@@ -35,18 +34,18 @@ class FakeRecognition {
   abort() {
     this.aborted = true;
   }
-  /** Was der Browser nach einem Fehler tut: erst `error`, dann `end`. */
+  /** What the browser does after an error: first `error`, then `end`. */
   fail(error: string) {
     this.onerror?.({ error });
     this.onend?.();
   }
-  /** Das stille Zeitlimit: die Sitzung endet von selbst, ohne Fehler. */
+  /** The silent time limit: the session ends by itself, without an error. */
   end() {
     this.onend?.();
   }
 }
 
-/** Lässt die Takte laufen, in denen ein Neustart käme (die Attrappe antwortet mit setTimeout 0). */
+/** Lets the ticks run in which a restart would come (the stand-in answers with setTimeout 0). */
 const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 30)));
 
 beforeEach(() => {

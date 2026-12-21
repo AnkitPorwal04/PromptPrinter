@@ -8,15 +8,13 @@ import { useCopyToClipboard } from "@/shared/lib/use-copy-to-clipboard";
 import { publicRisks, riskSummary, type ShareStatus } from "@/shared/lib/prompt-share-status";
 import { useT } from "@/shared/i18n/provider";
 
-// Teilen eines gespeicherten Prompts per Link (/shared/<token>, server/prompt-share.ts). Vor dem ersten Teilen
-// fragt ein Dialog nach: der Text wird öffentlich, jeder mit dem Link kann ihn lesen. Findet die Prompt-Prüfung
-// Schlüssel oder persönliche Angaben, steht das im selben Dialog; geprüft werden Titel und Text, denn die Seite unter
-// dem Link zeigt den Titel als Überschrift über dem Text. Ist er geteilt, zeigt die Leiste den Link zum
-// Kopieren und den Knopf zum Widerrufen. Ob er geteilt ist, lädt die aufgeklappte Karte
-// (features/prompts/hooks/use-share-status.ts); die Leiste zeigt diesen Stand und meldet jede Änderung zurück, damit
-// Umbenennen, Bearbeiten und Verlauf nach demselben Stand prüfen. Liess er sich nicht lesen, zeigt die Leiste das und einen Knopf
-// zum Neuladen, nie "privat": ein geteilter Prompt sähe sonst privat aus, und der Link bliebe offen, ohne dass die
-// Person es sieht.
+// Sharing a saved prompt by link (/shared/<token>, server/prompt-share.ts). Before the first share a dialog asks: the text becomes
+// public, anyone with the link can read it. If the prompt check finds keys or personal details, that stands in the same dialog;
+// title and text are checked, because the page under the link shows the title as a heading above the text. Once shared, the bar
+// shows the link to copy and the button to revoke. Whether it is shared is loaded by the unfolded card
+// (features/prompts/hooks/use-share-status.ts); the bar shows that state and reports every change back, so renaming, editing and
+// history check against the same state. If it couldn't be read, the bar says so and shows a reload button, never "private": a
+// shared prompt would otherwise look private, and the link would stay open without the person seeing it.
 
 export function SharePrompt({
   promptId,
@@ -58,7 +56,7 @@ export function SharePrompt({
       return;
     }
     onShareChange({ status: "shared", token });
-    // Der Toast sagt nur "kopiert", wenn die Zwischenablage es angenommen hat (ohne Fokus oder Recht lehnt sie ab).
+    // The toast says "copied" only if the clipboard accepted it (without focus or permission it refuses).
     const copiedLink = await copy(linkFor(token), { quiet: true });
     toast({ title: copiedLink ? t.share.shared : t.share.sharedNotCopied, variant: "success" });
   }
@@ -75,7 +73,7 @@ export function SharePrompt({
     toast({ title: t.share.revoked, variant: "success" });
   }
 
-  // Geprüft wird, was unter dem Link steht: der Titel als Überschrift, darunter der Text.
+  // What is checked is what stands under the link: the title as heading, the text below.
   const risks = confirming ? publicRisks(`${title}\n${content}`) : [];
 
   return (

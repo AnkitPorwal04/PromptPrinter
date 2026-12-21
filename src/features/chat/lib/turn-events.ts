@@ -4,66 +4,64 @@ import { rememberTruncated } from "@/features/chat/lib/truncated-replies";
 import type { TurnAction } from "@/features/chat/lib/turn-state";
 import type { ChatStreamEvent } from "@/shared/lib/chat-stream";
 
-// Die Ereignisse des Antwort-Stroms (shared/lib/chat-stream.ts) und was sie im Zustand eines Zugs bewirken, ein
-// kleiner Handler je Ereignis. Ohne React-Hooks, damit es in Node läuft (turn-events.test.ts).
+// The events of the reply stream (shared/lib/chat-stream.ts) and what they do to a turn's state, one small handler per event.
+// Without React hooks, so it runs in Node (turn-events.test.ts).
 
 type Ref<T> = { current: T };
 
 export type TurnEventDeps = {
   dispatch: Dispatch<TurnAction>;
-  /** `router.refresh()` und `router.replace()` des Next-Routers. */
+  /** `router.refresh()` and `router.replace()` of the Next router. */
   router: { refresh: () => void; replace: (href: string, options: { scroll: boolean }) => void };
-  /** False, sobald der Chat ausgehängt ist: dann darf nichts mehr navigieren. */
+  /** False as soon as the chat is unmounted: then nothing may navigate any more. */
   mounted: Ref<boolean>;
-  /** Die echte Zeilen-ID der Antwort, sobald `done` sie nennt; commitReply liest sie ab (K-2). */
+  /** The reply's real row id as soon as `done` names it; commitReply reads it. */
   pendingAssistantId: Ref<string | null>;
-  /** `done` meldet die Antwort als nicht zu Ende; commitReply liest es ab. */
+  /** `done` reports the reply as incomplete; commitReply reads it. */
   pendingTruncated: Ref<boolean>;
-  /** Die Konversation bei Beginn dieses Zugs, `initialConversationId` des Chats und sein Projekt. */
+  /** The conversation at the start of this turn, the chat's `initialConversationId` and its project. */
   conversationId: string | undefined;
   initialConversationId: string | undefined;
   projectId: string | undefined;
-  /** Die eben optimistisch angehängte Frage (K-2), oder null beim Neu-Erzeugen. */
+  /** The question just appended optimistically, or null when regenerating. */
   optimisticUserMessageId: string | null;
-  /** Der Text der Warnung, wenn die Antwort nicht gespeichert werden konnte. */
+  /** The text of the warning when the reply couldn't be stored. */
   persistFailedMessage: string;
 };
 
 /**
- * Der Handler eines Zugs. `handle` wendet ein Ereignis an, `text` ist der bisher angekommene Antworttext (auch
- * für den Abbruch-Zweig, der ihn braucht). Eine lokale Zeichenkette statt `pending` zurückzulesen: ein
- * setState wirkt nicht sofort, die Schleife braucht auf jedem Durchgang den genauen Stand. `settled` sagt, ob
- * die Route den Zug abgeschlossen hat (`done` oder `error`); ein Strom, der ohne beides endet, ist kein fertiger
- * Zug (#416).
+ * A turn's handler. `handle` applies an event, `text` is the reply text that has arrived so far (also for the abort branch that
+ * needs it). A local string instead of reading `pending` back: a setState doesn't take effect at once, and the loop needs the exact
+ * state on every pass. `settled` says whether the route finished the turn (`done` or `error`); a stream that ends with neither is no
+ * finished turn (#416).
  */
 export function createTurnEventHandler(deps: TurnEventDeps) {
   const { dispatch } = deps;
   let accumulated = "";
   let settled = false;
-  // Eigene Variable statt des conversationId-States als Wache: ein setState wirkt nicht sofort, `done` sähe sonst
-  // weiter den alten Wert und löste router.refresh() ein zweites Mal aus.
+  // Own variable instead of the conversationId state as a guard: a setState doesn't take effect at once, `done` would otherwise still
+  // see the old value and trigger router.refresh() a second time.
   let adoptedId: string | null = null;
-  // Einmal zu Beginn des Zugs entschieden: conversationId ändert sich innerhalb eines Zugs nur durch adopt selbst,
-  // und das fängt Mehrfachaufrufe schon per adoptedId ab.
+  // Decided once at the start of the turn: conversationId changes within a turn only through adopt itself, and that already catches
+  // repeated calls via adoptedId.
   const isFirstTurn = !deps.conversationId && !deps.initialConversationId;
 
   function adopt(id: string) {
     if (adoptedId === id) return;
     adoptedId = id;
-    // Die Route nennt die Konversation beim ersten gespeicherten Zug; sie festzuhalten lässt jeden weiteren Zug an
-    // denselben gespeicherten Chat anhängen, und Seitenleiste und Projekt-Chatliste nehmen sie auf.
+    // The route names the conversation at the first stored turn; holding on to it lets every further turn attach to the same stored
+    // chat, and the sidebar and project chat list pick it up.
     if (!deps.conversationId) deps.router.refresh();
     dispatch({ type: "conversationAdopted", id });
   }
 
-  // Die Konversation kommt seit C-1 schon VOR dem ersten Wort. Hier wird bewusst NICHT navigiert (K-1):
-  // /chats/new und /chats/[id] sind zwei Route-Segmente mit je eigener Server-Component, die Navigation tauschte
-  // die laufende Chat-Instanz aus, und deren Aufräumen bräche den Strom ab, bevor ein Wort steht. Erst `done`
-  // navigiert, NACHDEM completeTurn die Antwort geschrieben hat: ein Remount verliert dann nichts mehr.
+  // The conversation arrives BEFORE the first word. Deliberately NOT navigating here: /chats/new and /chats/[id] are two route
+  // segments, each with its own server component, navigation would swap the running chat instance, and its cleanup would abort the
+  // stream before a word is there. Only `done` navigates, AFTER completeTurn has written the reply: a remount then loses nothing.
   function onMeta(data: Extract<ChatStreamEvent, { event: "meta" }>["data"]) {
     if (data.conversationId) adopt(data.conversationId);
-    // K-2: die Frage gegen ihre echte Zeilen-ID tauschen, lange bevor die Antwort zu strömen beginnt. Sonst bliebe
-    // sie bei ihrer erfundenen ID, und ein späteres Bearbeiten hätte das Problem von "Neu erzeugen" vor dem Fix.
+    // Swap the question for its real row id long before the reply starts to stream. Otherwise it would keep its invented id, and a later
+    // edit would have the problem "Regenerate" had before the fix.
     if (data.userMessageId && deps.optimisticUserMessageId) {
       dispatch({ type: "userMessageIdReplaced", from: deps.optimisticUserMessageId, to: data.userMessageId });
     }
@@ -72,21 +70,21 @@ export function createTurnEventHandler(deps: TurnEventDeps) {
   function onDone(data: Extract<ChatStreamEvent, { event: "done" }>["data"]) {
     const { conversationId: newId, assistantMessageId, persistError, freePromptsLeft, truncated } = data;
     if (freePromptsLeft !== undefined) dispatch({ type: "freePromptsUpdated", left: freePromptsLeft });
-    // K-2: commitReply liest diese ID ab statt eine eigene zu erfinden. Nur gesetzt, wenn die Antwort auch in der
-    // Datenbank steht, sonst gäbe es eine ID, die dropReplacedReply nie fände.
+    // commitReply reads this id instead of inventing its own. Only set if the reply is also in the database, otherwise there would be an
+    // id dropReplacedReply never finds.
     if (assistantMessageId && !persistError) deps.pendingAssistantId.current = assistantMessageId;
     if (truncated) {
       deps.pendingTruncated.current = true;
-      // Vor der Navigation unten: der neu aufgebaute Chat zeigt den Hinweis wieder.
+      // Before the navigation below: the rebuilt chat shows the notice again.
       if (assistantMessageId) rememberTruncated(assistantMessageId);
     }
-    // Es kommt kein Text mehr; das Schreiben holt auf und committet die Nachricht aus seinem eigenen Rückruf.
+    // No more text comes; writing catches up and commits the message from its own callback.
     dispatch({ type: "completed", text: accumulated });
-    // Normalerweise schon durch `meta` erledigt, bleibt als Rückfall für ein verpasstes Ereignis.
+    // Normally already handled by `meta`, stays as a fallback for a missed event.
     if (newId) adopt(newId);
     if (persistError) {
-      // Kein router.replace: completeTurn ist genau hier gescheitert, die Datenbank hat nur die Frage. Ein
-      // Remount lüde die Nachrichten ohne Antwort und verlöre sie sofort statt "beim nächsten Neuladen".
+      // No router.replace: completeTurn failed exactly here, the database has only the question. A remount would load the messages
+      // without a reply and lose it at once instead of "at the next reload".
       dispatch({ type: "persistWarned", message: deps.persistFailedMessage });
     } else if (isFirstTurn && newId && deps.mounted.current) {
       deps.router.replace(

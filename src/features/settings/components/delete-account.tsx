@@ -15,20 +15,20 @@ export function DeleteAccount({ email }: { email: string }) {
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState("");
   const [deleting, setDeleting] = useState(false);
-  // Der Server verlangt eine frische Anmeldung (#132): dann zeigt der Dialog das statt des Eingabefelds.
+  // The server demands a fresh sign-in (#132): the dialog then shows that instead of the input field.
   const [needsReauth, setNeedsReauth] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
 
-  // Jedes Öffnen beginnt mit leerem Feld.
+  // Every opening starts with an empty field.
   useEffect(() => {
     if (!open) return;
     setConfirm("");
     setNeedsReauth(false);
   }, [open]);
 
-  // Wechselt der Dialog zur erneuten Anmeldung, verschwindet das Feld samt dem Fokus: er geht auf den sicheren Knopf.
+  // When the dialog changes to the renewed sign-in, the field disappears together with the focus: it goes to the safe button.
   useEffect(() => {
     if (needsReauth) cancelRef.current?.focus();
   }, [needsReauth]);
@@ -37,7 +37,7 @@ export function DeleteAccount({ email }: { email: string }) {
   const matches = confirm.trim().toLowerCase() === email.trim().toLowerCase();
   const canDelete = matches && !deleting;
 
-  // Gesperrt nur während des Löschens. Beim Abmelden nicht: hängt es, bleiben Escape und der Klick daneben der Ausweg.
+  // Locked only while deleting. Not while signing out: if that hangs, Escape and the click beside remain the way out.
   function close() {
     if (!deleting) setOpen(false);
   }
@@ -57,7 +57,7 @@ export function DeleteAccount({ email }: { email: string }) {
         throw problem;
       }
       // Account + session are gone, hard navigate to a clean public page.
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- gewollt: ganzer Neuaufbau, Konto und Sitzung sind weg
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- intended: full reload, account and session are gone
       window.location.href = "/";
     } catch (err) {
       setDeleting(false);
@@ -69,16 +69,16 @@ export function DeleteAccount({ email }: { email: string }) {
     }
   }
 
-  // Neu anmelden: diese Sitzung beenden (nur hier, andere Geräte bleiben angemeldet) und zur Anmeldung, die
-  // danach wieder in die Einstellungen führt. Die neue Sitzung trägt eine frische Anmeldung.
+  // Sign in again: end this session (only here, other devices stay signed in) and go to the sign-in, which afterwards leads back to
+  // the settings. The new session carries a fresh sign-in.
   async function reauthenticate() {
     setLeaving(true);
     try {
       await createClient().auth.signOut({ scope: "local" });
     } catch {
-      // Scheitert das Abmelden, leitet der Proxy von /login nach /chats/new; der Weg lässt sich wiederholen.
+      // If signing out fails, the proxy redirects from /login to /chats/new; the way can be repeated.
     }
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- gewollt: ganzer Neuaufbau mit frischer Sitzung
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- intended: full reload with a fresh session
     window.location.href = `/login?next=${encodeURIComponent("/settings")}`;
   }
 

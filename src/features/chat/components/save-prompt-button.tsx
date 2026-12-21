@@ -16,22 +16,20 @@ import { useT } from "@/shared/i18n/provider";
 
 type SaveState = "idle" | "choosing" | "saving" | "saved";
 
-// "Prompt speichern" im Ergebnis-Panel des Chats. Geschrieben wird mit dem Browser-Client unter RLS (die Policies von
-// saved_prompts prüfen Konto, Projekt und Chat), ohne API-Route und ohne Modellaufruf.
+// "Save prompt" in the chat's result panel. Writing happens with the browser client under RLS (saved_prompts' policies check
+// account, project and chat), without an API route and without a model call.
 //
-// Neu oder neue Version: Gibt es einen Kandidaten (zuletzt aus diesem Chat gespeichert, sonst der Ursprung aus "Als
-// Ausgangspunkt nutzen"; server/prompt-version-target.ts) mit anderem Text, klappt Speichern zwei Wege auf. "Neue
-// Version" ändert nur den Text des Kandidaten, die Datenbank legt die Version an (Migration 0061); der Titel bleibt.
-// Wurde der Kandidat inzwischen anderswo geändert, schreibt sie nichts (shared/lib/saved-prompt-write.ts).
-// "Neuer Prompt" legt eine Zeile an und vermerkt den Chat (`conversation_id`). Ohne Kandidaten bleibt es ein Klick.
+// New or new version: if there is a candidate (last saved from this chat, otherwise the origin from "Use as starting point";
+// server/prompt-version-target.ts) with a different text, saving unfolds two ways. "New version" changes only the candidate's text,
+// the database creates the version (migration 0061); the title stays. If the candidate was changed elsewhere in the meantime it
+// writes nothing (shared/lib/saved-prompt-write.ts). "New prompt" creates a row and records the chat (`conversation_id`). Without a
+// candidate it stays one click.
 //
-// Ein schon gespeicherter Text (`initiallySaved`) startet und bleibt im Zustand "gespeichert", damit derselbe Prompt
-// nicht doppelt in der Liste landet.
+// An already saved text (`initiallySaved`) starts and stays in the "saved" state, so the same prompt doesn't land in the list twice.
 //
-// Ist der Kandidat per Link geteilt, steht eine neue Version sofort unter dem Link. Findet die Prüfung im Text
-// Schlüssel oder persönliche Angaben, liest Speichern deshalb erst den Stand der Freigabe (shared/lib/prompt-share-status.ts)
-// und fragt bei einem geteilten oder nicht lesbaren Stand in einem Dialog nach, wie Bearbeiten an der Karte. Ein neuer
-// Prompt ist noch nirgends geteilt und fragt nicht.
+// If the candidate is shared by link, a new version is immediately under the link. If the check finds keys or personal details in
+// the text, saving therefore first reads the share state (shared/lib/prompt-share-status.ts) and, for a shared or unreadable state,
+// asks in a dialog, like editing on the card. A new prompt isn't shared anywhere yet and doesn't ask.
 export function SavePromptButton({
   projectId,
   conversationId,
@@ -39,11 +37,11 @@ export function SavePromptButton({
   prompt,
   initiallySaved = false,
 }: {
-  /** Fehlt (oder null) in einem Chat ohne Projekt. */
+  /** Missing (or null) in a chat without a project. */
   projectId?: string | null;
-  /** Der Chat, aus dem gespeichert wird; ein neuer Prompt vermerkt ihn. */
+  /** The chat saved from; a new prompt records it. */
   conversationId?: string | null;
-  /** Wovon Speichern eine neue Version anbietet. */
+  /** What saving offers a new version of. */
   versionTarget?: VersionTarget | null;
   prompt: string;
   initiallySaved?: boolean;
@@ -52,8 +50,8 @@ export function SavePromptButton({
   const router = useRouter();
   const { toast } = useToast();
   const [state, setState] = useState<SaveState>(initiallySaved ? "saved" : "idle");
-  // Die Rückfrage vor einer neuen Version: was gefunden wurde und welcher Stand der Freigabe galt. Der Inhalt bleibt
-  // stehen, solange der Dialog ausblendet; offen ist er nur mit `asking`.
+  // The question before a new version: what was found and which share state applied. The content stays while the dialog fades out;
+  // it is open only with `asking`.
   const [riskCheck, setRiskCheck] = useState<{ risks: PromptRisk[]; share: ShareStatus } | null>(null);
   const [asking, setAsking] = useState(false);
   const choicesId = useId();
@@ -62,7 +60,7 @@ export function SavePromptButton({
   const target = offersNewVersion(versionTarget, prompt) ? versionTarget : null;
   const targetTitle = target ? target.title || derivePromptTitle(target.prompt, t.prompts.fallbackTitle) : "";
 
-  // Aufgeklappt schliessen Escape und ein Klick daneben die Wahl, der Fokus geht an den Knopf zurück.
+  // When unfolded, Escape and a click outside close the choice, focus returns to the button.
   useEffect(() => {
     if (state !== "choosing") return;
     const close = (refocus: boolean) => {
@@ -135,7 +133,7 @@ export function SavePromptButton({
       title: mode === "version" ? fmt(t.chat.versionSaved, { title: targetTitle }) : t.chat.promptSaved,
       variant: "success",
     });
-    // Zähler im Projekt und der Kandidat für das nächste Speichern kommen vom Server.
+    // The count in the project and the candidate for the next save come from the server.
     router.refresh();
   }
 

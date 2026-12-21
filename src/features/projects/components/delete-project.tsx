@@ -44,15 +44,15 @@ export function DeleteProjectButton({
       return;
     }
 
-    // Die Objekte im Speicher kaskadieren nicht mit den Zeilen: die Pfade jetzt einsammeln, solange es die Zeilen
-    // gibt, und die Objekte erst nach dem gelungenen Löschen des Projekts entfernen. Scheitert das Löschen, bleibt das
-    // Projekt samt Dateien, statt Zeilen zu behalten, deren Dateien schon weg sind. user_id neben project_id wie überall.
+    // The objects in storage don't cascade with the rows: collect the paths now, while the rows exist, and remove the objects only
+    // after the project was deleted successfully. If the delete fails, the project stays with its files, instead of keeping rows whose
+    // files are already gone. user_id next to project_id as everywhere.
     const { data: files, error: filesError } = await supabase
       .from("project_files")
       .select("storage_path")
       .eq("project_id", projectId)
       .eq("user_id", user.id);
-    // Ohne die Pfade blieben alle Dateien des Projekts für immer im Bucket: lieber gar nicht löschen.
+    // Without the paths all of the project's files would stay in the bucket forever: better not to delete at all.
     if (filesError) {
       setDeleting(false);
       toast({
@@ -63,12 +63,11 @@ export function DeleteProjectButton({
       return;
     }
     const filePaths = (files ?? []).map((f) => f.storage_path);
-    // Dasselbe für die Anhänge der Chats dieses Projekts.
+    // The same for the attachments of this project's chats.
     const attachmentPaths = await attachmentPathsOfProject(supabase, user.id, projectId);
 
-    // Explizites user_id neben RLS, wie ueberall sonst (CLAUDE.mds
-    // Defense-in-depth-Standard): `user` liegt hier ohnehin schon vor, es
-    // kostet also nichts. saved_prompts, chats und project_files kaskadieren weg.
+    // Explicit user_id next to RLS, as everywhere else (defense in depth): `user` is already at hand here, so it costs nothing.
+    // saved_prompts, chats and project_files cascade away.
     const { error } = await supabase
       .from("projects")
       .delete()

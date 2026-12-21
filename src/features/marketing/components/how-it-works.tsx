@@ -21,13 +21,12 @@ const HowItWorksSpine = dynamic(
   { ssr: false }
 );
 
-// GSAP lädt erst, wenn die Schrittleiste auf 600 px an den sichtbaren Bereich herankommt, nicht beim Hydrieren
-// der Startseite: dort kostet es auf dem Handy Download und Hauptthread, genau während die Seite bedienbar
-// werden soll. Die Linie zeichnet sich ab "top 80%" (how-it-works-spine.tsx), 600 px Vorlauf reichen, damit
-// sie schon steht, wenn sie anfängt.
+// GSAP loads only when the step bar comes within 600 px of the visible area, not when the landing page hydrates: there it costs
+// download and main thread on a phone, exactly while the page should become usable. The line draws from "top 80%"
+// (how-it-works-spine.tsx), 600 px of run-up is enough for it to stand already when it starts.
 export const SPINE_MARGIN = "600px 0px";
 
-/** Versatz des Pulses je Schritt in Sekunden, damit die drei Knoten nicht im Gleichtakt pulsieren. */
+/** Offset of the pulse per step in seconds, so the three nodes don't pulse in lockstep. */
 export const PULSE_STAGGER_S = 0.45;
 
 // In place of NoteMage's leaves (a forest motif that doesn't fit a dolphin's
@@ -42,7 +41,7 @@ const FLOATERS: FloaterSpec[] = [
   { kind: "star", top: "93%", left: "80%", size: 9, delay: 0.4, duration: 3.1 },
 ];
 
-/** Der leuchtende Knoten eines Schritts, über der Linie. */
+/** A step's glowing node, above the line. */
 function StepNode({
   Icon,
   index,
@@ -55,9 +54,8 @@ function StepNode({
   nodeRef: (node: HTMLDivElement | null) => void;
 }) {
   return (
-    // Reine Dekoration, deshalb nicht in der Tab-Reihenfolge. Ohne eigenes tabIndex setzt framer-motion bei
-    // `whileTap` selbst eines, unter reduced-motion also nur auf dem Server: dann liefern Server und Browser
-    // verschiedenes HTML.
+    // Pure decoration, so not in the tab order. Without its own tabIndex framer-motion sets one itself at `whileTap`, under
+    // reduced-motion therefore only on the server: then server and browser deliver different HTML.
     <m.div
       ref={nodeRef}
       tabIndex={-1}
@@ -66,11 +64,7 @@ function StepNode({
       transition={{ type: "spring", stiffness: 320, damping: 18 }}
       className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-accent/40 bg-surface-raised shadow-[0_0_0_1px_hsl(var(--accent)/0.12),0_0_22px_3px_hsl(var(--accent)/0.28)] md:h-12 md:w-12"
     >
-      {/* Pulsing glow ring, a slow radar ping, staggered per step
-          so the three nodes don't pulse in lockstep. Bewegt per CSS (`.finn-pulse` in
-          app/globals.css), im Compositor statt je Bild in JavaScript. Immer gerendert und
-          unter reduced-motion per CSS versteckt: so liefern Server und Browser dasselbe
-          HTML, ein Rendern nur ohne reduzierte Bewegung ergäbe React-Fehler #418. */}
+      {/* Pulsing glow ring, a slow radar ping, staggered per step so the three nodes don't pulse in lockstep. Moved by CSS (`.finn-pulse` in app/globals.css), in the compositor instead of per frame in JavaScript. Always rendered and hidden by CSS under reduced-motion: that way server and browser deliver the same HTML, rendering it only without reduced motion would give React error #418. */}
       <span
         aria-hidden
         className="finn-pulse absolute inset-0 rounded-full bg-accent/25"
@@ -180,12 +174,7 @@ export function HowItWorks() {
         </StaggerChildren>
       </div>
 
-      {/* Bewusst kein vierter Schritt: die drei Schritte sind das Versprechen, der
-          Key ist die einmalige Einrichtung nach den drei Gratis-Prompts (#126). Ehrlich
-          gesagt, bevor jemand im Chat davon überrascht wird. Der zweite Absatz nennt den
-          dritten Weg zu einem Modell: PromptPrinter selbst betreiben, mit einem freien
-          Modell auf dem eigenen Rechner. Er gehört zum Key, weil er dieselbe Frage
-          beantwortet (womit rede ich?), deshalb in derselben Karte statt in einer eigenen. */}
+      {/* Deliberately no fourth step: the three steps are the promise, the key is the one-time setup after the three free prompts. Said honestly before anyone is surprised by it in the chat. The second paragraph names the third way to a model: running PromptPrinter yourself, with a free model on your own machine. It belongs with the key because it answers the same question (what do I talk to?), so it sits in the same card instead of its own. */}
       <FadeIn>
         <div className="relative z-10 mx-auto mt-10 max-w-3xl space-y-3 rounded-2xl border border-dashed border-border px-5 py-4 md:px-6">
           <div className="flex items-start gap-3 md:gap-4">

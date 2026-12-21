@@ -18,9 +18,9 @@ import {
   withPngChunks,
 } from "@tests/support/test-images";
 
-// Die Bilder unter tests/support/images/ hat sharp erzeugt (libvips), nicht dieser Code: plain.* und gps.* tragen
-// dieselben Pixel, gps.* dazu Gerät und Aufnahmeort. Dass die bereinigten Dateien sich dekodieren lassen und Pixel für
-// Pixel gleich bleiben, ist mit sharp nachgeprüft; hier steht, was an Bytes übrig bleibt.
+// The images under tests/support/images/ were made by sharp (libvips), not by this code: plain.* and gps.* carry the same pixels,
+// gps.* plus device and location. That the cleaned files can be decoded and stay identical pixel for pixel was re-checked with
+// sharp; here is what remains in bytes.
 
 const APP1 = 0xe1;
 const APP2 = 0xe2;
@@ -77,7 +77,7 @@ describe("stripImageMetadata: JPEG", () => {
     expectNoMetadata(clean);
     const app1 = jpegSegments(clean).filter((s) => s.marker === APP1);
     expect(app1).toHaveLength(1);
-    expect(app1[0].payload.length).toBe(6 + 26); // "Exif\0\0", TIFF-Kopf, ein IFD mit einem Eintrag
+    expect(app1[0].payload.length).toBe(6 + 26); // "Exif\0\0", TIFF header, one IFD with one entry
     expect(orientationOf(app1[0].payload)).toBe(6);
     const icc = (bytes: Buffer) => jpegSegments(bytes).filter((s) => s.marker === APP2).map((s) => s.payload);
     expect(icc(clean)).toEqual(icc(rotated));
@@ -126,7 +126,7 @@ describe("stripImageMetadata: JPEG", () => {
 
   it("liest Neustart-Marker und Füllbytes in den Bilddaten als Teil der Daten", () => {
     const plain = testImage("plain.jpg");
-    const end = plain.length - 2; // vor EOI
+    const end = plain.length - 2; // before EOI
     const withRestart = Buffer.concat([plain.subarray(0, end), Buffer.from([0xff, 0xd3, 0x12, 0xff, 0xff]), plain.subarray(end)]);
     expect(stripped(withRestart).equals(withRestart)).toBe(true);
   });
@@ -134,13 +134,13 @@ describe("stripImageMetadata: JPEG", () => {
   it("gibt null für alles, was sich nicht vollständig zerlegen lässt", () => {
     const plain = testImage("plain.jpg");
     const brokenLength = Buffer.from(plain);
-    brokenLength.writeUInt16BE(0xfff0, 4); // das erste Segment reicht über das Ende hinaus
+    brokenLength.writeUInt16BE(0xfff0, 4); // the first segment reaches beyond the end
     const broken = [
-      plain.subarray(0, plain.length - 2), // ohne EOI
-      plain.subarray(0, 40), // mitten im Kopf abgeschnitten
+      plain.subarray(0, plain.length - 2), // without EOI
+      plain.subarray(0, 40), // cut off in the middle of the header
       brokenLength,
-      Buffer.concat([plain.subarray(0, 2), ascii("xx"), plain.subarray(2)]), // kein Marker nach SOI
-      Buffer.from([0xff, 0xd8, 0xff, 0xd9]), // Ende ohne Bild
+      Buffer.concat([plain.subarray(0, 2), ascii("xx"), plain.subarray(2)]), // no marker after SOI
+      Buffer.from([0xff, 0xd8, 0xff, 0xd9]), // end without an image
       Buffer.from([0xff, 0xd8, 0xff]),
     ];
     for (const bytes of broken) expect(stripImageMetadata(bytes)).toBeNull();
@@ -193,15 +193,15 @@ describe("stripImageMetadata: PNG", () => {
     const plain = testImage("plain.png");
     const iend = plain.length - 12;
     const lyingLength = Buffer.from(plain);
-    lyingLength.writeUInt32BE(0x7fffffff, 8); // IHDR behauptet eine Länge über das Ende hinaus
+    lyingLength.writeUInt32BE(0x7fffffff, 8); // IHDR claims a length beyond the end
     const badType = Buffer.from(plain);
     badType.write("IH1R", 12, "latin1");
     const broken = [
-      plain.subarray(0, iend), // ohne IEND
+      plain.subarray(0, iend), // without IEND
       lyingLength,
       badType,
-      withPngChunks(plain, pngChunk("ab1c", Buffer.from([1]))), // ein Typ aus mehr als Buchstaben
-      Buffer.concat([plain.subarray(0, 8), plain.subarray(8 + 12 + 13)]), // erster Chunk nicht IHDR
+      withPngChunks(plain, pngChunk("ab1c", Buffer.from([1]))), // a type of more than letters
+      Buffer.concat([plain.subarray(0, 8), plain.subarray(8 + 12 + 13)]), // first chunk is not IHDR
     ];
     for (const bytes of broken) expect(stripImageMetadata(bytes)).toBeNull();
   });
@@ -267,13 +267,13 @@ describe("stripImageMetadata: WebP", () => {
   it("gibt null für alles, was sich nicht vollständig zerlegen lässt", () => {
     const plain = testImage("plain.webp");
     const tooLong = Buffer.from(plain);
-    tooLong.writeUInt32LE(plain.length, 4); // RIFF behauptet acht Bytes mehr, als da sind
+    tooLong.writeUInt32LE(plain.length, 4); // RIFF claims eight bytes more than there are
     const broken = [
       tooLong,
-      webpOf(riffChunk("EXIF", ascii("TestCam"))), // kein Bild vorn
+      webpOf(riffChunk("EXIF", ascii("TestCam"))), // no image in front
       webpOf(),
-      webpOf(riffChunk("VP8X", Buffer.alloc(4))), // Kopf zu kurz
-      plain.subarray(0, plain.length - 4), // mitten im Chunk abgeschnitten
+      webpOf(riffChunk("VP8X", Buffer.alloc(4))), // header too short
+      plain.subarray(0, plain.length - 4), // cut off in the middle of a chunk
     ];
     for (const bytes of broken) expect(stripImageMetadata(bytes)).toBeNull();
   });

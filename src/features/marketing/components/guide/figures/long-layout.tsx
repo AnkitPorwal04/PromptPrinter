@@ -1,7 +1,7 @@
 import { FileText } from "lucide-react";
 import { Figure } from "@/features/marketing/components/guide/guide-blocks";
 
-// Der Aufbau eines langen Prompts von oben nach unten: erst das Material, dann die Anweisungen, am Ende die Frage.
+// The structure of a long prompt from top to bottom: material first, then the instructions, the question at the end.
 
 const DOCUMENTS = ['<document name="offer-a">', '<document name="offer-b">', '<document name="minutes">'];
 

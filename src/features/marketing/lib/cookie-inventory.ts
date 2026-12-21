@@ -1,36 +1,30 @@
 /**
- * Alles, was PromptPrinter selbst im Browser speichert. Quelle für die Seite
- * /cookies und für den Guard `tests/guards/cookie-inventory.test.ts`, der
- * scheitert, sobald der Code ein Cookie oder einen localStorage-Schlüssel
- * schreibt, der hier nicht steht.
+ * Everything PromptPrinter itself stores in the browser. Source for the /cookies page and for the guard
+ * `tests/guards/cookie-inventory.test.ts`, which fails as soon as the code writes a cookie or a localStorage key that isn't listed
+ * here.
  *
- * Der Guard ist der Grund, warum das eine Datei ist und kein Fliesstext in der
- * Seite: eine Cookie-Richtlinie, die ein neues Cookie verschweigt, ist nach
- * Art. 45c FMG eine unvollständige Information, und das fällt niemandem auf,
- * bis es jemand im Browser nachzählt.
+ * The guard is the reason this is a file and not running text in the page: a cookie policy that omits a new cookie is incomplete
+ * information under Art. 45c FMG, and nobody notices until someone counts in the browser.
  *
- * Stand 28.09.2026, gegen den Code und die Live-Seite geprüft: öffentliche
- * Seiten setzen für nicht angemeldete Besucher gar nichts (auch kein
- * localStorage), die Einträge unten entstehen erst in der App bzw. beim
- * Anmelden.
+ * Checked against the code and the live site: public pages set nothing at all for signed-out visitors (not even localStorage), the
+ * entries below only arise in the app or on sign-in.
  */
 export type StorageEntry = {
-  /** Name, wie ihn der Browser in den Entwicklerwerkzeugen zeigt. */
+  /** Name as the browser shows it in the developer tools. */
   name: string;
   kind: "Cookie" | "Local storage (localStorage)";
-  /** Wer den Eintrag setzt. */
+  /** Who sets the entry. */
   setBy: string;
   purpose: string;
-  /** Wann der Eintrag überhaupt entsteht. */
+  /** When the entry arises at all. */
   when: string;
   duration: string;
 };
 
 export const FIRST_PARTY_STORAGE: StorageEntry[] = [
   {
-    // Name kommt von @supabase/ssr: `sb-<Projekt-Referenz>-auth-token`, bei
-    // grossen Sitzungen in `.0`, `.1` … aufgeteilt. maxAge ist der
-    // Bibliotheks-Standard (400 Tage), siehe server/supabase/cookie-options.ts.
+    // Name comes from @supabase/ssr: `sb-<project reference>-auth-token`, split into `.0`, `.1` … for large sessions. maxAge is the
+    // library default (400 days), see server/supabase/cookie-options.ts.
     name: "sb-…-auth-token",
     kind: "Cookie",
     setBy: "PromptPrinter, through our sign-in service Supabase",
@@ -41,8 +35,7 @@ export const FIRST_PARTY_STORAGE: StorageEntry[] = [
       "Until you sign out, at most 400 days. For large sessions, it is split into several parts ending in .0, .1 and so on.",
   },
   {
-    // PKCE: supabase-js legt `${storageKey}-code-verifier` an und entfernt es
-    // beim Code-Tausch in /auth/callback wieder.
+    // PKCE: supabase-js creates `${storageKey}-code-verifier` and removes it again on the code exchange in /auth/callback.
     name: "sb-…-auth-token-code-verifier",
     kind: "Cookie",
     setBy: "PromptPrinter, through our sign-in service Supabase",
@@ -69,9 +62,8 @@ export const FIRST_PARTY_STORAGE: StorageEntry[] = [
     duration: "1 year.",
   },
   {
-    // shared/i18n/locales.ts (LOCALE_COOKIE). Gesetzt von der Sprachwahl
-    // (use-change-locale.ts) und, auf einem neuen Gerät, vom I18nProvider,
-    // wenn die Sprache aus dem Profil kam.
+    // shared/i18n/locales.ts (LOCALE_COOKIE). Set by the language choice (use-change-locale.ts) and, on a new device, by the I18nProvider
+    // when the language came from the profile.
     name: "pp-locale",
     kind: "Cookie",
     setBy: "PromptPrinter",
@@ -81,8 +73,7 @@ export const FIRST_PARTY_STORAGE: StorageEntry[] = [
     duration: "1 year.",
   },
   {
-    // features/chat/hooks/use-voice-consent.ts. Der Wert ist die Fassung des
-    // Hinweises, damit ein geänderter Hinweis neu gefragt wird.
+    // features/chat/hooks/use-voice-consent.ts. The value is the version of the notice, so a changed notice is asked again.
     name: "pp-voice-consent",
     kind: "Local storage (localStorage)",
     setBy: "PromptPrinter",
@@ -92,7 +83,7 @@ export const FIRST_PARTY_STORAGE: StorageEntry[] = [
     duration: "Until you withdraw your consent in voice mode or delete the entry in your browser.",
   },
   {
-    // next-themes' Standard-storageKey, (app)/layout.tsx setzt keinen eigenen.
+    // next-themes' default storageKey, (app)/layout.tsx sets none of its own.
     name: "theme",
     kind: "Local storage (localStorage)",
     setBy: "PromptPrinter",

@@ -3,14 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SettingsWorkspace } from "./settings-workspace";
 
-// Charakterisierungstests (Betriebs-Audit, Folgesitzung 2026-10-07, Teil E): halten die Einstellungsseite
-// fest, BEVOR settings-workspace.tsx unter die 400-Zeilen-Grenze zerlegt wird (SettingsCard, Field und
-// InfoRow in eine eigene Datei). Sie rufen nur die öffentliche Fläche (<SettingsWorkspace>) und müssen
-// vor und nach dem Schnitt unverändert laufen.
+// Characterisation tests: they pin the settings page BEFORE settings-workspace.tsx is split below the 400-line limit (SettingsCard,
+// Field and InfoRow into a file of their own). They call only the public surface (<SettingsWorkspace>) and must run unchanged
+// before and after the cut.
 //
-// Die sechs eigenständigen Karten-Inhalte (Erscheinungsbild, Sprache, API-Keys, Passwort, Export, Konto
-// löschen) haben eigene Tests und sind hier Attrappen; framer-motion ist zu einfachen Elementen vereinfacht,
-// damit das Ein- und Ausblenden der Speicherleiste ohne Animation prüfbar ist.
+// The six standalone card contents (appearance, language, API keys, password, export, delete account) have tests of their own and
+// are stand-ins here; framer-motion is reduced to plain elements so the save bar's fade in and out can be checked without animation.
 
 const refresh = vi.fn();
 const toast = vi.fn();
@@ -128,7 +126,7 @@ describe("Karten", () => {
       "Deine Daten",
       "Gefahrenzone",
     ]);
-    // "Über mich" steht als eigene Karte zwischen Workspace und Sprache (about-me.test.tsx prüft sie selbst).
+    // "About me" stands as a card of its own between workspace and language (about-me.test.tsx checks it itself).
     expect(screen.getByTestId("about-me")).toBeInTheDocument();
     for (const hint of [
       "Wie du in deinem Workspace erscheinst.",
@@ -170,8 +168,8 @@ describe("Karten", () => {
     expect(screen.getByTestId("zai-consent")).toHaveAttribute("data-at", "2026-10-17T10:00:00.000Z");
   });
 
-  // #153: die Karte "Übermittlung an Z.ai" gehört nur dorthin, wo der Server-Key läuft. Ein Free-Konto
-  // mit eigenem Key schickt nichts an Z.ai und soll dafür keine Zustimmung erteilen.
+  // #153: the card "Transfer to Z.ai" belongs only where the server key runs. A free account with its own key sends nothing to Z.ai
+  // and shouldn't give a consent for it.
   describe("Karte Übermittlung an Z.ai", () => {
     it("fehlt für ein Free-Konto ohne frühere Zustimmung", () => {
       const { container } = renderIt({ plan: "free" });
@@ -228,14 +226,14 @@ describe("Profil und Workspace", () => {
     expect(screen.getByText("Email")).toBeInTheDocument();
   });
 
-  // #155: die Adresse lässt sich nicht selbst ändern (das bräuchte eine Bestätigung, die dieser Dienst nicht
-  // verschickt). Wer sie verliert, sieht neben dem gesperrten Feld den Weg über das Kontaktformular.
+  // #155: the address can't be changed by oneself (that would need a confirmation this service doesn't send). Whoever loses it sees
+  // the way through the contact form beside the locked field.
   it("zeigt neben der gesperrten E-Mail-Adresse den Weg zur Änderung über das Kontaktformular", () => {
     renderIt();
     const link = screen.getByRole("link", { name: "Schreib mir über das Kontaktformular." });
     expect(link).toHaveAttribute("href", "/contact");
     expect(link.closest("p")).toHaveTextContent("Andere Adresse nötig?");
-    // Ein Eingabefeld für die Adresse gibt es nicht: nur der Anzeigename ist ein Textfeld im Profil.
+    // There is no input field for the address: only the display name is a text field in the profile.
     expect(screen.queryByLabelText("Email")).not.toBeInTheDocument();
   });
 
@@ -269,7 +267,7 @@ describe("Profil und Workspace", () => {
     expect(rows).toHaveLength(2);
     expect(within(rows[0] as HTMLElement).getByText("Rolle")).toBeInTheDocument();
     expect(within(rows[1] as HTMLElement).getByText("Mitglied seit")).toBeInTheDocument();
-    // Field: Beschriftung als Text über dem Eingabefeld, nicht als <label>
+    // Field: label as text above the input field, not as a <label>
     expect(screen.getByText("Anzeigename", { selector: "span" })).toBeInTheDocument();
   });
 });
@@ -429,15 +427,15 @@ describe("Sprung zu einem Anker (/settings#api-keys)", () => {
     expect(scrollIntoView).not.toHaveBeenCalled();
     first.unmount();
 
-    // Ein Ziel, das den Abbau der Seite überlebt (sonst fände der Sprung nach dem Abbau ohnehin nichts):
-    // nur das Abbrechen des ausstehenden Bildes verhindert dann den Sprung.
+    // A target that survives the page's teardown (otherwise the jump after the teardown would find nothing anyway): only cancelling
+    // the pending frame then prevents the jump.
     const survivor = document.createElement("div");
     survivor.id = "api-keys";
     document.body.appendChild(survivor);
     try {
       window.history.replaceState(null, "", "/settings#api-keys");
       const second = renderIt();
-      second.unmount(); // vor dem nächsten Bild
+      second.unmount(); // before the next frame
       act(() => {
         vi.advanceTimersByTime(50);
       });
