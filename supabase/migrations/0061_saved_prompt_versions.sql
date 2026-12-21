@@ -1,70 +1,62 @@
--- PromptPrinter — Versionen gespeicherter Prompts
--- Run AFTER 0060_byok_writes_server_only.sql. Kein laufender Code liest die neuen Spalten oder die neue Tabelle;
--- der Code, der sie nutzt, kommt erst, wenn diese Migration auf Produktion liegt.
+-- PromptPrinter — versions of saved prompts
+-- Run AFTER 0060_byok_writes_server_only.sql. No running code reads the new columns or the new table; the code that uses them
+-- comes only once this migration lies on production.
 --
--- AKTUELLE FASSUNG UND VERLAUF: saved_prompts.outputs bleibt die aktuelle Fassung. Alles, was einen gespeicherten
--- Prompt liest (Liste, Teilen, Export für Entwickler, api/cli/prompts für CLI und MCP), läuft unverändert. Der Verlauf
--- steht in saved_prompt_versions, je Version ein vollständiger Schnappschuss des Texts (outputs->>'prompt'), kein Diff.
+-- CURRENT VERSION AND HISTORY: saved_prompts.outputs stays the current version. Everything that reads a saved prompt (list,
+-- sharing, export for developers, api/cli/prompts for CLI and MCP) runs unchanged. The history stands in saved_prompt_versions,
+-- one complete snapshot of the text (outputs->>'prompt') per version, no diff.
 --
--- WER SCHREIBT: nur die Datenbank. Ein Trigger hängt nach jedem Einfügen eines Prompts und nach jeder Änderung seines
--- Texts eine Version an; Umbenennen (nur outputs.title) und ein Update mit demselben Text legen keine an. So gibt es
--- keinen Weg, den Text ohne Version zu ändern, und niemand fälscht eine Version: authenticated und service_role dürfen
--- die Tabelle nur lesen, schreiben kann nur der Trigger (security definer, Eigentümer der Tabelle). Wiederherstellen
--- schreibt den alten Text als aktuelle Fassung zurück, der Trigger legt ihn als neueste Version an. Eine Version
--- verschwindet nur mit ihrem Prompt oder dem Konto (Fremdschlüssel).
+-- WHO WRITES: only the database. A trigger appends a version after every insert of a prompt and after every change of its text;
+-- renaming (only outputs.title) and an update with the same text create none. So there is no way to change the text without a
+-- version, and nobody forges a version: authenticated and service_role may only read the table, only the trigger can write
+-- (security definer, owner of the table). Restoring writes the old text back as the current version, the trigger creates it as
+-- the newest version. A version disappears only with its prompt or the account (foreign key).
 --
--- NUMMER: höchste Nummer des Prompts plus eins. Ein Update sperrt die Zeile in saved_prompts bis zum Commit; ein
--- zweites Update desselben Prompts wartet und zählt danach mit frischem Snapshot. unique (prompt_id, version) fängt
--- den Rest ab.
+-- NUMBER: the prompt's highest number plus one. An update locks the row in saved_prompts until commit; a second update of the
+-- same prompt waits and then counts with a fresh snapshot. unique (prompt_id, version) catches the rest.
 --
--- GRENZE JE KONTO: 20 000 Versionen und 40 MiB, gezählt von enforce_account_ceiling aus 0051 (Zeilen und
--- pg_column_size). Keine Grenze je Prompt, gelöscht wird nichts. Reisst eine Änderung die Grenze, scheitert die ganze
--- Änderung des Prompts (P0001), der Text bleibt beim alten. Dieselben Zahlen in ACCOUNT_CEILINGS
--- (src/shared/lib/plans.ts), tests/guards/account-ceilings.test.ts hält beide gleich.
+-- LIMIT PER ACCOUNT: 20,000 versions and 40 MiB, counted by enforce_account_ceiling from 0051 (rows and pg_column_size). No
+-- limit per prompt, nothing is deleted. If a change breaks the limit, the whole change of the prompt fails (P0001), the text
+-- stays at the old one. The same numbers in ACCOUNT_CEILINGS (src/shared/lib/plans.ts), tests/guards/account-ceilings.test.ts keeps both equal.
 --
--- CHAT AM PROMPT, URSPRUNG AM CHAT: saved_prompts.conversation_id ist der Chat, aus dem gespeichert wurde;
--- conversations.source_prompt_id der Prompt, aus dem ein Chat mit "Als Ausgangspunkt nutzen" entstand. Daran erkennt
--- Speichern, dass es eine neue Version sein kann. Beide Spalten prüfen in der Policy den Eigentümer der Elternzeile
--- wie 0051: ein Fremdschlüssel prüft ohne RLS, sonst zeigte eine eigene Zeile auf einen fremden Chat oder Prompt.
--- Die Update-Policy von saved_prompts prüft mit, weil der lokale Stack authenticated die ganze Tabelle ändern lässt
--- (Standardrechte von Supabase), nicht nur outputs wie das Spaltenrecht aus 0026.
+-- CHAT ON THE PROMPT, ORIGIN ON THE CHAT: saved_prompts.conversation_id is the chat saved from; conversations.source_prompt_id
+-- the prompt a chat arose from with "Use as starting point". Saving recognises from this that it can be a new version. Both
+-- columns check the parent row's owner in the policy like 0051: a foreign key checks without RLS, otherwise an own row would
+-- point to a foreign chat or prompt. The update policy of saved_prompts checks too, because the local stack lets authenticated
+-- change the whole table (Supabase default rights), not only outputs like the column right from 0026.
 --
--- LÖSCHEN: ein gelöschter Chat leert saved_prompts.conversation_id, ein gelöschter Prompt conversations.source_prompt_id
--- (on delete set null). Das Leeren durch die Datenbank ist keine Aktivität im Chat: conversations_updated_at setzt
--- updated_at dann nicht neu, sonst sprängen alle Chats eines gelöschten Prompts an den Anfang der Liste.
+-- DELETING: a deleted chat empties saved_prompts.conversation_id, a deleted prompt conversations.source_prompt_id (on delete set
+-- null). Emptying by the database is no activity in the chat: conversations_updated_at doesn't reset updated_at then, otherwise all chats of a deleted prompt would jump to the top of the list.
 --
--- BESTAND: jeder vorhandene Prompt bekommt Version 1 mit seinem heutigen Text und seinem created_at, sonst hätte ein
--- alter Prompt keinen Anfang im Verlauf.
+-- EXISTING DATA: every existing prompt gets version 1 with its current text and its created_at, otherwise an old prompt would have no start in the history.
 --
--- Rückgängig (die Policies stehen danach wie in 0035, 0049 und 0051):
+-- Undo (the policies then stand as in 0035, 0049 and 0051):
 --   drop trigger if exists saved_prompts_version_log_insert on public.saved_prompts;
 --   drop trigger if exists saved_prompts_version_log_update on public.saved_prompts;
 --   drop function if exists public.log_saved_prompt_versions();
 --   drop table if exists public.saved_prompt_versions;
 --   alter table public.conversations drop column if exists source_prompt_id;
 --   alter table public.saved_prompts drop column if exists conversation_id;
---   conversations_updated_at ohne when-Bedingung neu anlegen (0009).
+--   re-create conversations_updated_at without the when condition (0009).
 --
--- Wiederholbar: Spalten, Tabelle und Indizes mit if not exists, Policies und Trigger werden vorher entfernt, der
--- Bestand nur für Prompts ohne Version eingefügt.
+-- Repeatable: columns, table and indexes with if not exists, policies and triggers are removed beforehand, the existing data is inserted only for prompts without a version.
 
--- ─── Chat am Prompt, Ursprung am Chat ──────────────────────────────────────
+-- ─── Chat on the prompt, origin on the chat ────────────────────────────────
 alter table public.saved_prompts
   add column if not exists conversation_id uuid references public.conversations (id) on delete set null;
 
 alter table public.conversations
   add column if not exists source_prompt_id uuid references public.saved_prompts (id) on delete set null;
 
--- Für das Leeren beim Löschen und für die Suche nach dem zuletzt im Chat gespeicherten Prompt. Die meisten Zeilen
--- haben keinen Wert, deshalb nur die mit.
+-- For emptying on delete and for finding the prompt last saved in the chat. Most rows have no value, so only those with one.
 create index if not exists saved_prompts_conversation_idx
   on public.saved_prompts (conversation_id) where conversation_id is not null;
 
 create index if not exists conversations_source_prompt_idx
   on public.conversations (source_prompt_id) where source_prompt_id is not null;
 
--- ─── Eigentümer der Elternzeile ────────────────────────────────────────────
--- Projekt-Prüfung wie 0035, Chat-Prüfung neu. Die Spalten sind qualifiziert, damit sie nicht an die Unterabfrage binden.
+-- ─── Owner of the parent row ───────────────────────────────────────────────
+-- Project check as 0035, chat check new. The columns are qualified so they don't bind to the subquery.
 drop policy if exists saved_prompts_owner_insert on public.saved_prompts;
 create policy saved_prompts_owner_insert on public.saved_prompts
   for insert with check (
@@ -120,16 +112,15 @@ create policy conversations_owner on public.conversations
     )
   );
 
--- ─── updated_at nur bei Aktivität im Chat ──────────────────────────────────
+-- ─── updated_at only on activity in the chat ───────────────────────────────
 drop trigger if exists conversations_updated_at on public.conversations;
 create trigger conversations_updated_at before update on public.conversations
   for each row
   when (old.source_prompt_id is not distinct from new.source_prompt_id)
   execute function public.set_updated_at();
 
--- ─── Verlauf ───────────────────────────────────────────────────────────────
--- Grösse wie outputs (0021). Der zusammengesetzte Fremdschlüssel (Ziel saved_prompts_id_user_key aus 0057) hält fest,
--- dass eine Version demselben Konto gehört wie ihr Prompt.
+-- ─── History ───────────────────────────────────────────────────────────────
+-- Size as outputs (0021). The composite foreign key (target saved_prompts_id_user_key from 0057) enforces that a version belongs to the same account as its prompt.
 create table if not exists public.saved_prompt_versions (
   id uuid primary key default gen_random_uuid(),
   prompt_id uuid not null,
@@ -144,7 +135,7 @@ create table if not exists public.saved_prompt_versions (
     references public.saved_prompts (id, user_id) on delete cascade
 );
 
--- Für die Grenze je Konto und den Export des Kontos. Die Versionen eines Prompts findet der eindeutige Index oben.
+-- For the per-account limit and the account's export. A prompt's versions are found by the unique index above.
 create index if not exists saved_prompt_versions_user_idx on public.saved_prompt_versions (user_id);
 
 alter table public.saved_prompt_versions enable row level security;
@@ -154,20 +145,18 @@ create policy saved_prompt_versions_owner_select on public.saved_prompt_versions
   for select to authenticated
   using ((select auth.uid()) = user_id);
 
--- Nur lesen, für alle Rollen ausser dem Eigentümer: anon nichts, authenticated die eigenen Zeilen (Policy oben),
--- service_role alles zum Lesen (Export des Kontos). Kein insert, update oder delete, auch nicht für den Server.
+-- Read only, for all roles except the owner: anon nothing, authenticated their own rows (policy above), service_role everything for reading (account export). No insert, update or delete, not even for the server.
 revoke all on public.saved_prompt_versions from anon, authenticated, service_role;
 grant select on public.saved_prompt_versions to authenticated, service_role;
 
--- ─── Versionen anlegen ─────────────────────────────────────────────────────
--- Ein Trigger je Befehl: ein Befehl mit vielen Zeilen schreibt seine Versionen in einem Einfügen, die Grenze zählt
--- einmal. security definer, weil sonst niemand schreiben dürfte; search_path leer wie jede Funktion seit 0003.
+-- ─── Creating versions ─────────────────────────────────────────────────────
+-- One trigger per statement: a statement with many rows writes its versions in one insert, the limit counts once. security
+-- definer, because otherwise nobody could write; search_path empty like every function since 0003.
 --
--- EXECUTE statt einer festen Abfrage: plpgsql behält den Plan einer festen Abfrage je Verbindung, geplant beim ersten
--- Aufruf. Hatten die Transition-Tabellen dort eine Zeile, verbindet der behaltene Plan später 5 000 geänderte Zeilen
--- Zeile für Zeile, und die Suche nach der höchsten Nummer läuft über die ganze Tabelle, solange sie beim Planen klein
--- war (gemessen: ein Update über 5 000 Prompts nach einem Update über einen 2,5 s statt 0,35 s). EXECUTE plant jedes
--- Mal mit den echten Zahlen.
+-- EXECUTE instead of a fixed query: plpgsql keeps the plan of a fixed query per connection, planned on the first call. If the
+-- transition tables had one row there, the kept plan later joins 5,000 changed rows row by row, and the search for the highest
+-- number runs over the whole table if it was small when planning (measured: an update over 5,000 prompts after an update over
+-- one took 2.5 s instead of 0.35 s). EXECUTE plans every time with the real numbers.
 create or replace function public.log_saved_prompt_versions()
 returns trigger
 language plpgsql
@@ -203,12 +192,12 @@ begin
 end;
 $$;
 
--- Läuft nur aus den Triggern, muss nie per RPC aufrufbar sein (wie 0051).
+-- Runs only from the triggers, must never be callable via RPC (like 0051).
 revoke execute on function public.log_saved_prompt_versions() from public, anon, authenticated;
 
--- Transition-Tabellen vertragen nur ein Ereignis je Trigger und keine Spaltenliste, deshalb zwei Trigger, und der
--- für das Update sucht die geänderten Texte selbst. Der Name sortiert nach saved_prompts_account_ceiling*: Postgres
--- ruft Trigger derselben Art alphabetisch, die Grenze der Prompts prüft also vor dem Verlauf.
+-- Transition tables take only one event per trigger and no column list, so two triggers, and the one for the update finds the
+-- changed texts itself. The name sorts after saved_prompts_account_ceiling*: Postgres calls triggers of the same kind
+-- alphabetically, so the prompts' limit is checked before the history.
 drop trigger if exists saved_prompts_version_log_insert on public.saved_prompts;
 create trigger saved_prompts_version_log_insert after insert on public.saved_prompts
   referencing new table as new_rows
@@ -219,15 +208,14 @@ create trigger saved_prompts_version_log_update after update on public.saved_pro
   referencing old table as old_rows new table as new_rows
   for each statement execute function public.log_saved_prompt_versions();
 
--- ─── Bestand ───────────────────────────────────────────────────────────────
--- Nach den Triggern: ein Prompt, der währenddessen entsteht, hat seine Version schon und wird übersprungen. Vor der
--- Grenze: bestehende Konten verlieren nichts (wie 0051).
+-- ─── Existing data ─────────────────────────────────────────────────────────
+-- After the triggers: a prompt that arises meanwhile already has its version and is skipped. Before the limit: existing accounts lose nothing (like 0051).
 insert into public.saved_prompt_versions (prompt_id, user_id, version, content, created_at)
 select p.id, p.user_id, 1, coalesce(p.outputs->>'prompt', ''), p.created_at
 from public.saved_prompts p
 where not exists (select 1 from public.saved_prompt_versions v where v.prompt_id = p.id);
 
--- ─── Grenze je Konto ───────────────────────────────────────────────────────
+-- ─── Limit per account ─────────────────────────────────────────────────────
 drop trigger if exists saved_prompt_versions_account_ceiling on public.saved_prompt_versions;
 create trigger saved_prompt_versions_account_ceiling after insert on public.saved_prompt_versions
   referencing new table as new_rows

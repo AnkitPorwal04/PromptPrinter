@@ -11,27 +11,24 @@ RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-# Der Cache liegt außerhalb der Image-Schichten: eine geänderte Abhängigkeit lädt nur
-# die Pakete neu, die sich geändert haben, nicht alle.
+# The cache lives outside the image layers: a changed dependency only refetches the packages that changed.
 RUN --mount=type=cache,target=/root/.npm \
     npm ci --no-audit --no-fund
 
 # ─── dev ─────────────────────────────────────────────────────────────────────
-# Ziel des Dev-Stacks (docker-compose.yml). Übernimmt node_modules aus `deps`, dort
-# ohne NODE_ENV installiert und deshalb mit den devDependencies, die `next dev` braucht.
-# Kein `COPY . .`: Compose legt den Quellbaum beim Start per Bind-Mount über /app.
+# Target of the dev stack (docker-compose.yml). Takes node_modules from `deps`, installed there without NODE_ENV and
+# so with the devDependencies `next dev` needs. No `COPY . .`: Compose bind-mounts the source tree over /app at start.
 FROM deps AS dev
 ENV NODE_ENV=development \
     NEXT_TELEMETRY_DISABLED=1
 EXPOSE 3000
-# -H 0.0.0.0: sonst erreicht die Portfreigabe den Server im Container nicht.
+# -H 0.0.0.0: otherwise the published port cannot reach the server inside the container.
 #
-# `dev:docker` (webpack) statt `dev` (Turbopack): Turbopack bemerkt Änderungen über einen
-# Bind-Mount von Windows nicht, auch nicht mit Polling.
+# `dev:docker` (webpack) instead of `dev` (Turbopack): Turbopack does not notice changes through a bind mount from
+# Windows, not even with polling.
 #
-# `npm install` beim Start: das benannte Volume für node_modules wird nur beim ersten
-# Einhängen aus dem Image befüllt und bliebe sonst nach einem Neubau veraltet. Stimmt es
-# schon mit dem Lockfile überein, tut der Befehl fast nichts, anders als `npm ci`.
+# `npm install` at start: the named node_modules volume is only filled from the image on first mount and would go stale
+# after a rebuild. If it already matches the lockfile the command does almost nothing, unlike `npm ci`.
 CMD ["sh", "-c", "npm install --no-audit --no-fund && npm run dev:docker -- -H 0.0.0.0"]
 
 # ─── builder ─────────────────────────────────────────────────────────────────
@@ -51,8 +48,7 @@ ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-# Der Build-Cache von Next liegt außerhalb der Image-Schichten und kommt nicht ins
-# Laufzeit-Image; er beschleunigt nur diesen Schritt.
+# Next's build cache lives outside the image layers and does not reach the runtime image; it only speeds up this step.
 RUN --mount=type=cache,target=/app/.next/cache \
     npm run build
 

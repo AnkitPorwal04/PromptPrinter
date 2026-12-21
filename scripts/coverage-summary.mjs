@@ -1,30 +1,21 @@
 /**
- * Die Testabdeckung je Verzeichnis, aus der Datei coverage-summary.json im
- * Berichtsordner (`npm run test:coverage`, Reporter `json-summary` in vitest.config.ts).
- *
- * Vitest nennt eine Gesamtzahl und eine Zahl je Datei. Die Frage, auf die es
- * ankommt, steht dazwischen: wie dünn ist die Absicherung in `src/server/` und
- * in `src/app/api/`, den Stellen mit Geheimnissen, Geld und Ratenlimit? Dieses
- * Skript rechnet die Dateien je Verzeichnis zusammen (aus Treffern und
- * Gesamtzahlen, nicht aus Mittelwerten von Prozenten) und schreibt eine
- * Markdown-Tabelle, in die CI zusätzlich in die Zusammenfassung des Laufs. Darunter stehen die Dateien, von denen
- * kein Test eine Anweisung ausführt: ihre Zahl zeigt einen Rückschritt, den eine Quote je Verzeichnis verschluckt.
- *
- * Es gibt bewusst keine Schwelle und keinen Fehlschlag wegen einer Zahl (#221):
- * erst ein Basiswert (docs/SETUP.md, "Test coverage"), danach eine Ratsche, wenn
- * Kasum es will. Der Exit-Code sagt nur, ob der Bericht lesbar war.
- *
- * Usage: node scripts/coverage-summary.mjs [Pfad zur coverage-summary.json]
- * Exit:  0 Tabelle geschrieben · 1 Bericht fehlt oder ist unlesbar
+ * The test coverage per directory, from the file coverage-summary.json in the report folder (`npm run test:coverage`, reporter
+ * `json-summary` in vitest.config.ts).
+ * Vitest names a total and a number per file. The question that matters lies in between: how thin is the safety net in
+ * `src/server/` and in `src/app/api/`, the places with secrets, money and rate limit? This script adds the files up per directory
+ * (from hits and totals, not from averages of percentages) and writes a Markdown table, in CI additionally into the run's summary.
+ * Below stand the files of which no test executes a statement: their number shows a regression that a per-directory quota swallows.
+ * There is deliberately no threshold and no failure because of a number (#221): first a baseline (docs/SETUP.md, "Test coverage"),
+ * after that a ratchet if the maintainer wants it. The exit code says only whether the report was readable.
+ * Usage: node scripts/coverage-summary.mjs [path to coverage-summary.json]
+ * Exit:  0 table written · 1 report missing or unreadable
  */
 
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 /**
- * Die Gruppen der Tabelle. Eine Datei gehört in die erste, die passt; "Rest"
- * fängt ab, was keine nennt, damit die Zeilen zusammen die Gesamtzahl ergeben.
- *
+ * The table's groups. A file belongs in the first that matches; "Rest" catches what none names, so the rows add up to the total.
  * @type {{ label: string, test: (path: string) => boolean }[]}
  */
 export const GROUPS = [
@@ -39,7 +30,7 @@ export const GROUPS = [
 
 const KINDS = /** @type {const} */ (["lines", "statements", "branches", "functions"]);
 
-/** Der Pfad ab `src/`, mit `/`, egal ob der Bericht unter Windows oder Linux entstand. */
+/** The path from `src/` on, with `/`, whether the report came from Windows or Linux. */
 export function relativePath(path) {
   const unix = path.replaceAll("\\", "/");
   const at = unix.lastIndexOf("/src/");
@@ -47,9 +38,8 @@ export function relativePath(path) {
 }
 
 /**
- * @param {Record<string, Record<string, { total: number, covered: number }>>} summary Inhalt von coverage-summary.json
+ * @param {Record<string, Record<string, { total: number, covered: number }>>} summary content of coverage-summary.json
  * @returns {{ label: string, files: number, lines: Cell, statements: Cell, branches: Cell, functions: Cell }[]}
- *
  * @typedef {{ covered: number, total: number }} Cell
  */
 export function summarize(summary, groups = GROUPS) {
@@ -80,7 +70,7 @@ export function summarize(summary, groups = GROUPS) {
   return [...rows.filter((row) => row.files > 0), all];
 }
 
-/** "83,4 %" oder "-" für eine Kennzahl ohne Nenner (eine Gruppe ganz ohne Zweige). */
+/** "83,4 %" or "-" for a figure without a denominator (a group with no branches at all). */
 export function percent({ covered, total }) {
   if (total === 0) return "-";
   return `${((covered / total) * 100).toFixed(1).replace(".", ",")} %`;
@@ -99,10 +89,9 @@ export function toMarkdown(rows) {
 }
 
 /**
- * Die Dateien mit Anweisungen, von denen keine ausgeführt wurde, als Pfade ab `src/`, sortiert. Eine Datei ohne
- * Anweisungen (nur Typen) zählt nicht: an ihr gibt es nichts auszuführen.
- *
- * @param {Record<string, Record<string, { total: number, covered: number }>>} summary Inhalt von coverage-summary.json
+ * The files with statements of which none was executed, as paths from `src/`, sorted. A file without statements (types only)
+ * doesn't count: there is nothing to execute in it.
+ * @param {Record<string, Record<string, { total: number, covered: number }>>} summary content of coverage-summary.json
  * @returns {string[]}
  */
 export function untestedFiles(summary) {
@@ -112,7 +101,7 @@ export function untestedFiles(summary) {
     .sort();
 }
 
-/** Die Zeile mit der Zahl und darunter die Liste, ohne eine solche Datei nur die Zeile. */
+/** The line with the number and below the list, without such a file only the line. */
 export function untestedReport(files) {
   return { title: `Dateien bei 0 % der Anweisungen: ${files.length}`, list: files.map((file) => `- ${file}`).join("\n") };
 }
@@ -135,7 +124,7 @@ function main() {
   const { title, list } = untestedReport(untestedFiles(summary));
   console.log(`\nTestabdeckung je Verzeichnis\n\n${table}\n\n${title}\n${list}`);
 
-  // In der CI landet dasselbe in der Zusammenfassung des Laufs, die Liste zugeklappt.
+  // In CI the same lands in the run's summary, the list collapsed.
   const stepSummary = process.env.GITHUB_STEP_SUMMARY;
   if (!stepSummary) return;
   const files = list ? `<details><summary>${title}</summary>\n\n${list}\n\n</details>` : title;

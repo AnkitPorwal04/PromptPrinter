@@ -1,35 +1,27 @@
 /**
- * Findet Objekte in einem privaten Storage-Bucket, auf die keine Zeile mehr zeigt, und entfernt sie, nur mit --delete.
- * Zwei Buckets, je gegen die Tabelle, deren Spalte storage_path die lebenden Objekte nennt:
- *   --bucket=project-files     (Standard)  gegen project_files
- *   --bucket=chat-attachments               gegen message_attachments (Migration 0045)
- * Die Pfade sind in beiden {userId}/{ordner}/{datei}, der Ordner ist das Projekt oder der Chat.
- *
- * Woher Waisen kommen: Storage-Objekte kaskadieren nicht mit einer Zeile. Wer Zeilen löscht (ein Chat, ein Projekt,
- * ein Konto, ersetzte Nachrichten beim Bearbeiten), entfernt die Objekte erst danach und lässt sich davon nie
- * aufhalten; scheitert dieser Schritt, bleibt ein Objekt ohne Zeile liegen. Es kostet Speicher, sonst nichts: der
- * Bucket ist privat, gelesen wird über eine Zeile, die es nicht mehr gibt.
- *
- * Gelöscht wird nur, was sicher verwaist ist:
- *   - Bucket und Tabelle werden ganz gelesen, Seite für Seite: list() liefert ohne Angabe 100 Einträge, PostgREST
- *     höchstens 1000 Zeilen. Ordner haben in list() die id null; das Skript steigt in jeden ab.
- *   - Zählt die Datenbank andere Zeilen, als gelesen wurden, oder zeigt direkt vor dem Löschen doch eine Zeile auf eine
- *     der Waisen, war eine Liste unvollständig: Abbruch, nichts gelöscht.
- *   - Objekte, die jünger als eine Stunde sind, löscht es nie. Beim Hochladen kommt erst das Objekt, dann die Zeile.
- *
- * Aufruf:
- *   node scripts/reconcile-project-files-storage.mjs                             # nur auflisten
- *   node scripts/reconcile-project-files-storage.mjs --delete                    # danach löschen
- *   node scripts/reconcile-project-files-storage.mjs --bucket=chat-attachments   # der andere Bucket
- *
- * Exit: 0 fertig · 1 Fehler (falscher Aufruf, Lesen oder Löschen gescheitert) · 2 abgebrochen, weil eine Liste
- * unvollständig sein könnte; nichts gelöscht, später erneut starten.
- *
- * Braucht den Service-Role-Zugang wie server/supabase/admin.ts, gelesen aus .env.local, sonst .env. Zeigen die
- * Werte dort auf die Produktion, läuft das Skript gegen die Produktion.
- *
- * Die Zeilen liest collectStoragePaths aus shared/lib/storage-cleanup.ts, wie das Löschen eines Kontos. Node 24 lädt
- * die TypeScript-Datei selbst und meldet dabei einmal MODULE_TYPELESS_PACKAGE_JSON, ein Hinweis, kein Fehler.
+ * Finds objects in a private storage bucket that no row points to any more, and removes them, only with --delete.
+ * Two buckets, each against the table whose storage_path column names the living objects:
+ *   --bucket=project-files     (default)  against project_files
+ *   --bucket=chat-attachments               against message_attachments (migration 0045)
+ * The paths are {userId}/{folder}/{file} in both, the folder is the project or the chat.
+ * Where orphans come from: storage objects don't cascade with a row. Whoever deletes rows (a chat, a project, an account, messages
+ * replaced on editing) removes the objects only afterwards and never lets that stop them; if this step fails, an object without a
+ * row stays behind. It costs storage, nothing else: the bucket is private, reading goes through a row that no longer exists.
+ * Only what is surely orphaned is deleted:
+ *   - Bucket and table are read completely, page by page: list() returns 100 entries by default, PostgREST at most 1000 rows.
+ *     Folders have the id null in list(); the script descends into each.
+ *   - If the database counts other rows than were read, or a row after all points to one of the orphans right before deleting,
+ *     a list was incomplete: abort, nothing deleted.
+ *   - Objects younger than one hour are never deleted. On upload the object comes first, then the row.
+ * Usage:
+ *   node scripts/reconcile-project-files-storage.mjs                             # list only
+ *   node scripts/reconcile-project-files-storage.mjs --delete                    # delete afterwards
+ *   node scripts/reconcile-project-files-storage.mjs --bucket=chat-attachments   # the other bucket
+ * Exit: 0 done · 1 error (wrong call, reading or deleting failed) · 2 aborted because a list might be incomplete; nothing deleted, start again later.
+ * Needs the service-role access like server/supabase/admin.ts, read from .env.local, otherwise .env. If the values there point to
+ * production, the script runs against production.
+ * The rows are read by collectStoragePaths from shared/lib/storage-cleanup.ts, like deleting an account. Node 24 loads the
+ * TypeScript file itself and reports MODULE_TYPELESS_PACKAGE_JSON once, a notice, not an error.
  */
 
 import { createClient } from "@supabase/supabase-js";
@@ -40,30 +32,30 @@ import { chunkPaths, collectStoragePaths, removeAllPaths } from "../src/shared/l
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-/** Bucket → die Tabelle, deren Spalte storage_path die lebenden Objekte nennt. */
+/** Bucket → the table whose storage_path column names the living objects. */
 export const BUCKETS = {
   "project-files": "project_files",
   "chat-attachments": "message_attachments",
 };
 
-/** So viele Einträge holt ein list()-Aufruf. Ohne Angabe liefert Storage 100 und sagt nicht, ob es mehr gibt. */
+/** So many entries one list() call fetches. By default storage returns 100 and doesn't say whether there are more. */
 export const LIST_PAGE_SIZE = 100;
 
-/** Jüngere Objekte löscht das Skript nie: ihr Upload kann noch laufen, die Zeile kommt erst danach. */
+/** The script never deletes younger objects: their upload may still be running, the row comes only afterwards. */
 export const MIN_AGE_MS = 60 * 60 * 1000;
 
-/** So viele Pfade fragt die letzte Prüfung vor dem Löschen auf einmal ab; sie stehen in der URL. */
+/** So many paths the last check before deleting asks at once; they stand in the URL. */
 export const RECHECK_BATCH = 20;
 
-/** Eine Liste könnte unvollständig sein: das Skript bricht ab, statt mit ihr zu arbeiten. */
+/** A list might be incomplete: the script aborts instead of working with it. */
 export class IncompleteListError extends Error {}
 
-/** Ein Eintrag aus list() ist ein Ordner, wenn er keine id hat. Im Zweifel Ordner: hineinschauen löscht nichts. */
+/** An entry from list() is a folder if it has no id. When in doubt a folder: looking inside deletes nothing. */
 function isFolder(entry) {
   return entry.id === null || entry.id === undefined;
 }
 
-/** Der späteste Zeitstempel eines Objekts in Millisekunden, null ohne lesbaren (das Objekt gilt dann als frisch). */
+/** An object's latest timestamp in milliseconds, null without a readable one (the object then counts as fresh). */
 function lastChange(entry) {
   const times = [entry.created_at, entry.updated_at]
     .map((value) => (value ? Date.parse(value) : Number.NaN))
@@ -71,7 +63,7 @@ function lastChange(entry) {
   return times.length > 0 ? Math.max(...times) : null;
 }
 
-/** Alle Einträge EINES Ordners, nach Namen sortiert und Seite für Seite, bis eine Seite nicht mehr voll ist. */
+/** All entries of ONE folder, sorted by name and page by page, until a page is no longer full. */
 async function listFolder(bucket, prefix) {
   const entries = [];
   for (let offset = 0; ; offset += LIST_PAGE_SIZE) {
@@ -88,9 +80,8 @@ async function listFolder(bucket, prefix) {
 }
 
 /**
- * Alle Objekte des Buckets mit dem Zeitpunkt ihrer letzten Änderung. list() zeigt eine Ordnerebene, das Skript steigt
- * in jeden Ordner ab, so tief er reicht: ein Objekt außerhalb der üblichen Form bleibt so nicht unsichtbar.
- *
+ * All objects of the bucket with the time of their last change. list() shows one folder level, the script descends into every
+ * folder as deep as it goes: an object outside the usual shape doesn't stay invisible.
  * @param bucket `supabase.storage.from(name)`
  * @returns {Promise<{ path: string, changedAt: number | null }[]>}
  */
@@ -109,9 +100,9 @@ export async function listAllObjects(bucket) {
 }
 
 /**
- * Alle storage_path-Werte der Tabelle, seitenweise und nach id sortiert. Danach zählt die Datenbank selbst: weicht ihre
- * Zahl ab (eine Seitengrenze unter 1000, Zeilen, die während des Laufs dazukamen oder verschwanden), wirft die
- * Funktion IncompleteListError, statt eine Liste zu liefern, nach der eine lebende Datei verwaist aussähe.
+ * All storage_path values of the table, page by page and sorted by id. Afterwards the database counts itself: if its number
+ * differs (a page boundary below 1000, rows that were added or vanished during the run), the function throws IncompleteListError
+ * instead of returning a list by which a living file would look orphaned.
  */
 export async function readKnownPaths(supabase, table) {
   const paths = await collectStoragePaths((from, to) =>
@@ -125,7 +116,7 @@ export async function readKnownPaths(supabase, table) {
   return new Set(paths);
 }
 
-/** Die Pfade, auf die doch eine Zeile zeigt: die letzte Prüfung direkt vor dem Löschen, Pfad für Pfad in der Tabelle. */
+/** The paths a row after all points to: the last check right before deleting, path by path in the table. */
 async function stillReferenced(supabase, table, paths) {
   const found = [];
   for (const batch of chunkPaths(paths, RECHECK_BATCH)) {
@@ -142,9 +133,7 @@ const describeObject = ({ path, changedAt }) =>
 const errorText = (err) => (err instanceof Error ? err.message : typeof err === "object" ? JSON.stringify(err) : String(err));
 
 /**
- * Der ganze Ablauf, ohne process.exit und mit übergebenem Client, damit ein Test ihn gegen eine Attrappe laufen lassen
- * kann. Gibt den Exit-Code zurück (Bedeutung im Kopfkommentar).
- *
+ * The whole flow, without process.exit and with a client passed in, so a test can run it against a dummy. Returns the exit code (meaning in the header comment).
  * @param {{ supabase: any, bucket: string, shouldDelete?: boolean, now?: number,
  *           log?: (line: string) => void, logError?: (line: string) => void }} options
  */
@@ -221,7 +210,7 @@ export async function run(options) {
   return 0;
 }
 
-/** Die Werte aus .env.local, sonst .env; null, wenn keine der beiden URL und Service-Role-Key nennt. */
+/** The values from .env.local, otherwise .env; null if neither names URL and service-role key. */
 function loadEnv() {
   for (const file of [".env.local", ".env"]) {
     const path = join(ROOT, file);

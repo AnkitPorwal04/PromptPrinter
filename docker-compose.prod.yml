@@ -1,33 +1,24 @@
-# Production stack — `docker compose -f docker-compose.prod.yml --env-file .env.local up --build -d`
-# (or `npm run docker:prod`, which runs exactly that after checking both env
-# files are complete).
+# Production stack — `docker compose -f docker-compose.prod.yml --env-file .env.local up --build -d` (or `npm run docker:prod`,
+# which runs exactly that after checking both env files are complete).
 #
-# ⚠️ Renamed from `docker-compose.yml`. The bare, flag-less `docker compose
-# up --build` a developer types out of habit now resolves to the file
-# actually named `docker-compose.yml` — the DEV stack (see that file's own
-# header) — which fixed a real incident: that exact bare command used to
-# silently build and run THIS strict, fail-closed production image, throwing
-# "[env] ... erforderliche Umgebungsvariable(n) fehlen" at boot because dev
-# machines don't carry production secrets. Reaching this file now requires
-# spelling out `-f docker-compose.prod.yml`, which cannot happen by muscle
-# memory — production access is opt-in, not opt-out.
+# ⚠️ The bare, flag-less `docker compose up --build` a developer types out of habit resolves to docker-compose.yml — the DEV
+# stack (see that file's own header) — and not to this file. Otherwise that bare command would silently build and run THIS
+# strict, fail-closed production image and throw "[env] ... erforderliche Umgebungsvariable(n) fehlen" at boot, because dev
+# machines don't carry production secrets. Reaching this file requires spelling out `-f docker-compose.prod.yml`, which cannot
+# happen by muscle memory — production access is opt-in, not opt-out.
 #
-# Selbst betrieben reicht eine Datei: `docker compose -f docker-compose.prod.yml up --build -d` ohne --env-file
-# liest die Build-Args ebenfalls aus `.env` (docs/SETUP.md, "Self-hosting").
+# Self-hosted, one file is enough: `docker compose -f docker-compose.prod.yml up --build -d` without --env-file reads the build
+# args from `.env` as well (docs/SETUP.md, "Self-hosting").
 #
-# Liest alle Env-Vars (Build + Runtime) aus `.env`.
-# - Build-Args werden via ${VAR}-Interpolation aus `.env.local` gezogen (siehe
-#   das --env-file oben, Compose-Default ohne den Flag waere `.env`)
-# - Runtime-Vars im Container kommen aus `.env` via env_file
+# Reads all env vars (build + runtime) from `.env`.
+# - Build args are pulled from `.env.local` via ${VAR} interpolation (see the --env-file above; Compose's default without the flag would be `.env`)
+# - Runtime vars in the container come from `.env` via env_file
 #
-# Builds the `runner` target explicitly (Dockerfile now also defines a `dev`
-# target, the last stage in the file is still `runner` and therefore already
-# the default — spelled out anyway so this can never depend on stage order).
+# Builds the `runner` target explicitly (the Dockerfile also defines a `dev` target; the last stage in the file is `runner` and
+# therefore already the default — spelled out anyway so this can never depend on stage order).
 #
-# Explicit `name:` — without one, this and docker-compose.yml both default to
-# the same Compose project name (the directory name), and since both declare
-# a `web` service, running either one silently tore the OTHER'S container
-# down, found by running exactly that. Separate names make them independent.
+# Explicit `name:` — without one, this and docker-compose.yml both default to the same Compose project name (the directory
+# name), and since both declare a `web` service, running either one silently tears the OTHER's container down. Separate names make them independent.
 name: promptprinter-prod
 
 services:
@@ -44,22 +35,21 @@ services:
         NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3001}
     container_name: promptprinter-prod
     restart: unless-stopped
-    # Reines http: in Betrieb gehört ein Reverse Proxy mit TLS davor (docs/DOCKER.md,
-    # "Running behind a reverse proxy"), und nur er darf diesen Port erreichen: deshalb standardmässig nur an
-    # 127.0.0.1 (HOST_BIND), die App vertraut X-Forwarded-For.
+    # In operation, plain http: belongs behind a reverse proxy with TLS (docs/DOCKER.md, "Running behind a reverse proxy"), and only
+    # it may reach this port: hence by default only on 127.0.0.1 (HOST_BIND), the app trusts X-Forwarded-For.
     ports:
       - "${HOST_BIND:-127.0.0.1}:${HOST_PORT:-3001}:3000"
     env_file:
       - .env
-    # Der eigene Rechner unter seinem Docker-Namen, auch unter Linux, wo Docker ihn nicht von selbst kennt: ein
-    # Modell-Server dort (LLM_BASE_URL=http://host.docker.internal:11434/v1, docs/SETUP.md, "Self-hosting").
+    # The own machine under its Docker name, also on Linux, where Docker doesn't know it by itself: a model server there
+    # (LLM_BASE_URL=http://host.docker.internal:11434/v1, docs/SETUP.md, "Self-hosting").
     extra_hosts:
       - "host.docker.internal:host-gateway"
     healthcheck:
       # No external curl in alpine — use node's http to ping /api/health.
       # Was "/" (the marketing page), which renders from static output even when
       # Supabase and Upstash are unreachable, so the container reported healthy
-      # while nothing a signed-in user does worked (Security-Audit finding M-4).
+      # while nothing a signed-in user does worked.
       test:
         - CMD
         - node

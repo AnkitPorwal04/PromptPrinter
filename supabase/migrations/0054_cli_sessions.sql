@@ -1,34 +1,29 @@
--- PromptPrinter — Terminal-Sitzungen sichtbar, einzeln widerrufbar, mit Höchstalter
+-- PromptPrinter — terminal sessions visible, revocable one by one, with a maximum age
 --
--- Entscheid (docs/SETUP.md, "Terminal-Anmeldung"): das Terminal behält eine echte Supabase-Sitzung, es gibt keinen
--- eigenen Token-Typ. Damit sie beherrschbar ist, führt diese Tabelle jede ausgestellte Sitzung.
+-- Decision (docs/SETUP.md, "Terminal sign-in"): the terminal keeps a real Supabase session, there is no token type of its own.
+-- To keep it controllable, this table records every issued session.
 --
---   session_id    auth.sessions.id, im JWT der Claim session_id. Der Fremdschlüssel räumt den Eintrag mit der Sitzung
---                 weg: Abmelden im Terminal, Abmelden überall, Löschen des Kontos.
---   client_name   wie sich das Gerät genannt hat, bis 60 Zeichen. Wird nur angezeigt.
---   expires_at    Höchstalter, vom Server beim Ausstellen gesetzt (CLI_SESSION_MAX_AGE_MS). Time-box von Supabase Auth
---                 gibt es erst im Pro-Tarif, und eine Prüfung nur in der App hülfe nicht: Refresh-Token und Anon-Key
---                 reichen, um eine Sitzung direkt bei Supabase zu verlängern. Deshalb beendet ein Job in der Datenbank
---                 jede abgelaufene Sitzung, wer auch immer sie benutzt.
---   last_used_at  grob, höchstens alle 15 Minuten geschrieben.
+--   session_id    auth.sessions.id, the claim session_id in the JWT. The foreign key clears the entry away with the session: signing out in the terminal, signing out everywhere, deleting the account.
+--   client_name   what the device called itself, up to 60 characters. Only displayed.
+--   expires_at    Maximum age, set by the server on issue (CLI_SESSION_MAX_AGE_MS). Supabase Auth's time-box exists only on the Pro tier, and a check only in the app wouldn't help: refresh token and anon key suffice to extend a session directly at Supabase. So a job in the database ends every expired session, whoever uses it.
+--   last_used_at  coarse, written at most every 15 minutes.
 --
--- Dazu kommen drei Spalten an cli_device_requests: von welcher Adresse, ungefähr woher und mit welchem Programm die
--- Anfrage kam. Die Bestätigungsseite zeigt sie (RFC 8628, Abschnitt 5.4: Schutz gegen untergeschobene Codes). Sie
--- leben so kurz wie die Anfrage: höchstens einen Tag über ihren Ablauf hinaus.
+-- In addition three columns on cli_device_requests: from which address, roughly from where and with which program the request
+-- came. The confirmation page shows them (RFC 8628, section 5.4: protection against planted codes). They live as briefly as the request: at most one day beyond its expiry.
 --
--- Nur der Server (Service-Role) liest und schreibt. end_cli_session beendet nur eine eingetragene Sitzung des genannten
--- Kontos und kann deshalb keine Sitzung eines Browsers treffen.
+-- Only the server (service role) reads and writes. end_cli_session ends only a registered session of the named account and
+-- therefore can't hit a browser's session.
 --
--- Rückgängig:
+-- Undo:
 --   select cron.unschedule('prune-cli-login');
 --   drop function if exists public.prune_cli_login();
 --   drop function if exists public.end_cli_session(uuid, uuid);
 --   drop table if exists public.cli_sessions;
 --   alter table public.cli_device_requests drop column if exists request_ip,
 --     drop column if exists request_location, drop column if exists request_user_agent;
--- Der Code unter src/app/api/cli/ antwortet dann mit 503, der Chat weist Terminals ab, der Rest der App merkt nichts.
+-- The code under src/app/api/cli/ then answers with 503, the chat rejects terminals, the rest of the app notices nothing.
 --
--- Wiederholbar: jeder Schritt prüft, ob er schon gelaufen ist.
+-- Repeatable: every step checks whether it already ran.
 
 alter table public.cli_device_requests
   add column if not exists request_ip text,
@@ -66,9 +61,8 @@ create policy cli_sessions_no_client_access on public.cli_sessions
 revoke all on public.cli_sessions from anon, authenticated;
 grant select, insert, update, delete on public.cli_sessions to service_role;
 
--- Löscht die Sitzung bei Supabase Auth: mit ihr gehen die Refresh-Tokens und über den Fremdschlüssel der Eintrag oben.
--- getUser() scheitert danach sofort. Ein schon ausgestelltes Access-Token gilt an der Data API bis zu seinem Ablauf
--- weiter (höchstens eine Stunde), das lässt sich bei einem signierten Token nicht ändern.
+-- Deletes the session at Supabase Auth: with it go the refresh tokens and, through the foreign key, the entry above. getUser()
+-- fails right afterwards. An already issued access token stays valid at the Data API until it expires (an hour at most), which can't be changed for a signed token.
 create or replace function public.end_cli_session(target_session uuid, target_user uuid)
 returns boolean
 language plpgsql
@@ -88,8 +82,7 @@ $$;
 revoke execute on function public.end_cli_session(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.end_cli_session(uuid, uuid) to service_role;
 
--- Beendet abgelaufene Terminal-Sitzungen und löscht Anfragen, die länger als einen Tag abgelaufen sind (mit ihnen Adresse
--- und Programm). Das Anlegen einer Anfrage räumt auch auf, aber nur, wenn jemand eine anlegt.
+-- Ends expired terminal sessions and deletes requests that expired more than a day ago (with them address and program). Creating a request cleans up too, but only if someone creates one.
 create or replace function public.prune_cli_login()
 returns void
 language plpgsql
@@ -108,6 +101,5 @@ $$;
 revoke execute on function public.prune_cli_login() from public, anon, authenticated;
 grant execute on function public.prune_cli_login() to service_role;
 
--- Stündlich: das Höchstalter hält damit auf eine Stunde genau, und ein Access-Token gilt ohnehin eine Stunde.
--- pg_cron kommt aus der Migration des Sicherheitsprotokolls.
+-- Hourly: the maximum age is thus exact to an hour, and an access token is valid for an hour anyway. pg_cron comes from the security log's migration.
 select cron.schedule('prune-cli-login', '7 * * * *', 'select public.prune_cli_login()');

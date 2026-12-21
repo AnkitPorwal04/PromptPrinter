@@ -1,19 +1,16 @@
-// Prüft nach `next build`, dass das CSS der Seiten in genau einer Datei liegt.
-//
-// Turbopack legt src/app/globals.css, die Tailwind-Utilities und das CSS der Schriften (next/font) nur bis rund
-// 100 KB unkomprimiert in eine Datei. Darüber kommt das Schrift-CSS als zweites Stylesheet, und jedes Stylesheet
-// im <head> blockiert das erste Bild: Lighthouse mobil zeigte auf der Startseite rund 250 ms spätere FCP und LCP.
-// Schlägt die Prüfung an: ungenutzte Regeln aus globals.css löschen, oder, wenn die zweite Datei gewollt ist,
-// diese Prüfung bewusst anpassen.
-//
-// Aufruf: node scripts/check-css-chunks.mjs [verzeichnis], Standard .next/static/chunks.
+// Checks after `next build` that the pages' CSS lies in exactly one file.
+// Turbopack puts src/app/globals.css, the Tailwind utilities and the fonts' CSS (next/font) into one file only up to about 100 KB
+// uncompressed. Above that the font CSS comes as a second stylesheet, and every stylesheet in the <head> blocks the first frame:
+// Lighthouse mobile showed about 250 ms later FCP and LCP on the start page.
+// If the check trips: delete unused rules from globals.css, or, if the second file is wanted, adjust this check deliberately.
+// Usage: node scripts/check-css-chunks.mjs [directory], default .next/static/chunks.
 
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 /**
- * Bewertet die CSS-Dateien eines Builds.
+ * Judges the CSS files of a build.
  * @param {{ name: string, bytes: number }[]} files
  * @returns {{ ok: boolean, message: string }}
  */

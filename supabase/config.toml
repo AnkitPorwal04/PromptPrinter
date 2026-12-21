@@ -1,15 +1,11 @@
-# Lokaler Supabase-Stack für die Ende-zu-Ende-Tests (Betriebs-Audit, M1/M2).
+# Local Supabase stack for the end-to-end tests.
 #
-# Das ist KEINE Abbildung der Produktion, sondern der kleinste Stack, der die
-# Tests tragen kann. Die Datenbank wird allein aus supabase/migrations/ gebaut:
-# jeder Lauf beweist damit nebenbei, dass sich das Schema aus dem Repository
-# nachbauen lässt (0001_init fehlt in der Migrationsliste der Produktions-DB,
-# weil die Datei vor der Verfolgung von Hand eingespielt wurde).
+# This is NOT a replica of production but the smallest stack that can carry the tests. The database is built from
+# supabase/migrations/ alone: every run thereby proves in passing that the schema can be rebuilt from the repository
+# (0001_init is missing in the production DB's migration list, because the file was applied by hand before tracking).
 #
-# Gestartet wird mit `supabase start`, die Zugangsdaten liefert
-# `supabase status -o env`. Es sind die öffentlich bekannten Demo-Schlüssel des
-# lokalen Stacks, keine Geheimnisse. Ablauf und Gegenstück zur Produktion:
-# docs/SETUP.md, Abschnitt "End-to-end tests".
+# Started with `supabase start`, the credentials are supplied by `supabase status -o env`. They are the publicly known demo keys
+# of the local stack, no secrets. Flow and counterpart to production: docs/SETUP.md, section "End-to-end tests".
 
 project_id = "PromptPrinter"
 
@@ -23,18 +19,17 @@ max_rows = 1000
 [db]
 port = 54322
 shadow_port = 54320
-# Wie Produktion (PostgreSQL 17.6, geprüft 05.10.2026).
+# As production (PostgreSQL 17.6).
 major_version = 17
 
 [db.migrations]
 enabled = true
 
-# Es gibt keine Seed-Datei: jeder Test legt sein Konto selbst an.
+# There is no seed file: every test creates its own account.
 [db.seed]
 enabled = false
 
-# Wird gebraucht: Anhänge und Projektdateien liegen in Buckets, die die
-# Migrationen anlegen.
+# Needed: attachments and project files lie in buckets that the migrations create.
 [storage]
 enabled = true
 file_size_limit = "50MiB"
@@ -42,28 +37,25 @@ file_size_limit = "50MiB"
 [auth]
 enabled = true
 site_url = "http://localhost:3000"
-# Der Next-Server der Tests laeuft auf Port 3100 (e2e/support/env.ts). Ohne diesen
-# Eintrag verwirft GoTrue das redirectTo der App und schickt die Mail-Links an die
-# Site-URL, und der Reset-Test liefe gegen die falsche Adresse.
+# The tests' Next server runs on port 3100 (e2e/support/env.ts). Without this entry GoTrue discards the app's redirectTo and
+# sends the mail links to the site URL, and the reset test would run against the wrong address.
 additional_redirect_urls = ["http://localhost:3000/auth/callback", "http://localhost:3100/**"]
 jwt_expiry = 3600
 enable_signup = true
-# Keine Bestätigungsmail bei der Registrierung. Mit ihr bräuchte jeder Test ein
-# Postfach. Produktion läuft laut Auth-Logs (06.10.2026) ebenfalls ohne: eine
-# Registrierung wurde sofort eingeloggt. Die Mail des Passwort-Resets dagegen
-# prüft e2e/password-reset.spec.ts über das lokale Postfach (Mailpit).
+# No confirmation mail on sign-up. With it every test would need a mailbox. Production also runs without it according to the
+# auth logs: a sign-up was signed in at once. The password reset's mail, by contrast, is checked by
+# e2e/password-reset.spec.ts through the local mailbox (Mailpit).
 [auth.email]
 enable_signup = true
 enable_confirmations = false
 double_confirm_changes = true
 max_frequency = "1s"
-# Wie es in Produktion gelten soll: ein neues Passwort aus einer Sitzung, die älter als 24 Stunden ist, braucht einen
-# Code aus einer Mail (docs/SETUP.md, "Changing the password").
+# As it should apply in production: a new password from a session older than 24 hours needs a code from a mail
+# (docs/SETUP.md, "Changing the password").
 secure_password_change = true
 
-# Die deutschen Mail-Vorlagen der Produktion. Dieselben Dateien fuegt man im
-# Dashboard ein (docs/SETUP.md, "Auth emails"), lokal liest sie der Stack von hier.
-# tests/guards/auth-mail-templates.test.ts haelt Datei, Betreff und Link fest.
+# The production mail templates (German at the time of writing). The same files are pasted into the dashboard (docs/SETUP.md,
+# "Auth emails"), locally the stack reads them from here. tests/guards/auth-mail-templates.test.ts pins file, subject and link.
 [auth.email.template.confirmation]
 subject = "Confirm your email address for PromptPrinter"
 content_path = "./supabase/templates/confirmation.html"
@@ -80,8 +72,8 @@ content_path = "./supabase/templates/email_change.html"
 subject = "You've been invited to PromptPrinter"
 content_path = "./supabase/templates/invite.html"
 
-# Der zweite Faktor per TOTP (src/app/api/auth/mfa/route.ts). Ausdrücklich, damit ein geänderter Standard der CLI auffällt:
-# auf gehosteten Projekten ist TOTP von sich aus an, im kostenlosen Tarif auch.
+# The second factor by TOTP (src/app/api/auth/mfa/route.ts). Explicit, so a changed CLI default is noticed:
+# on hosted projects TOTP is on by itself, on the free tier too.
 [auth.mfa]
 max_enrolled_factors = 10
 
@@ -89,16 +81,14 @@ max_enrolled_factors = 10
 enroll_enabled = true
 verify_enabled = true
 
-# Alles Weitere, was die App nicht nutzt, ist aus: weniger Container, kürzerer
-# Start, weniger, was in der CI schiefgehen kann.
+# Everything else the app doesn't use is off: fewer containers, shorter start, less that can go wrong in the CI.
 [realtime]
 enabled = false
 
 [studio]
 enabled = false
 
-# Das Postfach des Stacks (Mailpit, Web-Oberflaeche und API auf Port 54324). Mails,
-# die Supabase Auth lokal verschickt, landen dort. e2e/support/mailbox.ts liest sie.
+# The stack's mailbox (Mailpit, web interface and API on port 54324). Mails that Supabase Auth sends locally land there. e2e/support/mailbox.ts reads them.
 [local_smtp]
 enabled = true
 port = 54324

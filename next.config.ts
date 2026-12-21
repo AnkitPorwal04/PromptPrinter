@@ -45,7 +45,7 @@ const securityHeaders = [
   { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
 ];
 
-// Die deutschen Adressen der Website und ihre englischen Nachfolger, [alt, neu].
+// German URLs of the site and their English replacements, as [old, new].
 export const GERMAN_PATHS: readonly (readonly [string, string])[] = [
   ["/geteilt/:token", "/shared/:token"],
   ["/kontakt", "/contact"],
@@ -54,7 +54,6 @@ export const GERMAN_PATHS: readonly (readonly [string, string])[] = [
   ["/vergleich/chatgpt-oder-claude-direkt-fragen", "/compare/ask-chatgpt-or-claude-directly"],
   ["/vergleich/prompt-vorlagen", "/compare/prompt-templates"],
   ["/vergleich/direkt-in-die-ki-tippen", "/compare/type-straight-into-the-ai"],
-  // Der Vorgänger von direkt-in-die-ki-tippen, umbenannt mit der Neuausrichtung auf jede KI (Changelog).
   ["/vergleich/direkt-im-bau-tool-prompten", "/compare/type-straight-into-the-ai"],
   ["/vergleich/prompt-verbessern-lassen", "/compare/prompt-improver"],
   ["/aufgaben", "/tasks"],
@@ -84,9 +83,9 @@ export const GERMAN_PATHS: readonly (readonly [string, string])[] = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
-  // Der Browser-Test-Server (e2e/support/env.ts) läuft im Dev-Modus. Dessen Dev-Anzeige klappt bei jedem Hinweis links
-  // unten auf und deckt das Kontomenü ab: Playwright fände den Knopf nie "stabil". Nur für diesen Server aus, jede
-  // andere Entwicklung behält sie. Das Fehlerfenster zu einem `console.error` schaltet das nicht ab.
+  // The browser-test server (e2e/support/env.ts) runs in dev mode, and Next's dev indicator pops open on every hint at
+  // the bottom left, covering the account menu, so Playwright never sees the button as "stable". Off for that server only;
+  // other development keeps it. This does not suppress the error overlay for a `console.error`.
   devIndicators: process.env.PP_E2E === "1" ? false : undefined,
   // "standalone" is what the Dockerfile's runner stage copies (.next/standalone
   // + server.js, see Dockerfile). Vercel's own build pipeline neither needs nor
@@ -96,25 +95,24 @@ const nextConfig: NextConfig = {
   // Vercel sets on every build (never set locally or in the Docker image), so
   // this is a no-op everywhere except Vercel's own build.
   output: process.env.VERCEL ? undefined : "standalone",
-  // Polling nur, wenn WATCHPACK_POLLING gesetzt ist, also im Dev-Container (webpack, siehe Dockerfile): dessen
-  // Bind-Mount unter Windows meldet keine Dateiänderungen. Turbopack beachtet die Option nicht.
+  // Poll only when WATCHPACK_POLLING is set, i.e. in the dev container (webpack, see Dockerfile): its bind mount on
+  // Windows reports no file changes. Turbopack ignores the option.
   watchOptions:
     process.env.WATCHPACK_POLLING === "true" ? { pollIntervalMs: 1000 } : undefined,
-  // Bewusst keine `images.remotePatterns`: next/image lädt nur eigene Bilder aus /public/mascot, so verarbeitet
-  // der Bildoptimierer (sharp) keine fremden Bytes. Auch die CSP (server/security/csp.ts) kennt keine fremden Bildhosts.
+  // Deliberately no `images.remotePatterns`: next/image only loads our own images from /public/mascot, so the image
+  // optimiser (sharp) never processes foreign bytes. The CSP (server/security/csp.ts) allows no foreign image hosts either.
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
-  // Alte öffentliche Adressen bleiben erreichbar. Diese Umleitungen laufen vor dem Proxy, die Auth-Prüfung
-  // sieht die Pfade also nicht. /admin ist heute ein Abschnitt von /usage, sichtbar nur für is_admin.
+  // Old public URLs stay reachable. These redirects run before the proxy, so the auth check never sees the paths.
+  // /admin is now a section of /usage, visible to is_admin only.
   //
-  // PromptPrinter kostet nichts, es gibt keine Preise, keine Rückerstattung und keine Abrechnung: wer eine alte
-  // Preisseite verlinkt hat, landet bei /open-source, die Rückerstattung bei den Nutzungsbedingungen, Abrechnung und
-  // Tarife der App bei /usage.
+  // PromptPrinter is free: no prices, refunds or billing. Old pricing links go to /open-source, refunds to the terms,
+  // billing and plans to /usage.
   //
-  // Die Website ist englisch, ihre Adressen auch. Die deutschen Adressen standen in Suchtreffern, Mails, geteilten
-  // Links und Lesezeichen und leiten deshalb dauerhaft auf die englischen (GERMAN_PATHS, die Liste prüft
-  // tests/guards/redirects.test.ts). Next reicht die Query weiter: /login/zweiter-faktor?next=/cli kommt mit next an.
+  // The site is English, and so are its URLs. The German URLs lived on in search results, mails, shared links and
+  // bookmarks, so they redirect permanently to the English ones (GERMAN_PATHS, checked by tests/guards/redirects.test.ts).
+  // Next forwards the query: /login/zweiter-faktor?next=/cli arrives with `next`.
   async redirects() {
     return [
       { source: "/features", destination: "/#features", permanent: true },

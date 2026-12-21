@@ -1,20 +1,14 @@
--- PromptPrinter — Projektdateien als Analysequellen (Project Brain)
+-- PromptPrinter — project files as analysis sources (Project Brain)
 -- Run AFTER 0037_project_brains.sql.
 --
--- 0012/0022/0029 haben die Dateien eines Projekts auf „ein paar Notizen"
--- zugeschnitten: .md/.txt/.json/.csv, 10 Stück à 200 KB. Das Projekt-
--- Gedächtnis analysiert dagegen das, woraus ein Projekt tatsächlich besteht —
--- package.json, Lockfile, tsconfig, next.config, Migrationen, Screenshots.
--- Diese Migration zieht die drei Stellen nach, an denen die alten Grenzen
--- serverseitig hängen (Trigger, Storage-Policy, Bucket-Limit), und hält sie
--- deckungsgleich mit src/features/projects/lib/project-files.ts.
+-- 0012/0022/0029 tailored a project's files to "a few notes": .md/.txt/.json/.csv, 10 of 200 KB. The project memory, by contrast,
+-- analyses what a project actually consists of — package.json, lockfile, tsconfig, next.config, migrations, screenshots. This
+-- migration updates the three places where the old limits hang on the server side (trigger, storage policy, bucket limit), and
+-- keeps them congruent with src/features/projects/lib/project-files.ts.
 --
--- WARUM PRO ART UND NICHT EINE ZAHL: ein Lockfile liegt regelmässig bei
--- mehreren hundert KB, ein Screenshot bei ein bis zwei MB, eine
--- Konfigurationsdatei bei wenigen KB. Eine gemeinsame Obergrenze wäre
--- entweder zu klein für Bilder oder unnötig grosszügig für Textdateien. Die
--- Schranke, die den Speicherverbrauch wirklich bindet, ist deshalb nicht die
--- pro Datei, sondern die neue Summe pro Projekt (25 MB) weiter unten.
+-- WHY PER KIND AND NOT ONE NUMBER: a lockfile regularly lies at several hundred KB, a screenshot at one to two MB, a config file
+-- at a few KB. One shared upper limit would be either too small for images or needlessly generous for text files. The limit that
+-- really binds the storage use is therefore not the per-file one but the sum per project (25 MB) further below.
 
 create or replace function public.enforce_project_file_limit()
 returns trigger
@@ -33,14 +27,13 @@ begin
     raise exception 'Projekt-Dateilimit erreicht (20)';
   end if;
 
-  -- Endungs-Allowlist, gespiegelt aus project-files.ts.
+  -- Extension allowlist, mirrored from project-files.ts.
   if lower(new.name) !~ '\.(md|txt|json|csv|yaml|yml|toml|xml|ini|ts|tsx|js|jsx|mjs|cjs|css|scss|html|svg|sql|prisma|graphql|py|go|rb|rs|php|java|kt|swift|vue|svelte|astro|png|jpg|jpeg|webp|lock)$' then
     raise exception 'Dateityp nicht erlaubt';
   end if;
 
-  -- Lockfiles zuerst: package-lock.json ist auch .json, pnpm-lock.yaml ist
-  -- auch .yaml. Ohne diese Reihenfolge bekäme ein 800-KB-Lockfile die
-  -- 200-KB-Textgrenze und würde abgelehnt (fileKind() macht es genauso).
+  -- Lockfiles first: package-lock.json is also .json, pnpm-lock.yaml is also .yaml. Without this order an 800 KB lockfile would
+  -- get the 200 KB text limit and be rejected (fileKind() does it the same way).
   is_lockfile := lower(new.name) ~ '(^|/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|cargo\.lock|composer\.lock|gemfile\.lock|poetry\.lock|pubspec\.lock)$'
     or lower(new.name) ~ '\.lock$';
   is_image := lower(new.name) ~ '\.(png|jpg|jpeg|webp)$';
@@ -55,9 +48,7 @@ begin
     raise exception 'Datei zu gross';
   end if;
 
-  -- Summe pro Projekt (MAX_PROJECT_FILE_BYTES). Die eigentliche Schranke,
-  -- seit einzelne Dateien 2 MB gross sein dürfen: ohne sie stünde pro Projekt
-  -- 20 × 2 MB = 40 MB offen, mal der Projektzahl des Plans.
+  -- Sum per project (MAX_PROJECT_FILE_BYTES). The real limit, since single files may be 2 MB: without it 20 × 2 MB = 40 MB would be open per project, times the plan's project count.
   select coalesce(sum(size_bytes), 0) into used_bytes
   from public.project_files where project_id = new.project_id;
 
@@ -71,18 +62,14 @@ $$;
 
 revoke execute on function public.enforce_project_file_limit() from public, anon, authenticated;
 
--- ─── Storage: Bucket-Grösse und Objektzahl ─────────────────────────────────
--- Das Bucket-Limit ist eine einzige Zahl für alle Objekte, also muss es die
--- grösste erlaubte Einzeldatei tragen (2 MB, Bilder). Die feinere Staffelung
--- pro Art macht der Trigger oben; ohne passende Zeile in project_files ist
--- ein hochgeladenes Objekt ohnehin nur totes Gewicht, das die Zählschranke
--- der Policy weiter unten mitbegrenzt.
+-- ─── Storage: bucket size and object count ─────────────────────────────────
+-- The bucket limit is a single number for all objects, so it must carry the largest allowed single file (2 MB, images). The finer
+-- graduation per kind is done by the trigger above; without a matching row in project_files an uploaded object is dead weight
+-- anyway, which the policy's count limit further below also bounds.
 update storage.buckets set file_size_limit = 2097152 where id = 'project-files';
 
--- Identisch zu 0029, nur mit der neuen Obergrenze (war 10). Der Rest der
--- Policy bleibt Wort für Wort stehen, inklusive der dort dokumentierten
--- Qualifizierung von objects.name — `name` unqualifiziert bindet in den
--- Subqueries an die falsche Tabelle (projects.name ist der Projekttitel).
+-- Identical to 0029, only with the new upper limit (was 10). The rest of the policy stays word for word, including the qualifying
+-- of objects.name documented there — an unqualified `name` binds to the wrong table in the subqueries (projects.name is the project title).
 drop policy if exists project_files_owner_insert on storage.objects;
 create policy project_files_owner_insert on storage.objects
   for insert with check (

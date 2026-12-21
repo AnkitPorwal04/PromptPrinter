@@ -1,9 +1,8 @@
 /**
- * Erzeugt das Schlüsselpaar der Sicherungen. Der private Schlüssel gehört in den Passwort-Manager und sonst
- * nirgends hin: ohne ihn ist jede Sicherung verloren. Der öffentliche darf jeder sehen, er kann nur verschlüsseln.
- *
- * Aufruf: node scripts/backup/keygen.mjs [zielordner]     (Standard: der Benutzerordner)
- * Mit BACKUP_KEY_PASSPHRASE wird der private Schlüssel zusätzlich mit diesem Passwort verschlüsselt.
+ * Generates the backups' key pair. The private key belongs in the password manager and nowhere else: without it every backup is
+ * lost. Anyone may see the public one, it can only encrypt.
+ * Usage: node scripts/backup/keygen.mjs [target folder]     (default: the user folder)
+ * With BACKUP_KEY_PASSPHRASE the private key is additionally encrypted with this password.
  */
 
 import { generateKeyPairSync } from "node:crypto";
@@ -26,7 +25,7 @@ export function writeKeyPair(folder, passphrase, bits = 4096) {
     privateKey: join(folder, "promptprinter-backup-private.pem"),
     publicKey: join(folder, "promptprinter-backup-public.pem"),
   };
-  // "wx": ein vorhandener Schlüssel wird nie überschrieben.
+  // "wx": an existing key is never overwritten.
   writeFileSync(files.privateKey, privateKey, { flag: "wx", mode: 0o600 });
   writeFileSync(files.publicKey, publicKey, { flag: "wx" });
   return files;

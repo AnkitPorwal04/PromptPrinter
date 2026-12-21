@@ -1,5 +1,5 @@
 -- PromptPrinter — verify project_id ownership on generations insert
--- (Security-Audit finding L-1)
+--
 -- Run AFTER 0030_byok_active_provider.sql.
 --
 -- save-prompt-button.tsx writes directly through the RLS-scoped browser client

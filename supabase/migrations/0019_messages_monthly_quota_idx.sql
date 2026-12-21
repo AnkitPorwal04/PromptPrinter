@@ -1,4 +1,4 @@
--- PromptPrinter — index the monthly chat-quota count (QA finding P-8)
+-- PromptPrinter — index the monthly chat-quota count
 -- Run AFTER 0018_generations_owner_delete.sql.
 --
 -- /api/chat's monthly-allowance fallback (used whenever Redis isn't the

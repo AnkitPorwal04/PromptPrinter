@@ -1,37 +1,23 @@
-# Development stack — the DEFAULT compose file. `docker compose up --build`,
-# with no `-f` flag, resolves to this file, so that is the command a
-# developer's daily habit actually needs to work — and now does.
+# Development stack — the DEFAULT compose file. `docker compose up --build`, with no `-f` flag, resolves to this file, so that is
+# the command a developer's daily habit needs to work.
 #
-# ⚠️ This file used to be the PRODUCTION stack (strict, fail-closed, no dev
-# fallbacks). It has been renamed to docker-compose.prod.yml, on purpose: the
-# bare `docker compose up --build` command silently built and ran that
-# production image, which requires secrets (Upstash, the BYOK encryption key)
-# a dev machine has no reason to carry, and refused to boot without them
-# ("[env] ... erforderliche Umgebungsvariable(n) fehlen ... Der Start wird
-# abgebrochen"). Reaching production now requires spelling out
-# `-f docker-compose.prod.yml`, which can't happen from muscle memory —
-# production access is opt-in, dev is the default.
+# ⚠️ The production stack is docker-compose.prod.yml, on purpose: a bare `docker compose up --build` must not silently build and
+# run that strict image, which requires secrets (Upstash, the BYOK encryption key) a dev machine has no reason to carry, and
+# refuses to boot without them ("[env] ... erforderliche Umgebungsvariable(n) fehlen ... Der Start wird abgebrochen"). Reaching
+# production requires spelling out `-f docker-compose.prod.yml`, which can't happen from muscle memory — production access is opt-in, dev is the default.
 #
-# Builds the Dockerfile's `dev` target (FROM deps AS dev — reuses the deps
-# stage's own npm-ci'd node_modules, no `COPY . .` at build time) and then
-# bind-mounts the real source tree over it at container start for hot reload.
-# `--build` is a real step now, not ceremony: it (re-)installs dependencies
-# into the image via the SAME BuildKit cache mount the production build
-# already uses, so a dependency change is fast and a no-op change is instant
-# (Docker skips the layer entirely).
+# Builds the Dockerfile's `dev` target (FROM deps AS dev — reuses the deps stage's own npm-ci'd node_modules, no `COPY . .` at
+# build time) and then bind-mounts the real source tree over it at container start for hot reload. `--build` is a real step, not
+# ceremony: it (re-)installs dependencies into the image via the SAME BuildKit cache mount the production build uses, so a
+# dependency change is fast and a no-op change is instant (Docker skips the layer entirely).
 #
-# node_modules and .next live in named volumes rather than the bind mount:
-# node_modules so the image's own Alpine/musl-built modules aren't shadowed by
-# whatever (or nothing) the host's node_modules looks like, .next so the dev
-# server's own build cache survives a container restart instead of starting
-# cold every time.
+# node_modules and .next live in named volumes rather than the bind mount: node_modules so the image's own Alpine/musl-built
+# modules aren't shadowed by whatever (or nothing) the host's node_modules looks like, .next so the dev server's own build cache
+# survives a container restart instead of starting cold every time.
 #
-# Explicit `name:` below, matching docker-compose.prod.yml's own explicit
-# name — found the hard way that without one, both files default to the same
-# Compose project name (the directory name), and since both declare a `web`
-# service, starting the OTHER stack silently tore this one down as a side
-# effect, despite the two having different container_names. Separate project
-# names make the two fully independent; both can run at once if ever wanted.
+# Explicit `name:` below, matching docker-compose.prod.yml's own explicit name — without one, both files default to the same
+# Compose project name (the directory name), and since both declare a `web` service, starting the OTHER stack would silently
+# tear this one down, despite the two having different container_names. Separate project names make the two fully independent; both can run at once.
 name: promptprinter-dev
 
 services:

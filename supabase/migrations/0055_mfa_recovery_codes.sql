@@ -1,21 +1,18 @@
--- PromptPrinter — Wiederherstellungscodes für den zweiten Faktor
+-- PromptPrinter — recovery codes for the second factor
 --
--- Die TOTP-Anmeldung selbst liegt bei Supabase Auth (auth.mfa_factors), hier steht nur der Rückweg bei Verlust des Geräts.
--- Supabase Auth bringt eigene Codes erst als abgeschaltete Testfunktion mit (Schalter auf dem Server und im Client), auf die
--- sich ein Rückweg aus dem eigenen Konto nicht stützen darf. Deshalb diese Tabelle: wer sein Gerät verliert, meldet sich mit dem
--- Passwort an, löst einen Code ein, und der Server entfernt den Faktor (src/app/api/auth/mfa/route.ts).
+-- The TOTP sign-in itself lies with Supabase Auth (auth.mfa_factors), here stands only the way back when the device is lost.
+-- Supabase Auth brings its own codes only as a switched-off test feature (switch on the server and in the client), which a way
+-- back from the own account must not rest on. Hence this table: whoever loses their device signs in with the password, redeems
+-- a code, and the server removes the factor (src/app/api/auth/mfa/route.ts).
 --
---   code_hash   SHA-256 aus Konto und Code. Die Codes selbst (rund 77 Bit Zufall) sieht der Nutzer genau einmal, wer die
---               Tabelle liest, kann damit nichts anfangen.
---   used_at     gesetzt, sobald der Code eingelöst ist. Das Einlösen ist ein einziges Update, das nur eine offene Zeile trifft:
---               derselbe Code gilt nur einmal, auch bei zwei gleichzeitigen Anfragen.
+--   code_hash   SHA-256 of account and code. The codes themselves (about 77 bits of randomness) the user sees exactly once, whoever reads the table can do nothing with them.
+--   used_at     set as soon as the code is redeemed. Redeeming is a single update that hits only an open row: the same code applies only once, even with two simultaneous requests.
 --
--- Nur der Server (Service-Role) liest und schreibt. Mit dem Konto verschwinden die Zeilen (on delete cascade).
+-- Only the server (service role) reads and writes. With the account the rows disappear (on delete cascade).
 --
--- Rückgängig: `drop table if exists public.mfa_recovery_codes;` Wer dann sein Gerät verliert, kommt nur noch über den Betreiber
--- zurück (docs/SETUP.md, "Zweiter Faktor").
+-- Undo: `drop table if exists public.mfa_recovery_codes;` Whoever then loses their device gets back only through the operator (docs/SETUP.md, "Second factor").
 --
--- Wiederholbar: jeder Schritt prüft, ob er schon gelaufen ist.
+-- Repeatable: every step checks whether it already ran.
 
 create table if not exists public.mfa_recovery_codes (
   id uuid primary key default gen_random_uuid(),

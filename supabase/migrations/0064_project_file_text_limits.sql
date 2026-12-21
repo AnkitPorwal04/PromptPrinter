@@ -1,11 +1,10 @@
--- 0064: Längengrenzen für die Textspalten von project_files (#378).
+-- 0064: length limits for the text columns of project_files (#378).
 --
--- name, mime und storage_path schreibt der Browser direkt; die übrigen solchen Spalten begrenzt 0034. Der Name geht in
--- den Kontext jedes Projekt-Chats und in die Gedächtnis-Analyse, und die Obergrenze je Konto (0051) zählt hier nur
--- Zeilen. 255 Zeichen wie message_attachments.name (0045); der Pfad der App ist {Konto}/{Projekt}/{Kennung}-{Name,
--- höchstens 120 Zeichen}.
+-- name, mime and storage_path are written by the browser directly; the other such columns are limited by 0034. The name goes
+-- into the context of every project chat and into the memory analysis, and the per-account ceiling (0051) counts only rows here.
+-- 255 characters like message_attachments.name (0045); the app's path is {account}/{project}/{id}-{name, 120 characters at most}.
 --
--- Wiederholbar. Rückgängig: die drei Constraints löschen.
+-- Repeatable. Undo: delete the three constraints.
 
 alter table public.project_files drop constraint if exists project_files_name_len;
 alter table public.project_files

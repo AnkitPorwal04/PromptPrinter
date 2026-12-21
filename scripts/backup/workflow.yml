@@ -1,6 +1,5 @@
-# Vorlage für das PRIVATE Sicherungs-Repository, dort als backup.yml im Workflow-Ordner. In diesem öffentlichen
-# Repository läuft sie nicht: Protokolle und Artefakte wären für jeden lesbar. Einrichtung: docs/SETUP.md,
-# "Backups".
+# Template for the PRIVATE backup repository, there as backup.yml in the workflow folder. It doesn't run in this public
+# repository: logs and artifacts would be readable by anyone. Setup: docs/SETUP.md, "Backups".
 name: Backup
 
 on:
@@ -23,7 +22,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: BajKasum/PromptPrinter
-          # Fest auf einen Commit: was mit den Schlüsseln läuft, ändert sich nur, wenn man ihn hier hochsetzt.
+          # Pinned to a commit: what runs with the keys changes only when it is raised here.
           ref: REPLACE_WITH_COMMIT_SHA
           persist-credentials: false
 
@@ -41,7 +40,7 @@ jobs:
           BACKUP_PUBLIC_KEY: ${{ vars.BACKUP_PUBLIC_KEY }}
         run: node scripts/backup/backup.mjs
 
-      # Auch nach Exit 2 (eine Datei fehlt im Storage): die Sicherung ist geschrieben, der Lauf bleibt rot.
+      # Also after exit 2 (a file is missing in storage): the backup is written, the run stays red.
       - name: Keep the encrypted backup for 30 days
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

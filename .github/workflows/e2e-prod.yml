@@ -1,29 +1,17 @@
 name: E2E Produktion
 
-# Browser-Test gegen den Produktionsaufbau (#220): `next build` und `next start`
-# mit NODE_ENV=production, in Chromium, gegen einen lokalen Supabase-Stack.
-# Was er prüft und warum der Dev-Server der Smoketests das nicht kann:
-# docs/SETUP.md, "Browser test against the production build".
-#
-# Kurz: die Smoketests in e2e.yml laufen im Entwicklungsmodus, dort gilt eine
-# andere Content-Security-Policy ('unsafe-eval' ist erlaubt), und es läuft weder
-# das gebaute Bundle noch ein statisch ausgelieferter Seitenbaum. Ein Fehler in
-# der Policy macht aber genau dort alle öffentlichen Seiten leer (Vorfall im
-# Kopfkommentar von csp.ts) und blieb bis zu den ersten echten Besuchern unsichtbar.
-#
-# Eigener Workflow statt ein Schritt in e2e.yml: der Lauf baut die App einmal
-# vollständig (einige Minuten), und e2e.yml bekommt von anderer Stelle eigene
-# Schritte. Gleicher Aufbau wie dort: Pfadfilter, wöchentlich auf main (auch ein
-# unverändertes Repository verrottet, wenn sich ein Supabase-Image ändert), von
-# Hand. Kein Geheimnis im Spiel: der Stack ist ein Wegwerf-Container mit den
-# öffentlich bekannten Demo-Schlüsseln, und e2e/support/env.ts verweigert jede
-# andere Adresse als localhost.
+# Browser test against the production build (#220): `next build` and `next start` with NODE_ENV=production, in Chromium, against
+# a local Supabase stack. What it checks and why the smoke tests' dev server can't: docs/SETUP.md, "Browser test against the production build".
+# In short: the smoke tests in e2e.yml run in development mode, where another content security policy applies ('unsafe-eval' is
+# allowed), and neither the built bundle nor a statically delivered page tree runs. An error in the policy makes exactly there all
+# public pages empty (incident in csp.ts' header comment) and stayed invisible until the first real visitors.
+# A workflow of its own instead of a step in e2e.yml: the run builds the app once completely (a few minutes), and e2e.yml gets
+# steps of its own from elsewhere. The same structure as there: path filter, weekly on main (an unchanged repository rots too when
+# a Supabase image changes), by hand. No secret involved: the stack is a throwaway container with the publicly known demo keys, and e2e/support/env.ts refuses any address other than localhost.
 
-# Die Pfadliste steht zweimal da (push, pull_request) und nicht als YAML-Anker,
-# aus demselben Grund wie in docker.yml und e2e.yml.
+# The path list stands twice (push, pull_request) and not as a YAML anchor, for the same reason as in docker.yml and e2e.yml.
 on:
-  # push nur auf main, jeder Branch mit PR läuft über pull_request: ein Lauf je
-  # Commit (Begründung und Folgen: ci.yml, #222).
+  # push only on main, every branch with a PR runs through pull_request: one run per commit (reasons and consequences: ci.yml, #222).
   push:
     branches: [main]
     paths:
@@ -49,8 +37,7 @@ on:
     - cron: "17 5 * * 1"
   workflow_dispatch:
 
-# Wie ci.yml: ein neuer Push bricht den laufenden Lauf desselben PR ab, auf main
-# nie (ein abgebrochener Lauf zeigt sich dort als rotes Kreuz).
+# Like ci.yml: a new push cancels the running run of the same PR, never on main (a cancelled run shows there as a red cross).
 concurrency:
   group: e2e-prod-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
@@ -63,8 +50,7 @@ jobs:
   produktion:
     name: Produktionsaufbau im Browser (Chromium, lokaler Supabase-Stack)
     runs-on: ubuntu-latest
-    # Stack, Build und zwölf Seiten dauern zusammen nicht länger als der
-    # Lauf in e2e.yml; die Grenze ist dieselbe.
+    # Stack, build and twelve pages together take no longer than the run in e2e.yml; the limit is the same.
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -73,23 +59,19 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          # Aus .nvmrc, wie ci.yml: eine Version für alles, was wir testen und
-          # ausliefern (tests/guards/node-version.test.ts).
+          # From .nvmrc, like ci.yml: one version for everything we test and ship (tests/guards/node-version.test.ts).
           node-version-file: .nvmrc
           cache: npm
 
-      # Dieselbe Version wie in e2e.yml und docs/SETUP.md
-      # (tests/guards/pinned-versions.test.ts hält alle Stellen gleich).
+      # The same version as in e2e.yml and docs/SETUP.md (tests/guards/pinned-versions.test.ts keeps all places equal).
       - name: Supabase CLI
         uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
         with:
           version: 2.119.0
 
-      # Die App-Seite braucht ein Konto, also eine Datenbank und die Anmeldung.
-      # Der Stack startet im Hintergrund, während npm und Chromium installiert werden; "Auf den Supabase-Stack
-      # warten" holt das Ergebnis ab. Er wendet supabase/roles.sql (Standardrechte wie in Produktion) und alle
-      # Migrationen an, schlägt eine fehl, endet der Lauf beim Warten. Ein zweiter Versuch nur nach einem
-      # gescheiterten Start: auf dem Runner bekommt Docker gelegentlich keinen Port für einen Container.
+      # The app page needs an account, so a database and the sign-in. The stack starts in the background while npm and Chromium are
+      # installed; "Auf den Supabase-Stack warten" picks up the result. It applies supabase/roles.sql (default rights as in production)
+      # and all migrations, if one fails, the run ends at the waiting. A second attempt only after a failed start: on the runner Docker occasionally gets no port for a container.
       - name: Supabase-Stack im Hintergrund starten
         run: |
           (
@@ -115,7 +97,7 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
 
-      # Mit gecachtem Browser fehlen trotzdem die Systembibliotheken.
+      # With a cached browser the system libraries are still missing.
       - name: Systembibliotheken für Chromium
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
@@ -133,13 +115,12 @@ jobs:
           fi
           exit "$(cat supabase-start.exit)"
 
-      # Baut und startet die App selbst (playwright.prod.config.ts, webServer):
-      # die Umgebung des Builds und des Servers ist dieselbe, und NEXT_PUBLIC_*
-      # steht erst nach dem Bauen im Bündel.
+      # Builds and starts the app itself (playwright.prod.config.ts, webServer): the build's and the server's environment are the same,
+      # and NEXT_PUBLIC_* stands in the bundle only after building.
       - name: Tests im Produktionsaufbau
         run: npx playwright test -c playwright.prod.config.ts
 
-      # Bei einem Fehler Bericht und Spuren zum Nachsehen (Screenshot, Trace).
+      # On a failure report and traces for looking up (screenshot, trace).
       - name: Bericht sichern
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

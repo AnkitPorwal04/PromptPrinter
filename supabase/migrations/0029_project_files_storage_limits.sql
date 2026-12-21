@@ -1,5 +1,5 @@
 -- PromptPrinter — bound the project-files BUCKET, not just the table
--- (Security-Audit finding M-2)
+--
 -- Run AFTER 0028_revoke_non_dml_grants.sql.
 --
 -- 0022 put the 10-files-per-project rule and the extension allowlist into a

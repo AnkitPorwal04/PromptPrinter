@@ -1,12 +1,12 @@
 name: Skill
 
-# Der Agent Skill /pp in skill/: der Skill selbst liegt in skill/pp, daneben Installer, Tests mit node:test,
-# Mutationen und die Messung (skill/eval). Er läuft beim Nutzer mit dem Node aus seinem engines.node (">=22"),
-# deshalb testet die Matrix die untere Grenze und die Version aus .nvmrc (tests/guards/node-version.test.ts).
+# The agent skill /pp in skill/: the skill itself lies in skill/pp, next to it installer, tests with node:test, mutations and the
+# measurement (skill/eval). It runs at the user's with the Node from its engines.node (">=22"), so the matrix tests the lower
+# bound and the version from .nvmrc (tests/guards/node-version.test.ts).
 
-# Die Pfadliste steht zweimal da (push, pull_request) und nicht als YAML-Anker, wie in docker.yml.
+# The path list stands twice (push, pull_request) and not as a YAML anchor, as in docker.yml.
 on:
-  # push nur auf main, jeder Branch mit PR läuft über pull_request: ein Lauf je Commit (ci.yml, #222).
+  # push only on main, every branch with a PR runs through pull_request: one run per commit (ci.yml, #222).
   push:
     branches: [main]
     paths:

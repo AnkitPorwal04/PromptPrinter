@@ -1,27 +1,20 @@
--- PromptPrinter — Datenmodell der gespeicherten Prompts (#140)
+-- PromptPrinter — data model of the saved prompts
 -- Run AFTER 0048_drop_avatar_upload_remnants.sql.
 --
--- Die Tabelle `generations` stammt aus der Generierungs-Pipeline, die seit Juli 2026
--- entfernt ist. Sie hält heute nur noch gespeicherte Prompts (eine Zeile je Klick auf
--- "Prompt speichern", `outputs = { prompt, title }`). Der Name sagt etwas anderes als der
--- Inhalt. Dazu bleiben vier Spalten (model, latency_ms, tokens_in, tokens_out), die Spalte
--- `projects.status` und der Plan `team` von der alten Pipeline übrig.
+-- The table `generations` comes from the generation pipeline, which is removed. It now holds only saved prompts (one row per
+-- click on "Save prompt", `outputs = { prompt, title }`). The name says something other than the content. Four columns (model,
+-- latency_ms, tokens_in, tokens_out), the column `projects.status` and the plan `team` are left over from the old pipeline.
 --
--- In Produktion vorher gelesen (2026-10-25): `generations` 3 Zeilen; `model`, `latency_ms`,
--- `tokens_in`, `tokens_out` überall NULL und im Code nirgends gelesen; `projects.status` in
--- beiden Zeilen 'ready' und nirgends gelesen; `profiles.plan` nur 'free' (6 Konten), kein
--- 'team'. Auf der Tabelle hängen keine Sicht, kein Trigger und keine fremde Policy; die
--- einzige Funktion, die sie nennt, ist project_summaries() (unten neu angelegt).
+-- Read in production beforehand: `generations` 3 rows; `model`, `latency_ms`, `tokens_in`, `tokens_out` NULL everywhere and read
+-- nowhere in code; `projects.status` 'ready' in both rows and read nowhere; `profiles.plan` only 'free' (6 accounts), no 'team'.
+-- No view, no trigger and no foreign policy hangs on the table; the only function that names it is project_summaries() (re-created below).
 --
--- Rückgängig: `alter table public.saved_prompts rename to generations` stellt den Namen
--- wieder her (Policies, Indizes, Fremdschlüssel hießen vorher `generations_…`); die
--- gelöschten Spalten waren leer; `projects.status` ist mit
--- `add column status text not null default 'ready'` wieder da.
+-- Undo: `alter table public.saved_prompts rename to generations` restores the name (policies, indexes, foreign keys were
+-- called `generations_…` before); the deleted columns were empty; `projects.status` is back with `add column status text not null default 'ready'`.
 --
--- Wiederholbar: jeder Schritt prüft, ob er schon gelaufen ist.
+-- Repeatable: every step checks whether it already ran.
 
--- 1. Tabelle umbenennen. Policies, Indizes, Fremdschlüssel und Spaltenrechte folgen ihr,
---    ihre Namen ziehen die Schleifen nach (`generations_…` wird `saved_prompts_…`).
+-- 1. Rename the table. Policies, indexes, foreign keys and column rights follow it, the loops carry their names along (`generations_…` becomes `saved_prompts_…`).
 do $$
 declare
   r record;
@@ -40,7 +33,7 @@ begin
     );
   end loop;
 
-  -- Der Primärschlüssel zieht seinen Index mit.
+  -- The primary key takes its index along.
   for r in
     select conname from pg_constraint
     where conrelid = 'public.saved_prompts'::regclass and conname like 'generations\_%'
@@ -63,25 +56,23 @@ begin
 end
 $$;
 
--- 2. Spalten der alten Pipeline (alle leer, siehe oben). Ihre Spaltenrechte gehen mit.
+-- 2. Columns of the old pipeline (all empty, see above). Their column rights go with them.
 alter table public.saved_prompts
   drop column if exists model,
   drop column if exists latency_ms,
   drop column if exists tokens_in,
   drop column if exists tokens_out;
 
--- 3. `projects.status` kannte draft/generating/ready/error der Pipeline und steht fest auf
---    'ready'.
+-- 3. `projects.status` knew the pipeline's draft/generating/ready/error and stands fixed at 'ready'.
 alter table public.projects drop constraint if exists projects_status_check;
 alter table public.projects drop column if exists status;
 
--- 4. Den Plan `team` hat es nie zu kaufen gegeben.
+-- 4. The plan `team` never existed for sale.
 alter table public.profiles drop constraint if exists profiles_plan_check;
 alter table public.profiles add constraint profiles_plan_check check (plan in ('free', 'pro'));
 
--- 5. project_summaries() zählte aus `generations`. Ein SQL-Funktionskörper wird erst beim
---    Aufruf aufgelöst, nach dem Umbenennen wäre sie also kaputt. Die Spalten bleiben wie in
---    0023, deshalb genügt `create or replace`.
+-- 5. project_summaries() counted from `generations`. A SQL function body is resolved only at call time, so after the rename it
+--    would be broken. The columns stay as in 0023, so `create or replace` suffices.
 create or replace function public.project_summaries()
 returns table (
   project_id uuid,
@@ -111,6 +102,6 @@ as $$
   where p.user_id = auth.uid();
 $$;
 
--- Wie 0032: PUBLIC (und damit anon) bekommt EXECUTE nicht, authenticated schon.
+-- Like 0032: PUBLIC (and thus anon) doesn't get EXECUTE, authenticated does.
 revoke execute on function public.project_summaries() from public;
 grant execute on function public.project_summaries() to authenticated;

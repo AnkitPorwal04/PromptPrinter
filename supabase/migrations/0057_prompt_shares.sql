@@ -1,25 +1,22 @@
--- PromptPrinter — einen gespeicherten Prompt per Link teilen
+-- PromptPrinter — share a saved prompt by link
 --
--- Ein gespeicherter Prompt bekommt auf Wunsch ein zufälliges Token; die öffentliche Seite /geteilt/<token> zeigt dann
--- den Prompt und seinen Titel, nichts über die Person dahinter. Widerrufen löscht die Zeile, der Link führt danach ins
--- Leere. Löscht jemand den Prompt oder das Konto, geht die Freigabe mit.
+-- On request a saved prompt gets a random token; the public page /shared/<token> then shows the prompt and its title, nothing
+-- about the person behind it. Revoking deletes the row, the link then leads nowhere. If someone deletes the prompt or the account, the share goes with it.
 --
---   token       32 Zeichen base64url aus 24 Zufallsbytes (server/prompt-share.ts), nicht erratbar
---   prompt_id   höchstens eine Freigabe je Prompt
---   user_id     Eigentümer. Der zusammengesetzte Fremdschlüssel (prompt_id, user_id) auf saved_prompts (id, user_id)
---               hält in der Datenbank fest, dass nur der Eigentümer eines Prompts ihn freigeben kann.
+--   token       32 characters base64url from 24 random bytes (server/prompt-share.ts), not guessable
+--   prompt_id   at most one share per prompt
+--   user_id     Owner. The composite foreign key (prompt_id, user_id) to saved_prompts (id, user_id) enforces in the database that only the owner of a prompt can share it.
 --
--- Rechte: schreiben nur der Server (Service-Role) über /api/prompts/<id>/share, nach Prüfung der Sitzung, mit
--- Ratenlimit. Die Person liest ihre eigenen Freigaben (Policy unten). `anon` bekommt nichts: die öffentliche Seite liest
--- serverseitig, nur über das Token, nur geteilte Zeilen.
+-- Rights: writing only the server (service role) through /api/prompts/<id>/share, after checking the session, with a rate limit.
+-- The person reads their own shares (policy below). `anon` gets nothing: the public page reads server-side, only by the token, only shared rows.
 --
--- Rückgängig:
+-- Undo:
 --   drop table if exists public.prompt_shares;
 --   alter table public.saved_prompts drop constraint if exists saved_prompts_id_user_key;
 --
--- Wiederholbar: jeder Schritt prüft, ob er schon gelaufen ist.
+-- Repeatable: every step checks whether it already ran.
 
--- Ziel des zusammengesetzten Fremdschlüssels. id ist schon eindeutig, das Paar damit auch; der Index ist der Preis.
+-- Target of the composite foreign key. id is already unique, so the pair is too; the index is the price.
 do $$
 begin
   if not exists (

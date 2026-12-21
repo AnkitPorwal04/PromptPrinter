@@ -1,5 +1,5 @@
 -- PromptPrinter — project_summaries(): add saved_count, drop unused columns
--- (QA finding P-2, also closes I-2)
+--
 -- Run AFTER 0022_project_file_limits.sql.
 --
 -- 0016 built this function specifically to replace an O(all-time

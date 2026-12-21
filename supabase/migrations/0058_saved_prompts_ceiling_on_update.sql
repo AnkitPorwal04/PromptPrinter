@@ -1,28 +1,24 @@
--- PromptPrinter — die Byte-Grenze für gespeicherte Prompts gilt auch beim Ändern
+-- PromptPrinter — the byte limit for saved prompts applies on changing too
 --
--- 0051 prüft die Obergrenze je Konto (20 MiB in outputs, ACCOUNT_CEILINGS.savedPrompts in shared/lib/plans.ts) nur nach
--- einem INSERT. outputs darf authenticated aber ändern (Spaltenrecht aus 0026, so speichert die Liste einen bearbeiteten
--- Prompt), bis 200 000 Bytes je Zeile (0021). Viele kleine Zeilen anlegen und danach jede vergrössern brachte ein Konto
--- so auf rund 1 GB statt 20 MiB.
+-- 0051 checks the per-account ceiling (20 MiB in outputs, ACCOUNT_CEILINGS.savedPrompts in shared/lib/plans.ts) only after an
+-- INSERT. authenticated may change outputs, though (column right from 0026, that is how the list saves an edited prompt), up to
+-- 200,000 bytes per row (0021). Creating many small rows and then enlarging each brought an account to about 1 GB instead of 20 MiB.
 --
--- Dieser Trigger prüft nach jedem UPDATE die Summe jedes Kontos, dessen outputs die Anweisung geändert hat, gezählt wie
--- in 0051 als belegter Platz in der Tabelle (pg_column_size). Er nimmt dieselbe Sperre wie 0051 (gleicher Schlüssel),
--- damit ein Einfügen und ein Ändern desselben Kontos nicht gleichzeitig an der Grenze vorbeikommen.
+-- This trigger checks after every UPDATE the sum of each account whose outputs the statement changed, counted as in 0051 as
+-- space occupied in the table (pg_column_size). It takes the same lock as 0051 (same key), so an insert and a change of the same account don't slip past the limit at the same time.
 --
--- Bewusst kein Vergleich "wird es grösser?": In der Transition-Tabelle stehen die neuen Werte unkomprimiert, die alten so,
--- wie sie gespeichert sind, beide lassen sich also nicht gleich messen; und ein kürzerer Text kann mehr Platz belegen,
--- wenn er sich schlechter komprimieren lässt. Folge: Ein Konto über der Grenze kann gespeicherte Prompts lesen und löschen,
--- aber nicht ändern, bis es darunter liegt. Normale Nutzung stösst nicht an (am 2026-11-12 belegte das grösste Konto in
--- Produktion 4,6 kB).
+-- Deliberately no "does it get bigger?" comparison: in the transition table the new values stand uncompressed, the old ones as
+-- stored, so both can't be measured alike; and a shorter text can occupy more space if it compresses worse. Consequence: an
+-- account above the limit can read and delete saved prompts but not change them until it lies below. Normal use doesn't reach it
+-- (the largest account in production occupied 4.6 kB at the time of measuring).
 --
--- Transition-Tabellen vertragen keine Spaltenliste (`after update of outputs`), deshalb läuft er bei jedem UPDATE der
--- Tabelle und sucht die geänderten Werte selbst.
+-- Transition tables don't take a column list (`after update of outputs`), so it runs on every UPDATE of the table and finds the changed values itself.
 --
--- Rückgängig:
+-- Undo:
 --   drop trigger if exists saved_prompts_account_ceiling_update on public.saved_prompts;
 --   drop function if exists public.enforce_saved_prompts_bytes_on_update();
 --
--- Wiederholbar: Funktion per create or replace, Trigger wird vorher entfernt.
+-- Repeatable: function by create or replace, the trigger is removed beforehand.
 
 create or replace function public.enforce_saved_prompts_bytes_on_update()
 returns trigger
@@ -58,7 +54,7 @@ begin
 end;
 $$;
 
--- Läuft nur aus dem Trigger, muss nie per RPC aufrufbar sein (wie 0051).
+-- Runs only from the trigger, must never be callable via RPC (like 0051).
 revoke execute on function public.enforce_saved_prompts_bytes_on_update() from public, anon, authenticated;
 
 drop trigger if exists saved_prompts_account_ceiling_update on public.saved_prompts;

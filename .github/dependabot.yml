@@ -1,29 +1,16 @@
-# Dependabot (Betriebs-Audit 04.10.2026, M10).
-#
-# Wozu: ein neues Advisory färbte den nächsten, unbeteiligten PR oder gar main
-# rot (23.09. und 01.10.2026), weil niemand die Abhängigkeiten regelmäßig
-# anfasste. Dependabot hebt sie in kleinen, wöchentlichen Schritten an, sodass
-# ein Advisory auf einen frischen Stand trifft statt auf ein Jahr Rückstand.
-#
-# KEIN Auto-Merge, und es gibt bewusst keinen Workflow dafür: jeder Dependabot-PR
-# wartet auf Kasums Entscheidung. Hält `tests/guards/pinned-versions.test.ts`
-# fest (sucht in den Workflows nach einer Auto-Merge-Verdrahtung).
-#
-# Was ein Dependabot-PR auslöst: ci.yml, e2e.yml (Pfadfilter package*.json) und
-# eine Vercel-Vorschau. Keiner davon braucht ein Repository-Secret (ci.yml und
-# e2e.yml lesen keines, geprüft am 06.10.2026; Dependabot-PRs bekommen ohnehin
-# keine der Repo-Secrets). Die Vorschau trägt seit M2 weder den Service-Role-
-# Key noch das Verschlüsselungs-Secret der Produktion.
-#
-# Was Dependabot NICHT sieht und deshalb ein Test festhält
-# (tests/guards/pinned-versions.test.ts):
-#   - die Supabase-CLI-Version: `version:` in e2e.yml, dieselbe Zahl in
-#     docs/SETUP.md und e2e/support/env.ts. Eine Eingabe einer Action ist für
-#     Dependabot ein Text, kein Paket.
-#   - der Playwright-Browser: folgt dem Lockfile (Cache-Schlüssel in e2e.yml),
-#     also über den npm-Eintrag unten.
-# Kein "docker"-Eintrag: die Node-Version ist eine Entscheidung (M8), kein
-# Dependabot-Vorschlag, und das Basis-Image soll nicht allein vorspringen.
+# Dependabot.
+# Why: a new advisory turned the next, uninvolved PR or even main red, because nobody touched the dependencies regularly.
+# Dependabot raises them in small, weekly steps, so an advisory meets a fresh state instead of a year's backlog.
+# NO auto-merge, and there is deliberately no workflow for it: every Dependabot PR waits for the maintainer's decision. Pinned by
+# `tests/guards/pinned-versions.test.ts` (searches the workflows for an auto-merge wiring).
+# What a Dependabot PR triggers: ci.yml, e2e.yml (path filter package*.json) and a Vercel preview. None of them needs a
+# repository secret (ci.yml and e2e.yml read none; Dependabot PRs get none of the repo secrets anyway). The preview carries neither
+# the service-role key nor production's encryption secret.
+# What Dependabot does NOT see and a test therefore pins (tests/guards/pinned-versions.test.ts):
+#   - the Supabase CLI version: `version:` in e2e.yml, the same number in docs/SETUP.md and e2e/support/env.ts. An action's input
+#     is a text to Dependabot, not a package.
+#   - the Playwright browser: follows the lockfile (cache key in e2e.yml), so through the npm entry below.
+# No "docker" entry: the Node version is a decision, not a Dependabot suggestion, and the base image shouldn't jump ahead alone.
 version: 2
 
 updates:
@@ -34,37 +21,33 @@ updates:
       day: monday
       time: "05:00"
       timezone: Europe/Zurich
-    # Höchstens fünf offene PRs: ein Major pro PR, dazu die eine Sammel-PR.
-    # Mehr hieße, dass sich Vorschläge stapeln, die niemand mehr durchsieht.
+    # At most five open PRs: one major per PR, plus the one collective PR. More would mean proposals pile up that nobody reviews any more.
     open-pull-requests-limit: 5
     commit-message:
       prefix: "chore(deps)"
     ignore:
-      # @types/node folgt der Node-Version, die wir testen und ausliefern
-      # (.nvmrc), nicht dem neuesten Node: Typen für ein Node 26 würden APIs
-      # zulassen, die in Produktion (Node 24) fehlen. Minor und Patch kommen
-      # weiter; den Sprung macht, wer die Node-Version hebt (docs/SETUP.md,
-      # "Node version"). Hält tests/guards/node-version.test.ts fest.
+      # @types/node follows the Node version we test and ship (.nvmrc), not the newest Node: types for a Node 26 would allow APIs that
+      # are missing in production (Node 24). Minor and patch continue; whoever raises the Node version makes the jump (docs/SETUP.md,
+      # "Node version"). Pinned by tests/guards/node-version.test.ts.
       - dependency-name: "@types/node"
         update-types:
           - "version-update:semver-major"
-      # eslint-plugin-import, -jsx-a11y und -react (über eslint-config-next) erlauben nur
-      # ESLint bis 9. Diesen Eintrag entfernen, sobald `npm view eslint-plugin-jsx-a11y
-      # peerDependencies` Version 10 nennt.
+      # eslint-plugin-import, -jsx-a11y and -react (via eslint-config-next) allow only
+      # ESLint up to 9. Remove this entry as soon as `npm view eslint-plugin-jsx-a11y
+      # peerDependencies` names version 10.
       - dependency-name: "eslint"
         update-types:
           - "version-update:semver-major"
     groups:
-      # Auch Majors gemeinsam: `@vitest/coverage-v8` verlangt als Peer genau dieselbe
-      # Version wie `vitest`, einzeln scheitert jeder Sprung an `npm ci` (ERESOLVE).
-      # Steht vor der Sammel-Gruppe, weil ein Paket in der ersten passenden Gruppe landet.
+      # Majors together as well: `@vitest/coverage-v8` demands exactly the same peer
+      # version as `vitest`, alone every jump fails at `npm ci` (ERESOLVE).
+      # Stands before the collective group, because a package lands in the first matching group.
       vitest:
         patterns:
           - "vitest"
           - "@vitest/*"
-      # Minor und Patch in einem PR (ein Gate-Lauf statt zehn). Majors sind in
-      # keiner Gruppe und kommen deshalb einzeln: ein Sprung mit Breaking Change
-      # soll für sich beurteilt und für sich zurückgenommen werden können.
+      # Minor and patch in one PR (one gate run instead of ten). Majors are in no group and therefore come individually: a jump with a
+      # breaking change should be judged on its own and be revertible on its own.
       npm-minor-and-patch:
         update-types:
           - minor

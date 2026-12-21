@@ -1,10 +1,9 @@
 import coreWebVitals from "eslint-config-next/core-web-vitals";
 import typescript from "eslint-config-next/typescript";
 
-// `npm run lint` ruft die ESLint-CLI auf (`eslint . --max-warnings 0`), nicht `next lint`, das mit
-// Next 16 wegfaellt (#138). Die Next-Regeln kommen als Flat-Config aus `eslint-config-next`. `eslint .` sieht anders als `next lint` den ganzen Baum, deshalb die Ignore-Liste:
-// Build-Ausgaben und erzeugte Dateien gehören nicht dazu (`.next` allein waren über 40 000 Meldungen und
-// fünf Minuten).
+// `npm run lint` calls the ESLint CLI (`eslint . --max-warnings 0`), not `next lint`, which is gone with Next 16 (#138). The
+// Next rules come as a flat config from `eslint-config-next`. Unlike `next lint`, `eslint .` sees the whole tree, hence the ignore list:
+// build outputs and generated files don't belong to it (`.next` alone was over 40,000 messages and five minutes).
 const eslintConfig = [
   {
     ignores: [
@@ -19,8 +18,7 @@ const eslintConfig = [
       "screenshots_Docs/**",
       "public/**",
       "next-env.d.ts",
-      // Eigene Pakete ohne Abhängigkeiten, mit eigenen Prüfungen (node --check, node:test, Mutationen) in
-      // .github/workflows/cli.yml und skill.yml.
+      // Own packages without dependencies, with their own checks (node --check, node:test, mutations) in .github/workflows/cli.yml and skill.yml.
       "cli/**",
       "skill/**",
     ],
@@ -28,9 +26,9 @@ const eslintConfig = [
   ...coreWebVitals,
   ...typescript,
   {
-    // Die Compiler-Regeln aus eslint-plugin-react-hooks 7 (mit Next 16 in der Standardkonfiguration) gelten dem
-    // React Compiler, den dieses Projekt nicht einsetzt. Sie melden Muster, die ohne ihn richtig laufen (setState
-    // im Effekt zum Lesen des Browsers, Refs in Handlern); aus, bis ein eigener Auftrag den Code umstellt.
+    // The compiler rules from eslint-plugin-react-hooks 7 (in the default configuration with Next 16) are for the
+    // React Compiler, which this project doesn't use. They flag patterns that run correctly without it (setState
+    // in an effect to read the browser, refs in handlers); off until a task of its own converts the code.
     rules: {
       "react-hooks/set-state-in-effect": "off",
       "react-hooks/refs": "off",
@@ -40,12 +38,12 @@ const eslintConfig = [
   },
   {
     rules: {
-      // Ein Unterstrich vorn heisst "absichtlich unbenutzt" (Parameter von Attrappen in Tests).
+      // A leading underscore means "intentionally unused" (parameters of stand-ins in tests).
       "@typescript-eslint/no-unused-vars": ["warn", { argsIgnorePattern: "^_" }],
     },
   },
   {
-    // Playwrights `use` in den Fixtures ist kein React-Hook.
+    // Playwright's `use` in the fixtures is no React hook.
     files: ["e2e/**"],
     rules: { "react-hooks/rules-of-hooks": "off" },
   },

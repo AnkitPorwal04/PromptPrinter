@@ -1,57 +1,40 @@
--- PromptPrinter — Fotos und Dateien an Chat-Nachrichten
+-- PromptPrinter — photos and files on chat messages
 -- Run AFTER 0044_drop_conversation_target.sql, and BEFORE the code that writes
 -- message_attachments is deployed: that code inserts into this table on every
--- turn that carries an attachment and would fail against a missing one. Anders
--- als bei 0044 ist die Reihenfolge hier umgekehrt: die Migration ist rein
--- additiv, der alte Code kennt die Tabelle nicht und stört sich nicht an ihr.
+-- turn that carries an attachment and would fail against a missing one. Unlike
+-- 0044 the order is reversed here: the migration is purely additive, the old code doesn't know the table and doesn't mind it.
 --
--- Im Chat gibt es einen "+"-Knopf (Fotos oder Dateien hinzufügen). Ein Anhang
--- besteht aus zwei Teilen, die nur zusammen etwas sind:
+-- The chat has a "+" button (add photos or files). An attachment consists of two parts that are only something together:
 --
---   1. das Objekt im privaten Bucket `chat-attachments` (die Bytes),
---   2. eine Zeile in `message_attachments` (wem es gehört, an welcher
---      Nachricht es hängt, wie es heisst).
+--   1. the object in the private bucket `chat-attachments` (the bytes),
+--   2. a row in `message_attachments` (who owns it, which message it hangs on, what it is called).
 --
--- WARUM ZWEI TEILE UND NICHT NUR EINER: die Bytes gehören nicht in die
--- Datenbank. Das Supabase-Projekt hat 500 MB Datenbank, aber 1 GB Storage,
--- und ein Screenshot liegt bei einigen hundert KB. Die Zeile ist die
--- Verbindung zur Nachricht, über sie kaskadiert das Löschen (Chat, Projekt,
--- Konto) und über sie sieht die Oberfläche, was an einer Nachricht hängt.
+-- WHY TWO PARTS AND NOT ONLY ONE: the bytes don't belong in the database. The Supabase project has 500 MB of database but 1 GB
+-- of storage, and a screenshot lies at a few hundred KB. The row is the connection to the message, deleting cascades through it
+-- (chat, project, account) and through it the interface sees what hangs on a message.
 --
--- WARUM DER BUCKET KEINE INSERT-POLICY HAT: hochgeladen wird ausschliesslich
--- in /api/chat, über den Service-Role-Client, nachdem die Route Magic Bytes,
--- Textkodierung, Grössen und das Speicherkontingent des Kontos geprüft hat.
--- Mit einer insert-Policy für `authenticated` könnte ein Nutzer aus der
--- Browser-Konsole beliebig viele Objekte in seinen eigenen Ordner legen, an
--- keiner Nachricht, an keiner Prüfung vorbei. 0029 ist genau diesem Loch beim
--- Projekt-Bucket nachträglich hinterhergelaufen; hier entsteht es gar nicht
--- erst. Dieselbe Linie wie bei project_brains (0037): was nur die Route
--- schreiben darf, bekommt keinen Schreib-Grant für den Client.
+-- WHY THE BUCKET HAS NO INSERT POLICY: uploading happens exclusively in /api/chat, through the service-role client, after the
+-- route has checked magic bytes, text encoding, sizes and the account's storage quota. With an insert policy for `authenticated`
+-- a user could put any number of objects into their own folder from the browser console, on no message, past every check. 0029
+-- chased exactly this hole on the project bucket after the fact; here it doesn't arise at all. The same line as project_brains
+-- (0037): what only the route may write gets no write grant for the client.
 --
--- WAS DER CLIENT DARF: lesen (die Vorschau braucht eine signierte Adresse, die
--- der Server mit dem Nutzer-JWT erzeugt, also select) und löschen (der
--- Aufräum-Weg beim Löschen eines Chats oder Projekts läuft im Browser, wie bei
--- project-files, siehe delete-project.tsx). Gelöscht wird nie ein Objekt ohne
--- Zeile: erst die Zeile (über das Löschen des Chats), dann das Objekt.
+-- WHAT THE CLIENT MAY DO: read (the preview needs a signed address that the server creates with the user JWT, so select) and
+-- delete (the clean-up path when deleting a chat or project runs in the browser, as with project-files, see delete-project.tsx).
+-- An object is never deleted without its row: first the row (by deleting the chat), then the object.
 --
--- Storage-Objekte kaskadieren NICHT mit der Zeile. Bleibt ein Objekt zurück
--- (Netzwerkfehler beim Aufräumen), kostet es Platz und sonst nichts, es wird
--- nie ausgeliefert. scripts/reconcile-chat-attachments-storage.mjs findet
--- solche Waisen.
+-- Storage objects do NOT cascade with the row. If an object stays behind (network error while cleaning up), it costs space and
+-- nothing else, it is never delivered. scripts/reconcile-project-files-storage.mjs finds such orphans.
 
 create table if not exists public.message_attachments (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.profiles(id) on delete cascade,
-  -- Redundant zu message_id, mit Absicht: das Aufräumen beim Löschen eines
-  -- Chats oder Projekts fragt "alle Anhänge dieser Konversation(en)", und das
-  -- soll ohne Umweg über messages gehen.
+  -- Redundant with message_id, on purpose: clean-up when deleting a chat or project asks "all attachments of this conversation(s)", and that should work without a detour through messages.
   conversation_id uuid not null references public.conversations(id) on delete cascade,
   message_id uuid not null references public.messages(id) on delete cascade,
   name text not null check (char_length(name) between 1 and 255),
   kind text not null check (kind in ('image', 'text')),
-  -- Genau die vier Typen, die die Route ablegt. Textdateien werden immer als
-  -- text/plain gespeichert, nie mit dem Typ, den der Browser behauptet: ein
-  -- hochgeladenes .html wird so nie als HTML ausgeliefert.
+  -- Exactly the four types the route stores. Text files are always stored as text/plain, never with the type the browser claims: an uploaded .html is thus never delivered as HTML.
   media_type text not null
     check (media_type in ('image/png', 'image/jpeg', 'image/webp', 'text/plain')),
   size_bytes integer not null check (size_bytes > 0 and size_bytes <= 2097152),
@@ -61,8 +44,7 @@ create table if not exists public.message_attachments (
     check ((kind = 'image') = (media_type like 'image/%'))
 );
 
--- Die Chat-Seite lädt die Anhänge pro Nachricht, das Aufräumen pro Chat, die
--- Kontingentprüfung und das Löschen des Kontos pro Nutzer.
+-- The chat page loads the attachments per message, clean-up per chat, the quota check and deleting the account per user.
 create index if not exists message_attachments_message_idx
   on public.message_attachments(message_id);
 create index if not exists message_attachments_conversation_idx
@@ -70,12 +52,9 @@ create index if not exists message_attachments_conversation_idx
 create index if not exists message_attachments_user_idx
   on public.message_attachments(user_id);
 
--- ─── Höchstens vier Anhänge je Nachricht ───────────────────────────────────
--- Dieselbe Zahl wie MAX_ATTACHMENTS_PER_MESSAGE (chat-limits.ts), von keiner
--- Migration importierbar, also zweimal vorhanden. Geschrieben wird nur vom
--- Server, der die Grenze ohnehin prüft: das hier ist die Schranke für den Tag,
--- an dem jemand anders schreibt, in der Form wie 0022 sie für project_files
--- gesetzt hat.
+-- ─── At most four attachments per message ──────────────────────────────────
+-- The same number as MAX_ATTACHMENTS_PER_MESSAGE (chat-limits.ts), importable by no migration, so present twice. Only the server
+-- writes, and it checks the limit anyway: this is the limit for the day someone else writes, in the form 0022 set it for project_files.
 create or replace function public.enforce_message_attachment_limit()
 returns trigger
 language plpgsql
@@ -94,20 +73,17 @@ drop trigger if exists message_attachments_limit on public.message_attachments;
 create trigger message_attachments_limit before insert on public.message_attachments
   for each row execute function public.enforce_message_attachment_limit();
 
--- Läuft nur aus dem Trigger, muss nie per RPC aufrufbar sein (wie 0003/0022).
+-- Runs only from the trigger, must never be callable via RPC (like 0003/0022).
 revoke execute on function public.enforce_message_attachment_limit()
   from public, anon, authenticated;
 
--- ─── Belegter Anhang-Speicher des angemeldeten Kontos ──────────────────────
--- Die Route prüft vor jedem Upload, ob das Konto noch Platz hat
--- (MAX_ATTACHMENT_STORAGE_PER_USER, chat-limits.ts). Als Funktion und nicht
--- als `select size_bytes ... ` im Client-Code: PostgREST kappt eine Antwort
--- bei max-rows (Standard 1000), und ein Konto mit vielen kleinen Textdateien
--- läge dann unbemerkt unter seiner echten Summe.
+-- ─── Attachment storage used by the signed-in account ──────────────────────
+-- The route checks before every upload whether the account still has room (MAX_ATTACHMENT_STORAGE_PER_USER, chat-limits.ts). As
+-- a function and not as a `select size_bytes ...` in client code: PostgREST cuts a response at max-rows (default 1000), and an
+-- account with many small text files would then unnoticed lie under its real sum.
 --
--- security invoker: läuft als der angemeldete Nutzer, die RLS-Policy unten
--- begrenzt die Summe also von selbst auf eigene Zeilen. Der explizite
--- user_id-Vergleich ist die übliche zweite Linie (CLAUDE.md, Defense in depth).
+-- security invoker: runs as the signed-in user, so the RLS policy below limits the sum to own rows by itself. The explicit
+-- user_id comparison is the usual second line (defense in depth).
 create or replace function public.attachment_bytes_used()
 returns bigint
 language sql
@@ -120,31 +96,26 @@ as $$
   where user_id = (select auth.uid())
 $$;
 
--- Nur für angemeldete Nutzer aufrufbar, nicht für anon (wie 0032).
+-- Callable only by signed-in users, not by anon (like 0032).
 revoke execute on function public.attachment_bytes_used() from public, anon;
 grant execute on function public.attachment_bytes_used() to authenticated;
 
 -- ─── Row Level Security ────────────────────────────────────────────────────
 alter table public.message_attachments enable row level security;
 
--- `(select auth.uid())` statt `auth.uid()`: Hausstandard seit 0035. Gilt für
--- Tabellen im public-Schema, nicht für storage.objects (siehe 0036).
+-- `(select auth.uid())` instead of `auth.uid()`: house standard since 0035. Applies to tables in the public schema, not to storage.objects (see 0036).
 drop policy if exists message_attachments_owner_select on public.message_attachments;
 create policy message_attachments_owner_select on public.message_attachments
   for select using ((select auth.uid()) = user_id);
 
--- Bewusst NUR select. Insert und Delete gibt es ausschliesslich über den
--- Service-Role-Client der Route (Insert) und über die Kaskade vom Löschen der
--- Nachricht, Konversation oder des Kontos (Delete). Referentielle Aktionen
--- laufen ohne RLS, ein delete-Grant ist dafür nicht nötig.
+-- Deliberately ONLY select. Insert and delete exist exclusively through the route's service-role client (insert) and through the
+-- cascade from deleting the message, conversation or account (delete). Referential actions run without RLS, a delete grant isn't needed for that.
 grant select on public.message_attachments to authenticated;
 
 -- ─── chat-attachments storage bucket ───────────────────────────────────────
--- Privat. Die Oberfläche bekommt nur kurzlebige signierte Adressen. 2 MB
--- Objektgrenze (grösstes erlaubtes Bild: 1 MB, grösste Textdatei: 200 KB, der
--- Spielraum ist der Wert aus message_attachments.size_bytes). Die erlaubten
--- MIME-Typen sind hier verlässlich, anders als bei project-files (0012): der
--- Server setzt den Typ selbst, der Browser hat dabei kein Wort mehr.
+-- Private. The interface gets only short-lived signed addresses. 2 MB object limit (largest allowed image: 1 MB, largest text
+-- file: 200 KB, the headroom is the value from message_attachments.size_bytes). The allowed MIME types are reliable here, unlike
+-- with project-files (0012): the server sets the type itself, the browser has no say.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
   'chat-attachments',
@@ -157,14 +128,11 @@ on conflict (id) do update
   set file_size_limit = excluded.file_size_limit,
       allowed_mime_types = excluded.allowed_mime_types;
 
--- Pfad: {userId}/{conversationId}/{attachmentId}.{ext}. Der erste Abschnitt
--- ist der Eigentümer, genau wie bei project-files.
+-- Path: {userId}/{conversationId}/{attachmentId}.{ext}. The first segment is the owner, exactly as with project-files.
 --
--- Bares `auth.uid()`, NICHT `(select auth.uid())`: 0036 beschreibt, warum der
--- InitPlan-Umbau auf storage.objects Uploads zerbrochen hat. Diese beiden
--- Policies lesen storage.objects nicht selbst und wären davon nicht betroffen,
--- aber ein Schema, in dem jede storage-Policy gleich aussieht, ist das, was
--- der nächste Leser nicht "korrigieren" will.
+-- Bare `auth.uid()`, NOT `(select auth.uid())`: 0036 describes why the InitPlan rewrite broke uploads on storage.objects. These
+-- two policies don't read storage.objects themselves and wouldn't be affected, but a schema in which every storage policy looks
+-- the same is what the next reader doesn't want to "correct".
 drop policy if exists chat_attachments_owner_select on storage.objects;
 create policy chat_attachments_owner_select on storage.objects
   for select using (

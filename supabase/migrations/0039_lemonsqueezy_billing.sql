@@ -1,27 +1,19 @@
--- PromptPrinter — Abo-Zustand aus Lemon Squeezy festhalten
+-- PromptPrinter — record the subscription state from Lemon Squeezy
 -- Run AFTER 0038_project_file_sources.sql.
 --
--- Vorgeschichte: seit 575dec8 kann man Pro kaufen, aber die Freischaltung lief
--- von Hand — es gab keinen Ort, an dem der Zustand eines Abos gestanden hätte.
--- Diese Migration legt ihn an, der Webhook (/api/webhooks/lemonsqueezy) füllt
--- ihn.
+-- Until now activation ran by hand — there was no place where a subscription's state would have stood. This migration creates it,
+-- the webhook (/api/webhooks/lemonsqueezy) fills it.
 --
--- ─── Warum Spalten auf profiles und keine eigene subscriptions-Tabelle ─────
--- Ein Konto hat genau ein Abo (ein Produkt, ein Preis). `plan` steht schon hier
--- und wird auf JEDER authentifizierten Seite mitgelesen; der Abo-Zustand gehört
--- dorthin, wo die Entscheidung fällt, die er begründet. Eine eigene Tabelle
--- würde jeder Plan-Prüfung einen Join oder eine zweite Abfrage aufhalsen, für
--- eine 1:1-Beziehung. Die Historie steckt statt dessen in billing_events unten,
--- wo sie hingehört.
+-- ─── Why columns on profiles and no table of its own ───────────────────────
+-- An account has exactly one subscription (one product, one price). `plan` already stands here and is read on EVERY authenticated
+-- page; the subscription state belongs where the decision falls that it justifies. A table of its own would saddle every plan check
+-- with a join or a second query, for a 1:1 relationship. The history stands instead in billing_events below, where it belongs.
 --
--- ─── Warum kein CHECK auf subscription_status ─────────────────────────────
--- `plan` hat einen (0001), und das ist richtig: das sind UNSERE Werte. Der
--- Abo-Status kommt dagegen von Lemon Squeezy (on_trial, active, paused,
--- past_due, unpaid, cancelled, expired). Führte ein CHECK diese Liste, würde
--- ein künftiger neuer Status den Webhook mit einem Constraint-Fehler
--- abbrechen lassen — ausgerechnet an der Stelle, die den Zahlungszustand
--- nachführen soll. Begrenzt wird deshalb die Länge, nicht die Bedeutung
--- (dieselbe Linie wie 0034).
+-- ─── Why no CHECK on subscription_status ───────────────────────────────────
+-- `plan` has one (0001), and that is right: those are OUR values. The subscription status, by contrast, comes from Lemon Squeezy
+-- (on_trial, active, paused, past_due, unpaid, cancelled, expired). If a CHECK led this list, a future new status would make the
+-- webhook abort with a constraint error — at exactly the place that should track the payment state. So the length is limited, not
+-- the meaning (the same line as 0034).
 
 alter table public.profiles
   add column if not exists subscription_id text,
@@ -45,20 +37,15 @@ begin
   end if;
 end $$;
 
--- Der zweite Weg, ein Ereignis einem Konto zuzuordnen, wenn custom_data fehlt
--- (Abo-Ereignisse tragen die Kundennummer immer, die Konto-ID nicht immer).
--- Partiell, weil die Spalte für alle Nicht-Zahler NULL ist und ein Index über
--- lauter NULLs nur Platz kostet.
+-- The second way to assign an event to an account when custom_data is missing (subscription events always carry the customer
+-- number, not always the account ID). Partial, because the column is NULL for all non-payers and an index over nothing but NULLs only costs space.
 create index if not exists profiles_subscription_customer_idx
   on public.profiles (subscription_customer_id)
   where subscription_customer_id is not null;
 
--- Lesen ja, schreiben nein. Die Abrechnungsseite zeigt Status und Verlängerung
--- an, geschrieben wird ausschliesslich im Webhook über den Service-Role-Client.
--- Ein UPDATE-Grant hier hiesse: jeder angemeldete Nutzer setzt sich sein Abo
--- aus der Browser-Konsole auf "active". Die Spalten stehen deshalb bewusst
--- NICHT in dem Grant aus 0014/0020, der display_name, avatar_url und settings
--- schreibbar macht.
+-- Read yes, write no. The billing page shows status and renewal, writing happens exclusively in the webhook through the
+-- service-role client. An UPDATE grant here would mean: every signed-in user sets their subscription to "active" from the browser
+-- console. The columns therefore deliberately do NOT stand in the grant from 0014/0020 that makes display_name, avatar_url and settings writable.
 grant select (
   subscription_id,
   subscription_customer_id,
@@ -67,20 +54,16 @@ grant select (
   subscription_ends_at
 ) on public.profiles to authenticated;
 
--- ─── Ereignis-Protokoll, zugleich der Doppel-Schutz ───────────────────────
--- Lemon Squeezy stellt bei jedem Nicht-2xx erneut zu, und auch ein
--- erfolgreiches Ereignis kann doppelt ankommen. `event_key` ist der Fingerprint
--- des rohen Rumpfs: eine Wiederholung derselben Zustellung hat denselben,
--- eine echte spätere Änderung (anderes updated_at) einen anderen. Der Unique-
--- Index ist damit die eigentliche Sperre, nicht die Prüfung im Code — zwei
--- gleichzeitige Zustellungen können sich nicht beide durchschmuggeln.
+-- ─── Event log, also the double protection ─────────────────────────────────
+-- Lemon Squeezy redelivers on every non-2xx, and a successful event can arrive twice too. `event_key` is the fingerprint of the
+-- raw body: a repeat of the same delivery has the same one, a real later change (other updated_at) another. The unique index is
+-- thus the real lock, not the check in code — two simultaneous deliveries can't both slip through.
 create table if not exists public.billing_events (
   id uuid primary key default gen_random_uuid(),
   event_name text not null,
   event_key text not null unique,
   resource_id text,
-  -- Bleibt als Beleg stehen, wenn das Konto gelöscht wird: die Zeile trägt
-  -- keine Personendaten, nur die Kennungen des Zahlungsanbieters.
+  -- Stays as a record when the account is deleted: the row carries no personal data, only the payment provider's identifiers.
   user_id uuid references auth.users(id) on delete set null,
   status text not null default 'processing'
     check (status in ('processing', 'processed', 'ignored', 'failed')),
@@ -97,16 +80,13 @@ create table if not exists public.billing_events (
 
 alter table public.billing_events enable row level security;
 
--- Bewusst OHNE Policy: RLS an und keine einzige Policy heisst, dass anon und
--- authenticated nichts sehen. Das ist keine Lücke, sondern die Absicht — das
--- hier sind Betriebsdaten, kein Nutzerinhalt. Der Service-Role-Client umgeht
--- RLS ohnehin, aber die Rechte werden trotzdem ausdrücklich vergeben statt
--- den Supabase-Standardrechten überlassen: ein Grant, den man liest, ist
--- besser als einer, den man annimmt.
+-- Deliberately WITHOUT a policy: RLS on and not a single policy means anon and authenticated see nothing. That is no gap but the
+-- intent — this is operational data, no user content. The service-role client bypasses RLS anyway, but the rights are still
+-- granted explicitly instead of being left to Supabase's default rights: a grant you read is better than one you assume.
 revoke all on public.billing_events from anon, authenticated;
 grant select, insert, update on public.billing_events to service_role;
 
--- Für den Aufräum-Blick des Betreibers: "was ist zuletzt schiefgegangen".
+-- For the operator's clean-up view: "what went wrong most recently".
 create index if not exists billing_events_status_created_idx
   on public.billing_events (status, created_at desc);
 

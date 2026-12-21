@@ -1,15 +1,14 @@
--- PromptPrinter — den aktiven eigenen Key schaltet nur noch der Server um
+-- PromptPrinter — only the server switches the active own key now
 --
--- Die Route api/settings/api-key schreibt user_api_keys mit dem Service-Role-Schlüssel, 0060 entzieht authenticated die
--- Schreibrechte. Das Umschalten muss eine einzige Anweisung bleiben, sonst gäbe es kurz keinen oder zwei aktive Keys
--- (der partielle Unique-Index aus 0030 lehnt zwei ab), also eine Funktion wie set_active_byok_provider aus 0030. Mit dem
--- Service-Role-Schlüssel ist auth.uid() leer, deshalb nimmt diese Fassung das Konto als Argument und ist nur für
--- service_role ausführbar. Die Route übergibt die geprüfte Sitzung, nie eine Angabe aus dem Browser.
+-- The route api/settings/api-key writes user_api_keys with the service-role key, 0060 revokes the write rights from
+-- authenticated. Switching must stay a single statement, otherwise there would briefly be no or two active keys (the partial
+-- unique index from 0030 rejects two), so a function like set_active_byok_provider from 0030. With the service-role key
+-- auth.uid() is empty, so this version takes the account as an argument and is executable only by service_role. The route passes
+-- the checked session, never a value from the browser.
 --
--- Nur hinzufügend: der heutige Code ruft sie nicht auf, die Migration kann vor dem Code laufen.
+-- Additive only: today's code doesn't call it, the migration can run before the code.
 --
--- Rückgängig: `drop function if exists public.set_active_byok_provider_for(uuid, text);` (erst nach 0060 rückgängig,
--- sonst kann die Route nicht mehr umschalten).
+-- Undo: `drop function if exists public.set_active_byok_provider_for(uuid, text);` (undo only after 0060, otherwise the route can no longer switch).
 
 create or replace function public.set_active_byok_provider_for(target_user uuid, target_provider text)
 returns void

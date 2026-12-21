@@ -1,26 +1,16 @@
--- PromptPrinter — set_active_byok_provider() nicht mehr für anon aufrufbar
+-- PromptPrinter — set_active_byok_provider() no longer callable by anon
 -- Run AFTER 0045_chat_attachments.sql.
 --
--- Gefunden im Betriebs-Audit vom 04.10.2026: von den Funktionen im
--- public-Schema war genau eine für `anon` ausführbar,
--- set_active_byok_provider(text). Dieselbe Ursache wie bei 0032 und
--- project_summaries(): 0030 schrieb nur `grant execute ... to authenticated`,
--- aber CREATE FUNCTION gibt EXECUTE an PUBLIC, solange die Migration es nicht
--- vorher entzieht, und jede Rolle (anon eingeschlossen) gehört implizit zu
--- PUBLIC.
+-- Of the functions in the public schema exactly one was executable by `anon`, set_active_byok_provider(text). The same cause as
+-- 0032 and project_summaries(): 0030 wrote only `grant execute ... to authenticated`, but CREATE FUNCTION gives EXECUTE to PUBLIC
+-- unless the migration revokes it beforehand, and every role (anon included) implicitly belongs to PUBLIC.
 --
--- Folgenlos, vor dem Schreiben geprüft: die Funktion ist `security invoker`
--- und filtert `where user_id = auth.uid()`. Für einen anonymen Aufrufer ist das
--- NULL, es trifft also keine Zeile; dazu hat anon auf user_api_keys gar keine
--- Rechte. Das hier schliesst ein unnötiges Recht, keine offene Lücke.
+-- Without consequence, checked before writing: the function is `security invoker` and filters `where user_id = auth.uid()`. For
+-- an anonymous caller that is NULL, so it hits no row; besides, anon has no rights on user_api_keys at all. This closes an
+-- unnecessary right, no open gap.
 --
--- Der neue Guard in tests/guards/migrations.test.ts hält diese Klasse künftig
--- fest: jede an `authenticated` vergebene Funktion muss irgendwo von PUBLIC
--- entzogen werden. Ohne ihn ist dies das zweite Mal, dass jemand erst beim
--- Nachmessen davon erfährt.
+-- The guard in tests/guards/migrations.test.ts pins this class: every function granted to `authenticated` must be revoked from PUBLIC somewhere.
 revoke execute on function public.set_active_byok_provider(text) from public, anon;
 
--- Das Recht für angemeldete Nutzer erneut ausdrücklich setzen, damit diese
--- Migration für sich genommen ein vollständiges, richtiges Bild des gewollten
--- Rechts ist (wie 0032).
+-- Set the right for signed-in users explicitly again, so this migration on its own is a complete, correct picture of the intended right (like 0032).
 grant execute on function public.set_active_byok_provider(text) to authenticated;

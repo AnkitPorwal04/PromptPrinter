@@ -1,5 +1,5 @@
 -- PromptPrinter — make the active BYOK key an explicit choice
--- (Security-Audit finding M-6)
+--
 -- Run AFTER 0029_project_files_storage_limits.sql.
 --
 -- byok.ts's getUserOverride() reads:

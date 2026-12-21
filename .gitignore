@@ -55,8 +55,8 @@ screenshots_Docs/
 # scratch dir for mascot asset generation
 .mascot-tmp/
 
-# Scratch-Verzeichnis fuer Zwischenergebnisse (PDF-/Bildvergleiche u. a.).
-# Nicht versioniert: reine Arbeitsspuren, teils binaer, ohne Wert fuer andere.
+# Scratch directory for intermediate results (PDF/image comparisons among others).
+# Not versioned: pure working traces, partly binary, of no value to others.
 tmp/
 
 # Playwright (e2e/): Berichte, Spuren, Browser-Cache
@@ -65,7 +65,7 @@ playwright-report/
 blob-report/
 playwright/.cache/
 
-# Sicherungen (scripts/backup/): Ergebnisse und Schluessel nie ins Repository.
+# Backups (scripts/backup/): results and keys never into the repository.
 backup-out/
 *.ppbak
 promptprinter-backup-*.pem

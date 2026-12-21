@@ -1,14 +1,13 @@
--- 0065: Welche Rechte anon und authenticated an den Tabellen haben, steht ganz in den Migrationen (#379).
+-- 0065: which rights anon and authenticated have on the tables stands entirely in the migrations (#379).
 --
--- Die älteren Tabellen vergeben nur, was erlaubt sein soll, und verlassen sich darauf, dass die Datenbank neuen
--- Tabellen von sich aus nichts für anon und authenticated gibt. Das stimmt in Produktion und im lokalen Stack
--- (supabase/roles.sql), aber nicht in jeder Installation: mit solchen Standardrechten dürfte authenticated etwa das
--- eigene Projekt-Gedächtnis schreiben oder den Pfad einer Projektdatei umbiegen. Hier wird je Tabelle erst alles
--- entzogen, dann genau das vergeben, was die App braucht. Die übrigen Tabellen entziehen seit ihrer Anlage selbst.
+-- The older tables grant only what should be allowed, and rely on the database giving new tables nothing by itself for anon and
+-- authenticated. That holds in production and in the local stack (supabase/roles.sql), but not in every installation: with such
+-- default rights authenticated could, say, write its own project memory or bend a project file's path. Here, per table, first
+-- everything is revoked, then exactly what the app needs is granted. The other tables revoke themselves since their creation.
 --
--- Wo eine Policy for all mehr erlaubte als die Rechte, gibt es je erlaubtem Befehl eine.
+-- Where a policy for all allowed more than the rights, there is one per allowed statement.
 --
--- Wiederholbar. Rückgängig braucht es nicht: die Rechte sind die, die 0002 bis 0060 vergeben.
+-- Repeatable. No undo needed: the rights are those granted by 0002 to 0060.
 
 revoke all on public.profiles from anon, authenticated;
 grant select on public.profiles to authenticated;
@@ -41,7 +40,7 @@ grant select (id, user_id, provider, label, base_url, model, created_at, is_acti
   on public.user_api_keys to authenticated;
 
 -- ─── project_files ─────────────────────────────────────────────────────────
--- Lesen, anlegen, löschen; geändert wird eine Zeile nie (der Datei-Trigger prüft nur beim Anlegen).
+-- Read, create, delete; a row is never changed (the file trigger checks only on creation).
 drop policy if exists project_files_owner on public.project_files;
 drop policy if exists project_files_owner_select on public.project_files;
 create policy project_files_owner_select on public.project_files
@@ -62,14 +61,14 @@ create policy project_files_owner_delete on public.project_files
   for delete using ((select auth.uid()) = user_id);
 
 -- ─── project_brains ────────────────────────────────────────────────────────
--- Der Browser liest, geschrieben wird vom Server (Service-Role, an RLS vorbei).
+-- The browser reads, the server writes (service role, past RLS).
 drop policy if exists project_brains_owner on public.project_brains;
 drop policy if exists project_brains_owner_select on public.project_brains;
 create policy project_brains_owner_select on public.project_brains
   for select using ((select auth.uid()) = user_id);
 
 -- ─── user_api_keys ─────────────────────────────────────────────────────────
--- Wie 0060: geschrieben wird vom Server.
+-- As 0060: the server writes.
 drop policy if exists user_api_keys_owner on public.user_api_keys;
 drop policy if exists user_api_keys_owner_select on public.user_api_keys;
 create policy user_api_keys_owner_select on public.user_api_keys

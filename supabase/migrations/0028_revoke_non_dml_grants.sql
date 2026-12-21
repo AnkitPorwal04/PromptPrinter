@@ -1,5 +1,5 @@
 -- PromptPrinter — drop the non-DML grants anon/authenticated never needed
--- (Security-Audit finding M-3)
+--
 -- Run AFTER 0027_avatar_bucket_hardening.sql.
 --
 -- Every table in `public` carried TRUNCATE, REFERENCES, TRIGGER and MAINTAIN

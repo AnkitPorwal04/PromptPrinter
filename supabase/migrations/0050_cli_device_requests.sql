@@ -1,32 +1,25 @@
--- PromptPrinter — Anmeldung der Kommandozeile per Geräte-Code
+-- PromptPrinter — sign-in of the command line by device code
 -- Run AFTER 0049_saved_prompts.sql.
 --
--- Die Terminal-App hat kein Cookie und kein Passwortfeld. Sie fragt den Server nach einem Geräte-Code,
--- der Nutzer bestätigt den kurzen Nutzer-Code im Browser (eingeloggt), danach holt die Kommandozeile
--- einmal eine eigene Sitzung ab (src/app/api/cli/). Diese Tabelle hält die Anfragen dazwischen, höchstens
--- zehn Minuten lang.
+-- The terminal app has no cookie and no password field. It asks the server for a device code, the user confirms the short user
+-- code in the browser (signed in), after that the command line fetches a session of its own once (src/app/api/cli/). This table
+-- holds the requests in between, ten minutes at most.
 --
---   device_code_hash  SHA-256 des Geräte-Codes. Der Code selbst (32 Byte Zufall) wird nie gespeichert,
---                     wer die Tabelle liest, kann damit keine Sitzung abholen.
---   user_code         acht Zeichen ohne Vokale und ohne Verwechselbares (kein 0, 1, I, O), wird im Browser
---                     abgetippt. Nie über einen Link vorausgefüllt (src/features/auth/).
---   client_name       wie sich das Gerät nennt, bis 60 Zeichen. Die Bestätigungsseite zeigt ihn an; er wird
---                     nirgends als vertrauenswürdig behandelt.
---   status            pending -> approved | denied -> consumed. Das Abholen setzt von approved auf
---                     consumed in EINEM Update (and status = 'approved'), so bekommt nur ein Aufruf die
---                     Sitzung.
---   user_id           erst gesetzt, wenn jemand entschieden hat (pending hat keinen Nutzer).
---   last_polled_at    wann die Kommandozeile zuletzt nachgefragt hat, für die Abfragepause.
+--   device_code_hash  SHA-256 of the device code. The code itself (32 bytes of randomness) is never stored, whoever reads the table can't fetch a session with it.
+--   user_code         eight characters without vowels and without look-alikes (no 0, 1, I, O), typed in the browser. Never prefilled through a link (src/features/auth/).
+--   client_name       what the device calls itself, up to 60 characters. The confirmation page shows it; it is treated as trustworthy nowhere.
+--   status            pending -> approved | denied -> consumed. Fetching sets approved to consumed in ONE update (and status = 'approved'), so only one call gets the session.
+--   user_id           set only once someone has decided (pending has no user).
+--   last_polled_at    when the command line last asked, for the polling pause.
 --
--- Nur der Server (Service-Role) liest und schreibt. anon und authenticated bekommen KEIN Recht, und die
--- Policy erlaubt ihnen ausdrücklich nichts: eine Tabelle mit RLS und ganz ohne Policy ist dasselbe, aber
--- sie liest sich wie ein Versehen (der Advisor meldet sie auch so). Neue gespeicherte Daten: Gerätename
--- und Zeitpunkte, kein neuer Empfänger. Mit dem Konto verschwinden die Zeilen (on delete cascade).
+-- Only the server (service role) reads and writes. anon and authenticated get NO right, and the policy explicitly allows them
+-- nothing: a table with RLS and no policy at all is the same, but it reads like an oversight (the advisor reports it that way
+-- too). Newly stored data: device name and timestamps, no new recipient. With the account the rows disappear (on delete cascade).
 --
--- Rückgängig: `drop table if exists public.cli_device_requests;` (die Tabelle hält nur kurzlebige
--- Anfragen, nichts davon ist Nutzerinhalt). Der Code unter src/app/api/cli/ antwortet dann mit 503.
+-- Undo: `drop table if exists public.cli_device_requests;` (the table holds only short-lived requests, none of it is user
+-- content). The code under src/app/api/cli/ then answers with 503.
 --
--- Wiederholbar: jeder Schritt prüft, ob er schon gelaufen ist.
+-- Repeatable: every step checks whether it already ran.
 
 create table if not exists public.cli_device_requests (
   id uuid primary key default gen_random_uuid(),
@@ -45,8 +38,7 @@ create table if not exists public.cli_device_requests (
   constraint cli_device_requests_user_by_status check ((status = 'pending') = (user_id is null))
 );
 
--- Aufräumen läuft über expires_at, und der Fremdschlüssel auf auth.users bekommt seinen Index, sonst wird
--- jedes Löschen eines Kontos zum Vollscan dieser Tabelle (wie 0047).
+-- Clean-up runs over expires_at, and the foreign key to auth.users gets its index, otherwise every account deletion becomes a full scan of this table (like 0047).
 create index if not exists cli_device_requests_expires_idx
   on public.cli_device_requests (expires_at);
 create index if not exists cli_device_requests_user_idx
@@ -61,6 +53,6 @@ create policy cli_device_requests_no_client_access on public.cli_device_requests
   using (false)
   with check (false);
 
--- Die Rechte ausdrücklich, nicht den Standardrechten überlassen (wie billing_events in 0039).
+-- The rights explicitly, not left to the default rights (like billing_events in 0039).
 revoke all on public.cli_device_requests from anon, authenticated;
 grant select, insert, update, delete on public.cli_device_requests to service_role;

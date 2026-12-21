@@ -1,27 +1,22 @@
--- PromptPrinter — eigene API-Keys schreibt nur noch der Server
+-- PromptPrinter — only the server writes own API keys now
 --
--- 0015 gab authenticated insert, update und delete auf die ganze Tabelle user_api_keys, 0030 zusätzlich update
--- (is_active). Die Route api/settings/api-key verlangt vor jedem Schreiben den zweiten Faktor (AAL2, wenn das Konto
--- einen hat) und testet einen neuen Key mit einem Aufruf beim Anbieter. Über die Data API liess sich beides umgehen:
--- mit einer Sitzung ohne zweiten Faktor base_url eines custom-Keys auf einen fremden Host setzen (der Chiffretext
--- bleibt gültig, der nächste Chat-Zug schickt den entschlüsselten Key dorthin), einen Key löschen oder umschalten.
+-- 0015 gave authenticated insert, update and delete on the whole table user_api_keys, 0030 additionally update (is_active). The
+-- route api/settings/api-key demands the second factor (AAL2, if the account has one) before every write and tests a new key
+-- with a call at the provider. Through the Data API both could be bypassed: with a session without second factor set base_url of
+-- a custom key to a foreign host (the ciphertext stays valid, the next chat turn sends the decrypted key there), delete or switch a key.
 --
--- Danach schreibt nur noch der Server: die Route mit dem Service-Role-Schlüssel und ausdrücklicher user_id,
--- umgeschaltet über set_active_byok_provider_for (0059). Lesen bleibt wie in 0020 und 0030 (Spaltenliste ohne
--- encrypted_key).
+-- After this only the server writes: the route with the service-role key and explicit user_id, switched through
+-- set_active_byok_provider_for (0059). Reading stays as in 0020 and 0030 (column list without encrypted_key).
 --
--- Reihenfolge: erst den Code ausliefern, der so schreibt, dann diese Migration. Der Code davor schreibt mit der
--- Sitzung und scheiterte ohne diese Rechte.
+-- Order: first ship the code that writes this way, then this migration. The code before it writes with the session and would fail without these rights.
 --
--- Rückgängig:
+-- Undo:
 --   grant insert, update, delete on public.user_api_keys to authenticated;
---   und set_active_byok_provider aus 0030 und 0046 wieder anlegen.
+--   and re-create set_active_byok_provider from 0030 and 0046.
 
 revoke insert, update, delete on public.user_api_keys from authenticated;
--- Das Spaltenrecht aus 0030 nimmt das REVOKE auf die Tabelle schon mit; hier ausdrücklich, damit es auch beim Lesen
--- dieser Datei allein klar ist.
+-- The column right from 0030 is already taken along by the REVOKE on the table; explicit here, so it is clear when reading this file alone.
 revoke update (is_active) on public.user_api_keys from authenticated;
 
--- Die Fassung aus 0030 lief mit der Sitzung des Aufrufers und brauchte genau diese Rechte. Ohne sie tut sie nichts mehr,
--- die Route ruft set_active_byok_provider_for.
+-- The version from 0030 ran with the caller's session and needed exactly these rights. Without them it does nothing any more, the route calls set_active_byok_provider_for.
 drop function if exists public.set_active_byok_provider(text);

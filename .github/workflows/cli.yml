@@ -1,13 +1,13 @@
 name: CLI
 
-# Das Programm fürs Terminal in cli/: ohne Abhängigkeiten, eigene Tests mit node:test, eigene Mutationen. Es läuft
-# beim Nutzer mit dem Node aus seinem engines.node (">=22"), deshalb testet die Matrix die untere Grenze und die
-# Version aus .nvmrc (tests/guards/node-version.test.ts) auf drei Systemen. Den Vertrag mit dem Web-Teil prüft
-# jeder Lauf von npm run test im Haupt-Repo (tests/guards/cli-contract.test.ts), nicht dieser Workflow.
+# The terminal program in cli/: without dependencies, its own tests with node:test, its own mutations. It runs at the user's with
+# the Node from its engines.node (">=22"), so the matrix tests the lower bound and the version from .nvmrc
+# (tests/guards/node-version.test.ts) on three systems. The contract with the web part is checked by every run of npm run test in
+# the main repo (tests/guards/cli-contract.test.ts), not by this workflow.
 
-# Die Pfadliste steht zweimal da (push, pull_request) und nicht als YAML-Anker, wie in docker.yml.
+# The path list stands twice (push, pull_request) and not as a YAML anchor, as in docker.yml.
 on:
-  # push nur auf main, jeder Branch mit PR läuft über pull_request: ein Lauf je Commit (ci.yml, #222).
+  # push only on main, every branch with a PR runs through pull_request: one run per commit (ci.yml, #222).
   push:
     branches: [main]
     paths:
@@ -47,8 +47,8 @@ jobs:
       - name: Keine Laufzeit-Abhängigkeiten
         run: node -e "const p=require('./package.json');process.exit(p.dependencies||p.optionalDependencies?1:0)"
 
-  # Jede Mutation startet die ganze Testreihe neu, nacheinander dauert das rund 17 Minuten. Vier Teile auf vier
-  # Runnern teilen die Zeilen auf (MUTATION_SHARD in cli/test/mutation.mjs), zusammen jede genau einmal.
+  # Every mutation restarts the whole test series, one after the other that takes about 17 minutes. Four parts on four runners split
+  # the lines (MUTATION_SHARD in cli/test/mutation.mjs), together each exactly once.
   mutation:
     name: Mutationen (Teil ${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
@@ -111,8 +111,8 @@ jobs:
       - name: Tests
         run: npm test
 
-      # Das Paket, wie npm es ablegt, in einen leeren Ordner installieren und von dort starten: was in "files" fehlt
-      # oder der bin-Eintrag falsch nennt, fällt hier auf. Unter Windows legt npm die Befehle direkt in den Präfix.
+      # Install the package as npm stores it into an empty folder and start it from there: what is missing in "files" or what the bin
+      # entry names wrongly shows up here. On Windows npm puts the commands directly into the prefix.
       - name: Aus dem Paket installieren und starten
         shell: bash
         run: |

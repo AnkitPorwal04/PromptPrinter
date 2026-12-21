@@ -1,21 +1,19 @@
--- PromptPrinter — die Byte-Grenze beim Ändern gespeicherter Prompts plant jeden Aufruf neu
--- Run AFTER 0061_saved_prompt_versions.sql. Kein Code braucht diese Migration, und sie braucht keinen Code.
+-- PromptPrinter — the byte limit on changing saved prompts plans every call anew
+-- Run AFTER 0061_saved_prompt_versions.sql. No code needs this migration, and it needs no code.
 --
--- enforce_saved_prompts_bytes_on_update() (Trigger aus 0058) sucht die Konten, deren outputs ein UPDATE geändert hat,
--- mit einem Join der Transition-Tabellen new_rows und old_rows. Eine feste Abfrage behält plpgsql je Verbindung mit
--- dem Plan ihres ersten Aufrufs, geplant mit den Zeilenzahlen dieses Aufrufs. Änderte der eine Zeile, verbindet der
--- behaltene Plan auch 5 000 geänderte Zeilen Zeile für Zeile, und ein Update über 5 000 Prompts braucht ein
--- Vielfaches (im Nachbau mit PGlite 7 bis 30 s statt unter 0,6 s, Zahlen im Changelog) und kann in die Zeitgrenze
--- der Data API laufen. EXECUTE plant jeden Aufruf mit den echten Zahlen, wie log_saved_prompt_versions() aus 0061.
+-- enforce_saved_prompts_bytes_on_update() (trigger from 0058) finds the accounts whose outputs an UPDATE changed, with a join of
+-- the transition tables new_rows and old_rows. plpgsql keeps a fixed query per connection with the plan of its first call,
+-- planned with that call's row counts. If that changed one row, the kept plan joins 5,000 changed rows row by row too, and an
+-- update over 5,000 prompts takes a multiple (in a PGlite rebuild 7 to 30 s instead of under 0.6 s) and can run into the Data
+-- API's time limit. EXECUTE plans every call with the real numbers, like log_saved_prompt_versions() from 0061.
 --
--- Sonst gilt alles wie in 0058: dieselbe Sperre je Konto vor dem Zählen (Schlüssel wie 0051), dieselbe Summe
--- (pg_column_size), dieselbe Meldung (P0001), security invoker, search_path leer, für niemanden per RPC aufrufbar.
--- Der Trigger bleibt, wie er ist: create or replace behält die Funktion, auf die er zeigt, und plpgsql übersetzt die
--- neue Fassung beim nächsten Aufruf, ein schon behaltener Plan der alten fällt dabei weg.
+-- Otherwise everything holds as in 0058: the same lock per account before counting (key as 0051), the same sum (pg_column_size),
+-- the same message (P0001), security invoker, search_path empty, callable via RPC by nobody. The trigger stays as it is: create
+-- or replace keeps the function it points to, and plpgsql translates the new version on the next call, an already kept plan of the old one drops out.
 --
--- Rückgängig: die Funktion aus 0058 erneut anlegen (create or replace), der Trigger bleibt.
+-- Undo: create the function from 0058 again (create or replace), the trigger stays.
 --
--- Wiederholbar: create or replace, das revoke darf mehrfach laufen.
+-- Repeatable: create or replace, the revoke may run several times.
 
 create or replace function public.enforce_saved_prompts_bytes_on_update()
 returns trigger
@@ -52,5 +50,5 @@ begin
 end;
 $$;
 
--- Läuft nur aus dem Trigger, muss nie per RPC aufrufbar sein (wie 0051).
+-- Runs only from the trigger, must never be callable via RPC (like 0051).
 revoke execute on function public.enforce_saved_prompts_bytes_on_update() from public, anon, authenticated;

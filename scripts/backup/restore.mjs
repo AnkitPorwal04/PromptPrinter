@@ -1,15 +1,12 @@
 /**
- * Spielt eine Sicherung in ein LEERES Supabase-Projekt ein, das die Migrationen aus supabase/migrations/ schon
- * trägt. Ein Ziel mit Daten lehnt es ab, so trifft ein Vertipper nie die laufende Datenbank.
- *
- * Aufruf:
- *   node scripts/backup/restore.mjs <datei.ppbak> --key <privat.pem> --local      in den lokalen Stack
- *   node scripts/backup/restore.mjs <datei.ppbak> --key <privat.pem>              Ziel aus der Umgebung
- *   node scripts/backup/restore.mjs <datei.ppbak> --key <privat.pem> --extract <ordner>   nur auspacken
- *
- * Ziel aus der Umgebung: RESTORE_DATABASE_URL, RESTORE_DATABASE_PASSWORD, RESTORE_SUPABASE_URL,
- * RESTORE_SUPABASE_SECRET_KEY. Ein Passwort des privaten Schlüssels: RESTORE_KEY_PASSPHRASE. Ohne installierte
- * Supabase-CLI: RESTORE_SUPABASE_CLI="npx --yes supabase@<version>".
+ * Restores a backup into an EMPTY Supabase project that already carries the migrations from supabase/migrations/. It refuses a
+ * target with data, so a typo never hits the running database.
+ * Usage:
+ *   node scripts/backup/restore.mjs <file.ppbak> --key <private.pem> --local      into the local stack
+ *   node scripts/backup/restore.mjs <file.ppbak> --key <private.pem>              target from the environment
+ *   node scripts/backup/restore.mjs <file.ppbak> --key <private.pem> --extract <folder>   unpack only
+ * Target from the environment: RESTORE_DATABASE_URL, RESTORE_DATABASE_PASSWORD, RESTORE_SUPABASE_URL, RESTORE_SUPABASE_SECRET_KEY.
+ * A password of the private key: RESTORE_KEY_PASSPHRASE. Without an installed Supabase CLI: RESTORE_SUPABASE_CLI="npx --yes supabase@<version>".
  */
 
 import { execSync } from "node:child_process";
@@ -32,17 +29,17 @@ import {
 
 const TABLE_NAME = /^(public|auth)\.[a-z0-9_]+$/;
 
-/** Die Tabellen, in denen im Ziel schon etwas steht. */
+/** The tables in which something already stands in the target. */
 export function occupiedTables(counts) {
   return Object.keys(counts).filter((table) => counts[table] > 0);
 }
 
-/** Die Tabellen, deren Zahl nach dem Einspielen nicht zur Sicherung passt. */
+/** The tables whose count after restoring doesn't match the backup. */
 export function countMismatches(expected, actual) {
   return Object.keys(expected).filter((table) => expected[table] !== actual[table]);
 }
 
-/** Das Inhaltsverzeichnis, geprüft: seine Namen landen in SQL und in Dateipfaden. */
+/** The table of contents, checked: its names land in SQL and in file paths. */
 export function checkManifest(manifest) {
   if (manifest.format !== 1) throw new Error("Unknown backup format.");
   for (const table of Object.keys(manifest.rows)) {
@@ -125,7 +122,7 @@ export async function restoreInto(folder, target, image, log = console.log) {
     throw new Error(`The target is not empty (${occupied.join(", ")}). Restore only into a freshly migrated project.`);
   }
 
-  // Trigger aus, sonst legt die Anmeldung die Profile ein zweites Mal an; alles oder nichts in einer Transaktion.
+  // Triggers off, otherwise the sign-in creates the profiles a second time; all or nothing in one transaction.
   const sql = async function* () {
     yield "SET session_replication_role = replica;\n";
     yield* createReadStream(join(folder, "data.sql"));

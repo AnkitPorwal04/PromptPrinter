@@ -1,32 +1,20 @@
 name: Docker
 
-# Hält den Docker-Pfad am Leben (Betriebs-Audit 04.10.2026).
-#
-# Produktion läuft auf Vercel, nicht in diesem Container. Der Docker-Pfad
-# (Dockerfile, docker-compose.yml, docker-compose.prod.yml, docs/DOCKER.md) ist
-# der Weg für eine eigene Installation, und genau deshalb verrottet er still:
-# nichts im normalen CI-Lauf baut ihn, und wer ihn nicht benutzt, merkt erst bei
-# der ersten eigenen Installation, dass er seit Wochen nicht mehr startet.
-#
-# Dieser Lauf baut das Produktions-Image so, wie docs/DOCKER.md es beschreibt,
-# startet es mit Platzhalter-Werten und wartet, bis der Healthcheck des
-# Containers grün ist und /api/health "ok" sagt. Das prüft nebenbei, dass der
-# Start in Produktion (env.ts) mit den dokumentierten Pflichtvariablen durchläuft.
-# Keine echten Zugangsdaten: es werden keine Verbindungen zu Supabase oder
-# Upstash aufgebaut, /api/health prüft nur, dass die Konfiguration da ist.
-#
-# Eigener Workflow mit Pfadfilter statt ein Schritt in ci.yml: ein Image-Build
-# kostet einige Minuten und gehört nicht in jeden Push, der nur Quelltext
-# ändert. Er läuft, wenn etwas geändert wird, das den Container betrifft, und
-# wöchentlich auf main, weil auch ein unverändertes Repository verrottet, etwa
-# wenn ein festgelegter Stand nicht mehr zu beziehen ist.
+# Keeps the Docker path alive.
+# Production runs on Vercel, not in this container. The Docker path (Dockerfile, docker-compose.yml, docker-compose.prod.yml,
+# docs/DOCKER.md) is the way for an installation of one's own, and exactly therefore it rots silently: nothing in the normal CI
+# run builds it, and whoever doesn't use it notices only at the first own installation that it hasn't started for weeks.
+# This run builds the production image as docs/DOCKER.md describes it, starts it with placeholder values and waits until the
+# container's healthcheck is green and /api/health says "ok". That also checks that the start in production (env.ts) passes with
+# the documented required variables. No real credentials: no connections to Supabase or Upstash are made, /api/health only checks that the configuration is there.
+# A workflow of its own with a path filter instead of a step in ci.yml: an image build costs a few minutes and doesn't belong in
+# every push that only changes source. It runs when something is changed that concerns the container, and weekly on main,
+# because an unchanged repository rots too, for example when a pinned state can no longer be fetched.
 
-# Die Pfadliste steht zweimal da (push, pull_request) und nicht als YAML-Anker:
-# eine Liste, die ein Workflow-Parser nicht versteht, lässt den Lauf stumm
-# ausfallen, und das wäre genau die Sorte Fehler, die dieser Workflow melden soll.
+# The path list stands twice (push, pull_request) and not as a YAML anchor: a list that a workflow parser doesn't understand
+# makes the run fail silently, and that would be exactly the sort of error this workflow should report.
 on:
-  # push nur auf main, jeder Branch mit PR läuft über pull_request: ein Lauf je
-  # Commit (Begründung und Folgen: ci.yml, #222).
+  # push only on main, every branch with a PR runs through pull_request: one run per commit (reasons and consequences: ci.yml, #222).
   push:
     branches: [main]
     paths:
@@ -52,8 +40,7 @@ on:
     - cron: "23 5 * * 1"
   workflow_dispatch:
 
-# Wie ci.yml: ein neuer Push bricht den laufenden Lauf desselben Branches ab,
-# auf main nie (ein abgebrochener Lauf zeigt sich dort als rotes Kreuz).
+# Like ci.yml: a new push cancels the running run of the same branch, never on main (a cancelled run shows there as a red cross).
 concurrency:
   group: docker-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
@@ -71,11 +58,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      # Platzhalter, keine Geheimnisse. docker-compose.prod.yml liest die
-      # Laufzeit-Variablen aus `.env` (env_file) UND die NEXT_PUBLIC_*-Build-
-      # Argumente per --env-file: hier ist es dieselbe Datei für beides. Die
-      # Datei steht nur im Arbeitsverzeichnis dieses Laufs und ist gitignored.
-      # Das Secret entsteht je Lauf: einen Platzhalter weist der Start zurück (env.ts).
+      # Placeholders, no secrets. docker-compose.prod.yml reads the runtime variables from `.env` (env_file) AND the NEXT_PUBLIC_*
+      # build arguments through --env-file: here it is the same file for both. The file stands only in this run's working directory and
+      # is gitignored. The secret arises per run: a placeholder is rejected by the start (env.ts).
       - name: Platzhalter-Umgebung anlegen
         run: |
           cat > .env <<'EOF'
@@ -109,16 +94,14 @@ jobs:
           echo "$body"
           echo "$body" | grep -q '"status":"ok"'
 
-      # Die Env-Dateien dürfen nicht im Image landen (.dockerignore); die
-      # Laufzeit-Werte kommen über env_file als Umgebungsvariablen, nicht als Datei.
+      # The env files must not land in the image (.dockerignore); the runtime values come through env_file as environment variables, not as a file.
       - name: Keine Env-Datei im Image
         run: docker exec promptprinter-prod sh -c 'test ! -e /app/.env && test ! -e /app/.env.local'
 
       - name: Läuft nicht als root
         run: test "$(docker exec promptprinter-prod id -u)" != "0"
 
-      # Der Dev-Stack wird hier nicht gestartet (Hot-Reload, Volumes), aber seine
-      # Datei muss gültig sein: `docker compose up` ohne -f startet genau diese.
+      # The dev stack isn't started here (hot reload, volumes), but its file must be valid: `docker compose up` without -f starts exactly this one.
       - name: Dev-Compose-Datei ist gültig
         run: |
           touch .env.local

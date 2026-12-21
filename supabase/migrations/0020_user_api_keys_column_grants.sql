@@ -1,4 +1,4 @@
--- PromptPrinter — restrict user_api_keys SELECT to an explicit column allowlist (QA finding S-3)
+-- PromptPrinter — restrict user_api_keys SELECT to an explicit column allowlist
 -- Run AFTER 0019_messages_monthly_quota_idx.sql.
 --
 -- 0015 granted `select, insert, update, delete on public.user_api_keys to

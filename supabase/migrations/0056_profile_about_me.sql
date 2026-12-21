@@ -1,21 +1,20 @@
--- PromptPrinter — "Über mich": was Finn über die Person wissen soll
+-- PromptPrinter — "About me": what Finn should know about the person
 --
--- Ein freiwilliges Textfeld in den Einstellungen (Beruf, Sprache, welche KI sie meistens nutzt, bevorzugter Ton).
--- Der Chat gibt es jedem Zug als eigenen, gekennzeichneten Block mit (app/api/chat/turn.ts, shared/lib/about-me.ts).
+-- A voluntary text field in the settings (profession, language, which AI they mostly use, preferred tone). The chat adds it to
+-- every turn as a block of its own, labelled (app/api/chat/turn.ts, shared/lib/about-me.ts).
 --
--- Der Browser schreibt die Spalte direkt (features/settings/components/about-me.tsx), deshalb steht die Längengrenze hier und
--- nicht nur im Formular: 1000 Zeichen, dieselbe Zahl wie ABOUT_ME_MAX_LENGTH. Leer heisst "nichts angegeben".
+-- The browser writes the column directly (features/settings/components/about-me.tsx), so the length limit stands here and not
+-- only in the form: 1000 characters, the same number as ABOUT_ME_MAX_LENGTH. Empty means "nothing given".
 --
--- Rechte: profiles hat seit 0014 eine Positivliste für UPDATE; about_me kommt dazu. Lesen deckt die bestehende
--- Policy profiles_self_select. Export und Löschen: der Export liest die Spalte mit (server/account-export.ts), das
--- Löschen des Kontos nimmt die Zeile per Fremdschlüssel mit.
+-- Rights: profiles has had an allowlist for UPDATE since 0014; about_me is added to it. Reading is covered by the existing
+-- policy profiles_self_select. Export and deletion: the export reads the column too (server/account-export.ts), deleting the account takes the row along through the foreign key.
 --
--- Rückgängig:
+-- Undo:
 --   revoke update (about_me) on public.profiles from authenticated;
 --   alter table public.profiles drop constraint if exists profiles_about_me_len;
 --   alter table public.profiles drop column if exists about_me;
 --
--- Wiederholbar: jeder Schritt prüft, ob er schon gelaufen ist.
+-- Repeatable: every step checks whether it already ran.
 
 alter table public.profiles
   add column if not exists about_me text not null default '';

@@ -1,17 +1,12 @@
 name: CI
 
 on:
-  # Ein Lauf je Commit. Bis 2026-11-01 stand hier push auf jeden Branch UND
-  # pull_request: ein Commit auf einem Branch mit offenem PR startete zwei
-  # Läufe mit verschiedener Concurrency-Gruppe (github.ref ist bei push
-  # refs/heads/<branch>, beim PR refs/pull/<n>/merge), und beide standen in der
-  # Prüfliste des PR (#222). Jetzt prüft der pull_request-Lauf jeden Branch mit
-  # PR, und zwar den Stand NACH dem Merge in main, nicht nur die Spitze des
-  # Branches; main selbst läuft über push.
-  #
-  # Folge: ein Branch ohne PR hat keinen Lauf, und ein PR mit Merge-Konflikt
-  # bekommt keinen (GitHub legt dann keinen Merge-Stand an). Beides zeigt sich
-  # im PR, nicht erst nach dem Merge. Für einen Branch ohne PR: workflow_dispatch.
+  # One run per commit. Push on every branch AND pull_request would start a commit on a branch with an open PR twice with different
+  # concurrency groups (github.ref is refs/heads/<branch> on push, refs/pull/<n>/merge on the PR), and both would stand in the PR's
+  # checklist (#222). So the pull_request run checks every branch with a PR, and the state AFTER the merge into main, not just the
+  # branch tip; main itself runs through push.
+  # Consequence: a branch without a PR has no run, and a PR with a merge conflict gets none (GitHub then creates no merge state).
+  # Both show in the PR, not only after the merge. For a branch without a PR: workflow_dispatch.
   push:
     branches: [main]
   pull_request:
@@ -30,17 +25,14 @@ concurrency:
   group: ci-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
-# Nur lesen. Dieser Lauf schreibt nichts in das Repository, und ein Fund in
-# einer Action soll mit dem Token nichts anrichten können
-# (tests/guards/workflows.test.ts).
+# Read only. This run writes nothing into the repository, and a finding in an action shouldn't be able to do harm with the token (tests/guards/workflows.test.ts).
 permissions:
   contents: read
 
 jobs:
-  # Die Prüfung steht in drei Teilen nebeneinander statt nacheinander: Typprüfung und Lint, die Tests in vier
-  # Stücken, der Build. Jeder Teil richtet seinen Runner selbst ein (rund 20 s), dafür wartet keiner auf den
-  # anderen; der Lauf dauert so lange wie sein längster Teil. Öffentliche Repositories zahlen für die
-  # Standard-Runner nichts, mehr Jobs kosten also kein Geld.
+  # The check stands in three parts side by side instead of in sequence: typecheck and lint, the tests in four pieces, the build.
+  # Each part sets up its runner itself (about 20 s), but none waits for the other; the run takes as long as its longest part.
+  # Public repositories pay nothing for the standard runners, so more jobs cost no money.
   checks:
     name: Audit · Typecheck · Lint
     runs-on: ubuntu-latest
@@ -52,22 +44,20 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          # Die Version steht nur in .nvmrc, alle Workflows lesen sie von dort; es ist die Version von Vercel
-          # (engines in package.json) und vom Docker-Image (tests/guards/node-version.test.ts).
+          # The version stands only in .nvmrc, all workflows read it from there; it is Vercel's version (engines in package.json) and the Docker image's (tests/guards/node-version.test.ts).
           node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies
         run: npm ci
 
-      # `npm audit` ab `high`, nach Baum getrennt: ein Fund in dem, was ausgeliefert wird (`--omit=dev`), schlägt
-      # immer an, ein Fund nur in einem Entwicklungswerkzeug, wenn es eine gepatchte Version gibt, und wird ohne
-      # sie nur gemeldet. Keine Ausnahmeliste (scripts/audit-gate.mjs).
+      # `npm audit` from `high`, separated by tree: a finding in what is shipped (`--omit=dev`) always trips, a finding only in a
+      # development tool when a patched version exists, and without one it is only reported. No exception list (scripts/audit-gate.mjs).
       - name: Audit dependencies
         run: node scripts/audit-gate.mjs
 
-      # Typprüfung und Lint laufen gleichzeitig, der Runner hat vier Kerne. Jeder schreibt in eine eigene Datei,
-      # damit die Ausgaben nicht ineinanderlaufen; der Schritt scheitert, wenn einer der beiden scheitert.
+      # Typecheck and lint run at the same time, the runner has four cores. Each writes into a file of its own so the outputs don't run
+      # into each other; the step fails if either of the two fails.
       - name: Typecheck und Lint
         run: |
           npm run typecheck > typecheck.log 2>&1 & typecheck=$!
@@ -84,7 +74,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
-      # Alle Teile laufen zu Ende, damit ein roter Teil nicht die Funde der anderen verdeckt.
+      # All parts run to the end, so a red part doesn't hide the findings of the others.
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4]
@@ -101,7 +91,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # Vitest teilt die Testdateien selbst auf, jede Datei läuft in genau einem Teil.
+      # Vitest splits the test files itself, every file runs in exactly one part.
       - name: Test
         run: npm run test -- --shard=${{ matrix.shard }}/4
 
@@ -125,20 +115,18 @@ jobs:
       - name: Build
         run: npm run build
         env:
-          # Öffentliche Platzhalter, keine Geheimnisse. Die Supabase-Clients lesen sie erst zur Laufzeit (jede
-          # Datenseite ist force-dynamic), hier verhindern sie nur, dass `next build` auf einem leeren Runner an
-          # fehlenden Variablen scheitert.
+          # Public placeholders, no secrets. The Supabase clients read them only at runtime (every data page is force-dynamic), here they
+          # only keep `next build` from failing on missing variables on an empty runner.
           NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
 
-      # Genau ein Stylesheet: über rund 100 KB CSS legt Turbopack das Schrift-CSS in eine zweite Datei, und die
-      # blockiert das erste Bild ebenfalls (scripts/check-css-chunks.mjs, tests/guards/css-chunks.test.ts).
+      # Exactly one stylesheet: above about 100 KB of CSS Turbopack puts the font CSS into a second file, and that blocks the first
+      # frame too (scripts/check-css-chunks.mjs, tests/guards/css-chunks.test.ts).
       - name: One stylesheet
         run: node scripts/check-css-chunks.mjs
 
-  # Die Pflichtprüfung der Regeln für main heisst "Typecheck · Lint · Test · Build"; dieser Job trägt den Namen und
-  # ist grün, wenn alle Teile grün sind. `always()`, weil ein übersprungener Pflichtjob als bestanden gälte: scheitert
-  # ein Teil, muss dieser Job rot sein, nicht übersprungen.
+  # The required check of the rules for main is called "Typecheck · Lint · Test · Build"; this job carries the name and is green
+  # when all parts are green. `always()`, because a skipped required job would count as passed: if a part fails, this job must be red, not skipped.
   verify:
     name: Typecheck · Lint · Test · Build
     needs: [checks, test, build]
@@ -155,12 +143,9 @@ jobs:
             [ "$result" = "success" ] || exit 1
           done
 
-  # Messung, keine Schranke (#221): welche Zeilen und Zweige die Tests
-  # erreichen, damit "genug getestet" kein Gefühl bleibt. Eigener Job neben
-  # verify, damit der Lauf nicht länger wird und eine Messung nie einen PR rot
-  # färbt: die Schritte dürfen scheitern (continue-on-error), der Job bleibt
-  # grün. Ein Test, der kaputt ist, fängt verify ab. Eine Schwelle gibt es
-  # bewusst nicht, erst ein Basiswert (docs/SETUP.md, "Test coverage").
+  # Measurement, no barrier (#221): which lines and branches the tests reach, so "tested enough" doesn't stay a feeling. A job of
+  # its own next to verify, so the run doesn't get longer and a measurement never turns a PR red: the steps may fail
+  # (continue-on-error), the job stays green. A broken test is caught by verify. There is deliberately no threshold, only a baseline first (docs/SETUP.md, "Test coverage").
   coverage:
     name: Testabdeckung (Messung, blockiert nicht)
     runs-on: ubuntu-latest
@@ -182,7 +167,7 @@ jobs:
         continue-on-error: true
         run: npx vitest run --coverage
 
-      # Die Tabelle je Verzeichnis steht danach in der Zusammenfassung des Laufs.
+      # The table per directory then stands in the run's summary.
       - name: Tabelle je Verzeichnis
         if: always()
         continue-on-error: true

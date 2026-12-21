@@ -1,4 +1,4 @@
--- PromptPrinter — CHECK constraints against unbounded client inserts (QA finding S-4)
+-- PromptPrinter — CHECK constraints against unbounded client inserts
 -- Run AFTER 0020_user_api_keys_column_grants.sql.
 --
 -- `messages` and `generations` grant `insert` to `authenticated` (0009, 0001)

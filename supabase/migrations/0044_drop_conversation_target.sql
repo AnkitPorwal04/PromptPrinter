@@ -1,29 +1,20 @@
--- PromptPrinter — Ziel-Tool komplett entfernen (Audit 23.09.2026)
+-- PromptPrinter — remove the target tool completely
 -- Run AFTER 0043_drop_stripe_remnants.sql, and only once the code that no
 -- longer reads or writes conversations.target is deployed: the previous code
 -- writes `target` on every chat turn and would fail against a dropped column.
 --
--- Die Ziel-Tool-Auswahl im Chat (QA F-3, 28.07.2026) ist auf Kasums Wunsch
--- wieder weg: niemand hat sie benutzt, und im Audit-Test ignorierte das
--- Modell das gewaehlte Tool ohnehin und fragte trotzdem danach. Finn fragt im
--- Gespraech selbst nach dem Tool (CHAT_SYSTEM_PROMPT). Mit der Auswahl gehen
--- drei Ablagen dieses Werts:
+-- The target-tool choice in the chat is gone again: nobody used it, and in the audit test the model ignored the chosen tool
+-- anyway and asked for it nonetheless. Finn asks for the tool in the conversation itself (CHAT_SYSTEM_PROMPT). With the choice
+-- go three places that store this value:
 --
---   1. conversations.target — die Spalte selbst. Ihr CHECK
---      (conversations_target_len, 0034) und etwaige Spalten-Grants fallen
---      mit ihr weg.
---   2. projects.context->'target' — das Struktur-Feld "Ziel-KI" der Rail.
---      buildProjectContext ignoriert den Schluessel seit demselben Commit,
---      hier werden die Altwerte geloescht.
---   3. generations.outputs->'target' — die Kopie beim "Prompt speichern".
+--   1. conversations.target — the column itself. Its CHECK (conversations_target_len, 0034) and any column grants go with it.
+--   2. projects.context->'target' — the structure field "target AI" of the rail. buildProjectContext ignores the key, here the old values are deleted.
+--   3. generations.outputs->'target' — the copy on "Save prompt".
 --
--- Beim Aufraeumen von projects bleibt updated_at stehen: der Trigger
--- projects_updated_at (0001) wuerde sonst jedes betroffene Projekt auf "jetzt
--- aktualisiert" setzen und die Sortierung der Projektliste verschieben, fuer
--- eine Aenderung, die der Nutzer nie gemacht hat. generations hat keinen
--- solchen Trigger.
+-- When cleaning up projects, updated_at stays put: the trigger projects_updated_at (0001) would otherwise set every affected
+-- project to "just updated" and shift the project list's sorting, for a change the user never made. generations has no such trigger.
 --
--- Idempotent: jeder Schritt ist ein No-op, wenn er schon gelaufen ist.
+-- Idempotent: every step is a no-op if it already ran.
 
 alter table public.conversations drop column if exists target;
 

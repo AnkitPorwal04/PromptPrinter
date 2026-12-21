@@ -1,90 +1,66 @@
--- PromptPrinter — Project Brain (das Projekt-Gedächtnis)
+-- PromptPrinter — Project Brain (the project memory)
 -- Run AFTER 0036_storage_rls_initplan.sql.
 --
--- Eine Zeile pro Projekt: was die Analyse aus dessen Dateien und/oder GitHub-
--- Repo über den Stack herausgefunden hat (Framework, Sprache, Architektur,
--- Datenbank, Design-System, Coding-Style, Konventionen). buildProjectContext
--- injiziert das ab dann in JEDEN Chat des Projekts, damit der Nutzer seinen
--- Stack nicht in jedem Prompt neu erklärt.
+-- One row per project: what the analysis found out about the stack from its files and/or GitHub repo (framework, language,
+-- architecture, database, design system, coding style, conventions). buildProjectContext injects that into EVERY chat of the
+-- project from then on, so the user doesn't re-explain their stack in every prompt.
 --
--- WARUM EINE EIGENE TABELLE UND NICHT projects.context:
--- `projects.context` sind die Angaben, die der NUTZER selbst in die Rail
--- getippt hat. Das hier ist maschinell abgeleitet. In einer Spalte gemischt
--- liesse sich hinterher nicht mehr unterscheiden, was der Nutzer gesagt und
--- was ein Modell vermutet hat — und die Reihenfolge im Prompt hängt genau an
--- dieser Unterscheidung (Nutzerangaben schlagen Ableitungen, siehe
--- project-context.ts). Dazu hat das Brain einen Lebenszyklus (Status, Fehler,
--- Veraltung), den ein jsonb-Feld auf projects nicht sauber trägt.
+-- WHY A TABLE OF ITS OWN AND NOT projects.context:
+-- `projects.context` is what the USER typed into the rail themselves. This is machine-derived. Mixed in one column you couldn't
+-- tell afterwards what the user said and what a model guessed — and the order in the prompt hangs on exactly that distinction
+-- (user input beats derivations, see project-context.ts). On top of that the brain has a lifecycle (status, error, staleness)
+-- that a jsonb field on projects doesn't carry cleanly.
 --
--- 1:1 zum Projekt, deshalb ist project_id direkt der Primärschlüssel: ein
--- Projekt hat genau ein Gedächtnis, und ein Upsert braucht keinen
--- zusätzlichen Unique-Index, um das durchzusetzen.
+-- 1:1 with the project, so project_id is the primary key directly: a project has exactly one memory, and an upsert needs no extra unique index to enforce that.
 
 create table if not exists public.project_brains (
   project_id uuid primary key references public.projects(id) on delete cascade,
   user_id uuid not null references public.profiles(id) on delete cascade,
   status text not null default 'idle'
     check (status in ('idle', 'analyzing', 'ready', 'failed')),
-  -- Die geparsten Fakten (projectBrainFactsSchema in
-  -- src/shared/lib/project-brain.ts). Grössenschranke in derselben Form wie
-  -- 0021 sie für messages.content/generations.outputs gesetzt hat: die Route
-  -- validiert bereits gegen das Zod-Schema, das hier ist die Schranke für den
-  -- Tag, an dem jemand anders schreibt.
+  -- The parsed facts (projectBrainFactsSchema in src/shared/lib/project-brain.ts). Size limit in the same form as 0021 set it for
+  -- messages.content/generations.outputs: the route already validates against the Zod schema, this is the limit for the day someone else writes.
   facts jsonb not null default '{}'::jsonb
     check (pg_column_size(facts) <= 16384),
-  -- Die analysierte Repo-URL, kanonisch als https://github.com/owner/repo
-  -- (parseGithubRepoUrl baut sie neu zusammen, sie wird nie roh übernommen).
+  -- The analysed repo URL, canonical as https://github.com/owner/repo (parseGithubRepoUrl rebuilds it, it is never taken raw).
   repo_url text check (repo_url is null or repo_url ~ '^https://github\.com/[^/]+/[^/]+$'),
-  -- Commit-SHA des analysierten Standes, damit ein späterer Lauf sagen kann,
-  -- ob sich am Repo überhaupt etwas geändert hat.
+  -- Commit SHA of the analysed state, so a later run can tell whether anything changed in the repo at all.
   repo_ref text check (repo_ref is null or length(repo_ref) <= 64),
-  -- Welche Quellen in den Lauf eingegangen sind ([{kind, name, ...}]).
+  -- Which sources went into the run ([{kind, name, ...}]).
   sources jsonb not null default '[]'::jsonb
     check (pg_column_size(sources) <= 8192),
-  -- Fingerabdruck derselben Quellen (sourceDigest()), Grundlage für
-  -- „Quellen haben sich geändert, neu analysieren".
+  -- Fingerprint of the same sources (sourceDigest()), the basis for "sources have changed, analyse again".
   source_digest text check (source_digest is null or length(source_digest) <= 64),
   model text check (model is null or length(model) <= 120),
-  -- Stabiler Fehlercode, nie roher Provider-Text (Security-Audit M-1): der
-  -- Client übersetzt ihn selbst, die Ursache steht im Log.
+  -- Stable error code, never raw provider text: the client translates it itself, the cause stands in the log.
   error_code text check (error_code is null or length(error_code) <= 64),
   analyzed_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
--- Die Kontext-Rail liest das Brain pro Projekt (Primärschlüssel deckt das),
--- der Kontostand-/Aufräumpfad liest es pro Nutzer.
+-- The context rail reads the brain per project (the primary key covers that), the account/cleanup path reads it per user.
 create index if not exists project_brains_user_idx
   on public.project_brains(user_id);
 
 -- ─── Row Level Security ────────────────────────────────────────────────────
 alter table public.project_brains enable row level security;
 
--- `(select auth.uid())` statt `auth.uid()`: seit 0035 der Hausstandard, der
--- Planer wertet den Aufruf damit einmal pro Query statt einmal pro Zeile aus.
+-- `(select auth.uid())` instead of `auth.uid()`: the house standard since 0035, so the planner evaluates the call once per query instead of once per row.
 drop policy if exists project_brains_owner on public.project_brains;
 create policy project_brains_owner on public.project_brains
   for all using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 
 -- ─── Privilege grants ──────────────────────────────────────────────────────
--- Bewusst NUR select. Geschrieben wird ausschliesslich in /api/projects/[id]/
--- brain, und zwar über den Service-Role-Client, nachdem die Route die
--- Eigentümerschaft selbst geprüft hat. Ein insert/update-Grant für
--- `authenticated` würde bedeuten, dass ein Nutzer sich sein eigenes
--- „analysiertes" Brain aus der Browser-Konsole schreiben kann — nicht
--- gefährlich für andere, aber es macht den einen Wert unglaubwürdig, den
--- diese Tabelle verspricht: dass die Fakten aus den echten Quellen stammen
--- und nicht aus einer Behauptung. Dieselbe Linie wie 0028: nur die
--- DML-Rechte vergeben, die tatsächlich vom Client ausgehen.
+-- Deliberately ONLY select. Writing happens exclusively in /api/projects/[id]/brain, through the service-role client, after the
+-- route has checked ownership itself. An insert/update grant for `authenticated` would mean a user could write their own
+-- "analysed" brain from the browser console — not dangerous for others, but it makes the one value this table promises
+-- unbelievable: that the facts come from the real sources and not from a claim. The same line as 0028: grant only the DML rights that actually come from the client.
 grant select on public.project_brains to authenticated;
 
 -- ─── updated_at ────────────────────────────────────────────────────────────
--- Trägt die Antwort auf „läuft die Analyse noch, oder ist der Status nur
--- hängengeblieben?" (isAnalysisRunning, src/shared/lib/project-brain.ts). Die
--- Route setzt updated_at bei jedem Schreibvorgang selbst mit; der Trigger ist
--- die Absicherung dagegen, dass ein späterer Schreibpfad das vergisst und der
--- Spinner dadurch ewig stehen bleibt.
+-- Carries the answer to "is the analysis still running, or did the status just get stuck?" (isAnalysisRunning,
+-- src/shared/lib/project-brain.ts). The route sets updated_at itself on every write; the trigger is the safeguard against a later write path forgetting that and the spinner staying forever.
 create or replace function public.touch_project_brain()
 returns trigger
 language plpgsql

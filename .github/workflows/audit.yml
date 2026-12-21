@@ -1,24 +1,14 @@
 name: Audit
 
-# Täglicher Abhängigkeits-Audit auf main (Betriebs-Audit 04.10.2026, M10).
-#
-# Warum: `npm audit` lief nur bei Pushes. Ein neues Advisory (23.09. und
-# 01.10.2026, am 06.10. source-map-js) färbte deshalb den nächsten, völlig
-# unbeteiligten Push rot, und an einer Stelle sogar main. Dieser Lauf findet es
-# am selben Tag, an dem es erscheint, ohne dass jemand pusht.
-#
-# Ein geplanter Lauf färbt keinen Commit. Damit Kasum den Fund trotzdem SIEHT,
-# legt scripts/audit-issue.mjs ein GitHub-Issue an (einmal, bei Folgefehlern
-# wird es ergänzt statt vervielfacht, bei einem sauberen Lauf geschlossen). Ein
-# Fund nur in einem Entwicklungswerkzeug ohne gepatchte Version steht im Protokoll,
-# ist aber kein Fehlschlag (scripts/audit-gate.mjs).
-#
-# Gleiches Gate wie ci.yml (`scripts/audit-gate.mjs`), keine eigene Schwelle.
-# Kein Geheimnis außer dem Token, das GitHub jedem Lauf gibt (nur Issues).
-#
-# Läuft nur auf dem Standard-Branch: geplante Läufe kennt GitHub nur dort.
-# `workflow_dispatch` mit `simulate_failure` prüft den Meldeweg, ohne dass es
-# einen echten Fund geben muss (siehe docs/SETUP.md, "Daily audit").
+# Daily dependency audit on main.
+# Why: `npm audit` ran only on pushes. A new advisory therefore turned the next, entirely uninvolved push red, and once even main.
+# This run finds it on the day it appears, without anyone pushing.
+# A scheduled run colours no commit. So that the maintainer still SEES the finding, scripts/audit-issue.mjs opens a GitHub issue
+# (once, on follow-up failures it is extended instead of multiplied, on a clean run it is closed). A finding only in a development
+# tool without a patched version stands in the log but is no failure (scripts/audit-gate.mjs).
+# The same gate as ci.yml (`scripts/audit-gate.mjs`), no threshold of its own. No secret except the token GitHub gives every run
+# (issues only). Runs only on the default branch: GitHub knows scheduled runs only there. `workflow_dispatch` with
+# `simulate_failure` checks the reporting path without needing a real finding (see docs/SETUP.md, "Daily audit").
 on:
   schedule:
     - cron: "37 4 * * *"
@@ -29,13 +19,12 @@ on:
         type: boolean
         default: false
 
-# Zwei Läufe gleichzeitig würden beide "kein offenes Issue" sehen und zwei
-# anlegen. Ein zweiter Lauf wartet, statt den ersten abzubrechen.
+# Two runs at once would both see "no open issue" and create two. A second run waits instead of cancelling the first.
 concurrency:
   group: audit
   cancel-in-progress: false
 
-# Mehr als nötig ist verboten: Quelltext lesen, Issues schreiben.
+# More than needed is forbidden: read source, write issues.
 permissions:
   contents: read
   issues: write
@@ -49,8 +38,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      # Die Version steht in .nvmrc, nicht noch einmal hier: ein Ort weniger,
-      # an dem sie auseinanderlaufen kann.
+      # The version stands in .nvmrc, not again here: one place fewer where it can drift apart.
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
@@ -60,10 +48,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # continue-on-error, damit der Meldeschritt danach laufen darf. Das
-      # Ergebnis (`outcome`) bleibt "failure"; der letzte Schritt färbt den Lauf
-      # rot. Das Protokoll geht in eine Datei UND ins Log, der Exit-Code des
-      # Audits bleibt der des Schritts (keine Pipe, die ihn verschluckt).
+      # continue-on-error, so the reporting step after it may run. The result (`outcome`) stays "failure"; the last step turns the run
+      # red. The log goes into a file AND into the log, the audit's exit code stays the step's (no pipe that would swallow it).
       - name: Audit (scripts/audit-gate.mjs)
         id: audit
         continue-on-error: true
@@ -80,8 +66,7 @@ jobs:
           cat audit.log
           exit "$code"
 
-      # always(): auch wenn `npm ci` scheiterte. Dann lief der Audit nie
-      # (outcome "skipped"), und das zählt als Fehlschlag.
+      # always(): also if `npm ci` failed. Then the audit never ran (outcome "skipped"), and that counts as a failure.
       - name: Ergebnis als Issue melden
         if: always()
         env:

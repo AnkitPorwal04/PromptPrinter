@@ -1,46 +1,42 @@
 /**
- * Das Audit-Gate: `npm audit`, aber nach Baum getrennt. Zwei Bäume, zwei Regeln.
+ * The audit gate: `npm audit`, but separated by tree. Two trees, two rules.
  *
- * ─── Die Regel (Kasum, 2026-10-20) ──────────────────────────────────────────
- * 1. **Der ausgelieferte Baum** (`npm audit --omit=dev`): jeder Fund ab "high"
- *    lässt das Gate scheitern. Keine Ausnahmen, keine Fristen.
- * 2. **Der Rest, also nur Entwicklungswerkzeuge** (Lint, Tests, Build): ein Fund
- *    ab "high" lässt das Gate scheitern, wenn es eine gepatchte Version gibt
- *    (dann wird sie angehoben). Gibt es keine, wird der Fund **gemeldet und
- *    blockiert nicht**: wer einen Fund nicht beheben kann, darf deshalb nicht
- *    jeden Merge blockieren, und ein Werkzeug, das nie ausgeliefert wird, ist
- *    nicht die Stelle, an der er jemandem schadet.
+ * ─── The rule ───────────────────────────────────────────────────────────────
+ * 1. **The shipped tree** (`npm audit --omit=dev`): every finding from "high"
+ *    on fails the gate. No exceptions, no deadlines.
+ * 2. **The rest, so development tools only** (lint, tests, build): a finding
+ *    from "high" on fails the gate if a patched version exists (then it is
+ *    raised). If there is none, the finding is **reported and doesn't block**:
+ *    whoever can't fix a finding must not block every merge because of it, and a
+ *    tool that is never shipped is not the place where it harms anyone.
  *
- * ─── Warum es das gibt ──────────────────────────────────────────────────────
- * Die CI führte `npm audit --audit-level=high` und sonst nichts. Das kennt nur
- * "sauber" und "rot". Am 04.10.2026 erschien GHSA-vfj7-8cjw-p6xm für `braces`
- * (Stack-Erschöpfung bei tief verschachtelten Glob-Mustern, CVSS 7.5) mit
- * `first_patched_version: null`: betroffen sind ALLE Versionen, eine gepatchte
- * gibt es nicht. Jeder Push auf jeden Branch wäre rot gewesen, bis Upstream
- * nachzieht. Bis zum 20.10.2026 half eine befristete Ausnahmeliste (`ACCEPTED`,
- * höchstens 30 Tage, dann neu entscheiden). Sie wurde nie die Lösung: Tailwind 4
- * (die erste Hoffnung) beseitigte den Fund nicht, er hängt auch an
- * `eslint-config-next`, und Next 16 bindet dasselbe `fast-glob` ein. Die Liste
- * wäre monatlich verlängert worden, bis jemand es vergisst. Seither entscheidet
- * der Baum statt eines Datums.
+ * ─── Why it exists ──────────────────────────────────────────────────────────
+ * The CI ran `npm audit --audit-level=high` and nothing else. That knows only
+ * "clean" and "red". An advisory such as GHSA-vfj7-8cjw-p6xm for `braces`
+ * (stack exhaustion on deeply nested glob patterns, CVSS 7.5) can appear with
+ * `first_patched_version: null`: ALL versions are affected, there is no patched
+ * one. Every push on every branch would then be red until upstream catches up.
+ * A time-limited exception list (`ACCEPTED`, 30 days at most) was no solution
+ * either: it would be extended monthly until somebody forgets it. So the tree
+ * decides instead of a date.
  *
- * ─── Warum zwei Aufrufe und nicht `--omit=dev` oder eine höhere Schwelle ────
- * `--omit=dev` allein prüfte nur noch den ausgelieferten Baum und ließe jeden
- * Fund in den Werkzeugen still durch, auch einen, den ein Update behebt. Eine
- * Schwelle von `critical` ließe jeden künftigen High-Fund durch, auch einen im
- * ausgelieferten Baum. Zwei Aufrufe (alles, und ohne Entwicklungsabhängigkeiten)
- * trennen die Funde sauber: was im zweiten steht, wird ausgeliefert.
+ * ─── Why two calls and not `--omit=dev` or a higher threshold ───────────────
+ * `--omit=dev` alone would check only the shipped tree and silently let every
+ * finding in the tools through, even one an update fixes. A threshold of
+ * `critical` would let every future high finding through, even one in the
+ * shipped tree. Two calls (everything, and without development dependencies)
+ * separate the findings cleanly: what stands in the second is shipped.
  *
- * ─── Wie "keine gepatchte Version" erkannt wird ─────────────────────────────
- * Am Knoten des betroffenen Pakets im Bericht (`vulnerabilities.<paket>.range`):
- * `*` heißt, jede veröffentlichte Version ist betroffen. Das ist genau der Fall
- * "nichts zum Anheben". Der Bereich des Advisorys selbst (`via[].range`) taugt
- * dafür nicht, `<=3.0.3` sagt nicht, ob es eine 3.0.4 gibt. Ein Fund ohne lesbaren
- * Bereich zählt als behebbar, also als blockierend: im Zweifel scheitert das Gate.
+ * ─── How "no patched version" is recognised ─────────────────────────────────
+ * At the affected package's node in the report (`vulnerabilities.<package>.range`):
+ * `*` means every published version is affected. That is exactly the case
+ * "nothing to upgrade to". The advisory's own range (`via[].range`) is no good
+ * for that, `<=3.0.3` doesn't say whether a 3.0.4 exists. A finding without a
+ * readable range counts as fixable, so as blocking: when in doubt the gate fails.
  *
- * Usage: node scripts/audit-gate.mjs        (auch: npm run audit:gate)
- * Exit:  0 sauber oder nur gemeldet · 1 offene Funde ·
- *        2 Audit nicht lesbar (Registry nicht erreichbar): schlägt zu, nie auf.
+ * Usage: node scripts/audit-gate.mjs        (also: npm run audit:gate)
+ * Exit:  0 clean or only reported · 1 open findings ·
+ *        2 audit not readable (registry unreachable): fails closed, never open.
  */
 
 import { spawnSync } from "node:child_process";
@@ -54,15 +50,15 @@ const RANK = { info: 0, low: 1, moderate: 2, high: 3, critical: 4 };
  */
 
 /**
- * Die eigentlichen Advisories eines `npm audit --json`-Berichts.
+ * The actual advisories of an `npm audit --json` report.
  *
- * Ein Eintrag unter `vulnerabilities` ist entweder selbst von einem Advisory
- * betroffen (`via` enthält ein Objekt) oder nur weil er etwas Betroffenes
- * einbindet (`via` enthält den Paketnamen als Text). Letztere sind Folgen, keine
- * eigenen Funde: `eslint-config-next` steht im Bericht, weil es `fast-glob`
- * einbindet, das `micromatch` einbindet, das `braces` einbindet. Gezählt wird
- * deshalb nur, was als Objekt auftaucht, und `range` ist der Bereich des
- * Knotens, an dem es auftaucht (siehe oben, "keine gepatchte Version").
+ * An entry under `vulnerabilities` is either affected by an advisory itself
+ * (`via` contains an object) or only because it pulls in something affected
+ * (`via` contains the package name as text). The latter are consequences, not
+ * findings of their own: `eslint-config-next` stands in the report because it pulls in
+ * `fast-glob`, which pulls in `micromatch`, which pulls in `braces`. So only what
+ * appears as an object is counted, and `range` is the range of the node it
+ * appears at (see above, "no patched version").
  *
  * @param {{ vulnerabilities?: Record<string, { range?: string, via?: unknown[] }> }} report
  * @returns {Advisory[]}
@@ -90,10 +86,8 @@ export function advisoriesOf(report) {
 }
 
 /**
- * Jede veröffentlichte Version des Pakets ist betroffen: nichts zum Anheben.
- * Ein leerer oder unlesbarer Bereich gilt als "es gibt vielleicht eine", also
- * nicht als ohne Fix.
- *
+ * Every published version of the package is affected: nothing to upgrade to.
+ * An empty or unreadable range counts as "there may be one", so not as without a fix.
  * @param {string} range
  */
 export function isUnpatched(range) {
@@ -102,15 +96,15 @@ export function isUnpatched(range) {
 }
 
 /**
- * @param {Parameters<typeof advisoriesOf>[0]} full  `npm audit --json`: alle Bäume
- * @param {Parameters<typeof advisoriesOf>[0]} prod  `npm audit --omit=dev --json`: nur, was ausgeliefert wird
+ * @param {Parameters<typeof advisoriesOf>[0]} full  `npm audit --json`: all trees
+ * @param {Parameters<typeof advisoriesOf>[0]} prod  `npm audit --omit=dev --json`: only what is shipped
  * @param {{ level?: string }} [options]
  * @returns {{ failing: (Advisory & { why: string })[], reported: Advisory[] }}
  */
 export function evaluate(full, prod, options = {}) {
   const { level = "high" } = options;
   const threshold = RANK[level] ?? RANK.high;
-  // Ein unbekannter Schweregrad zählt als zu hoch, nicht als zu niedrig.
+  // An unknown severity counts as too high, not too low.
   const reaches = (/** @type {Advisory} */ a) => (RANK[a.severity] ?? RANK.critical) >= threshold;
 
   const prodFound = advisoriesOf(prod).filter(reaches);
@@ -134,16 +128,13 @@ export function evaluate(full, prod, options = {}) {
 /** @param {string} command */
 function runAudit(command) {
   const options = { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 };
-  // Unter Windows ist npm eine .cmd-Datei und braucht eine Shell. Der Befehl
-  // geht dann als EIN String durch, nicht als Argumentliste: Node warnt bei
-  // `shell: true` mit Argumenten (DEP0190), und hier gibt es keine, die
-  // maskiert werden müssten.
+  // On Windows npm is a .cmd file and needs a shell. The command then goes through as ONE string, not an argument list: Node warns
+  // on `shell: true` with arguments (DEP0190), and there are none here that would need escaping.
   const result =
     process.platform === "win32"
       ? spawnSync(command, { ...options, shell: true })
       : spawnSync(command.split(" ")[0], command.split(" ").slice(1), options);
-  // npm audit endet mit 1, sobald es etwas findet. Der Exit-Code sagt hier also
-  // nichts, gelesen wird der Bericht.
+  // npm audit exits with 1 as soon as it finds something. So the exit code says nothing here, the report is read.
   try {
     const report = JSON.parse(result.stdout);
     if (report.error) throw new Error(report.error.summary ?? "npm audit meldet einen Fehler");

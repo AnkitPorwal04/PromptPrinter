@@ -1,34 +1,18 @@
 /**
- * Meldet das Ergebnis des täglichen Audits (.github/workflows/audit.yml) als
- * GitHub-Issue: eines, das einmal angelegt, bei jedem weiteren Fehlschlag
- * ergänzt und geschlossen wird, sobald alles wieder sauber ist.
- *
- * ─── Warum es das gibt ──────────────────────────────────────────────────────
- * Ein Advisory erscheint, wann es will: am 23.09. und 01.10.2026 färbte es den
- * nächsten, unbeteiligten Push rot, weil `npm audit` nur bei Pushes läuft. Der
- * tägliche Lauf auf main findet es VOR dem nächsten Push. Ein geplanter Lauf
- * färbt aber keinen Commit, und die Mail, die GitHub bei einem gescheiterten
- * Lauf schickt, kommt nur, wenn Benachrichtigungen für Actions an sind. Ein
- * Issue ist das, was Kasum sicher sieht und was offen bleibt, bis jemand
- * entscheidet.
- *
- * ─── Was als "Problem" zählt ────────────────────────────────────────────────
- * Der Audit ist gescheitert: ein Fund, der blockiert (im ausgelieferten Baum
- * oder in einem Werkzeug mit gepatchter Version), die Registry war nicht
- * erreichbar, oder der Lauf kam gar nicht bis zum Audit. Funde nur in
- * Entwicklungswerkzeugen ohne gepatchte Version (scripts/audit-gate.mjs) stehen
- * im Protokoll, sind aber keines: es gäbe nichts zu entscheiden, das Issue bliebe
- * offen, bis Upstream nachzieht. Bis zum 20.10.2026 meldete dieses Skript auch
- * eine befristete Ausnahme, die in sieben Tagen abläuft. Die Ausnahmeliste gibt
- * es nicht mehr, also auch diese Warnung nicht.
- *
- * ─── Eine Entscheidungsstelle ───────────────────────────────────────────────
- * `plan()` ist rein und sagt nur, WAS zu tun ist (anlegen, ergänzen, schließen,
- * nichts). `run()` führt es über eine eingereichte `gh`-Funktion aus, damit der
- * ganze Ablauf ohne Netz testbar ist. Nur `main()` kennt die Umgebung und das
- * echte `gh`. Das Issue wird am Titel erkannt, nicht allein am Label: ein von
- * Hand mit demselben Label angelegtes Issue wird nie angefasst.
- *
+ * Reports the result of the daily audit (.github/workflows/audit.yml) as a GitHub issue: one that is created once, extended on
+ * every further failure and closed as soon as everything is clean again.
+ * ─── Why it exists ──────────────────────────────────────────────────────────
+ * An advisory appears when it wants to: it turned the next, uninvolved push red, because `npm audit` ran only on pushes. The daily
+ * run on main finds it BEFORE the next push. A scheduled run colours no commit, though, and the mail GitHub sends on a failed run
+ * comes only if notifications for Actions are on. An issue is what the maintainer surely sees and what stays open until someone decides.
+ * ─── What counts as a "problem" ─────────────────────────────────────────────
+ * The audit failed: a finding that blocks (in the shipped tree or in a tool with a patched version), the registry was not
+ * reachable, or the run never got as far as the audit. Findings only in development tools without a patched version
+ * (scripts/audit-gate.mjs) stand in the log but are none: there would be nothing to decide, the issue would stay open until upstream catches up.
+ * ─── One place that decides ─────────────────────────────────────────────────
+ * `plan()` is pure and says only WHAT to do (create, extend, close, nothing). `run()` carries it out through a `gh` function
+ * passed in, so the whole flow is testable without a network. Only `main()` knows the environment and the real `gh`. The issue
+ * is recognised by its title, not by the label alone: an issue created by hand with the same label is never touched.
  * Usage (CI): AUDIT_STATUS=failure|success|skipped AUDIT_LOG=audit.log \
  *             AUDIT_SIMULATED=true|false GH_TOKEN=… node scripts/audit-issue.mjs
  */
@@ -39,7 +23,7 @@ import { pathToFileURL } from "node:url";
 
 export const TITLE = "Audit: dependencies need a decision";
 export const LABEL = "audit";
-/** Mehr passt in kein lesbares Issue, und das Wichtige steht in den ersten Zeilen. */
+/** More doesn't fit in a readable issue, and the important part stands in the first lines. */
 export const MAX_LOG_CHARS = 3000;
 
 /** @param {Date | string} today */
@@ -48,8 +32,7 @@ function dayOf(today) {
 }
 
 /**
- * Was mit dem Issue zu tun ist.
- *
+ * What to do with the issue.
  * @param {{ failed: boolean, openIssue: number | null }} state
  * @returns {"create" | "comment" | "close" | "none"}
  */
@@ -58,13 +41,12 @@ export function plan({ failed, openIssue }) {
   return openIssue === null ? "none" : "close";
 }
 
-/** Das Protokoll, gekürzt und so entschärft, dass es den Codeblock nicht verlässt. */
+/** The log, shortened and defused so it doesn't leave the code block. */
 export function excerpt(log) {
   const text = (log ?? "").trim();
   if (!text) return "(no log: the run never got as far as the audit, see the run)";
   const clipped = text.length > MAX_LOG_CHARS ? `${text.slice(0, MAX_LOG_CHARS)}\n… (truncated)` : text;
-  // Advisory-Titel sind fremder Text. Drei Backticks darin würden den Block
-  // beenden und den Rest als Markdown rendern.
+  // Advisory titles are foreign text. Three backticks in them would end the block and render the rest as Markdown.
   return clipped.replaceAll("```", "ʼʼʼ");
 }
 
@@ -101,8 +83,7 @@ export function bodyFor({ log, runUrl, today, simulated }) {
 }
 
 /**
- * Führt den Plan aus. `gh(args, stdin?)` liefert die Standardausgabe oder wirft.
- *
+ * Carries out the plan. `gh(args, stdin?)` returns the standard output or throws.
  * @param {{
  *   status: string,
  *   log: string,
@@ -113,9 +94,7 @@ export function bodyFor({ log, runUrl, today, simulated }) {
  * }} input
  */
 export function run({ status, log, simulated, runUrl, today = new Date(), gh }) {
-  // Alles außer einem ausdrücklichen "success" zählt als Fehlschlag, auch
-  // "skipped" (npm ci scheiterte, der Audit lief nie): ein Lauf, der nichts
-  // geprüft hat, darf nie grün aussehen.
+  // Everything except an explicit "success" counts as a failure, also "skipped" (npm ci failed, the audit never ran): a run that checked nothing must never look green.
   const failed = status !== "success";
   const day = dayOf(today);
 
@@ -128,8 +107,7 @@ export function run({ status, log, simulated, runUrl, today = new Date(), gh }) 
   const action = plan({ failed, openIssue });
 
   if (action === "create") {
-    // --force: legt das Label an oder aktualisiert es, ohne bei "gibt es schon"
-    // zu scheitern.
+    // --force: creates the label or updates it, without failing on "already exists".
     gh(["label", "create", LABEL, "--force", "--color", "B60205", "--description", "Report from the daily dependency audit"]);
     gh(["issue", "create", "--title", TITLE, "--label", LABEL, "--body-file", "-"], bodyFor({ log, runUrl, today: day, simulated }));
   } else if (action === "comment") {

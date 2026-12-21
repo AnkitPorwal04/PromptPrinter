@@ -1,16 +1,16 @@
--- PromptPrinter — ein Konto mit aktivem eigenem Key lässt sich wieder löschen
+-- PromptPrinter — an account with an active own key can be deleted again
 --
--- Der Trigger user_api_keys_promote_next läuft nach dem Löschen eines Keys und setzt den nächsten aktiv. Kommt das Löschen
--- als Kaskade aus auth.users, feuert er erst am Ende des äusseren Befehls und damit unter der Rolle des Auth-Servers
--- (supabase_auth_admin). Die darf public.user_api_keys nicht ändern, Postgres bricht ab, und das ganze Löschen scheitert:
--- /api/account antwortete 500, das Konto blieb bestehen. e2e/account-deletion.spec.ts hält das fest.
+-- The trigger user_api_keys_promote_next runs after a key is deleted and sets the next one active. If the deletion comes as a
+-- cascade from auth.users, it fires only at the end of the outer statement and thus under the auth server's role
+-- (supabase_auth_admin). That role may not change public.user_api_keys, Postgres aborts, and the whole deletion fails:
+-- /api/account answered 500, the account remained. e2e/account-deletion.spec.ts pins this.
 --
--- Mit security definer läuft die Funktion unter ihrem Eigentümer. Sie ändert nur Zeilen des Kontos, dessen Key gerade
--- gelöscht wurde. Aufrufen kann sie niemand: Trigger brauchen kein Ausführungsrecht, search_path steht schon leer.
+-- With security definer the function runs under its owner. It changes only rows of the account whose key was just deleted.
+-- Nobody can call it: triggers need no execute right, search_path is already empty.
 --
--- Rückgängig: `alter function public.promote_next_byok_key() security invoker;` Dann scheitert das Löschen wieder.
+-- Undo: `alter function public.promote_next_byok_key() security invoker;` Then the deletion fails again.
 --
--- Wiederholbar.
+-- Repeatable.
 
 alter function public.promote_next_byok_key() security definer;
 

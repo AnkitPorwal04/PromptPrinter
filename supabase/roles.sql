@@ -1,20 +1,13 @@
--- Läuft beim lokalen Start (supabase start) VOR den Migrationen und gleicht die
--- Standardrechte an die Produktion an (Betriebs-Audit, M1/M2, 05.10.2026).
+-- Runs at local start (supabase start) BEFORE the migrations and aligns the default rights with production.
 --
--- Der Unterschied, gemessen gegen die Produktionsdatenbank: in Produktion
--- bekommen Objekte, die `postgres` im Schema public anlegt, KEINE automatischen
--- Rechte für anon und authenticated (pg_default_acl dort: Tabellen nur für
--- postgres und service_role). Genau deshalb gibt es 0002_grant_table_privileges
--- und den Satz "neue Tabellen mit Policy + Grant versehen". Der lokale Stack
--- vergibt dagegen von sich aus arwd an anon und authenticated.
+-- The difference, measured against the production database: in production objects that `postgres` creates in the public schema
+-- get NO automatic rights for anon and authenticated (pg_default_acl there: tables only for postgres and service_role). Exactly
+-- therefore 0002_grant_table_privileges exists, and the rule "give new tables policy + grant". The local stack, by contrast, grants arwd to anon and authenticated by itself.
 --
--- Folge ohne diese Datei: ein vergessenes GRANT in einer Migration fiele lokal
--- nie auf (alles ist erlaubt, die RLS-Policy entscheidet allein) und führte in
--- Produktion zu "permission denied". Ein Smoketest gegen den lokalen Stack wäre
--- dann blind für genau die Fehlerklasse, die er fangen soll.
+-- Consequence without this file: a forgotten GRANT in a migration would never show locally (everything is allowed, the RLS policy
+-- alone decides) and would lead to "permission denied" in production. A smoke test against the local stack would then be blind to exactly the class of error it should catch.
 --
--- Die Rechte pro Tabelle, die die Migrationen ausdrücklich vergeben, bleiben
--- unberührt: hier wird nur der Standard für künftig angelegte Objekte entzogen.
+-- The per-table rights that the migrations grant explicitly stay untouched: here only the default for objects created in future is revoked.
 alter default privileges for role postgres in schema public
   revoke all on tables from anon, authenticated;
 alter default privileges for role postgres in schema public

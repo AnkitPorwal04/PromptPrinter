@@ -1,17 +1,15 @@
 /**
- * Schreibt eine verschlüsselte Sicherung von Datenbank und Storage-Dateien. Liest nur, ändert nichts.
- *
- * Umgebung:
- *   BACKUP_DATABASE_URL          Session-Pooler oder direkte Verbindung (Port 5432)
- *   BACKUP_DATABASE_PASSWORD     falls nicht in der Adresse
+ * Writes an encrypted backup of the database and storage files. Only reads, changes nothing.
+ * Environment:
+ *   BACKUP_DATABASE_URL          session pooler or direct connection (port 5432)
+ *   BACKUP_DATABASE_PASSWORD     if not in the address
  *   BACKUP_SUPABASE_URL          https://<ref>.supabase.co
- *   BACKUP_SUPABASE_SECRET_KEY   geheimer Schlüssel (service role)
- *   BACKUP_PUBLIC_KEY            öffentlicher Schlüssel als PEM (keygen.mjs)
- *   BACKUP_OUT                   Zielordner, Standard backup-out
- *   BACKUP_PG_IMAGE              Container für pg_dump und psql, "none" = vom Rechner
- *
- * Exit: 0 fertig · 1 keine Sicherung · 2 Sicherung geschrieben, aber eine Datei aus der Datenbank fehlt im Storage.
- * Ausgegeben werden nur Zahlen, keine Namen und keine Inhalte.
+ *   BACKUP_SUPABASE_SECRET_KEY   secret key (service role)
+ *   BACKUP_PUBLIC_KEY            public key as PEM (keygen.mjs)
+ *   BACKUP_OUT                   target folder, default backup-out
+ *   BACKUP_PG_IMAGE              container for pg_dump and psql, "none" = from the machine
+ * Exit: 0 done · 1 no backup · 2 backup written, but a file from the database is missing in storage.
+ * Only numbers are printed, no names and no contents.
  */
 
 import { mkdir, mkdtemp, rm, stat, writeFile } from "node:fs/promises";
@@ -47,14 +45,14 @@ export function dumpArgs() {
   ];
 }
 
-/** Lädt die Objekte nach `folder`, je unter einer Nummer: ihre Namen sind keine sicheren Dateinamen. */
+/** Downloads the objects into `folder`, each under a number: their names are no safe file names. */
 export async function downloadObjects(objects, folder, { url, key }, options) {
   const files = [];
   const missing = [];
   for (const [index, object] of objects.entries()) {
     const path = `${object.bucket}/${encodeObjectPath(object.name)}`;
     const response = await storageFetch(url, key, path, {}, options);
-    // Die Schnittstelle meldet ein fehlendes Objekt als 404 oder als 400 mit "not_found" im Rumpf.
+    // The API reports a missing object as 404 or as 400 with "not_found" in the body.
     if (response.status === 404 || (response.status === 400 && /not_?found/i.test(await response.clone().text()))) {
       missing.push({ bucket: object.bucket, name: object.name });
       continue;
@@ -88,7 +86,7 @@ export async function backup(env = process.env, log = console.log) {
   const out = resolve(env.BACKUP_OUT || "backup-out");
   const createdAt = new Date().toISOString();
 
-  // Der Klartext liegt nur in diesem Ordner und verschwindet mit ihm, auch bei einem Fehler.
+  // The plaintext lies only in this folder and disappears with it, also on an error.
   const work = await mkdtemp(join(tmpdir(), "pp-backup-"));
   try {
     const content = join(work, "content");
@@ -96,7 +94,7 @@ export async function backup(env = process.env, log = console.log) {
 
     const data = join(content, "data.sql");
     await run(pgCommand("pg_dump", dumpArgs(), database, image), { outputFile: data });
-    // Nur zum Nachsehen: wiederhergestellt wird das Schema aus supabase/migrations/.
+    // For looking things up only: what is restored is the schema from supabase/migrations/.
     await run(pgCommand("pg_dump", ["--schema-only"], database, image), { outputFile: join(content, "schema.sql") });
 
     const rows = await copyRowCounts(data);
@@ -108,7 +106,7 @@ export async function backup(env = process.env, log = console.log) {
     const manifest = { format: 1, createdAt, rows, files, missing };
     await writeFile(join(content, "manifest.json"), JSON.stringify(manifest, null, 2));
 
-    // Nur relative Namen: tar liest "C:\..." sonst als fernen Rechner.
+    // Relative names only: otherwise tar reads "C:\..." as a remote machine.
     await run({ command: "tar", args: ["-czf", "../content.tar.gz", "."], env: {} }, { cwd: content });
     await mkdir(out, { recursive: true });
     const target = join(out, `promptprinter-${createdAt.replace(/[:.]/g, "-")}.ppbak`);

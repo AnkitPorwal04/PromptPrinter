@@ -1,11 +1,8 @@
 /**
- * Gemeinsames von backup.mjs, restore.mjs und keygen.mjs. Nur Node-Bordmittel: im Lauf, der die Schlüssel der
- * Datenbank hält, wird kein Paket installiert.
- *
- * Format einer Sicherung (*.ppbak): "PPBAK1\n", Länge des eingepackten Schlüssels (2 Byte), der AES-Schlüssel mit
- * RSA-OAEP (SHA-256) an den öffentlichen Schlüssel verschlüsselt, 12 Byte IV, der Inhalt (tar.gz) mit AES-256-GCM,
- * 16 Byte Prüfmarke. Der Kopf ist mitgeprüft (AAD). Öffnen kann sie nur der private Schlüssel, und der liegt weder
- * im Repository noch bei GitHub.
+ * What backup.mjs, restore.mjs and keygen.mjs share. Only Node built-ins: in the run that holds the database's keys no package is installed.
+ * Format of a backup (*.ppbak): "PPBAK1\n", length of the wrapped key (2 bytes), the AES key encrypted with RSA-OAEP (SHA-256) to
+ * the public key, 12-byte IV, the content (tar.gz) with AES-256-GCM, 16-byte tag. The header is authenticated too (AAD). Only the
+ * private key can open it, and that lies neither in the repository nor at GitHub.
  */
 
 import { spawn } from "node:child_process";
@@ -26,14 +23,14 @@ import { createInterface } from "node:readline";
 import { pipeline } from "node:stream/promises";
 
 /**
- * pg_dump und psql laufen aus diesem Image, damit ihre Hauptversion zur Datenbank passt (PostgreSQL 17). Fest auf
- * den Digest: das Image bekommt im Lauf das Datenbank-Passwort, sein Inhalt ändert sich nur mit dieser Zeile.
+ * pg_dump and psql run from this image so their major version matches the database (PostgreSQL 17). Pinned to the digest: the
+ * image receives the database password in the run, its content changes only with this line.
  */
 export const DEFAULT_PG_IMAGE = "postgres:17@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a";
 
 /**
- * Was gesichert wird: alles in public und die drei Tabellen der Anmeldung, ohne die kein Konto wieder hineinkommt.
- * Sitzungen und angefangene Geräte-Anmeldungen bleiben draußen: ein neues Projekt kennt ihre Token nicht.
+ * What is backed up: everything in public and the three tables of the sign-in, without which no account gets back in. Sessions and
+ * started device sign-ins stay out: a new project doesn't know their tokens.
  */
 export const DATA_TABLES = ["public.*", "auth.users", "auth.identities", "auth.mfa_factors"];
 export const SKIPPED_TABLES = ["public.cli_sessions", "public.cli_device_requests"];
@@ -50,10 +47,7 @@ export function requireEnv(env, name) {
   return value;
 }
 
-/**
- * Die Verbindung als PG*-Variablen, so steht das Passwort in keiner Befehlszeile. Das Passwort darf getrennt kommen,
- * dann bleibt die Adresse, wie das Supabase-Dashboard sie zeigt, mit Platzhalter.
- */
+/** The connection as PG* variables, so the password stands in no command line. The password may come separately, then the address stays as the Supabase dashboard shows it, with a placeholder. */
 export function pgEnv(databaseUrl, password) {
   let url;
   try {
@@ -78,10 +72,7 @@ export function pgEnv(databaseUrl, password) {
   };
 }
 
-/**
- * pg_dump oder psql, direkt ("none") oder in einem Container. Aus dem Container heraus ist der eigene Rechner unter
- * host.docker.internal erreichbar, nicht unter localhost.
- */
+/** pg_dump or psql, directly ("none") or in a container. From inside the container the own machine is reachable as host.docker.internal, not as localhost. */
 export function pgCommand(tool, args, env, image) {
   if (image === "none") return { command: tool, args, env, label: tool };
   const names = Object.keys(env).filter((name) => name.startsWith("PG"));
@@ -103,7 +94,7 @@ export function pgCommand(tool, args, env, image) {
   };
 }
 
-/** Führt ein Programm aus. `input` ist eine Folge von Stücken für stdin, `outputFile` nimmt stdout auf. */
+/** Runs a program. `input` is a sequence of chunks for stdin, `outputFile` takes stdout. */
 export async function run({ command, args, env, label = command }, { input, outputFile, cwd } = {}) {
   const child = spawn(command, args, { cwd, env: { ...process.env, ...env }, windowsHide: true });
   const stderr = [];
@@ -116,7 +107,7 @@ export async function run({ command, args, env, label = command }, { input, outp
   const output = outputFile
     ? pipeline(child.stdout, createWriteStream(outputFile))
     : (child.stdout.on("data", (chunk) => stdout.push(chunk)), Promise.resolve());
-  // Bricht das Programm früh ab, schließt es stdin; die Meldung dazu steht dann in stderr.
+  // If the program aborts early, it closes stdin; its message then stands in stderr.
   child.stdin.on("error", () => {});
   const fed = input ? pipeline(input, child.stdin).catch(() => {}) : (child.stdin.end(), Promise.resolve());
   const [code] = await Promise.all([exit, output, fed]);
@@ -127,7 +118,7 @@ export async function run({ command, args, env, label = command }, { input, outp
   return Buffer.concat(stdout).toString("utf8");
 }
 
-/** Zeilen je Tabelle aus den COPY-Blöcken eines Datendumps: genau das, was die Sicherung enthält. */
+/** Rows per table from the COPY blocks of a data dump: exactly what the backup contains. */
 export async function copyRowCounts(file) {
   const counts = {};
   let table = null;
@@ -148,7 +139,7 @@ export async function copyRowCounts(file) {
   return counts;
 }
 
-/** Jedes Segment für sich kodiert, die Schrägstriche bleiben die Ordner. */
+/** Each segment encoded on its own, the slashes stay the folders. */
 export function encodeObjectPath(name) {
   return name.split("/").map(encodeURIComponent).join("/");
 }
@@ -157,7 +148,7 @@ export function sha256(buffer) {
   return createHash("sha256").update(buffer).digest("hex");
 }
 
-/** Eine Anfrage an die Storage-Schnittstelle mit dem geheimen Schlüssel; 5xx und Netzfehler dreimal versuchen. */
+/** A request to the storage API with the secret key; try 5xx and network errors three times. */
 export async function storageFetch(baseUrl, key, path, init = {}, { fetchImpl = fetch, delayMs = 2000 } = {}) {
   const url = `${baseUrl.replace(/\/+$/, "")}/storage/v1/object/${path}`;
   const headers = { apikey: key, authorization: `Bearer ${key}`, ...init.headers };
@@ -202,7 +193,7 @@ export async function decryptFile(input, output, privateKeyPem, passphrase) {
   const handle = await open(input, "r");
   let header, tag, key, iv;
   try {
-    // Was über das Dateiende hinausgeht, bleibt null; dafür steht die Größenprüfung unten.
+    // What goes beyond the end of the file stays null; the size check below is there for that.
     const read = async (length, position) => {
       const buffer = Buffer.alloc(length);
       await handle.read(buffer, 0, length, position);
@@ -227,7 +218,7 @@ export async function decryptFile(input, output, privateKeyPem, passphrase) {
   decipher.setAAD(header);
   decipher.setAuthTag(tag);
   try {
-    // final() wirft, wenn ein Byte verändert wurde; dann bleibt keine halbe Ausgabe liegen.
+    // final() throws if a byte was changed; then no half output stays behind.
     await pipeline(
       createReadStream(input, { start: header.length, end: size - TAG_BYTES - 1 }),
       decipher,

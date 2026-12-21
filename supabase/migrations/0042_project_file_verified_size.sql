@@ -1,32 +1,19 @@
--- PromptPrinter — echte Storage-Größe statt der client-geschriebenen Spalte
+-- PromptPrinter — real storage size instead of the client-written column
 -- Run AFTER 0041_subscription_portal_url.sql.
 --
--- M-21 (Audit 06.09.2026): enforce_project_file_limit() (0022, zuletzt
--- geändert in 0038) prüfte die Pro-Datei- und Pro-Projekt-Grenzen gegen
--- new.size_bytes — eine Spalte, die der Client beim INSERT selbst mitgibt
--- (project-files.tsx: `size_bytes: file.size`), ohne dass irgendetwas sie je
--- gegen die tatsächlich hochgeladenen Bytes prüft. Der Upload-Ablauf lädt
--- erst per storage.upload() hoch (das echte Objekt landet dabei in
--- storage.objects, mit der wahren Größe in metadata->>'size'), und fügt DANACH
--- die project_files-Zeile ein — ein Client, der beim zweiten Schritt eine
--- kleinere Zahl angibt, unterläuft sowohl die Pro-Art-Grenze (200 KB Text /
--- 1 MB Lockfile) als auch das 25-MB-Projektbudget, bis hoch zum Bucket-eigenen
--- Limit von 2 MB pro Objekt (storage.buckets.file_size_limit, 0038) — 20
--- Dateien à 2 MB sind bis zu 40 MB statt der vorgesehenen 25.
+-- enforce_project_file_limit() (0022, last changed in 0038) checked the per-file and per-project limits against new.size_bytes —
+-- a column the client supplies itself on INSERT (project-files.tsx: `size_bytes: file.size`), without anything ever checking it
+-- against the bytes actually uploaded. The upload flow first uploads via storage.upload() (the real object lands in
+-- storage.objects, with the true size in metadata->>'size'), and inserts the project_files row AFTERWARDS — a client that gives a
+-- smaller number in the second step undercuts both the per-kind limit (200 KB text / 1 MB lockfile) and the 25 MB project budget,
+-- up to the bucket's own limit of 2 MB per object (storage.buckets.file_size_limit, 0038) — 20 files of 2 MB are up to 40 MB instead of the intended 25.
 --
--- Die Storage-API füllt storage.objects.metadata beim tatsächlichen Schreiben
--- der Bytes, der Client hat darauf keinen Einfluss (per Sichtprobe an der
--- Produktions-DB verifiziert: {"size": 10004, "contentLength": 10004, ...}).
--- Der Trigger liest die Größe jetzt von dort und schreibt sie auch in new.size_bytes
--- zurück, statt den Wert des Clients unverändert stehen zu lassen — sonst
--- bliebe die gespeicherte Zahl weiter falsch (UI, Budget-Summe künftiger
--- Inserts, brain-sources.ts), obwohl der Trigger selbst korrekt durchgesetzt
--- hätte. SECURITY INVOKER (unverändert): die Funktion läuft mit den Rechten
--- des Aufrufers, storage.objects' eigene RLS-Policy
--- (project_files_owner_select, 0012) lässt ohnehin nur die eigenen Objekte
--- sehen — referenziert ein Insert einen storage_path, der nicht existiert
--- oder nicht dem Aufrufer gehört, liefert die Abfrage keine Zeile, und der
--- Trigger lehnt ab, statt eine geratene Grösse zu akzeptieren.
+-- The storage API fills storage.objects.metadata when actually writing the bytes, the client has no influence on that. The
+-- trigger now reads the size from there and writes it back into new.size_bytes too, instead of leaving the client's value
+-- unchanged — otherwise the stored number would stay wrong (UI, budget sum of future inserts, brain-sources.ts) even though the
+-- trigger itself enforced correctly. SECURITY INVOKER: the function runs with the caller's rights, storage.objects' own RLS
+-- policy (project_files_owner_select, 0012) lets only the own objects be seen anyway — if an insert references a storage_path
+-- that doesn't exist or doesn't belong to the caller, the query returns no row, and the trigger rejects instead of accepting a guessed size.
 
 create or replace function public.enforce_project_file_limit()
 returns trigger
@@ -46,14 +33,13 @@ begin
     raise exception 'Projekt-Dateilimit erreicht (20)';
   end if;
 
-  -- Endungs-Allowlist, gespiegelt aus project-files.ts.
+  -- Extension allowlist, mirrored from project-files.ts.
   if lower(new.name) !~ '\.(md|txt|json|csv|yaml|yml|toml|xml|ini|ts|tsx|js|jsx|mjs|cjs|css|scss|html|svg|sql|prisma|graphql|py|go|rb|rs|php|java|kt|swift|vue|svelte|astro|png|jpg|jpeg|webp|lock)$' then
     raise exception 'Dateityp nicht erlaubt';
   end if;
 
-  -- Die tatsächlich geschriebenen Bytes, nicht was der Client behauptet
-  -- (M-21). Keine Zeile hier heisst: kein passendes Objekt existiert oder
-  -- gehört dem Aufrufer nicht (storage.objects' eigene RLS greift bereits).
+  -- The bytes actually written, not what the client claims. No row here means: no matching object exists or it doesn't belong to
+  -- the caller (storage.objects' own RLS already applies).
   select (metadata->>'size')::int into real_bytes
   from storage.objects
   where bucket_id = 'project-files' and name = new.storage_path;
@@ -63,9 +49,8 @@ begin
   end if;
   new.size_bytes := real_bytes;
 
-  -- Lockfiles zuerst: package-lock.json ist auch .json, pnpm-lock.yaml ist
-  -- auch .yaml. Ohne diese Reihenfolge bekäme ein 800-KB-Lockfile die
-  -- 200-KB-Textgrenze und würde abgelehnt (fileKind() macht es genauso).
+  -- Lockfiles first: package-lock.json is also .json, pnpm-lock.yaml is also .yaml. Without this order an 800 KB lockfile would
+  -- get the 200 KB text limit and be rejected (fileKind() does it the same way).
   is_lockfile := lower(new.name) ~ '(^|/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|cargo\.lock|composer\.lock|gemfile\.lock|poetry\.lock|pubspec\.lock)$'
     or lower(new.name) ~ '\.lock$';
   is_image := lower(new.name) ~ '\.(png|jpg|jpeg|webp)$';
@@ -80,9 +65,7 @@ begin
     raise exception 'Datei zu gross';
   end if;
 
-  -- Summe pro Projekt (MAX_PROJECT_FILE_BYTES). Die eigentliche Schranke,
-  -- seit einzelne Dateien 2 MB gross sein dürfen: ohne sie stünde pro Projekt
-  -- 20 × 2 MB = 40 MB offen, mal der Projektzahl des Plans.
+  -- Sum per project (MAX_PROJECT_FILE_BYTES). The real limit, since single files may be 2 MB: without it 20 × 2 MB = 40 MB would be open per project, times the plan's project count.
   select coalesce(sum(size_bytes), 0) into used_bytes
   from public.project_files where project_id = new.project_id;
 

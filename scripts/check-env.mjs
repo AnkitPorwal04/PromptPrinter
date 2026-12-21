@@ -1,34 +1,17 @@
 /**
- * Checks that the .env file(s) a Docker Compose run is actually going to read
- * carry every variable that setup needs — before `docker compose up` starts
- * pulling images and building, not after the container is up and the first
- * API call 429s (QA finding K-5).
- *
- * The trap this exists for (documented at length in CLAUDE.md, and still a
- * trap because it's only documentation): docker-compose.prod.yml's runtime
- * vars come from `.env` via `env_file:`, but the "production" command in
- * DOCKER.md is `docker compose -f docker-compose.prod.yml --env-file
- * .env.local up --build -d` — that `--env-file` flag controls Compose's own
- * ${VAR} INTERPOLATION (used for the NEXT_PUBLIC_* build args baked into the
- * client bundle), a completely different mechanism from `env_file:`. A
- * "prod" run therefore depends on TWO files at once, for two different
- * reasons, and it is easy to fill in one and forget the other.
- *
- * Mirrors src/server/env.ts's own required-variable list (kept in sync by hand:
- * that file is a TS module meant for the Next.js runtime, not something this
- * plain Node script can import without a build step) — with one deliberate
- * difference: `dev` only requires what dev genuinely cannot run without.
- * `prod` requires everything env.ts's boot check would refuse to start
- * without, unchanged.
- *
- * `API_KEY_ENCRYPTION_SECRET` und die beiden UPSTASH_*-Werte fehlen in
- * DEV_RUNTIME_REQUIRED mit Absicht: ohne das Secret läuft die App lokal, nur
- * "Eigene API-Keys" lässt sich nicht speichern (crypto.ts wirft, einen festen
- * Ersatzschlüssel gibt es nicht), und rate-limit.ts nimmt ausserhalb der
- * Produktion einen Limiter im Speicher. `SUPABASE_SERVICE_ROLE_KEY` und die
- * Werte für Supabase und die App-Adresse gelten in beiden Modi: für ein ganzes
- * Auth- und Datenbank-Backend gibt es keinen lokalen Ersatz.
- *
+ * Checks that the .env file(s) a Docker Compose run is actually going to read carry every variable that setup needs — before
+ * `docker compose up` starts pulling images and building, not after the container is up and the first API call 429s.
+ * The trap this exists for: docker-compose.prod.yml's runtime vars come from `.env` via `env_file:`, but the "production" command
+ * in DOCKER.md is `docker compose -f docker-compose.prod.yml --env-file .env.local up --build -d` — that `--env-file` flag controls
+ * Compose's own ${VAR} INTERPOLATION (used for the NEXT_PUBLIC_* build args baked into the client bundle), a completely different
+ * mechanism from `env_file:`. A "prod" run therefore depends on TWO files at once, for two different reasons, and it is easy to fill in one and forget the other.
+ * Mirrors src/server/env.ts's own required-variable list (kept in sync by hand: that file is a TS module meant for the Next.js
+ * runtime, not something this plain Node script can import without a build step) — with one deliberate difference: `dev` only
+ * requires what dev genuinely cannot run without. `prod` requires everything env.ts's boot check would refuse to start without, unchanged.
+ * `API_KEY_ENCRYPTION_SECRET` and the two UPSTASH_* values are deliberately missing from DEV_RUNTIME_REQUIRED: without the secret
+ * the app runs locally, only "own API keys" can't be saved (crypto.ts throws, there is no fixed fallback key), and rate-limit.ts
+ * uses an in-memory limiter outside production. `SUPABASE_SERVICE_ROLE_KEY` and the values for Supabase and the app address apply
+ * in both modes: there is no local substitute for a whole auth and database backend.
  * Usage: node scripts/check-env.mjs dev | prod
  * Wired into `npm run docker:dev` / `npm run docker:prod` (package.json).
  */
@@ -51,11 +34,9 @@ const DEV_RUNTIME_REQUIRED = [
   "NEXT_PUBLIC_APP_URL",
 ];
 
-// Full production set. Every one of these is a hard boot-time requirement in
-// env.ts's assertEnv() when NODE_ENV=production, and stays exactly that strict
-// here. Wie dort fallen nur die beiden UPSTASH_*-Werte im Einzelbetrieb weg
-// (SELF_HOSTED=1 in .env, src/server/self-hosted.ts): ein Prozess, das
-// Ratenlimit zählt im Speicher.
+// Full production set. Every one of these is a hard boot-time requirement in env.ts's assertEnv() when NODE_ENV=production, and
+// stays exactly that strict here. As there, only the two UPSTASH_* values drop out in single-process operation (SELF_HOSTED=1 in
+// .env, src/server/self-hosted.ts): one process, the rate limit counts in memory.
 const PROD_RUNTIME_REQUIRED = [
   ...DEV_RUNTIME_REQUIRED,
   "API_KEY_ENCRYPTION_SECRET",

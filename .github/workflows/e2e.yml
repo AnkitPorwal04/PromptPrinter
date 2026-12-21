@@ -1,32 +1,17 @@
 name: E2E
 
-# Ende-zu-Ende-Smoketests gegen einen lokalen Supabase-Stack (Betriebs-Audit
-# 04.10.2026, M1/M2). Was sie abdecken und was nicht: docs/SETUP.md, Abschnitt
-# "End-to-end tests".
-#
-# Was dieser Lauf beweist, über die Tests selbst hinaus: dass sich die
-# Datenbank allein aus supabase/migrations/ nachbauen lässt. `supabase start`
-# wendet 0001 bis zur neuesten Migration auf eine leere Datenbank an, und bricht
-# eine einzige davon, scheitert der Lauf, bevor ein Test startet.
-#
-# Eigener Workflow mit Pfadfilter statt ein Schritt in ci.yml: der Stack zieht
-# einige Container-Images, und der Lauf dauert mehrere Minuten. Das gehört nicht
-# in jeden Push, der nur Dokumentation ändert. Er läuft, wenn etwas geändert
-# wird, das die Tests betrifft, und wöchentlich auf main, weil auch ein
-# unverändertes Repository verrottet, wenn sich ein Supabase-Image unter ihm
-# ändert.
-#
-# Kein Geheimnis im Spiel: der Stack ist ein Wegwerf-Container auf dem Runner,
-# seine Schlüssel sind die öffentlich bekannten Demo-Schlüssel des lokalen
-# Stacks. Es gibt keine Verbindung zur Produktion, und e2e/support/env.ts
-# verweigert jede andere Adresse als localhost.
+# End-to-end smoke tests against a local Supabase stack. What they cover and what not: docs/SETUP.md, section "End-to-end tests".
+# What this run proves beyond the tests themselves: that the database can be rebuilt from supabase/migrations/ alone. `supabase
+# start` applies 0001 up to the latest migration to an empty database, and if a single one breaks, the run fails before a test starts.
+# A workflow of its own with a path filter instead of a step in ci.yml: the stack pulls several container images, and the run
+# takes several minutes. That doesn't belong in every push that only changes documentation. It runs when something is changed
+# that concerns the tests, and weekly on main, because an unchanged repository rots too when a Supabase image changes underneath it.
+# No secret involved: the stack is a throwaway container on the runner, its keys are the publicly known demo keys of the local
+# stack. There is no connection to production, and e2e/support/env.ts refuses any address other than localhost.
 
-# Die Pfadliste steht zweimal da (push, pull_request) und nicht als YAML-Anker,
-# aus demselben Grund wie in docker.yml: eine Liste, die ein Workflow-Parser
-# nicht versteht, lässt den Lauf stumm ausfallen.
+# The path list stands twice (push, pull_request) and not as a YAML anchor, for the same reason as in docker.yml: a list that a workflow parser doesn't understand makes the run fail silently.
 on:
-  # push nur auf main, jeder Branch mit PR läuft über pull_request: ein Lauf je
-  # Commit (Begründung und Folgen: ci.yml, #222).
+  # push only on main, every branch with a PR runs through pull_request: one run per commit (reasons and consequences: ci.yml, #222).
   push:
     branches: [main]
     paths:
@@ -52,8 +37,7 @@ on:
     - cron: "41 5 * * 1"
   workflow_dispatch:
 
-# Wie ci.yml: ein neuer Push bricht den laufenden Lauf desselben Branches ab,
-# auf main nie (ein abgebrochener Lauf zeigt sich dort als rotes Kreuz).
+# Like ci.yml: a new push cancels the running run of the same branch, never on main (a cancelled run shows there as a red cross).
 concurrency:
   group: e2e-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
@@ -63,9 +47,8 @@ permissions:
   contents: read
 
 jobs:
-  # Vier Teile auf vier Runnern, jeder mit eigenem Stack und eigenem Dev-Server: die Tests eines Teils teilen mit
-  # dem anderen weder Datenbank noch Ratenlimit, die Annahme von `workers: 1` (playwright.config.ts) gilt in jedem
-  # Teil weiter. Playwright teilt nach Dateien auf, jede läuft in genau einem Teil.
+  # Four parts on four runners, each with its own stack and own dev server: the tests of one part share neither database nor rate
+  # limit with another, the assumption of `workers: 1` (playwright.config.ts) holds in every part. Playwright splits by files, each runs in exactly one part.
   smoke:
     name: Smoketests im Browser (Chromium, lokaler Supabase-Stack, Teil ${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
@@ -81,22 +64,19 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          # Aus .nvmrc, wie ci.yml: eine Version für alles, was wir testen und
-          # ausliefern (tests/guards/node-version.test.ts).
+          # From .nvmrc, like ci.yml: one version for everything we test and ship (tests/guards/node-version.test.ts).
           node-version-file: .nvmrc
           cache: npm
 
-      # Dieselbe Version wie in docs/SETUP.md, damit lokal und in der CI derselbe
-      # Stack läuft.
+      # The same version as in docs/SETUP.md, so the same stack runs locally and in the CI.
       - name: Supabase CLI
         uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
         with:
           version: 2.119.0
 
-      # Der Stack startet im Hintergrund, während npm und Chromium installiert werden; "Auf den Supabase-Stack
-      # warten" holt das Ergebnis ab. Er wendet supabase/roles.sql (Standardrechte wie in Produktion) und alle
-      # Migrationen an, schlägt eine fehl, endet der Lauf beim Warten. Ein zweiter Versuch nur nach einem
-      # gescheiterten Start: auf dem Runner bekommt Docker gelegentlich keinen Port für einen Container.
+      # The stack starts in the background while npm and Chromium are installed; "Auf den Supabase-Stack warten" picks up the result.
+      # It applies supabase/roles.sql (default rights as in production) and all migrations, if one fails, the run ends at the waiting.
+      # A second attempt only after a failed start: on the runner Docker occasionally gets no port for a container.
       - name: Supabase-Stack im Hintergrund starten
         run: |
           (
@@ -122,7 +102,7 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
 
-      # Mit gecachtem Browser fehlen trotzdem die Systembibliotheken.
+      # With a cached browser the system libraries are still missing.
       - name: Systembibliotheken für Chromium
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
@@ -140,12 +120,11 @@ jobs:
           fi
           exit "$(cat supabase-start.exit)"
 
-      # Adresse und Schlüssel liest e2e/support/env.ts selbst aus
-      # `supabase status -o env`. Hier nur sichtbar machen, dass der Stack steht.
+      # e2e/support/env.ts reads address and keys itself from `supabase status -o env`. Here only make visible that the stack stands.
       - name: Stack prüfen
         run: supabase status
 
-      # Migration und Typdatei dürfen nicht auseinanderlaufen: sonst prüft der Typprüfer gegen ein altes Schema.
+      # Migration and type file must not drift apart: otherwise the type checker checks against an old schema.
       - name: Datenbank-Typen sind aktuell
         run: |
           supabase gen types typescript --local --schema public > src/shared/supabase/database.types.ts
@@ -154,7 +133,7 @@ jobs:
       - name: Tests
         run: npx playwright test --shard=${{ matrix.shard }}/4
 
-      # Bei einem Fehler Bericht und Spuren zum Nachsehen (Screenshot, Trace).
+      # On a failure report and traces for looking up (screenshot, trace).
       - name: Bericht sichern
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

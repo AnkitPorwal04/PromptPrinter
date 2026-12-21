@@ -1,44 +1,39 @@
--- PromptPrinter — Grenzen je Konto und Eigentümer-Prüfung in der Datenbank (#227, #233)
--- Run AFTER 0050_cli_device_requests.sql. Kein Code braucht diese Migration, und sie braucht keinen Code.
+-- PromptPrinter — per-account limits and owner check in the database
+-- Run AFTER 0050_cli_device_requests.sql. No code needs this migration, and it needs no code.
 --
--- Der Browser hält ein Nutzer-JWT, der anon-Key ist öffentlich: die Tabellen sind über PostgREST und
--- Storage direkt erreichbar, an den API-Routen und ihrem Ratenlimit vorbei. Was überall gelten soll,
--- muss deshalb hier stehen. Die Routen behalten ihre freundliche Absage, sie antworten nur früher.
+-- The browser holds a user JWT, the anon key is public: the tables are reachable directly through PostgREST and storage, past
+-- the API routes and their rate limit. What should hold everywhere must therefore stand here. The routes keep their friendly refusal, they only answer earlier.
 --
--- GRENZEN (Begründung und Rechnung: docs/SETUP.md, "Grenzen je Konto"; dieselben Zahlen in
--- src/shared/lib/plans.ts, tests/guards/account-ceilings.test.ts hält beide zusammen):
+-- LIMITS (reasoning and calculation: docs/SETUP.md, "Limits per account"; the same numbers in src/shared/lib/plans.ts,
+-- tests/guards/account-ceilings.test.ts keeps both together):
 --
---   projects        3 im Plan Free, ohne Grenze für Pro und Admin (PLAN_LIMITS)
---   conversations   10 000 Zeilen
---   messages        50 000 Zeilen, 50 MiB
---   saved_prompts   5 000 Zeilen, 20 MiB
---   project_files   500 Zeilen
---   Bucket project-files  500 Objekte, 100 MiB
+--   projects        3 on the Free plan, without limit for Pro and admin (PLAN_LIMITS)
+--   conversations   10,000 rows
+--   messages        50,000 rows, 50 MiB
+--   saved_prompts   5,000 rows, 20 MiB
+--   project_files   500 rows
+--   Bucket project-files  500 objects, 100 MiB
 --
--- WARUM ZEILEN UND BYTES: eine Nachricht darf 40 000 Zeichen haben, ein gespeicherter Prompt 200 kB.
--- Zeilen allein liessen ein einzelnes Konto die ganze Datenbank füllen. Die Bytes zählt
--- pg_column_size: was wirklich belegt ist (nach Kompression), und es liest die ausgelagerten Werte nicht.
+-- WHY ROWS AND BYTES: a message may have 40,000 characters, a saved prompt 200 kB. Rows alone would let a single account fill the
+-- whole database. The bytes are counted by pg_column_size: what is really occupied (after compression), and it doesn't read the out-of-line values.
 --
--- BESTEHENDE KONTEN verlieren nichts: die Trigger laufen nur beim Einfügen. Wer über einer Grenze
--- liegt, behält alles, kann ändern und löschen und erst wieder anlegen, wenn er darunter ist.
+-- EXISTING ACCOUNTS lose nothing: the triggers run only on insert. Whoever lies above a limit keeps everything, can change and
+-- delete, and may create again only once below it.
 --
--- WARUM NACH DEM BEFEHL UND NICHT JE ZEILE: ein Befehl mit vielen Zeilen zählt so einmal statt
--- einmal je Zeile, und die Policy hat die Zeilen schon geprüft. Die Sperre nimmt also nur das Konto,
--- dem die Zeilen wirklich gehören, nie ein fremdes.
+-- WHY AFTER THE STATEMENT AND NOT PER ROW: a statement with many rows counts once instead of once per row, and the policy has
+-- already checked the rows. So the lock takes only the account the rows really belong to, never a foreign one.
 --
--- WARUM DIE SPERRE: zählen und einfügen sind sonst zwei Schritte, und parallele Anfragen kämen
--- gemeinsam durch. pg_advisory_xact_lock reiht die Einfügungen eines Kontos bis zum Commit hintereinander,
--- die Zählung danach ist ein eigener Befehl und sieht, was die anderen schon geschrieben haben.
+-- WHY THE LOCK: counting and inserting are otherwise two steps, and parallel requests would get through together.
+-- pg_advisory_xact_lock queues an account's inserts until commit, the count afterwards is a statement of its own and sees what the others already wrote.
 --
--- security invoker wie 0022 und 0045: die Funktionen laufen als Aufrufer, RLS begrenzt sie zusätzlich
--- auf eigene Zeilen. Über den Service-Role-Client gelten dieselben Grenzen.
+-- security invoker like 0022 and 0045: the functions run as the caller, RLS additionally limits them to own rows. Through the service-role client the same limits apply.
 
--- ─── Zählen je Konto ───────────────────────────────────────────────────────
--- Der Trigger zählt bei jedem Einfügen. Vorhanden war nur ein Teilindex für Antworten.
+-- ─── Counting per account ──────────────────────────────────────────────────
+-- The trigger counts on every insert. Only a partial index for answers existed.
 create index if not exists messages_user_idx on public.messages (user_id);
 
--- ─── Projekt-Grenze des Plans ──────────────────────────────────────────────
--- Unbekannter Plan zählt als Free, wie toPlanKey() in src/shared/lib/plans.ts.
+-- ─── The plan's project limit ──────────────────────────────────────────────
+-- An unknown plan counts as Free, like toPlanKey() in src/shared/lib/plans.ts.
 create or replace function public.enforce_project_cap()
 returns trigger
 language plpgsql
@@ -73,12 +68,11 @@ create trigger projects_plan_cap after insert on public.projects
   referencing new table as new_rows
   for each statement execute function public.enforce_project_cap();
 
--- Läuft nur aus dem Trigger, muss nie per RPC aufrufbar sein (wie 0022).
+-- Runs only from the trigger, must never be callable via RPC (like 0022).
 revoke execute on function public.enforce_project_cap() from public, anon, authenticated;
 
--- ─── Obergrenzen je Konto ──────────────────────────────────────────────────
--- Argumente des Triggers: höchstens so viele Zeilen, optional die Spalte, deren Grösse zählt, und
--- höchstens so viele Bytes. Tabellen- und Spaltenname kommen nur aus den Trigger-Definitionen unten.
+-- ─── Per-account ceilings ──────────────────────────────────────────────────
+-- Arguments of the trigger: at most so many rows, optionally the column whose size counts, and at most so many bytes. Table and column name come only from the trigger definitions below.
 create or replace function public.enforce_account_ceiling()
 returns trigger
 language plpgsql
@@ -139,15 +133,13 @@ create trigger project_files_account_ceiling after insert on public.project_file
   referencing new table as new_rows
   for each statement execute function public.enforce_account_ceiling('500');
 
--- ─── Budget im Speicher ────────────────────────────────────────────────────
--- Die Grenze sitzt am Bucket und nicht an project_files: ein hochgeladenes Objekt braucht keine Zeile,
--- und es überlebt das Löschen seines Projekts. Anlegen, 20 Objekte, löschen, von vorn liefe sonst an
--- jeder Grenze je Projekt vorbei. Gezählt wird alles im Ordner des Kontos.
+-- ─── Budget in storage ─────────────────────────────────────────────────────
+-- The limit sits on the bucket and not on project_files: an uploaded object needs no row, and it survives deleting its project.
+-- Create, 20 objects, delete, start over would otherwise run past every per-project limit. Everything in the account's folder is counted.
 --
--- Die Grösse steht erst nach dem Hochladen fest, deshalb prüft die Policy, was schon liegt: ein Upload
--- kann die Grenze um höchstens ein Objekt (2 MiB) überschreiten, parallele Uploads um je eines. Der
--- Rest der Policy ist unverändert, inklusive der Qualifizierung von objects.name (`name` allein bindet
--- in den Unterabfragen an projects.name).
+-- The size is known only after uploading, so the policy checks what already lies there: an upload can exceed the limit by one
+-- object (2 MiB) at most, parallel uploads by one each. The rest of the policy is unchanged, including the qualifying of
+-- objects.name (`name` alone binds to projects.name in the subqueries).
 drop policy if exists project_files_owner_insert on storage.objects;
 create policy project_files_owner_insert on storage.objects
   for insert with check (
@@ -173,10 +165,9 @@ create policy project_files_owner_insert on storage.objects
     )
   );
 
--- ─── Eigentümer der Elternzeile (#233) ─────────────────────────────────────
--- Fremdschlüssel prüfen ohne RLS: ohne diese Bedingungen zeigte eine eigene Zeile auf ein fremdes
--- Projekt oder einen fremden Chat, und das Löschen dort nähme sie mit. Dieselbe Prüfung wie
--- saved_prompts_owner_insert. Die Spalten sind qualifiziert, damit sie nicht an die Unterabfrage binden.
+-- ─── Owner of the parent row ───────────────────────────────────────────────
+-- Check foreign keys without RLS: without these conditions an own row would point to a foreign project or chat, and deleting
+-- there would take it along. The same check as saved_prompts_owner_insert. The columns are qualified so they don't bind to the subquery.
 drop policy if exists conversations_owner on public.conversations;
 create policy conversations_owner on public.conversations
   for all using ((select auth.uid()) = user_id)

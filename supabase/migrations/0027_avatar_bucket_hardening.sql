@@ -1,4 +1,4 @@
--- PromptPrinter — harden the public avatars bucket (Security-Audit finding H-1)
+-- PromptPrinter — harden the public avatars bucket
 -- Run AFTER 0026_generations_owner_update.sql.
 --
 -- 0006 created `avatars` as a PUBLIC bucket with no file_size_limit and no

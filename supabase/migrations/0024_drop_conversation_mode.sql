@@ -1,4 +1,4 @@
--- PromptPrinter — drop the legacy conversations.mode column (QA finding C-2)
+-- PromptPrinter — drop the legacy conversations.mode column
 -- Run AFTER 0023_project_summaries_saved_count.sql.
 --
 -- `mode` stopped affecting behavior with the Finn-Umbau (2026-07-22): one

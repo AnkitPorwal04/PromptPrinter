@@ -1,14 +1,13 @@
--- 0063: Das Kontingent für Chat-Anhänge zählt die Objekte im Speicher, nicht die Zeilen (#377).
+-- 0063: the quota for chat attachments counts the objects in storage, not the rows (#377).
 --
--- Chats und Nachrichten darf der Browser direkt löschen (0009, 0040). Die Zeilen in message_attachments gehen per
--- Kaskade mit, die Objekte im Bucket chat-attachments nicht. Über Zeilen gezählt, gäbe jedes Löschen über die Data
--- API das Kontingent frei, während die Dateien liegen bleiben. Gezählt wird deshalb alles im Ordner des Kontos, wie
--- bei project-files (0051). security invoker: die Auswahl-Policy des Buckets (0045) zeigt jedem nur seinen Ordner.
+-- The browser may delete chats and messages directly (0009, 0040). The rows in message_attachments go along by cascade, the
+-- objects in the bucket chat-attachments don't. Counted by rows, every deletion through the Data API would free the quota while
+-- the files stay. So everything in the account's folder is counted, as with project-files (0051). security invoker: the bucket's select policy (0045) shows everyone only their folder.
 --
--- Ein verwaistes Objekt zählt damit gegen sein Konto, bis es weg ist (scripts/reconcile-project-files-storage.mjs
--- --bucket=chat-attachments, docs/SETUP.md, "Verwaiste Dateien im Speicher").
+-- An orphaned object thus counts against its account until it is gone (scripts/reconcile-project-files-storage.mjs
+-- --bucket=chat-attachments, docs/SETUP.md, "Orphaned files in storage").
 --
--- Wiederholbar. Rückgängig: die Funktion aus 0045 noch einmal anlegen.
+-- Repeatable. Undo: create the function from 0045 again.
 
 create or replace function public.attachment_bytes_used()
 returns bigint

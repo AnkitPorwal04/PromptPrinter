@@ -1,5 +1,5 @@
 -- PromptPrinter — enforce the file-per-project limit and extension allowlist
--- server-side (QA finding F-6)
+-- server-side
 -- Run AFTER 0021_content_size_limits.sql.
 --
 -- MAX_FILES_PER_PROJECT (10) and the .md/.txt/.json/.csv allowlist

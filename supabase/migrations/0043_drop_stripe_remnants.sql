@@ -1,27 +1,17 @@
--- PromptPrinter — tote Stripe-Reste aus dem Schema entfernt
+-- PromptPrinter — dead Stripe remnants removed from the schema
 -- Run AFTER 0042_project_file_verified_size.sql.
 --
--- B-11 aus dem Audit vom 06.09.2026, gefunden bei der Nachkontrolle der
--- mittleren Befunde. Stripe wurde ersatzlos durch Lemon Squeezy ersetzt
--- (siehe 0039_lemonsqueezy_billing.sql), im Code steckt seit Anfang August
--- keine Stripe-Referenz mehr — geprüft per Grep über src/ und package.json.
--- In der Datenbank standen trotzdem noch drei Reste aus 0001_init.sql:
+-- Stripe was replaced without remainder by Lemon Squeezy (see 0039_lemonsqueezy_billing.sql), no Stripe reference is left in the
+-- code — checked by grep over src/ and package.json. In the database three remnants from 0001_init.sql still stood:
 --
--- 1. Die Tabelle `subscriptions` (stripe_subscription_id, stripe_price_id):
---    ihre Rolle übernehmen seit 0039 die subscription_*-Spalten auf profiles
---    plus billing_events. Kein Codepfad liest oder schreibt `subscriptions`
---    mehr (grep bestätigt).
--- 2. `profiles.stripe_customer_id`: ersetzt durch
---    `profiles.subscription_customer_id` (0039), ebenfalls ungelesen.
--- 3. `profiles_stripe_idx`: der Index auf die tote Spalte, vom
---    Supabase-Advisor als ungenutzt gemeldet.
+-- 1. The table `subscriptions` (stripe_subscription_id, stripe_price_id): its role is taken over since 0039 by the
+--    subscription_* columns on profiles plus billing_events. No code path reads or writes `subscriptions` any more.
+-- 2. `profiles.stripe_customer_id`: replaced by `profiles.subscription_customer_id` (0039), likewise unread.
+-- 3. `profiles_stripe_idx`: the index on the dead column, reported as unused by the Supabase advisor.
 --
--- `drop table` räumt die zugehörige Policy, den updated_at-Trigger und den
--- eigenen Index automatisch mit ab (CASCADE ist dafür nicht nötig, das sind
--- alles Objekte AUF der Tabelle). `drop index` vor `drop column`, weil ein
--- Index auf eine gerade gelöschte Spalte ohnehin automatisch verschwindet —
--- die explizite Reihenfolge ist hier nur Lesbarkeit, kein technisches
--- Erfordernis.
+-- `drop table` takes the table's policy, updated_at trigger and own index along automatically (CASCADE isn't needed for that,
+-- those are all objects ON the table). `drop index` before `drop column`, because an index on a just-dropped column disappears
+-- automatically anyway — the explicit order is only for readability, no technical requirement.
 
 drop table if exists public.subscriptions;
 

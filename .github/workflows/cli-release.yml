@@ -1,11 +1,10 @@
 name: CLI veröffentlichen
 
-# Legt das Programm in cli/ bei npm zur Freigabe ab, nie von selbst: nur ein Tag cli-vX.Y.Z startet ihn, und Tags
-# setzt Kasum von Hand. Angemeldet wird per Trusted Publishing (OIDC): kein npm-Token im Repo, npm hängt die
-# Provenance an. Der Workflow veröffentlicht nicht direkt, er legt die Fassung gestuft ab ("staged publishing"):
-# installierbar ist sie erst, wenn Kasum sie auf npmjs.com mit dem zweiten Faktor freigibt. Das setzt voraus, dass
-# das Paket schon existiert und auf npmjs.com diesen Workflow als Trusted Publisher kennt; die erste Version geht
-# deshalb von Hand hinaus (cli/CLAUDE.md, "Veröffentlichung").
+# Puts the program in cli/ on npm for release, never by itself: only a tag cli-vX.Y.Z starts it, and tags are set by hand by the
+# maintainer. Sign-in is by trusted publishing (OIDC): no npm token in the repo, npm attaches the provenance. The workflow doesn't
+# publish directly, it stages the version ("staged publishing"): it becomes installable only when the maintainer approves it on
+# npmjs.com with the second factor. That presupposes the package already exists and npmjs.com knows this workflow as a trusted
+# publisher; the first version therefore goes out by hand (cli/CLAUDE.md, "Veröffentlichung").
 on:
   push:
     tags: ["cli-v*.*.*"]
@@ -26,8 +25,7 @@ jobs:
     name: npm stage publish
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Der Trusted Publisher auf npmjs.com nennt diese Umgebung. Auf GitHub (Settings, Environments, "npm") lässt sich
-    # zusätzlich eine Freigabe von Hand verlangen.
+    # The trusted publisher on npmjs.com names this environment. On GitHub (Settings, Environments, "npm") an approval by hand can additionally be demanded.
     environment: npm
     permissions:
       contents: read
@@ -38,8 +36,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      # check-latest: das gestufte Ablegen verlangt ein neueres npm, als ein älterer Node 24 im Runner mitbringt.
-      # Ohne Cache: ein Lauf, der veröffentlicht, übernimmt nichts aus früheren Läufen.
+      # check-latest: staged publishing demands a newer npm than an older Node 24 in the runner brings. Without a cache: a run that publishes takes nothing over from earlier runs.
       - name: Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:

@@ -1,14 +1,12 @@
 import { defineConfig, devices } from "@playwright/test";
 import { E2E_PROD_ORIGIN, E2E_PROD_PORT, prodServerEnv } from "./e2e/support/env";
 
-// Browser-Test gegen den Produktionsaufbau (#220): `next build` und `next start` mit NODE_ENV=production, also
-// mit der Content-Security-Policy ohne 'unsafe-eval', den Pflichtvariablen aus env.ts und den statischen Seiten,
-// die der Dev-Server der Smoketests (playwright.config.ts) nie ausliefert. Was geprüft wird und warum es ein
-// eigener Lauf ist: docs/SETUP.md, "Browser test against the production build".
+// Browser test against the production build (#220): `next build` and `next start` with NODE_ENV=production, so with the content
+// security policy without 'unsafe-eval', the required variables from env.ts and the static pages that the smoke tests' dev
+// server (playwright.config.ts) never delivers. What is checked and why it is a run of its own: docs/SETUP.md, "Browser test against the production build".
 //
-// Lokal: `supabase start`, dann `npm run test:e2e:prod`. Der Lauf baut selbst (einige Minuten) und überschreibt
-// dabei .next: ein laufender Dev-Server im selben Ordner gehört vorher gestoppt.
-// CI:    .github/workflows/e2e-prod.yml.
+// Locally: `supabase start`, then `npm run test:e2e:prod`. The run builds itself (a few minutes) and overwrites .next: a running dev server in the same folder must be stopped first.
+// CI:      .github/workflows/e2e-prod.yml.
 
 export default defineConfig({
   testDir: "./e2e/prod",
@@ -27,11 +25,11 @@ export default defineConfig({
   },
   projects: [{ name: "prod", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    // Der Build liest NEXT_PUBLIC_* beim Bauen: er muss mit derselben Umgebung laufen wie der Server. Wer nur den Test
-    // wiederholt und nichts am Quelltext geändert hat, spart die Minuten mit E2E_PROD_SKIP_BUILD=1 (der letzte Build gilt).
+    // The build reads NEXT_PUBLIC_* at build time: it must run with the same environment as the server. Whoever only repeats the test
+    // and changed nothing in the source saves the minutes with E2E_PROD_SKIP_BUILD=1 (the last build applies).
     command: `${process.env.E2E_PROD_SKIP_BUILD ? "" : "npm run build && "}npm run start -- --port ${E2E_PROD_PORT}`,
     url: E2E_PROD_ORIGIN,
-    // Wie playwright.config.ts: nie einen laufenden Server übernehmen, er liefe mit anderer Umgebung.
+    // Like playwright.config.ts: never take over a running server, it would run with another environment.
     reuseExistingServer: false,
     timeout: 600_000,
     env: prodServerEnv(),

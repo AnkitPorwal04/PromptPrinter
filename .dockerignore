@@ -47,10 +47,9 @@ docker-compose*.yml
 README.md
 LICENSE
 
-# Nicht Teil des Images und nicht Eingabe von `next build`: ohne sie ändert eine reine Doku- oder Teständerung die
-# Schicht `COPY . .` nicht und entwertet den Build-Cache nicht (#223). Der TypeScript-Schritt von `next build` liest
-# aber alle *.ts im Projekt: src/**/*.test.tsx importiert `@tests/support/…` und playwright.config.ts
-# `e2e/support/env`, diese beiden Ordner bleiben im Kontext.
+# Not part of the image and not an input of `next build`: without them a pure docs or test change leaves the `COPY . .` layer
+# alone and doesn't invalidate the build cache (#223). The TypeScript step of `next build` does read all *.ts in the project,
+# though: src/**/*.test.tsx imports `@tests/support/…` and playwright.config.ts imports `e2e/support/env`, so these two folders stay in the context.
 .claude
 .github
 docs
@@ -64,6 +63,6 @@ tests/*
 e2e/*
 !e2e/support
 
-# Eigene Pakete neben der Web-App, gehören nicht ins Image
+# Own packages next to the web app, they don't belong in the image
 cli
 skill
