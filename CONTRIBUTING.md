@@ -2,6 +2,8 @@
 
 Thanks for taking a look. I maintain PromptPrinter alone, in my spare time, so a review can take a few days.
 
+Everyone taking part is expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
 ## Before you start
 
 - A small fix (a bug, a typo, a missing test) can go straight into a pull request.
