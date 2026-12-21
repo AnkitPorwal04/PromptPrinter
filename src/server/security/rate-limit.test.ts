@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clientIp, rateLimitKey, rateLimitKeyPerAddress } from "@/server/security/rate-limit";
 import { counterRedisDouble } from "@tests/support/redis-double";
 
-// Die Kopfzeilen-Tests prüfen, wen der Schlüssel meint; der Bereich ist dafür gleichgültig.
+// The header tests check whom the key means; the scope does not matter for that.
 const keyFor = (r: Request, userId?: string | null) => rateLimitKey(r, "chat", userId);
 
 function req(headers: Record<string, string> = {}) {
@@ -148,8 +148,8 @@ describe("rateLimitKey", () => {
   });
 });
 
-// #391: Ohne Konto zählt der Schlüssel je Anschluss. Mit der einzelnen IPv6-Adresse finge ein /64 mit jeder neuen
-// Adresse von vorn an, und die Grenzen der anonymen Routen (auth, cli-device, …) gälten für ihn nicht.
+// #391: without an account the key counts per connection. With a single IPv6 address a /64 would start afresh with every new
+// address, and the limits of the anonymous routes (auth, cli-device, …) would not apply to it.
 describe("rateLimitKey ohne Konto, je Anschluss", () => {
   afterEach(() => vi.unstubAllEnvs());
   const anonymous = (ip: string) => rateLimitKey(req({ "x-vercel-forwarded-for": ip }), "auth");
@@ -184,8 +184,8 @@ describe("rateLimitKey ohne Konto, je Anschluss", () => {
   });
 });
 
-// #147: Upstash zählt je Schlüssel und Fenster, die Obergrenze gehört nicht zum Schlüssel. Teilten sich
-// Chat und Datenexport einen Schlüssel, sperrten fünf Chat-Antworten den Export (Grenze 5).
+// #147: Upstash counts per key and window; the ceiling is no part of the key. If chat and data export shared a key, five chat
+// answers would lock the export (limit 5).
 describe("rateLimitKey, ein Zähler je Aktion", () => {
   it("trennt dieselbe Person nach Aktion", () => {
     const r = req({ "x-forwarded-for": "1.2.3.4" });
@@ -270,7 +270,7 @@ describe("rateLimit, Upstash-missing behavior differs by environment", () => {
     const ceiling = { limit: 2, windowMs: 60_000 };
     expect(await rateLimit("ip:self-hosted", ceiling)).toMatchObject({ allowed: true, remaining: 1 });
     expect(await rateLimit("ip:self-hosted", ceiling)).toMatchObject({ allowed: true, remaining: 0 });
-    // Die Grenze gilt weiter: der dritte Aufruf im Fenster wird abgelehnt.
+    // The limit still holds: the third call in the window is rejected.
     expect(await rateLimit("ip:self-hosted", ceiling)).toMatchObject({ allowed: false });
   });
 
@@ -414,9 +414,8 @@ describe("rateLimit degrades to a stricter fallback on a Redis call failure (QA 
   });
 });
 
-// reserveFailoverCall: das eigene Tagesbudget fuer Zuege auf dem Ausweich-Anbieter
-// (Betriebs-Audit M3). Bisher nur in llm-failover.test.ts als Attrappe getestet; die
-// Zahl selbst (Standard 200, LLM_FAILOVER_DAILY_CALLS) nie. Folgesitzung 2026-10-07.
+// reserveFailoverCall: the own daily budget for turns on the fallback provider. The number itself (default 200,
+// LLM_FAILOVER_DAILY_CALLS) is tested here, llm-failover.test.ts only uses a stand-in.
 describe("reserveFailoverCall", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -505,9 +504,8 @@ describe("reserveServerKeyCall", () => {
     expect((await reserveServerKeyCall())?.allowed).toBe(true);
   });
 
-  // Folgesitzung 2026-10-07: Number("") ist 0. Ein leer gesetztes Budget darf nicht
-  // "kein Aufruf erlaubt" heissen (die App antwortete dann jedem Admin und jedem Gratis-Zug mit "Tagesbudget
-  // aufgebraucht"), sondern den Standard.
+  // Number("") is 0. A budget set to empty must not mean "no call allowed" (the app would answer every admin and every free turn
+  // with "daily budget used up"); it must mean the default.
   it("treats an empty or blank budget like an unset one (default 1000), not as zero", async () => {
     for (const blank of ["", "   "]) {
       vi.stubEnv("LLM_DAILY_CALL_BUDGET", blank);

@@ -8,10 +8,9 @@ import {
   withRequestTimeout,
 } from "@/server/brain/github";
 
-// M-11 (Audit 06.09.2026): `signal ?? AbortSignal.timeout(...)` sah aus wie
-// ein Rueckfall, war aber ein Ersatz — wenn ein Aufrufer-Signal vorlag (der
-// einzige Produktionsaufrufer reicht immer eines durch), gab die alte Zeile
-// GENAU DASSELBE Objekt zurueck, der 15s-Timeout existierte dann gar nicht.
+// `signal ?? AbortSignal.timeout(...)` looked like a fallback but was a replacement: when a caller signal was present (the
+// only production caller always passes one), the old line returned EXACTLY the same object and the 15 s timeout did not
+// exist at all.
 describe("withRequestTimeout", () => {
   it("gibt ein NEUES, zusammengefuehrtes Signal zurueck statt des Aufrufer-Signals unveraendert", () => {
     const controller = new AbortController();
@@ -60,9 +59,8 @@ describe("parseGithubRepoUrl", () => {
     });
   });
 
-  // Das ist der eigentliche Sicherheitstest dieser Funktion: ihr Ergebnis
-  // bestimmt, welche URL der Server gleich aufruft. Was hier durchkaeme,
-  // waere die naechste SSRF-Luecke (vgl. Kritik-Pass S-1).
+  // This is the real security test of this function: its result determines which URL the server calls next. Whatever got
+  // through here would be the next SSRF hole.
   it("refuses anything that is not github.com", () => {
     for (const input of [
       "https://evil.com/vercel/next.js",
@@ -98,8 +96,7 @@ describe("parseGithubRepoUrl", () => {
   });
 
   it("never returns a url it did not build itself", () => {
-    // Selbst wenn die Eingabe Unsinn hinter dem Repo traegt, ist die
-    // kanonische URL neu zusammengesetzt, nicht durchgereicht.
+    // Even if the input carries nonsense behind the repo, the canonical URL is assembled anew, not passed through.
     const ref = parseGithubRepoUrl("https://github.com/owner/repo?x=1#y");
     expect(ref?.url).toBe("https://github.com/owner/repo");
   });
@@ -117,10 +114,8 @@ describe("selectSignalFiles", () => {
     expect(chosen[0]).toBe("package.json");
   });
 
-  // Beim ersten echten Lauf gegen dieses Repo gingen 5 von 14 Plaetzen an
-  // README.md-Dateien aus .claude/skills/*/ui_kits/* — fuenf Beschreibungen
-  // desselben UI-Kits, die ueber den Stack nichts sagten und Dateien
-  // verdraengten, die etwas gesagt haetten.
+  // On the first real run against this repo, 5 of 14 slots went to README.md files from .claude/skills/*/ui_kits/*: five
+  // descriptions of the same UI kit that said nothing about the stack and displaced files that would have.
   it("does not let one filename eat the whole budget", () => {
     const chosen = selectSignalFiles([
       "README.md",
@@ -136,8 +131,7 @@ describe("selectSignalFiles", () => {
     expect(chosen).toContain("tsconfig.json");
   });
 
-  // Ein Monorepo hat je Workspace ein Manifest; genau ein zweites soll noch
-  // mitkommen.
+  // A monorepo has one manifest per workspace; exactly one more should still come along.
   it("still keeps a second manifest for the monorepo case", () => {
     const chosen = selectSignalFiles(["package.json", "apps/web/package.json", "apps/api/package.json"]);
     expect(chosen).toEqual(["package.json", "apps/api/package.json"]);
@@ -234,15 +228,13 @@ describe("fetchRepoSnapshot", () => {
     expect(snapshot.primaryLanguage).toBe("TypeScript");
     expect(snapshot.defaultBranch).toBe("main");
     expect(snapshot.topics).toEqual(["nextjs"]);
-    // node_modules und Verzeichniseintraege zaehlen nicht mit.
+    // node_modules and directory entries do not count.
     expect(snapshot.fileCount).toBe(3);
     expect(snapshot.files.map((f) => f.path).sort()).toEqual(["README.md", "package.json"]);
   });
 
-  // M-13 (Audit 06.09.2026): stand vorher auf defaultBranch (z.B. "main"),
-  // fuer jedes Repo bei jedem Lauf unveraenderlich — ein Gedaechtnis konnte
-  // sich damit nie als veraltet erkennen, obwohl Migration 0037 genau das
-  // von der Spalte verlangt.
+  // Used to be the defaultBranch (e.g. "main"), unchanging for every repo on every run: a memory could never recognise itself
+  // as stale, although migration 0037 demands exactly that of the column.
   it("nimmt die echte Baum-SHA aus der Tree-Antwort, nicht den Branch-Namen", async () => {
     fetchMock
       .mockResolvedValueOnce(jsonResponse({ default_branch: "main" }))
@@ -271,9 +263,8 @@ describe("fetchRepoSnapshot", () => {
     expect(snapshot.sha).toBe("main");
   });
 
-  // Nur die ersten beiden Requests duerfen gegen api.github.com laufen (60/h
-  // unauthentifiziert), die Dateien kommen vom CDN. Geht das kaputt, sinkt
-  // das Kontingent von ~30 Analysen/Stunde auf ~4.
+  // Only the first two requests may go to api.github.com (60/h unauthenticated); the files come from the CDN. If that
+  // breaks, the quota drops from ~30 analyses/hour to ~4.
   it("spends only two calls on the rate-limited API host", async () => {
     fetchMock
       .mockResolvedValueOnce(jsonResponse({ default_branch: "main" }))
@@ -298,10 +289,8 @@ describe("fetchRepoSnapshot", () => {
     );
   });
 
-  // Folgesitzung 2026-10-07: GITHUB_TOKEN wird in Vercel von Hand eingetragen. Ein
-  // Zeilenumbruch hinter dem Token macht den Header ungueltig (fetch wirft, jeder
-  // Import endet als "repo_unavailable"), ein Wert aus nur Leerzeichen ergibt
-  // "Bearer " und von GitHub ein 401.
+  // GITHUB_TOKEN is entered by hand in Vercel. A line break after the token makes the header invalid (fetch throws, every
+  // import ends as "repo_unavailable"), and a value of only spaces yields "Bearer " and a 401 from GitHub.
   describe("GITHUB_TOKEN", () => {
     afterEach(() => {
       vi.restoreAllMocks();
@@ -313,7 +302,7 @@ describe("fetchRepoSnapshot", () => {
       fetchMock
         .mockResolvedValueOnce(jsonResponse({ default_branch: "main" }))
         .mockResolvedValueOnce(jsonResponse({ tree: [] }));
-      await fetchRepoSnapshot(ref).catch(() => undefined); // repo_empty, uns geht es um den Header
+      await fetchRepoSnapshot(ref).catch(() => undefined); // repo_empty; we care about the header
       const init = fetchMock.mock.calls[0][1] as RequestInit;
       return (init.headers as Record<string, string>).authorization;
     }
@@ -360,8 +349,7 @@ describe("fetchRepoSnapshot", () => {
     });
   });
 
-  // Betriebs-Audit M4 (05.10.2026): ohne diese Zeile liess sich in Produktion
-  // nicht sehen, ob GITHUB_TOKEN greift.
+  // Without this line it could not be seen in production whether GITHUB_TOKEN takes effect.
   describe("Kontingent im Log", () => {
     const quotaHeaders = { "x-ratelimit-limit": "60", "x-ratelimit-remaining": "57" };
 
@@ -383,7 +371,7 @@ describe("fetchRepoSnapshot", () => {
         .mockResolvedValueOnce(jsonResponse({ default_branch: "main" }, { headers: quotaHeaders }))
         .mockResolvedValueOnce(jsonResponse({ tree: [] }, { headers: { ...quotaHeaders, "x-ratelimit-remaining": "56" } }));
 
-      await fetchRepoSnapshot(ref).catch(() => undefined); // repo_empty, uns geht es um das Log
+      await fetchRepoSnapshot(ref).catch(() => undefined); // repo_empty; we care about the log
 
       const lines = loggedEvents(log, "brain.github_quota");
       expect(lines).toHaveLength(2);
@@ -435,7 +423,7 @@ describe("fetchRepoSnapshot", () => {
         expect.objectContaining({ authenticated: false }),
       ]);
 
-      // Ein 403 mit Rest ist ein privates Repo, kein Betriebszustand.
+      // A 403 with remaining quota is a private repo, not an operational state.
       warn.mockClear();
       fetchMock.mockResolvedValueOnce(
         jsonResponse({}, { status: 403, headers: { "x-ratelimit-limit": "60", "x-ratelimit-remaining": "58" } })
@@ -484,7 +472,7 @@ describe("fetchRepoSnapshot", () => {
     expect((error as GithubImportError).message).not.toContain("10.0.0.1");
   });
 
-  // Eine fehlende Einzeldatei ist kein Grund, die ganze Analyse zu killen.
+  // A missing single file is no reason to kill the whole analysis.
   it("skips a file that cannot be read and keeps the rest", async () => {
     fetchMock
       .mockResolvedValueOnce(jsonResponse({ default_branch: "main" }))
@@ -503,10 +491,10 @@ describe("fetchRepoSnapshot", () => {
     expect(snapshot.files).toHaveLength(1);
   });
 
-  // Ein fremdes Repo bestimmt, wie groß seine Dateien sind. Bis zu 14 laufen parallel, ungebremst gelesen reichten
-  // ein paar Signaldateien von je 100 MB für einen Speicherüberlauf.
+  // A foreign repo decides how big its files are. Up to 14 run in parallel; read unbounded, a few signal files of 100 MB each
+  // would be enough for a memory overflow.
   describe("Größengrenze je Datei", () => {
-    /** Ein Body, der seine Bytes erst beim Lesen erzeugt und mitzählt, wie viel gelesen und ob abgebrochen wurde. */
+    /** A body that only produces its bytes when read and counts how much was read and whether it was aborted. */
     function lazyBody(totalBytes: number, chunkBytes = 64 * 1024) {
       let pulled = 0;
       let cancelled = false;
@@ -547,9 +535,9 @@ describe("fetchRepoSnapshot", () => {
       const snapshot = await fetchRepoSnapshot(ref);
 
       expect(rawUrls()).not.toContain("https://raw.githubusercontent.com/acme/app/main/README.md");
-      // Zwei Plätze je Dateiname: die große Datei belegt keinen davon.
+      // Two slots per file name: the big file takes none of them.
       expect(snapshot.files.map((f) => f.path).sort()).toEqual(["docs/README.md", "web/README.md"]);
-      // Im Baum zählt sie weiter mit, sie wird nur nicht gelesen.
+      // It still counts in the tree; it is just not read.
       expect(snapshot.fileCount).toBe(3);
     });
 
@@ -573,7 +561,7 @@ describe("fetchRepoSnapshot", () => {
 
       expect(snapshot.files.map((f) => f.path)).toEqual(["README.md"]);
       expect(body.pulledBytes()).toBeLessThan(1_000_000);
-      // Abgebrochen, nicht nur liegen gelassen: sonst lädt die Verbindung bis zum Zeitlimit weiter.
+      // Aborted, not just left lying: otherwise the connection keeps downloading until the time limit.
       expect(body.cancelled()).toBe(true);
     });
   });

@@ -13,7 +13,7 @@ function streamOf(...chunks: Uint8Array[]): ReadableStream<Uint8Array> {
   });
 }
 
-/** Ein Strom ohne Ende, der mitzählt, wie viel er liefern musste und ob jemand abgebrochen hat. */
+/** An endless stream that counts how much it had to deliver and whether anyone cancelled. */
 function endless(onCancel: () => Promise<void> | void = () => {}) {
   let pulled = 0;
   let cancelled = false;

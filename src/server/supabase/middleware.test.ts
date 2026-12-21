@@ -119,14 +119,14 @@ describe("updateSession", () => {
       expect(locationOf(res)).toContain("next=%2Fprojects");
     });
 
-    // Die Abfrage gehört zum Ziel (#396): `?from=<id>` öffnet den Chat mit dem Ausgangs-Prompt.
-    // Das Formular liest `next` über safeNextPath, deshalb prüft der Test mit derselben Funktion.
+    // The query belongs to the target (#396): `?from=<id>` opens the chat with the starting prompt. The form reads `next` through
+    // safeNextPath, so the test checks with the same function.
     it.each([
       "/chats/new?from=6f8a1c2e-0000-4000-8000-000000000001",
       "/projects/abc/chats/new?from=6f8a1c2e-0000-4000-8000-000000000001&tab=x",
       "/prompts?q=a%26b%3Dc",
       "/cli?code=ABCD-2345",
-      // Ein eigenes `next` der Zieladresse bleibt Teil des Ziels und überschreibt die Anmeldung nicht.
+      // A `next` of the target address stays part of the target and does not override the sign-in.
       "/chats?next=https%3A%2F%2Fevil.example",
     ])("behält %s samt Abfrage als Ziel und nimmt keinen Parameter mit nach /login", async (target) => {
       const res = await updateSession(request(target), new Headers());

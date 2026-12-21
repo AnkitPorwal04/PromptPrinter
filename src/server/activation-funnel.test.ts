@@ -8,7 +8,7 @@ import {
   weekStartUtc,
 } from "./activation-funnel";
 
-// Donnerstag, 22.10.2026. Die laufende Woche beginnt am Montag, 19.10.2026.
+// Thursday, 22 Oct 2026. The current week begins on Monday, 19 Oct 2026.
 const NOW = new Date("2026-10-22T10:00:00Z");
 
 describe("weekStartUtc", () => {
@@ -88,7 +88,7 @@ describe("buildFunnelWeeks", () => {
   });
 });
 
-// Ein Speicher mit der Abfragekette, die das Modul benutzt: select / gte / order / limit / eq.
+// A store with the query chain the module uses: select / gte / order / limit / eq.
 type Row = Record<string, string>;
 function fakeAdmin(tables: Record<string, Row[]>) {
   const calls: string[] = [];
@@ -133,7 +133,7 @@ describe("loadActivationFunnel", () => {
         { id: "alt", created_at: "2026-01-01T00:00:00Z" },
       ],
       user_api_keys: [{ user_id: "a" }, { user_id: "alt" }],
-      // Eine Frage des Nutzers ist keine Antwort von Finn: b hat nur gefragt.
+      // A user's question is not an answer from Finn: b only asked.
       messages: [
         { user_id: "a", role: "assistant" },
         { user_id: "b", role: "user" },
@@ -161,7 +161,7 @@ describe("loadActivationFunnel", () => {
       ],
     });
     await loadActivationFunnel(admin as never, NOW);
-    // Ein Profil im Fenster: je Signal eine Abfrage, dazu die Profile selbst.
+    // A profile in the window: one query per signal, plus the profiles themselves.
     expect(admin.calls.filter((t) => t !== "profiles")).toHaveLength(3);
   });
 

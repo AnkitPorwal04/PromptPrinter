@@ -1,8 +1,8 @@
 import "server-only";
 
-// Die Sätze (`detail`) der Antworten von api/cli/*, die ein Terminal bekommt. Maschinennah und englisch,
-// weil keine Seite sie anzeigt: das Terminal liest `kind` und schreibt seine eigenen Texte. Die Antworten
-// an den Browser (Freigabe, api/cli/approve) stehen dagegen im Wörterbuch, in der Sprache des Nutzers.
+// The sentences (`detail`) of the api/cli/* responses a terminal gets. Machine-oriented and English, since no page shows
+// them: the terminal reads `kind` and writes its own texts. The responses to the browser (approval, api/cli/approve), by
+// contrast, are in the dictionary, in the user's language.
 export const CLI_PROBLEMS = {
   invalidCode: "The device code is unknown or was already used.",
   expired: "The device code expired. Start the login again.",

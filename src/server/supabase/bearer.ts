@@ -1,10 +1,9 @@
 import "server-only";
 
 /**
- * Das Token aus `Authorization: Bearer …`. `null`, wenn die Anfrage dieses Schema nicht benutzt
- * (kein Kopf oder ein anderes Schema wie Basic); ein leerer String, wenn der Kopf Bearer sagt und
- * kein Token folgt. Der Unterschied zählt: wer Bearer sagt, wird nie mit seinem Cookie bedient
- * (createClientForRequest), ein leeres oder kaputtes Token endet also im 401.
+ * The token from `Authorization: Bearer …`. `null` if the request does not use this scheme (no header or another scheme such as
+ * Basic); an empty string if the header says Bearer and no token follows. The difference matters: whoever says Bearer is never
+ * served with their cookie (createClientForRequest), so an empty or broken token ends in 401.
  */
 export function bearerToken(req: Request): string | null {
   const header = req.headers.get("authorization");

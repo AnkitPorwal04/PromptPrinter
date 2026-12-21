@@ -3,11 +3,10 @@ import "server-only";
 import { siteUrl } from "@/shared/lib/site-url";
 
 /**
- * Kommt ein Cookie-POST von der eigenen Seite? Der Browser setzt `Origin` bei jedem POST selbst und
- * lässt es keine Seite fälschen. Gilt nur, wenn der Kopf da ist und genau die eigene Adresse
- * (NEXT_PUBLIC_APP_URL, sonst der lokale Standard) nennt: ein fehlender Kopf oder `null` (Sandbox,
- * umgeleitete Anfrage) zählt als fremd. Zweite Linie neben `sameSite=lax` für die Freigabe der
- * Kommandozeilen-Anmeldung, wo ein untergeschobener Klick ein fremdes Gerät anmeldet.
+ * Does a cookie POST come from the own site? The browser sets `Origin` on every POST itself and lets no page forge it. Only
+ * holds if the header is there and names exactly the own address (NEXT_PUBLIC_APP_URL, otherwise the local default): a
+ * missing header or `null` (sandbox, redirected request) counts as foreign. A second line next to `sameSite=lax` for the
+ * approval of the command-line login, where a planted click signs in a foreign device.
  */
 export function isSameOrigin(req: Request): boolean {
   const origin = req.headers.get("origin");

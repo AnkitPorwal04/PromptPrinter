@@ -26,9 +26,8 @@ vi.mock("node:dns", () => ({
   promises: { lookup: (...args: unknown[]) => lookupMock(...args) },
 }));
 
-// Der Gemini-SDK ist hier ersetzt: der Failover-Test unten braucht einen
-// Ausweich-Anbieter, der antwortet oder nicht, ohne Netz. Sonst fasst diese Datei
-// den SDK nicht an (die SDK-Anbieter sind auf dieser Ebene bewusst nicht getestet).
+// The Gemini SDK is replaced here: the failover test below needs a fallback provider that answers or not, without a network.
+// Otherwise this file does not touch the SDK (the SDK providers are deliberately not tested at this level).
 const geminiMocks = vi.hoisted(() => ({
   generateContentStream: vi.fn(),
   generateContent: vi.fn(),
@@ -482,9 +481,8 @@ describe("chatCompleteStream", () => {
   });
 });
 
-// Bilder im Chat (Anhänge, 2026-10-02). Jeder Anbieter-Pfad übersetzt die
-// Bilder einer Nachricht in seine eigene Form, ohne Bilder bleibt alles
-// byte-genau beim Alten (die schlichte String-Form).
+// Images in the chat (attachments). Each provider path translates a message's images into its own form; without images
+// everything stays byte-exact as before (the plain string form).
 describe("chat messages with images", () => {
   const image = { mediaType: "image/png", base64: "QUJD" };
   const withImage = [
@@ -582,7 +580,7 @@ describe("chat messages with images", () => {
       })
     );
     const body = JSON.parse(capturedBody);
-    // Der Custom-Slot behält SEIN Modell: ob es Bilder sieht, weiss nur der Nutzer.
+    // The custom slot keeps ITS model: only the user knows whether it sees images.
     expect(body.model).toBe("my-vision-model");
     expect(body.messages[1].content).toEqual([
       { type: "text", text: "Bau das nach" },
@@ -694,11 +692,9 @@ describe("classifyLlmFailure", () => {
   });
 });
 
-// ─── Wiederholung bei vorübergehenden Anbieterfehlern (llm-retry.ts) ─────────
-// Die Regeln selbst (was wiederholt wird, wie lange gewartet wird) prüft
-// llm-retry.test.ts. Hier geht es darum, dass sie an den echten Aufrufwegen
-// hängen: Z.ai und der Custom-Slot per fetch, im Stream und ohne.
-// Fake-Timer, damit ein Test nicht echte Sekunden wartet.
+// ─── Retry on transient provider errors (llm-retry.ts) ──────────────────────
+// The rules themselves (what is retried, how long to wait) are checked by llm-retry.test.ts. Here the point is that they hang
+// on the real call paths: Z.ai and the custom slot via fetch, streaming and not. Fake timers, so a test does not wait real seconds.
 describe("transient provider failures", () => {
   const message = [{ role: "user" as const, content: "hi" }];
   const custom = {
@@ -715,7 +711,7 @@ describe("transient provider failures", () => {
     );
   }
 
-  /** Ein Stream, der ein Textstück liefert und dann abreisst, wie eine gekappte Verbindung. */
+  /** A stream that delivers a chunk of text and then breaks off, like a cut connection. */
   function droppedStream(): Response {
     const encoder = new TextEncoder();
     const body = new ReadableStream<Uint8Array>({
@@ -848,7 +844,7 @@ describe("transient provider failures", () => {
     await vi.runAllTimersAsync();
     const err = await run;
 
-    // Ein zweiter Versuch hätte "Hallo " noch einmal davor gesetzt.
+    // A second attempt would have put "Hallo " in front once more.
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(received).toEqual(["Hallo "]);
     expect(err).toBeInstanceOf(TypeError);
@@ -895,10 +891,9 @@ describe("transient provider failures", () => {
   });
 });
 
-// Umschalten auf Gemini bei einem Ausfall von Z.ai (Betriebs-Audit M3). Die
-// Regeln selbst (was ein Ausfall ist, der Leistungsschalter, das Budget) prueft
-// llm-failover.test.ts; hier geht es darum, dass llm.ts sie an den richtigen
-// Stellen anschliesst: nur mit beiden Keys, nie bei BYOK, mit echten Anbieter-Antworten.
+// Switching to Gemini on a Z.ai outage. The rules themselves (what an outage is, the circuit breaker, the budget) are checked
+// by llm-failover.test.ts; here the point is that llm.ts connects them at the right places: only with both keys, never for
+// BYOK, with real provider answers.
 describe("Failover auf Gemini", () => {
   const message = [{ role: "user" as const, content: "hi" }];
   const custom = {
@@ -925,7 +920,7 @@ describe("Failover auf Gemini", () => {
     vi.stubEnv("GEMINI_API_KEY", "gemini-key");
   }
 
-  /** Ein Z.ai, das nie antwortet und nur auf einen Abbruch reagiert, wie ein haengender Anbieter. */
+  /** A Z.ai that never answers and only reacts to an abort, like a hanging provider. */
   function hangingFetch() {
     return vi.fn(
       (_url: string, init: RequestInit) =>
@@ -948,7 +943,7 @@ describe("Failover auf Gemini", () => {
     await vi.runAllTimersAsync();
 
     await expect(result).resolves.toBe("Gemini antwortet");
-    expect(fetchMock).toHaveBeenCalledTimes(3); // erst die Versuche bei Z.ai, dann der Wechsel
+    expect(fetchMock).toHaveBeenCalledTimes(3); // first the attempts at Z.ai, then the switch
     expect(providers).toEqual(["zai", "gemini"]);
     expect(geminiMocks.generateContentStream).toHaveBeenCalledTimes(1);
     expect(geminiMocks.generateContentStream.mock.calls[0][0]).toMatchObject({
@@ -1010,7 +1005,7 @@ describe("Failover auf Gemini", () => {
     await vi.advanceTimersByTimeAsync(2);
 
     await expect(result).resolves.toBe("Gemini antwortet");
-    // Ein Zeitlimit wird nicht wiederholt: jeder Versuch kostete sonst wieder 30 Sekunden.
+    // A time limit is not retried: each attempt would otherwise cost 30 seconds again.
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
@@ -1060,7 +1055,7 @@ describe("Failover auf Gemini", () => {
     const text = await collectStream(chatCompleteStream({ system: "sys", messages: message }));
 
     expect(text).toBe("Hallo");
-    // Kein Zeitgeber bleibt zurueck, der spaeter einen laufenden Stream abbraeche.
+    // No timer is left over that would later abort a running stream.
     expect(vi.getTimerCount()).toBe(0);
   });
 
@@ -1080,9 +1075,8 @@ describe("Failover auf Gemini", () => {
   });
 });
 
-// Folgesitzung 2026-10-07: ein beim Einfügen mitgenommener Zeilenumbruch hinter dem
-// Schlüssel machte den Authorization-Header ungültig (fetch wirft). Der Z.ai-Strom schickt den
-// Schlüssel ohne Leerraum.
+// A line break picked up when pasting behind the key made the Authorization header invalid (fetch throws). The Z.ai stream
+// sends the key without whitespace.
 describe("Z.ai-Schlüssel mit Leerraum", () => {
   const message = [{ role: "user" as const, content: "hi" }];
 

@@ -14,18 +14,17 @@ import {
   type ProviderStreamCall,
 } from "@/server/llm/types";
 
-// Gemini: Server-Zweitanbieter, Failover und BYOK. (Teil von src/server/llm/, siehe index.ts)
 
 // ─── Gemini (secondary provider, and a BYOK choice) ─────────────────────────
 
-/** Ein Client je Aufruf: feste API-Version, keine Wiederholung im SDK (siehe config.ts). */
+/** One client per call: fixed API version, no retry in the SDK (see config.ts). */
 function geminiClient(apiKey: string): GoogleGenAI {
   return new GoogleGenAI({ apiKey, apiVersion: GEMINI_API_VERSION, ...GEMINI_NO_RETRY });
 }
 
 /**
- * Was eine Antwort (oder ein Stück davon) über ihr Ende sagt: eine abgelehnte Anfrage oder ein Filter werfen
- * (finish.ts). Sonst ob sie abgeschnitten ist, oder undefined, solange noch kein Abschlussgrund da ist.
+ * What an answer (or a piece of it) says about its end: a rejected request or a filter throws (finish.ts). Otherwise whether
+ * it is cut off, or undefined as long as there is no finish reason yet.
  */
 function geminiEnd(res: Pick<GenerateContentResponse, "promptFeedback" | "candidates">): boolean | undefined {
   const blocked = res.promptFeedback?.blockReason;
@@ -79,7 +78,7 @@ export async function* geminiCompleteStream({
     contents: toGeminiContents(messages),
     config: { systemInstruction: system, maxOutputTokens, abortSignal: signal },
   });
-  // Endet der Strom ohne Abschlussgrund, ist die Antwort nicht zu Ende.
+  // If the stream ends without a finish reason, the answer is incomplete.
   let cutOff = true;
   for await (const chunk of stream) {
     if (chunk.text) yield chunk.text;

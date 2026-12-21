@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-// Ein Stub der Service-Role: jede Abfrage schreibt ihre Aufrufe mit, `result` entscheidet die Antwort.
+// A service-role stub: every query records its calls, `result` decides the answer.
 let calls: [string, ...unknown[]][] = [];
 let result: { data: unknown; error: unknown } = { data: null, error: null };
 let insertError: unknown = null;

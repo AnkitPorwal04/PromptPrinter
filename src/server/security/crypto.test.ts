@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { decrypt, encrypt } from "@/server/security/crypto";
 
-// Jedes Secret entsteht hier zur Laufzeit: im Quelltext steht keins, auch nicht in den Tests.
+// Every secret is created at run time here: none is in the source, not even in the tests.
 const newSecret = () => randomBytes(32).toString("base64");
 
 const ROW = { userId: "11111111-1111-4111-8111-111111111111", provider: "anthropic" };
@@ -17,8 +17,8 @@ function use(current: string | undefined, previous?: string) {
 }
 
 /**
- * Ein Wert ohne `pp2.`, hier von Hand gebaut: base64(iv + tag + chiffretext), scrypt mit festem Salz, ohne Bindung an
- * die Zeile. decrypt() darf ihn unter keinem Secret öffnen; kommt eine Leseseite dafür zurück, schlägt dieser Test an.
+ * A value without `pp2.`, built by hand here: base64(iv + tag + ciphertext), scrypt with a fixed salt, without binding to the
+ * row. decrypt() must not open it under any secret; if a read path for it comes back, this test trips.
  */
 function legacyBlob(secret: string, plaintext: string): string {
   const iv = randomBytes(12);
@@ -120,8 +120,8 @@ describe("ein Wert ohne pp2-Präfix", () => {
   });
 });
 
-// Ohne API_KEY_ENCRYPTION_SECRET_PREVIOUS macht jede Änderung des Secrets alle gespeicherten Keys unlesbar, und
-// getUserOverride() meldet dann für jedes Konto "unreadable".
+// Without API_KEY_ENCRYPTION_SECRET_PREVIOUS every change of the secret makes all stored keys unreadable, and
+// getUserOverride() then reports "unreadable" for every account.
 describe("Rotation mit API_KEY_ENCRYPTION_SECRET_PREVIOUS", () => {
   it("liest eine Zeile mit dem alten Secret weiter, sobald es als PREVIOUS gesetzt ist", () => {
     const [old, fresh] = [newSecret(), newSecret()];

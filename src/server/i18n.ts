@@ -10,9 +10,8 @@ import { es } from "@/shared/i18n/messages/es";
 import { DEFAULT_LOCALE, LOCALE_COOKIE, toLocale, type Locale } from "@/shared/i18n/locales";
 import { getSessionProfile, getSessionUser } from "@/server/session";
 
-// Alle Wörterbücher an einer Stelle, und nur auf dem Server: eine
-// Client-Komponente bekommt über den I18nProvider genau das aktive, die
-// übrigen Sprachen landen nie im Browser-Bundle.
+// All dictionaries in one place, and only on the server: a client component gets exactly the active one through the
+// I18nProvider, and the other languages never reach the browser bundle.
 const CATALOG: Record<Locale, Messages> = {
   de,
   en,
@@ -25,32 +24,31 @@ export function messagesFor(locale: Locale): Messages {
   return CATALOG[locale];
 }
 
-/** Die Sprache aus dem Profil (`profiles.settings.locale`), falls gesetzt. */
+/** The language from the profile (`profiles.settings.locale`), if set. */
 export function localeFromSettings(settings: unknown): Locale | null {
   if (!settings || typeof settings !== "object" || Array.isArray(settings)) return null;
   return toLocale((settings as Record<string, unknown>).locale);
 }
 
 /**
- * Ab hier ist Englisch der Standard. Ein Konto von davor, das nie eine Sprache gewählt hat, kennt die App auf Deutsch
- * und behält sie so, statt nach dem Umstieg der Website auf Englisch plötzlich Englisch zu sehen. Der Wert ist der Tag
- * nach der Umstellung, damit auch die Konten vom Tag selbst zählen (Changelog, "Website auf Englisch").
+ * From here English is the default. An account from before that has never chosen a language knows the app in German and
+ * keeps it, instead of suddenly seeing English after the website switched. The value is the day after the switch, so
+ * accounts from the day itself count too.
  */
 export const ENGLISH_DEFAULT_SINCE = "2026-12-01T00:00:00Z";
 
-/** Die Sprache für ein Konto ohne gewählte Sprache: Deutsch für Konten von vor ENGLISH_DEFAULT_SINCE, sonst Englisch. */
+/** The language for an account without a chosen language: German for accounts from before ENGLISH_DEFAULT_SINCE, otherwise English. */
 export function defaultLocaleFor(accountCreatedAt: string | null | undefined): Locale {
   const created = accountCreatedAt ? Date.parse(accountCreatedAt) : Number.NaN;
   return created < Date.parse(ENGLISH_DEFAULT_SINCE) ? "de" : DEFAULT_LOCALE;
 }
 
 /**
- * Die Sprache dieses Requests, für Seiten und Layouts der eingeloggten App.
+ * The language of this request, for pages and layouts of the signed-in app.
  *
- * Zuerst der Cookie: ihn setzt die Sprachwahl im Kontomenü, er kostet keine
- * Abfrage. Fehlt er (neues Gerät, gelöschte Cookies), gilt die Sprache aus dem
- * Profil; getSessionProfile() ist pro Request gecacht und läuft im Layout
- * ohnehin. Sonst der Standard für das Konto (defaultLocaleFor).
+ * The cookie first: the language choice in the account menu sets it, and it costs no query. If it is missing (new device,
+ * deleted cookies), the language from the profile applies; getSessionProfile() is cached per request and runs in the layout
+ * anyway. Otherwise the default for the account (defaultLocaleFor).
  */
 export const getLocale = cache(async (): Promise<Locale> => {
   const fromCookie = toLocale((await cookies()).get(LOCALE_COOKIE)?.value);
@@ -59,22 +57,19 @@ export const getLocale = cache(async (): Promise<Locale> => {
   return localeFromSettings(profile?.settings) ?? defaultLocaleFor(user?.created_at);
 });
 
-/** Das Wörterbuch dieses Requests, für Server-Komponenten. */
+/** This request's dictionary, for server components. */
 export async function getT(): Promise<Messages> {
   return messagesFor(await getLocale());
 }
 
 /**
- * Für API-Routen: die Sprache aus dem Cookie-Header genau dieses Requests.
+ * For API routes: the language from the cookie header of exactly this request.
  *
- * Nur der Cookie, keine Profil-Abfrage auf dem heissen Pfad (siehe
- * server/session.ts, warum die API-Routen den Request-Cache bewusst nicht
- * nutzen). Er fehlt höchstens auf einem neuen Gerät bis zum ersten
- * Seitenaufruf, dann schreibt ihn der I18nProvider nach.
+ * Only the cookie, no profile query on the hot path (see server/session.ts for why the API routes deliberately do not use
+ * the request cache). It is only missing on a new device until the first page visit, then the I18nProvider writes it.
  *
- * Aus dem Request gelesen statt über next/headers: die Routen-Tests rufen
- * POST(req) direkt auf, ausserhalb eines Next-Request-Kontexts, in dem
- * cookies() wirft.
+ * Read from the request instead of next/headers: the route tests call POST(req) directly, outside a Next request context,
+ * where cookies() throws.
  */
 export function requestT(req: Request): { locale: Locale; t: Messages } {
   const value = (req.headers.get("cookie") ?? "")

@@ -12,12 +12,12 @@ import {
   type RetryEvent,
 } from "./llm-retry";
 
-// Ein Anbieterfehler in der Form, die llm.ts wirft: "<Anbieter> <Status>: <Detail>".
+// A provider error in the form llm.ts throws: "<provider> <status>: <detail>".
 function httpError(status: number, detail = "boom"): Error {
   return new Error(`Z.ai ${status}: ${detail}`);
 }
 
-/** Schläft nicht, sondern merkt sich die Wartezeiten. */
+/** Does not sleep but records the wait times. */
 function fakeSleep() {
   const waits: number[] = [];
   const sleep = vi.fn(async (ms: number) => {
@@ -45,8 +45,7 @@ describe("transientReason", () => {
     expect(transientReason(Object.assign(new Error("bad key"), { status: 401 }))).toBeNull();
   });
 
-  // Aufgebrauchtes Guthaben ist kein "gleich nochmal": der Nutzer soll die
-  // Meldung sofort sehen, nicht erst nach drei Versuchen.
+  // Used-up credit is not a "try again right away": the user should see the message at once, not after three attempts.
   it.each([
     "Insufficient balance or no resource package. Please recharge.",
     "You exceeded your current quota, please check your plan and billing details.",
@@ -124,7 +123,7 @@ describe("nextDelayMs", () => {
   });
 
   it("verdoppelt die Wartezeit und hält die Obergrenze", () => {
-    // Ohne Zufall (random = 1) ist es die volle Obergrenze des jeweiligen Schritts.
+    // Without randomness (random = 1) it is the full upper bound of the respective step.
     expect(nextDelayMs(1, { ...policy, maxAttempts: 9 }, null, noJitter)).toBe(700);
     expect(nextDelayMs(2, { ...policy, maxAttempts: 9 }, null, noJitter)).toBe(1400);
     expect(nextDelayMs(3, { ...policy, maxAttempts: 9 }, null, noJitter)).toBe(2800);
@@ -280,8 +279,7 @@ describe("retryStream", () => {
     expect(waits).toEqual([700]);
   });
 
-  // Der Kern der Sache: ein Wort ist beim Nutzer angekommen, ein neuer Versuch
-  // würde den Text von vorn schreiben und das Gelesene verdoppeln.
+  // The core of it: a word has reached the user, and a new attempt would write the text from the start and double what was read.
   it("wiederholt nicht mehr, sobald ein Textstück geliefert wurde", async () => {
     const { sleep } = fakeSleep();
     let call = 0;
@@ -348,7 +346,7 @@ describe("retryStream", () => {
     const start = async function* (): AsyncGenerator<string> {
       throw httpError(503);
     };
-    // Ein echtes Warten, das auf das Signal hört: die Pause wäre sonst 350 bis 700 ms lang.
+    // A real wait that listens to the signal: the pause would otherwise be 350 to 700 ms long.
     const startedAt = Date.now();
     setTimeout(() => controller.abort(new DOMException("stopped", "AbortError")), 20);
 

@@ -3,21 +3,21 @@ import "server-only";
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import { USER_CODE_ALPHABET, USER_CODE_LENGTH } from "@/shared/lib/cli-user-code";
 
-// Die Codes der Geräte-Anmeldung (api/cli). Zwei Codes mit zwei Aufgaben:
-//   - der Geräte-Code gehört dem Terminal: 32 Byte Zufall, wer ihn hat, holt nach der Freigabe die
-//     Sitzung ab. In der Datenbank steht nur sein SHA-256, ein Blick in die Tabelle hilft nicht.
-//   - der Nutzer-Code gehört dem Menschen: acht Zeichen zum Abtippen im Browser (shared/lib/cli-user-code.ts).
+// The codes of the device login (api/cli). Two codes with two jobs:
+//   - the device code belongs to the terminal: 32 bytes of randomness, whoever has it fetches the session after approval.
+//     Only its SHA-256 is in the database, so a look at the table does not help.
+//   - the user code belongs to the human: eight characters to type in the browser (shared/lib/cli-user-code.ts).
 
-/** Wie lange eine Anfrage lebt: vom Geräte-Code bis zur Abholung. */
+/** How long a request lives: from the device code to pickup. */
 export const DEVICE_REQUEST_TTL_MS = 10 * 60 * 1000;
 
-/** Wie oft das Terminal nachfragen soll, in Sekunden. Sagt der Server ihm in der Antwort mit. */
+/** How often the terminal should poll, in seconds. The server tells it in the response. */
 export const POLL_INTERVAL_SECONDS = 5;
 
-/** Wer öfter nachfragt, bekommt slow_down. Unter dem Soll-Abstand, damit Zeitschwankungen nichts abweisen. */
+/** Whoever polls more often gets slow_down. Below the target gap, so timing jitter rejects nothing. */
 export const MIN_POLL_GAP_MS = 2000;
 
-/** Form eines Geräte-Codes (32 Byte als base64url). Alles andere ist kein Code und kostet keine Abfrage. */
+/** Shape of a device code (32 bytes as base64url). Anything else is no code and costs no query. */
 export const DEVICE_CODE_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
 export function newDeviceCode(): string {
@@ -28,7 +28,7 @@ export function hashDeviceCode(deviceCode: string): string {
   return createHash("sha256").update(deviceCode).digest("hex");
 }
 
-/** `randomInt` statt `Math.random()`: gleichverteilt und nicht vorhersagbar. */
+/** `randomInt` instead of `Math.random()`: uniformly distributed and unpredictable. */
 export function newUserCode(): string {
   let code = "";
   for (let i = 0; i < USER_CODE_LENGTH; i += 1) {
@@ -38,10 +38,9 @@ export function newUserCode(): string {
 }
 
 /**
- * Der Name, mit dem sich das Terminal meldet, bereinigt: ohne Steuerzeichen und ohne Zeichen, die die
- * Leserichtung umschalten oder unsichtbar sind (sonst ließe sich auf der Bestätigungsseite ein anderer
- * Name vortäuschen), Leerraum zusammengezogen, auf 60 Zeichen gekürzt (die Spalte erlaubt nicht mehr).
- * Er wird dem Nutzer nur angezeigt, nie als vertrauenswürdig behandelt.
+ * The name the terminal reports, cleaned: without control characters and without characters that switch the reading
+ * direction or are invisible (otherwise a different name could be faked on the approval page), whitespace collapsed,
+ * cut to 60 characters (the column allows no more). It is only displayed to the user, never treated as trustworthy.
  */
 export function cleanClientName(raw: string | undefined): string {
   return (raw ?? "")

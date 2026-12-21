@@ -13,11 +13,10 @@ import {
   type ProviderStreamCall,
 } from "@/server/llm/types";
 
-// OpenAI: nur BYOK. (Teil von src/server/llm/, siehe index.ts)
 
 // ─── OpenAI (BYOK only, never the server's own provider) ───────────────────
 
-/** Wirft bei Inhaltsfilter und Fehler (finish.ts); eine abgeschnittene Antwort bleibt. */
+/** Throws on content filter and error (finish.ts); a truncated answer stays. */
 function ensureNotStopped(reason: string | null | undefined): void {
   if (reason) cutOffByReason(openAiFinish(reason), "OpenAI", reason);
 }
@@ -66,7 +65,7 @@ export async function* openaiCompleteStream({
     },
     { signal }
   );
-  // Endet der Strom ohne Abschlussgrund, ist die Antwort nicht zu Ende.
+  // If the stream ends without a finish reason, the answer is incomplete.
   let cutOff = true;
   for await (const chunk of stream) {
     const choice = chunk.choices[0];

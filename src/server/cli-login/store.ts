@@ -10,13 +10,13 @@ import {
 } from "@/server/cli-login/codes";
 import type { RequestContext } from "@/server/cli-login/request-context";
 
-// Die Anfragen der Geräte-Anmeldung in cli_device_requests (Migration 0050). Nur der Server liest und
-// schreibt, mit dem Service-Role-Client: anon und authenticated haben auf der Tabelle kein Recht. Jede
-// Funktion wirft bei einem Datenbankfehler (die Routen antworten dann 503), außer dem Aufräumen.
+// The device-login requests in cli_device_requests (migration 0050). Only the server reads and writes, with the
+// service-role client: anon and authenticated have no rights on the table. Every function throws on a database error (the
+// routes then answer 503), except the cleanup.
 
 const TABLE = "cli_device_requests";
 
-/** Abgelaufene Zeilen bleiben einen Tag liegen (Fehlersuche), dann räumt das Anlegen sie weg. */
+/** Expired rows stay for a day (debugging), then creating a request clears them. */
 const KEEP_EXPIRED_MS = 24 * 60 * 60 * 1000;
 
 const UNIQUE_VIOLATION = "23505";
@@ -27,7 +27,7 @@ export type DeviceRequest = Pick<
   "id" | "status" | "user_id" | "expires_at" | "last_polled_at"
 >;
 
-/** Legt eine Anfrage an. Gibt die beiden Codes im Klartext zurück, zum einzigen Mal. */
+/** Creates a request. Returns the two codes in clear text, this one time only. */
 export async function createDeviceRequest(clientName: string, context: RequestContext): Promise<{
   deviceCode: string;
   userCode: string;
@@ -35,14 +35,14 @@ export async function createDeviceRequest(clientName: string, context: RequestCo
 }> {
   const admin = createAdminClient();
 
-  // Best effort: ein Fehler beim Aufräumen darf das Anmelden nicht aufhalten.
+  // Best effort: a cleanup error must not hold up signing in.
   await admin
     .from(TABLE)
     .delete()
     .lt("expires_at", new Date(Date.now() - KEEP_EXPIRED_MS).toISOString());
 
-  // Zwei gleiche Nutzer-Codes sind bei 28^8 Möglichkeiten und einer Handvoll offener Anfragen
-  // unwahrscheinlich, aber die Spalte ist eindeutig, und ein Zusammenstoß wäre sonst ein 500.
+  // Two equal user codes are unlikely with 28^8 possibilities and a handful of open requests, but the column is unique, and a
+  // collision would otherwise be a 500.
   for (let attempt = 0; attempt < MAX_CODE_ATTEMPTS; attempt += 1) {
     const deviceCode = newDeviceCode();
     const userCode = newUserCode();
@@ -62,7 +62,7 @@ export async function createDeviceRequest(clientName: string, context: RequestCo
   throw new Error("cli_device_requests insert: Nutzer-Code mehrfach vergeben");
 }
 
-/** Die offene, noch gültige Anfrage zu diesem Nutzer-Code, für die Bestätigungsseite. */
+/** The open, still valid request for this user code, for the approval page. */
 export async function findPendingRequest(
   userCode: string
 ): Promise<({ clientName: string; createdAt: string } & RequestContext) | null> {
@@ -86,9 +86,8 @@ export async function findPendingRequest(
 }
 
 /**
- * Hält fest, was der Nutzer auf der Bestätigungsseite entschieden hat. Ein einziges Update, das nur
- * eine offene, gültige Anfrage trifft: zwei Entscheidungen auf denselben Code, oder eine nach Ablauf,
- * ändern nichts. `false`, wenn keine Zeile getroffen wurde.
+ * Records what the user decided on the approval page. A single update that only hits an open, valid request: two decisions
+ * on the same code, or one after expiry, change nothing. `false` if no row was hit.
  */
 export async function decideRequest(
   userCode: string,
@@ -106,7 +105,7 @@ export async function decideRequest(
   return (data?.length ?? 0) > 0;
 }
 
-/** Die Anfrage zu einem Geräte-Code (nach Hash), oder null. */
+/** The request for a device code (by hash), or null. */
 export async function findRequestByDeviceCode(deviceCode: string): Promise<DeviceRequest | null> {
   const { data, error } = await createAdminClient()
     .from(TABLE)
@@ -117,7 +116,7 @@ export async function findRequestByDeviceCode(deviceCode: string): Promise<Devic
   return data;
 }
 
-/** Merkt sich, wann das Terminal zuletzt nachgefragt hat (für slow_down). Best effort. */
+/** Remembers when the terminal last polled (for slow_down). Best effort. */
 export async function markPolled(id: string): Promise<void> {
   await createAdminClient()
     .from(TABLE)
@@ -126,10 +125,9 @@ export async function markPolled(id: string): Promise<void> {
 }
 
 /**
- * Holt eine freigegebene Anfrage ab: ein einziges Update von approved auf consumed, das nur trifft, wenn
- * die Anfrage noch approved und gültig ist. Bei zwei gleichzeitigen Abfragen bekommt genau eine Konto und
- * Gerätename zurück, die andere null. Danach ist der Geräte-Code verbraucht, auch wenn das Ausstellen der
- * Sitzung scheitert: lieber neu anmelden als zweimal ausliefern.
+ * Picks up an approved request: a single update from approved to consumed that only hits if the request is still approved
+ * and valid. With two simultaneous polls exactly one gets account and device name back, the other null. After that the
+ * device code is used up, even if issuing the session fails: better to sign in again than to deliver twice.
  */
 export async function claimApprovedRequest(id: string): Promise<{ userId: string; clientName: string } | null> {
   const { data, error } = await createAdminClient()

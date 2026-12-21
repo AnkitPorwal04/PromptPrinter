@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 /**
- * Antwortet wie die REST-Schnittstelle von Upstash: ein Befehl an der Wurzel, mehrere gebündelt unter /pipeline (der
- * Client bündelt von sich aus). Gespeichert wird der Wert so, wie er ankommt, wie Redis es tut.
+ * Answers like Upstash's REST interface: a command at the root, several bundled under /pipeline (the client bundles on its
+ * own). The value is stored as it arrives, as Redis does.
  */
 function fakeUpstashFetch() {
   const store = new Map<string, string>();
@@ -34,8 +34,8 @@ describe("getCachedFileContent", () => {
     vi.resetModules();
   });
 
-  // Der echte Client gegen die nachgestellte Schnittstelle, keine Map: mit seiner Voreinstellung wertet er jede
-  // Antwort aus, die sich als JSON lesen lässt. Eine Map gibt den String unverändert zurück und sieht das nie.
+  // The real client against the imitated interface, no Map: with its default it evaluates every response that can be read as
+  // JSON. A Map returns the string unchanged and never sees that.
   it.each([
     ["package.json", '{\n  "name": "demo",\n  "private": true\n}'],
     ["zahl.txt", "42"],
@@ -120,8 +120,7 @@ describe("getCachedFileContent", () => {
     expect(set).not.toHaveBeenCalled();
   });
 
-  // Welchen Pfad eine Zeile nennt, bestimmt, wer sie schreibt: ein fremder Pfad bekäme sonst den Text, den dessen
-  // Besitzer in den Cache gelegt hat.
+  // Which path a row names decides who writes it: a foreign path would otherwise get the text its owner put into the cache.
   it.each([
     ["u2/p/geheim.md"],
     ["u10/p/geheim.md"],

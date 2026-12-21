@@ -13,8 +13,8 @@ const LATEST = "55555555-5555-4555-8555-555555555555";
 type Row = Record<string, unknown>;
 
 /**
- * Eine Datenbank aus Zeilen je Tabelle, die nur die Filter dieses Moduls kennt (eq, order, limit, maybeSingle). Sie
- * filtert wirklich: fehlt im Code ein `.eq("user_id", …)`, kommen fremde Zeilen durch, und die Tests schlagen an.
+ * A database of rows per table that only knows this module's filters (eq, order, limit, maybeSingle). It really filters: if
+ * an `.eq("user_id", …)` is missing in the code, foreign rows come through and the tests trip.
  */
 function fakeClient(tables: Record<string, Row[]>) {
   const filtersSeen: string[] = [];

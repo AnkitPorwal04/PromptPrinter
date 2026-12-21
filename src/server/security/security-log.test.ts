@@ -30,7 +30,7 @@ describe("logSecurityEvent", () => {
     expect(lastEntry()).toMatchObject({ level: "info", event: "auth.sign_in_succeeded", userId: "user-1" });
   });
 
-  // Der Kontext aus der Hölle: alles, was je versehentlich mitkommen könnte, unter passenden und unter harmlosen Namen.
+  // The hostile context: everything that could ever come along by accident, under fitting and under harmless names.
   it("lässt aus einem feindlichen Kontext keine Adresse, keinen Key und keinen Inhalt durch", () => {
     const secrets = [
       "opfer@example.com",
@@ -51,7 +51,7 @@ describe("logSecurityEvent", () => {
       password: "Passwort123!",
       prompt: "mein geheimer Prompt",
       content: "mein geheimer Prompt",
-      // Harmlose Namen, gefährliche Werte: redactContext sieht nur den Namen.
+      // Harmless names, dangerous values: redactContext only sees the name.
       reason: "Login für opfer@example.com abgelehnt",
       note: "schlug fehl mit sk-ant-api03-GEHEIM und AIzaSyGEHEIM-gemini",
       detail: { nested: "von zweite.adresse+tag@example.org mit eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl" },

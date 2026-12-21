@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { analyzeComplete, chatCompleteStream, llmConfig, selfHostedEndpointActive } from "@/server/llm";
 import { endpointChatUrl } from "@/server/llm/config";
 
-// Der eigene OpenAI-kompatible Endpunkt des Betreibers (LLM_BASE_URL, LLM_MODEL, LLM_API_KEY) als Server-Anbieter,
-// und die Regel, dass nur er im Einzelbetrieb (SELF_HOSTED=1) lokal sein darf, nie ein Endpunkt eines Nutzers.
+// The operator's own OpenAI-compatible endpoint (LLM_BASE_URL, LLM_MODEL, LLM_API_KEY) as server provider, and the rule
+// that only it may be local in single-instance operation (SELF_HOSTED=1), never a user's endpoint.
 
 const lookup = vi.fn();
 vi.mock("node:dns", () => ({ promises: { lookup: (...a: unknown[]) => lookup(...a) } }));

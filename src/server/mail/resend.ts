@@ -3,27 +3,25 @@ import "server-only";
 import { captureError, logWarning } from "@/shared/lib/observability";
 
 /**
- * Versand einzelner Mails über die HTTP-Schnittstelle von Resend.
+ * Sending single mails over Resend's HTTP interface.
  *
- * Die Auth-Mails (Passwort zurücksetzen, Bestätigung) laufen NICHT hierüber,
- * sondern über den SMTP-Zugang, den Supabase selbst bedient. Das hier ist der
- * eigene Versand der App, bisher nur für das Kontaktformular.
+ * The auth mails (password reset, confirmation) do NOT go through here but through the SMTP access Supabase itself serves.
+ * This is the app's own sending, so far only for the contact form.
  *
- * ⚠️ Beides teilt sich ein Konto und damit das Tageslimit von Resend (Gratis:
- * 100 Mails am Tag, 3000 im Monat). Wer über diesen Weg Mails erzeugen kann,
- * kann den Reset-Link anderer Nutzer verdrängen. Deshalb hat jede Route, die
- * hierher sendet, ein eigenes Tageslimit (siehe /api/contact).
+ * ⚠️ Both share one account and so Resend's daily limit (free: 100 mails a day, 3000 a month). Whoever can generate mails
+ * through this path can displace other users' reset links. So every route that sends from here has its own daily limit (see
+ * /api/contact).
  *
- * Ohne `RESEND_API_KEY` sendet das Modul nichts und sagt es: kein stiller
- * Erfolg, damit ein Formular nie "gesendet" meldet, wenn nichts ankam.
+ * Without `RESEND_API_KEY` the module sends nothing and says so: no silent success, so a form never reports "sent" when
+ * nothing arrived.
  */
 
 const RESEND_URL = "https://api.resend.com/emails";
 
-/** Obergrenze, wie lange eine hängende Verbindung die Anfrage offen halten darf. */
+/** Upper bound for how long a hanging connection may keep the request open. */
 const TIMEOUT_MS = 10_000;
 
-/** Die Domain ist in Resend verifiziert (promptprinter.app). */
+/** The domain is verified in Resend (promptprinter.app). */
 export const MAIL_FROM = "PromptPrinter <noreply@promptprinter.app>";
 
 export type MailResult =
@@ -51,14 +49,14 @@ export async function sendMail(mail: {
         from: MAIL_FROM,
         to: [mail.to],
         reply_to: mail.replyTo,
-        // Ein Zeilenumbruch im Betreff wäre ein Weg, Kopfzeilen einzuschleusen.
+        // A line break in the subject would be a way to inject headers.
         subject: mail.subject.replace(/[\r\n]+/g, " ").slice(0, 200),
         text: mail.text,
       }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (!res.ok) {
-      // Nur der Status ins Log: der Antworttext kann Adressen aus der Mail enthalten.
+      // Only the status goes to the log: the response text can contain addresses from the mail.
       logWarning("mail.rejected", { status: res.status });
       return { ok: false, reason: "rejected" };
     }

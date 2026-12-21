@@ -4,26 +4,25 @@ import type Anthropic from "@anthropic-ai/sdk";
 import type OpenAI from "openai";
 import type { AnalysisImage, LlmMessage } from "@/server/llm/types";
 
-// Wie ein Verlauf für jeden Anbieter aussieht, einschließlich der Bilder.
-// (Teil von src/server/llm/, siehe index.ts)
+// What a history looks like for each provider, including images.
 
 function imageDataUrl(image: AnalysisImage): string {
   return `data:${image.mediaType};base64,${image.base64}`;
 }
 
-/** Verlauf für Z.ai und den Custom-Slot (OpenAI-kompatibles JSON). */
+/** History for Z.ai and the custom slot (OpenAI-compatible JSON). */
 export function toOpenAiMessages(system: string, messages: readonly LlmMessage[]) {
   return [
     { role: "system" as const, content: system },
     ...messages.map((m) => ({
       role: m.role,
-      // Ohne Bilder die schlichte String-Form, siehe openAiParts.
+      // Without images the plain string form, see openAiParts.
       content: m.images?.length ? openAiParts(m.content, m.images) : m.content,
     })),
   ];
 }
 
-/** Verlauf für das OpenAI-SDK (streng typisiert, Bildteile nur an Nutzer-Nachrichten). */
+/** History for the OpenAI SDK (strictly typed, image parts only on user messages). */
 export function toOpenAiSdkMessages(
   system: string,
   messages: readonly LlmMessage[]
@@ -48,7 +47,7 @@ export function toOpenAiSdkMessages(
   ];
 }
 
-/** Verlauf für Gemini: Bilder als inlineData neben dem Text. */
+/** History for Gemini: images as inlineData next to the text. */
 export function toGeminiContents(messages: readonly LlmMessage[]) {
   return messages.map((m) => ({
     role: m.role === "assistant" ? "model" : "user",
@@ -62,8 +61,8 @@ export function toGeminiContents(messages: readonly LlmMessage[]) {
 }
 
 /**
- * Verlauf für Anthropic. Bilder stehen VOR dem Text: Anthropics eigene
- * Empfehlung, das Modell liest das Bild dann als Kontext der Frage.
+ * History for Anthropic. Images come BEFORE the text: Anthropic's own recommendation, the model then reads the image as
+ * context for the question.
  */
 export function toAnthropicMessages(messages: readonly LlmMessage[]): Anthropic.MessageParam[] {
   return messages.map((m): Anthropic.MessageParam => {
@@ -89,15 +88,14 @@ export function toAnthropicMessages(messages: readonly LlmMessage[]): Anthropic.
   });
 }
 
-/** OpenAI-kompatibler Inhaltsblock, von Z.ai und dem Custom-Slot geteilt. */
+/** OpenAI-compatible content block, shared by Z.ai and the custom slot. */
 type OpenAiContentPart =
   | { type: "text"; text: string }
   | { type: "image_url"; image_url: { url: string } };
 
 export function openAiParts(text: string, images: AnalysisImage[]): OpenAiContentPart[] | string {
-  // Ohne Bilder die schlichte String-Form: manche OpenAI-kompatiblen Endpunkte
-  // (der Custom-Slot kann alles Mögliche sein) vertragen die Array-Form nur
-  // bei echten Vision-Modellen.
+  // Without images the plain string form: some OpenAI-compatible endpoints (the custom slot can be anything) only tolerate the
+  // array form with real vision models.
   if (images.length === 0) return text;
   return [
     { type: "text", text },

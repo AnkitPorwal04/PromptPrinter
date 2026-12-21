@@ -39,8 +39,8 @@ describe("buildCsp", () => {
     expect(buildCsp("n", TURNSTILE)).toContain("connect-src 'self' https://challenges.cloudflare.com;");
   });
 
-  // Die Vorschaubilder der Chat-Anhaenge sind signierte Adressen auf der Supabase-Origin
-  // (features/chat/lib/attachment-store.ts). Ohne den Eintrag blockierte der Browser jedes Foto.
+  // The preview images of chat attachments are signed addresses on the Supabase origin (features/chat/lib/attachment-store.ts).
+  // Without the entry the browser would block every photo.
   it("adds the Supabase project origin to img-src as well, for attachment previews", () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://abcxyz.supabase.co");
     const csp = buildCsp("n");
@@ -55,8 +55,8 @@ describe("buildCsp", () => {
     expect(imgSrc).toBe("img-src 'self' data:");
   });
 
-  // Der Profilbild-Upload ist entfernt (#158). Ein Host, von dem kein Code ein Bild zeigt, ist nur eine
-  // Quelle mehr fuer eine eingeschleuste Markup-Luecke.
+  // The profile picture upload is removed (#158). A host from which no code shows an image is just one more source for an
+  // injected markup hole.
   it.each([
     ["Google-Avatare", "lh3.googleusercontent.com"],
     ["GitHub-Avatare", "avatars.githubusercontent.com"],
@@ -86,8 +86,7 @@ describe("buildCsp", () => {
   });
 });
 
-// Eine Route bekommt nur den Drittanbieter, den sie einbindet. Einen
-// Zahlungsanbieter gibt es nicht mehr, keine Policy nennt einen.
+// A route only gets the third party it includes. There is no payment provider any more; no policy names one.
 describe("Drittanbieter pro Route", () => {
   it("gibt ohne Angabe keinem Drittanbieter etwas frei, in keiner Direktive", () => {
     for (const csp of [buildCsp("n"), buildStaticCsp()]) {
@@ -97,7 +96,7 @@ describe("Drittanbieter pro Route", () => {
   });
 
   it("sperrt Frames ausdrücklich, wenn die Seite keinen einbettet", () => {
-    // Fehlt frame-src, fällt der Browser auf default-src zurück ('self').
+    // If frame-src is missing, the browser falls back to default-src ('self').
     expect(directive(buildCsp("n"), "frame-src")).toBe("frame-src 'none'");
     expect(directive(buildStaticCsp(), "frame-src")).toBe("frame-src 'none'");
   });
@@ -114,11 +113,9 @@ describe("Drittanbieter pro Route", () => {
     expect(directive(buildStaticCsp(TURNSTILE), "script-src-attr")).toBe("script-src-attr 'none'");
   });
 
-  // Vercel Speed Insights (shared/providers/site-speed-insights.tsx) braucht
-  // keinen Eintrag: das Skript liegt unter /_vercel/speed-insights/ auf unserer
-  // eigenen Adresse, die Messwerte gehen dorthin zurück. Das gilt nur, solange
-  // niemand scriptSrc/endpoint auf einen fremden Host stellt. Dann scheitert
-  // dieser Test und erinnert daran, dass csp.ts mitziehen muss.
+  // Vercel Speed Insights (shared/providers/site-speed-insights.tsx) needs no entry: the script lives under
+  // /_vercel/speed-insights/ on our own address, and the measurements go back there. That only holds as long as nobody sets
+  // scriptSrc/endpoint to a foreign host. Then this test fails and reminds that csp.ts must follow.
   it("lässt Speed Insights ohne Fremd-Host zu, Skript und Messwerte laufen über 'self'", () => {
     for (const csp of [buildCsp("n"), buildStaticCsp()]) {
       expect(directive(csp, "script-src")).toContain("'self'");
@@ -162,15 +159,13 @@ describe("thirdPartiesFor", () => {
   });
 });
 
-// Marketing, Auth, Rechtstexte und Hilfe sind statisch, niemand threadet dort einen Nonce zu Next' eigenen
-// Hydration-Scripts. Unter der strikten nonce-only-Policy blockierte die CSP sie, React hydrierte nie: eine leere
-// Seite plus "Uncaught Error: Connection closed" von Turnstile. buildStaticCsp() ist die Policy für genau diese Routen.
+// Marketing, auth, legal texts and help are static, nobody threads a nonce there to Next's own hydration scripts. Under the
+// strict nonce-only policy the CSP blocked them, React never hydrated: an empty page plus "Uncaught Error: Connection
+// closed" from Turnstile. buildStaticCsp() is the policy for exactly these routes.
 describe("buildStaticCsp", () => {
   it("carries no nonce token at all", () => {
-    // Der eigentliche Bug in einem Satz: ein Nonce, den nichts auf der Seite
-    // trägt, blockiert Next' eigene Scripts genauso sicher wie gar keine
-    // Erlaubnis. Diese Policy darf deshalb niemals einen 'nonce-…'-Token
-    // enthalten, gleich welcher Wert.
+    // The actual bug in one sentence: a nonce that nothing on the page carries blocks Next's own scripts just as surely as no
+    // permission at all. This policy must therefore never contain a 'nonce-…' token, whatever the value.
     expect(buildStaticCsp()).not.toMatch(/'nonce-/);
     expect(buildStaticCsp(TURNSTILE)).not.toMatch(/'nonce-/);
   });
@@ -182,11 +177,9 @@ describe("buildStaticCsp", () => {
   });
 
   it("never combines a nonce with unsafe-inline in the same directive", () => {
-    // Browser-Regel (CSP3): 'unsafe-inline' wird ignoriert, sobald ein
-    // Nonce/Hash in DERSELBEN Direktive steht. Träfe das hier zu, würde
-    // buildStaticCsp() in der Praxis genauso blockieren wie buildCsp() es
-    // ohne passenden Nonce tut — der Test hält fest, dass die beiden
-    // Varianten sich nie überschneiden können.
+    // Browser rule (CSP3): 'unsafe-inline' is ignored as soon as a nonce/hash is in the SAME directive. If that applied here,
+    // buildStaticCsp() would in practice block just like buildCsp() does without a matching nonce; the test pins down that the
+    // two variants can never overlap.
     const scriptSrc = directive(buildStaticCsp(TURNSTILE), "script-src");
     expect(scriptSrc).not.toMatch(/'nonce-/);
     expect(scriptSrc).toContain("'unsafe-inline'");
@@ -232,7 +225,7 @@ describe("buildStaticCsp", () => {
     expect(csp).toContain("frame-ancestors 'none'");
   });
 
-  // Der Entscheid aus #238 als Test: wer die drei Anmeldeseiten auf die Nonce-Policy umstellt, ändert ihn bewusst.
+  // The decision from #238 as a test: whoever switches the three sign-in pages to the nonce policy changes it deliberately.
   it.each(["/login", "/signup", "/reset-password"])(
     "%s bleibt statisch: 'unsafe-inline' ohne Nonce, Inline-Handler gesperrt, nur Turnstile als Drittanbieter",
     (path) => {

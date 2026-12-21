@@ -2,15 +2,14 @@ import "server-only";
 
 import { LlmBlockedError, LlmReportedError } from "@/server/llm/types";
 
-// Warum eine Antwort endet. Jeder Anbieter nennt es anders, daraus folgt immer eines: Sie ist fertig, sie ist nicht zu
-// Ende (der Nutzer sieht das an ihr), oder der Anbieter hat sie gestoppt (Inhaltsfilter, Fehler), dann geht sie wie ein
-// Fehler. (Teil von src/server/llm/, siehe index.ts)
+// Why an answer ends. Every provider names it differently, but it always comes down to one of: it is done, it is incomplete
+// (the user sees that on it), or the provider stopped it (content filter, error), in which case it goes like an error.
 
 export type Finish = "complete" | "truncated" | "blocked" | "failed";
 
-// `finish_reason` in der Form von OpenAI (OpenAI, Z.ai, eigene Endpunkte). Z.ai dokumentiert `sensitive`,
-// `model_context_window_exceeded` und `network_error`, OpenRouter meldet `error`, DeepSeek
-// `insufficient_system_resource`, Mistral `model_length`.
+// `finish_reason` in OpenAI's form (OpenAI, Z.ai, own endpoints). Z.ai documents `sensitive`,
+// `model_context_window_exceeded` and `network_error`, OpenRouter reports `error`, DeepSeek `insufficient_system_resource`,
+// Mistral `model_length`.
 const OPENAI_REASONS = new Map<string, Finish>([
   ["length", "truncated"],
   ["max_tokens", "truncated"],
@@ -23,7 +22,7 @@ const OPENAI_REASONS = new Map<string, Finish>([
   ["insufficient_system_resource", "failed"],
 ]);
 
-/** Ausfälle beim Anbieter: vorübergehend, also wie ein 503 (neuer Versuch vor dem ersten Wort, Failover). */
+/** Outages at the provider: transient, so like a 503 (new attempt before the first word, failover). */
 const OUTAGES = new Set(["network_error", "insufficient_system_resource"]);
 
 const ANTHROPIC_REASONS = new Map<string, Finish>([
@@ -45,23 +44,23 @@ const GEMINI_FILTERS = new Set([
   "MODEL_ARMOR",
 ]);
 
-/** Ein unbekannter Wert zählt als fertig: ein eigener Server darf das normale Ende nennen, wie er will (`eos`). */
+/** An unknown value counts as done: an own server may name the normal end as it likes (`eos`). */
 export function openAiFinish(reason: string): Finish {
   return OPENAI_REASONS.get(reason.toLowerCase()) ?? "complete";
 }
 
-/** `stop_reason` von Anthropic (`end_turn`, `stop_sequence`, ... zählen als fertig). */
+/** Anthropic's `stop_reason` (`end_turn`, `stop_sequence`, ... count as done). */
 export function anthropicFinish(reason: string): Finish {
   return ANTHROPIC_REASONS.get(reason) ?? "complete";
 }
 
-/** `finishReason` von Gemini: nur `STOP` ist ein fertiges Ende, alles ausser den Filtern heisst abgeschnitten. */
+/** Gemini's `finishReason`: only `STOP` is a finished end; everything except the filters means truncated. */
 export function geminiFinish(reason: string): Finish {
   if (reason === "STOP") return "complete";
   return GEMINI_FILTERS.has(reason) ? "blocked" : "truncated";
 }
 
-/** Wirft, wenn der Anbieter die Antwort gestoppt hat; sonst sagt der Rückgabewert, ob sie abgeschnitten ist. */
+/** Throws if the provider stopped the answer; otherwise the return value says whether it is truncated. */
 export function cutOffByReason(finish: Finish, provider: string, reason: string): boolean {
   if (finish === "blocked") throw new LlmBlockedError(provider, reason);
   if (finish === "failed") {

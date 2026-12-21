@@ -17,9 +17,8 @@ const {
 type Row = Record<string, unknown>;
 
 /**
- * Ein PostgREST-förmiger Stand-in. Er hält fest, WAS gefragt wurde (Spalten,
- * Filter, Ordnung), damit Tests prüfen können, dass der Export eingegrenzt und
- * ohne `select *` fragt, und er lässt eine Tabelle gezielt scheitern.
+ * A PostgREST-shaped stand-in. It records WHAT was asked (columns, filters, order), so tests can check that the export is
+ * scoped and never asks with `select *`, and it can make one table fail on purpose.
  */
 function fakeClient(tables: Record<string, Row[]>, options: { failOn?: string } = {}) {
   const queries: { table: string; columns: string; filters: [string, unknown][]; orders: string[] }[] = [];
@@ -158,15 +157,15 @@ describe("accountExportStream", () => {
     expect(json.messages.map((m: Row) => m.content)).toEqual(["Hallo", "Hi"]);
     expect(json.messages[0]).toMatchObject({ conversationId: "c1", role: "user" });
     expect(json.savedPrompts[0].outputs).toEqual({ prompt: "x", title: "T" });
-    // Der Verlauf jedes Prompts, nach Prompt und Nummer geordnet, ohne Fremdes.
+    // Each prompt's history, ordered by prompt and number, without anyone else's.
     expect(json.savedPromptVersions).toEqual([
       { promptId: "g1", version: 1, content: "erste Fassung", createdAt: "t3" },
       { promptId: "g1", version: 2, content: "x", createdAt: "t4" },
     ]);
   });
 
-  // Die App zeigt `projects.tools` nirgends, alte Projekte tragen dort aber Werte: der Export ist der Weg, auf dem
-  // das Konto sie bekommt, also vollständig und unverändert.
+  // The app shows `projects.tools` nowhere, but old projects still hold values there: the export is how the account gets
+  // them, so complete and unchanged.
   it("liefert die alte Spalte projects.tools vollständig, so wie sie gespeichert ist", async () => {
     const tools = { master: "Claude", frontend: "React", backend: "Node", database: "Postgres", target: "ChatGPT" };
     const { client, queries } = fakeClient({
@@ -251,7 +250,7 @@ describe("accountExportStream", () => {
     const json = JSON.parse(await readAll(accountExportStream(options(client, { pageSize: 3 }))));
 
     expect(json.messages.map((m: Row) => m.content)).toEqual(messages.map((m) => m.content));
-    // 7 Zeilen bei Seitengrösse 3: drei Seiten, die letzte unvollständig.
+    // 7 rows at page size 3: three pages, the last incomplete.
     expect(queries.filter((q) => q.table === "messages")).toHaveLength(3);
   });
 
@@ -289,8 +288,8 @@ describe("accountExportStream", () => {
 });
 
 describe("buildAccountSection", () => {
-  // Eine alte Zeile mit plan = 'pro' und Abo-Spalten: der Export zeigt, was gespeichert ist, auch wenn der Code den Plan
-  // nicht mehr liest (shared/lib/plans.ts).
+  // An old row with plan = 'pro' and subscription columns: the export shows what is stored, even though the code no longer
+  // reads the plan (shared/lib/plans.ts).
   it("trägt die Konto-Angaben, aber nichts vom Zahlungsanbieter oder vom Betrieb", () => {
     const section = buildAccountSection(
       { id: USER, email: "du@example.com", created_at: "2026-05-01T00:00:00Z" },

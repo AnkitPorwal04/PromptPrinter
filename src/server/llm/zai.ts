@@ -5,24 +5,21 @@ import { readOpenAiCompatibleSse, streamDeadlines, throwProviderError } from "@/
 import { toOpenAiMessages } from "@/server/llm/messages";
 import type { ProviderStreamCall } from "@/server/llm/types";
 
-// Z.ai, der Server-Standard (OpenAI-kompatibles chat/completions). Nur der Strom: ein Zug ohne
-// eigenen Key läuft immer als Strom, die nicht gestreamte Analyse steht in analyze.ts.
-// (Teil von src/server/llm/, siehe index.ts)
+// Z.ai, the server default (OpenAI-compatible chat/completions). Only the stream: a turn without an own key always runs as
+// a stream; the non-streamed analysis is in analyze.ts.
 
 /**
- * So lange darf Z.ai bis zum ERSTEN Textstück brauchen (Betriebs-Audit M3).
+ * How long Z.ai may take up to the FIRST chunk of text.
  *
- * Ein hängender Anbieter, der weder antwortet noch die Verbindung schließt, blockierte den Zug
- * sonst bis zur maxDuration der Route (300 Sekunden), und weder Retry noch Failover bekamen je
- * einen Fehler zu sehen. glm-4.5-air liefert das erste Textstück normalerweise in wenigen
- * Sekunden (Denken ist ausgeschaltet); 30 Sekunden sind großzügig genug für einen langen
- * Projektkontext oder ein Bild und kurz genug, dass ein toter Anbieter nicht die ganze
- * Wartezeit kostet. Danach gilt die Leerlauf-Frist (streamDeadlines in http.ts), die Gesamtgrenze
- * zählt für den ganzen Zug (turnDeadline).
+ * A hanging provider that neither answers nor closes the connection would otherwise block the turn up to the route's
+ * maxDuration (300 seconds), and neither retry nor failover would ever see an error. glm-4.5-air usually delivers the first
+ * chunk in a few seconds (thinking is switched off); 30 seconds is generous enough for a long project context or an image
+ * and short enough that a dead provider does not cost the whole wait. After that the idle deadline applies (streamDeadlines
+ * in http.ts); the total limit counts for the whole turn (turnDeadline).
  */
 export const ZAI_FIRST_CHUNK_TIMEOUT_MS = 30_000;
 
-/** Ohne `apiKey`: Z.ai läuft nur auf dem Server-Key, den holt die Funktion selbst (zaiApiKey). */
+/** Without `apiKey`: Z.ai only runs on the server key, which the function fetches itself (zaiApiKey). */
 export async function* zaiCompleteStream({
   model,
   system,
@@ -45,14 +42,14 @@ export async function* zaiCompleteStream({
         messages: toOpenAiMessages(system, messages),
         max_tokens: maxOutputTokens,
         stream: true,
-        // GLM entscheidet sonst selbst, ob es "denkt": für einen Zug, auf den der Nutzer wartet,
-        // kostet das nur Zeit und Ausgabebudget. Aus, oder so knapp wie möglich bei Modellen, die immer denken.
+        // GLM otherwise decides itself whether it "thinks": for a turn the user is waiting on, that only costs time and output
+        // budget. Off, or as little as possible for models that always think.
         ...zaiThinkingParams(model),
       }),
     });
 
-    // Fehlertexte sind JSON mit error.message; fehlt die Form, geht gekürzter Rohtext weiter,
-    // damit eine HTML-Seite eines Proxys die Meldung nicht flutet.
+    // Error texts are JSON with error.message; if the form is missing, trimmed raw text goes on, so a proxy's HTML page does not
+    // flood the message.
     if (!res.ok) await throwProviderError("Z.ai", res, { rawFallbackChars: 300 });
     if (!res.body) throw new Error("Z.ai hat keinen Antwort-Stream geliefert.");
 

@@ -4,15 +4,13 @@ import { bearerToken } from "@/server/supabase/bearer";
 import { siteUrl } from "@/shared/lib/site-url";
 
 /**
- * Die eine Schranke gegen untergeschobene Anfragen (CSRF) auf den API-Routen; sie läuft in
- * src/proxy.ts vor jeder Route. Das Sitzungs-Cookie hat nur `sameSite=lax` aus der Bibliothek, und das
- * hält weder eine Nachbar-Subdomain noch einen Browser auf, der Lax nicht durchsetzt.
+ * The one barrier against forged requests (CSRF) on the API routes; it runs in src/proxy.ts before every route. The session cookie
+ * only has the library's `sameSite=lax`, which stops neither a neighbouring subdomain nor a browser that does not enforce Lax.
  */
 
 /**
- * Routen ohne Cookie, die fremde Aufrufer haben dürfen: die Geräte-Routen ruft das Terminal mit einem
- * Code oder Token auf. Exakte Pfade, kein Präfix:
- * `/api/cli/approve` nimmt das Cookie und bleibt unter der Schranke.
+ * Routes without a cookie that foreign callers may use: the terminal calls the device routes with a code or token. Exact paths,
+ * no prefix: `/api/cli/approve` takes the cookie and stays under the barrier.
  */
 export const CROSS_ORIGIN_API_ROUTES = [
   "/api/cli/device",
@@ -24,10 +22,9 @@ export const CROSS_ORIGIN_API_ROUTES = [
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 /**
- * Sec-Fetch-Site zuerst, denn das setzt der Browser selbst und keine Seite kann es ändern; `same-site`
- * zählt als fremd, genau das ist die Nachbar-Subdomain. Auf reinem http (eigene Installation) fehlt der
- * Kopf, dann entscheidet Origin. Ohne beide ist es kein Browser, also auch keine untergeschobene Anfrage:
- * jeder Browser setzt Origin bei POST, PATCH und DELETE.
+ * Sec-Fetch-Site first, because the browser sets it itself and no page can change it; `same-site` counts as foreign, which is
+ * exactly the neighbouring subdomain. On plain http (own installation) the header is missing, then Origin decides. Without both it
+ * is no browser, so no forged request either: every browser sends Origin on POST, PATCH and DELETE.
  */
 function isCrossOriginBrowserRequest(request: Request): boolean {
   const fetchSite = request.headers.get("sec-fetch-site");
@@ -38,14 +35,13 @@ function isCrossOriginBrowserRequest(request: Request): boolean {
   try {
     return new URL(origin).origin !== new URL(siteUrl()).origin;
   } catch {
-    return true; // "null" aus einer Sandbox oder Umleitung
+    return true; // "null" from a sandbox or redirect
   }
 }
 
 /**
- * Muss der Proxy diese Anfrage mit 403 abweisen? Bearer ist ausgenommen: den Kopf kann eine fremde
- * Seite ohne CORS-Freigabe nicht setzen, und wer Bearer sagt, wird nie mit dem Cookie bedient
- * (createClientForRequest).
+ * Must the proxy reject this request with 403? Bearer is exempt: a foreign page cannot set that header without CORS approval, and
+ * whoever says Bearer is never served with the cookie (createClientForRequest).
  */
 export function isForbiddenCrossOriginApiCall(request: Request, pathname: string): boolean {
   if (!pathname.startsWith("/api/") || SAFE_METHODS.has(request.method)) return false;

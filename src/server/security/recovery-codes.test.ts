@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// Ein Double der Tabelle: Zeilen im Speicher, Filter wie PostgREST. So zählt, was wirklich gespeichert und getroffen wird.
+// A stand-in for the table: rows in memory, filters like PostgREST. So what is really stored and hit is what counts.
 type Row = { id?: string; user_id: string; code_hash: string; used_at: string | null };
 let rows: Row[] = [];
 let failWith: string | null = null;

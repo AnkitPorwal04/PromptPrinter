@@ -1,19 +1,14 @@
 import "server-only";
 
 /**
- * Cloudflare-Turnstile-Prüfung auf dem Server.
+ * Cloudflare Turnstile check on the server.
  *
- * Das Widget (shared/ui/turnstile-widget.tsx) gibt dem Browser ein Token, das
- * sich nur einmal einlösen lässt. Eingelöst wird es nur hier, gegen Cloudflares
- * siteverify-Endpunkt. Supabase prüft ein `captchaToken` nur, wenn der
- * CAPTCHA-Schutz in seinem Dashboard an ist; `/api/auth` führt die Auth-Aufrufe
- * deshalb selbst aus, hinter dieser Prüfung. So ist sie eine Schranke, die der
- * Browser nicht überspringen kann.
+ * The widget (shared/ui/turnstile-widget.tsx) gives the browser a token that can be redeemed only once. It is redeemed only here,
+ * against Cloudflare's siteverify endpoint. Supabase only checks a `captchaToken` if CAPTCHA protection is on in its dashboard;
+ * `/api/auth` therefore runs the auth calls itself, behind this check. So it is a barrier the browser cannot skip.
  *
- * ⚠️ Supabases eigenes CAPTCHA nicht zusätzlich einschalten, solange hier
- * geprüft wird: wer zuerst einlöst, gewinnt, der zweite sieht
- * `timeout-or-duplicate`, und jede Anmeldung scheitert. Es prüft genau einer
- * (umschalten: server/security/auth-captcha.ts).
+ * ⚠️ Do not additionally switch on Supabase's own CAPTCHA while this checks: whoever redeems first wins, the second sees
+ * `timeout-or-duplicate`, and every sign-in fails. Exactly one verifies (switch: server/security/auth-captcha.ts).
  */
 import { captureError } from "@/shared/lib/observability";
 

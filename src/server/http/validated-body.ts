@@ -6,18 +6,18 @@ import { invalidJsonProblem, validationProblem } from "@/server/http/validation-
 import type { z } from "@/shared/lib/zod";
 import type { Messages } from "@/shared/i18n/messages/de";
 
-// Der Anfang jeder Route mit JSON-Rumpf: begrenzt lesen, dann prüfen. Beides gibt ENTWEDER den Wert ODER die fertige
-// Absage zurück, die Route antwortet mit ihr sofort (wie die Schritte in api/chat/). Was vor dem Lesen kommen muss,
-// Sitzung oder Ratenlimit, entscheidet jede Route selbst und ruft erst danach.
+// The start of every route with a JSON body: read bounded, then validate. Both return EITHER the value OR the finished
+// refusal, and the route answers with it at once (like the steps in api/chat/). What has to come before reading, session or
+// rate limit, each route decides itself and only then calls.
 
 type ApiMessages = Messages["api"];
 
-/** Die Texte der beiden Absagen beim Lesen. */
+/** The texts of the two refusals when reading. */
 export type BodyTexts = { tooLarge: string; unreadable: string };
 
 /**
- * Der geparste Rumpf, oder die Absage: 413 über `maxBytes`, 400 für alles, was kein lesbares JSON ist. Für Routen, die
- * ihre Eingabe selbst prüfen und anders ablehnen als validationProblem.
+ * The parsed body, or the refusal: 413 above `maxBytes`, 400 for anything that is not readable JSON. For routes that
+ * validate their input themselves and reject differently than validationProblem.
  */
 export async function readBody(
   req: Request,
@@ -32,7 +32,7 @@ export async function readBody(
   }
 }
 
-/** readBody samt Schema: eine abgewiesene Eingabe bekommt 400 mit Feld und `issues` (validationProblem). */
+/** readBody with a schema: a rejected input gets 400 with field and `issues` (validationProblem). */
 export async function readValidatedBody<Schema extends z.ZodType>(
   req: Request,
   schema: Schema,

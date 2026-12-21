@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// Ein Double für den Service-Role-Client: je Tabelle eine Antwort, und was geschrieben wurde, steht in `writes`.
+// A double for the service-role client: one answer per table, and what was written is in `writes`.
 let selectResult: { data: unknown; error: unknown };
 let insertResult: { error: unknown };
 let rpcResult: { data: unknown; error: unknown };
 const writes: { op: string; values: unknown; filters: [string, unknown][] }[] = [];
-/** Je Suche mit maybeSingle ihre Bedingungen. */
+/** The conditions of each lookup with maybeSingle. */
 const lookups: [string, unknown][][] = [];
 const rpc = vi.fn();
 

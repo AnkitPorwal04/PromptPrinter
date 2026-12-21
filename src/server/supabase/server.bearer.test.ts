@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// Der Bearer-Weg der Kommandozeile (createClientForRequest), gegen die echte supabase-js-Bibliothek und
-// ein ersetztes fetch: belegt, dass `auth.getUser()` mit einem Client OHNE Sitzung das Token aus dem Kopf
-// an /auth/v1/user schickt (hasCustomAuthorizationHeader), dass der Header die Cookies ausschaltet, und
-// dass ohne Header alles wie vorher über die Cookies läuft.
+// The command line's Bearer path (createClientForRequest), against the real supabase-js library and a replaced fetch: shows that
+// `auth.getUser()` with a client WITHOUT a session sends the token from the header to /auth/v1/user
+// (hasCustomAuthorizationHeader), that the header switches the cookies off, and that without a header everything runs through
+// the cookies as before.
 
 const cookieStore = {
   getAll: vi.fn(() => [{ name: "sb-x-auth-token", value: "base64-cookie" }]),

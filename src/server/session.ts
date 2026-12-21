@@ -9,45 +9,32 @@ import { requiresOwnKey, resolvePlan } from "@/shared/lib/plans";
 import { freePromptsLeft } from "@/server/free-trial";
 import { selfHostedEndpointActive } from "@/server/llm";
 
-// Die eine Stelle, die pro Request nach dem angemeldeten Nutzer und seinem
-// Profil fragt (Planpunkt B-3).
+// The one place that asks per request for the signed-in user and their profile.
 //
-// ─── Was das Problem war ───────────────────────────────────────────────────
-// Ein einziger Aufruf einer Projekt-Chat-Seite lief ueber vier Ebenen, die
-// alle dasselbe erneut holten:
+// One call of a project chat page used to run through four layers that all fetched the same thing again:
 //
 //   Proxy               1x getUser()
 //   (app)/layout        1x getUser() + profiles + conversations + projects
-//   (workspace)/layout  getProject() (1x getUser() + 1 Query) + 4 Queries
-//   chats/[cid]/page    1x getUser() + profiles(display_name) + 3 Queries
+//   (workspace)/layout  getProject() (1x getUser() + 1 query) + 4 queries
+//   chats/[cid]/page    1x getUser() + profiles(display_name) + 3 queries
 //
-// Rund 15 Rundreisen, davon vier redundante getUser() und ein doppelt
-// geholtes profiles.display_name. Die Ebenen selbst sind zwangslaeufig
-// nacheinander — innerhalb einer Ebene laeuft schon alles parallel, das ist
-// sauber gebaut. Es lief nur zu oft, und jede Rundreise ging bis vor kurzem
-// ueber den Atlantik (siehe B-1).
+// Around 15 round trips, four of them redundant getUser() calls plus a doubly fetched profiles.display_name. The layers
+// themselves necessarily run one after another (within a layer everything is already parallel); it just ran too often.
 //
-// ─── Warum React `cache()` und nicht ein eigener Speicher ──────────────────
-// `cache()` ist genau dafuer da und **pro Request** begrenzt: React legt den
-// Speicher am Request-Kontext an, nicht am Modul. Zwei gleichzeitige Anfragen
-// zweier Nutzer teilen sich also nichts — die naheliegende Sorge bei einem
-// Cache um Auth-Daten, und der Grund, warum hier KEINE Map auf Modulebene
-// steht. Ein Modul-Cache waere in einer Server-Umgebung prozessweit und damit
-// genau der teure Fehler.
+// Why React `cache()` and not an own store: `cache()` is scoped **per request**: React keeps the store in the request context, not
+// in the module. Two simultaneous requests of two users share nothing, which is the obvious worry with a cache of auth data and the
+// reason there is NO module-level Map here. A module cache would live per process on a server and be exactly the expensive mistake.
 //
-// Bewusst NICHT in den API-Routen eingesetzt: die tragen die Kosten- und
-// Limit-Pruefungen, dort ist der Auth-Aufruf ohnehin einmalig, und ein
-// Verhaltenswechsel auf dem heissesten Pfad des Produkts bringt dort nichts.
+// Deliberately NOT used in the API routes: they carry the cost and limit checks, the auth call is a single one there anyway, and a
+// change of behaviour on the product's hottest path gains nothing.
 
-/** Alles, was irgendeine Seite vom Profil braucht — als eine Abfrage. */
+/** Everything any page needs from the profile, as one query. */
 export type SessionProfile = Pick<Tables<"profiles">, "plan" | "is_admin" | "display_name" | "settings">;
 
 /**
- * Der angemeldete Nutzer, hoechstens einmal pro Request geholt.
+ * The signed-in user, fetched at most once per request.
  *
- * Gibt `null` zurueck statt zu werfen: die Aufrufer entscheiden selbst, ob
- * das ein `redirect("/login")` (Layouts), ein 404 oder ein stiller Leerlauf
- * ist. Das war vorher auch schon so, nur eben je Aufrufstelle neu geholt.
+ * Returns `null` instead of throwing: callers decide whether that is a `redirect("/login")` (layouts), a 404 or a quiet no-op.
  */
 export const getSessionUser = cache(async (): Promise<User | null> => {
   const supabase = await createClient();
@@ -58,25 +45,21 @@ export const getSessionUser = cache(async (): Promise<User | null> => {
 });
 
 /**
- * Das Profil des angemeldeten Nutzers, hoechstens einmal pro Request.
+ * The signed-in user's profile, at most once per request.
  *
- * Holt bewusst die Vereinigungsmenge aller Spalten, die irgendeine Seite
- * braucht (`plan`/`is_admin` für Limits, `display_name` für die Anzeige,
- * `settings` u.a. für die Sprache). Es ist
- * genau eine Zeile;
- * zwei Abfragen mit je zwei Spalten kosten mehr als eine mit fuenf, sobald
- * sie auf verschiedenen Render-Ebenen liegen und deshalb nacheinander laufen.
+ * Deliberately fetches the union of all columns any page needs (`plan`/`is_admin` for limits, `display_name` for display,
+ * `settings` and others for the language). It is exactly one row; two queries with two columns each cost more than one with five as
+ * soon as they sit on different render layers and so run one after another.
  *
- * RLS grenzt auf den Eigentuemer ein, das explizite `.eq("id", …)` ist die
- * zweite Linie (CLAUDE.mds Defense-in-depth-Regel). `profiles.id` IST die
- * User-ID, deshalb hier kein zusaetzliches `user_id`.
+ * RLS narrows it to the owner; the explicit `.eq("id", …)` is the second line (CLAUDE.md's defense-in-depth rule). `profiles.id` IS
+ * the user id, so there is no extra `user_id` here.
  */
 export const getSessionProfile = cache(async (): Promise<SessionProfile | null> => {
   const user = await getSessionUser();
   if (!user) return null;
 
   const supabase = await createClient();
-  // Ein Lesefehler ist NICHT "kein Profil" (das hieße "kein Admin"): er wirft, die Seite zeigt ihre Fehlerseite.
+  // A read error is NOT "no profile" (that would mean "no admin"): it throws, and the page shows its error page.
   const { data } = orThrow(
     await supabase
       .from("profiles")
@@ -90,28 +73,25 @@ export const getSessionProfile = cache(async (): Promise<SessionProfile | null> 
 });
 
 /**
- * Braucht der angemeldete Nutzer einen eigenen Key, bevor er chatten kann?
+ * Does the signed-in user need their own key before they can chat?
  *
- * Ein Konto, das kein Admin ist, hat auf dem Server-Key nur den Gratis-Rahmen
- * (plans.ts, server/free-trial.ts); ohne hinterlegten Key und mit
- * aufgebrauchtem Rahmen bekommt es von /api/chat also 403 `byokRequired`. Die
- * Chat-Seiten fragen das hier vorab, damit der Hinweis schon im leeren Chat
- * steht.
+ * An account that is no admin has only the free allowance on the server key (plans.ts, server/free-trial.ts); without a stored key
+ * and with the allowance used up, /api/chat answers it with 403 `byokRequired`. The chat pages ask this up front so the hint is
+ * already in the empty chat.
  *
- * Liest nur `provider`, das in der SELECT-Allowlist von `authenticated` liegt
- * (0020/0030) — der Schluessel selbst bleibt unangetastet. Jede Zeile zaehlt,
- * genau wie in getUserOverride (byok.ts), das ebenfalls jede Zeile nimmt.
+ * Reads only `provider`, which is in `authenticated`'s SELECT allowlist (0020/0030); the key itself stays untouched. Every row
+ * counts, exactly as in getUserOverride (byok.ts), which also takes every row.
  */
 const getKeyState = cache(async (): Promise<{ needsKey: boolean; freePromptsLeft: number | null }> => {
   const outside = { needsKey: false, freePromptsLeft: null };
   const user = await getSessionUser();
   if (!user) return outside;
-  // Im Einzelbetrieb chattet jedes Konto auf dem Endpunkt des Betreibers, ohne Plan-Grenze (server/model-call.ts).
+  // In single-instance operation every account chats on the operator's endpoint, with no plan limit (server/model-call.ts).
   if (selfHostedEndpointActive()) return outside;
 
   const profile = await getSessionProfile();
   const { plan, isAdmin } = resolvePlan(profile);
-  // Admins laufen ohne Grenze auf dem Server-Key, keine Abfrage nötig.
+  // Admins run without a limit on the server key, no query needed.
   if (!requiresOwnKey(plan, isAdmin, false)) return outside;
 
   const supabase = await createClient();
@@ -122,12 +102,12 @@ const getKeyState = cache(async (): Promise<{ needsKey: boolean; freePromptsLeft
 
   if (!requiresOwnKey(plan, isAdmin, (data?.length ?? 0) > 0)) return outside;
 
-  // Free ohne Key: solange der Gratis-Rahmen reicht, läuft der Chat ohne Key (server/free-trial.ts).
+  // Free without a key: as long as the free allowance lasts, the chat runs without a key (server/free-trial.ts).
   const left = await freePromptsLeft(user.id);
   return left !== null && left > 0 ? { needsKey: false, freePromptsLeft: left } : { needsKey: true, freePromptsLeft: null };
 });
 
 export const getNeedsOwnKey = cache(async (): Promise<boolean> => (await getKeyState()).needsKey);
 
-/** Gratis-Prompts, die das Konto noch hat; null, wenn es nicht im Gratis-Rahmen chattet. */
+/** Free prompts the account still has; null if it does not chat in the free allowance. */
 export const getFreePromptsLeft = cache(async (): Promise<number | null> => (await getKeyState()).freePromptsLeft);

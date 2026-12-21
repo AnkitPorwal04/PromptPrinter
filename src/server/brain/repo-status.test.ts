@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// #244: hat sich das analysierte Repo geändert? Gegen ein gemocktes GitHub, gleich, anders, 404, Limit,
-// Zeitüberschreitung, Netzfehler, und: wie viele Anfragen kostet eine Prüfung.
+// #244: has the analysed repo changed? Against a mocked GitHub: same, different, 404, limit, timeout, network error, and how
+// many requests a check costs.
 
 const store = new Map<string, string>();
 const redisMock = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn() }));
@@ -95,7 +95,7 @@ describe("isRepoStale", () => {
     const { isRepoStale } = await load();
     expect(await isRepoStale(null, OLD)).toBeNull();
     expect(await isRepoStale("https://github.com/o/r", null)).toBeNull();
-    // Ein Eintrag aus der Zeit vor M-13 trägt den Branch-Namen statt einer SHA.
+    // An entry from before the tree-SHA change carries the branch name instead of a SHA.
     expect(await isRepoStale("https://github.com/o/r", "main")).toBeNull();
     expect(await isRepoStale("https://evil.example/o/r", OLD)).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();

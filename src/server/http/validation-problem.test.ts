@@ -7,8 +7,8 @@ import { it as itMessages } from "@/shared/i18n/messages/it";
 import { es } from "@/shared/i18n/messages/es";
 import { describeIssue, invalidJsonProblem, validationProblem } from "./validation-problem";
 
-// #130: der Nutzer sah "Invalid request" auf Englisch, ohne zu erfahren, welches Feld nicht stimmt. Die Sätze
-// kommen jetzt aus dem Wörterbuch der Sprache des Aufrufers und nennen das Feld.
+// #130: the user saw "Invalid request" in English without learning which field is wrong. The sentences now come from the
+// caller's language dictionary and name the field.
 
 const schema = z.object({
   apiKey: z.string().trim().min(1).max(10),

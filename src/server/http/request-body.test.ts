@@ -80,7 +80,7 @@ describe("readJsonBody", () => {
     const req = new Request("https://example.test/api/chat", {
       method: "POST",
       body: stream,
-      // @ts-expect-error -- wie oben: nur Node verlangt es für einen Strom als Body.
+      // @ts-expect-error -- as above: only Node demands it for a stream as body.
       duplex: "half",
     });
 

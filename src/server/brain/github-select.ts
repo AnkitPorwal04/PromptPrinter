@@ -1,17 +1,13 @@
 import "server-only";
 
-// Die reine Auswahl für den GitHub-Import (aus github.ts ausgelagert, Dateigröße, Betriebs-Audit
-// Folgesitzung 2026-10-07): welche Dateien eines Repos geholt werden und wie der Baum verdichtet
-// wird. Kein Netz, keine Umgebung, keine Datenbank: Pfade hinein, Pfade und Text heraus.
+// The pure selection for the GitHub import (split out of github.ts for file size): which files of a repo are fetched and
+// how the tree is condensed. No network, no environment, no database: paths in, paths and text out.
 
 /**
- * Dateien, aus denen sich ein Stack tatsächlich ablesen lässt — in dieser
- * Reihenfolge, weil das Budget von oben nach unten vergeben wird.
+ * Files from which a stack can actually be read, in this order, because the budget is handed out top to bottom.
  *
- * Zuerst die Manifeste (die sagen Sprache, Framework und Abhängigkeiten in
- * einer Datei), dann Build-/Tooling-Konfiguration (Konventionen), dann
- * Datenbank-Schemata, dann als Letztes die README (Prosa, am wenigsten
- * verlässlich, aber gut für den Zweck des Projekts).
+ * First the manifests (they give language, framework and dependencies in one file), then build/tooling configuration
+ * (conventions), then database schemas, last the README (prose, least reliable, but good for the project's purpose).
  */
 const SIGNAL_FILES = [
   "package.json",
@@ -53,18 +49,16 @@ const SIGNAL_FILES = [
   "AGENTS.md",
 ] as const;
 
-/** Höchstens so viele Dateien holen — jede ist ein eigener Request. */
+/** Fetch at most this many files; each is its own request. */
 const MAX_REPO_FILES = 14;
 
 /**
- * Verdichtet den Dateibaum zu etwas, das in einen Prompt passt.
+ * Condenses the file tree into something that fits in a prompt.
  *
- * Ein Repo hat schnell tausende Pfade — die einzeln zu übertragen wäre teuer
- * und für die Frage „wie ist das Projekt aufgebaut?" auch gar nicht nötig.
- * Was zählt, ist die Form: welche Verzeichnisse es auf den ersten zwei Ebenen
- * gibt, wie viele Dateien darin liegen, und welche Endungen dominieren. Genau
- * daraus liest sich Architektur ab (`app/` + `components/` + `lib/` sagt mehr
- * als 900 Einzelpfade).
+ * A repo quickly has thousands of paths; transferring them one by one would be expensive and unnecessary for the question
+ * "how is the project built?". What matters is the shape: which directories exist in the first two levels, how many files
+ * they hold and which extensions dominate. Architecture can be read from exactly that (`app/` + `components/` + `lib/`
+ * says more than 900 single paths).
  */
 export function summarizeTree(paths: string[], maxChars = 2000): string {
   const counts = new Map<string, number>();
@@ -96,36 +90,31 @@ export function summarizeTree(paths: string[], maxChars = 2000): string {
   return summary.length > maxChars ? `${summary.slice(0, maxChars - 1)}…` : summary;
 }
 
-/** Ist dieser Pfad eine der Dateien, aus denen sich der Stack ablesen lässt? */
+/** Is this path one of the files from which the stack can be read? */
 function signalRank(path: string): number {
   const index = SIGNAL_FILES.indexOf(path as (typeof SIGNAL_FILES)[number]);
   if (index !== -1) return index;
-  // Auch ein Manifest in einem Workspace-Unterordner zählt (Monorepo), aber
-  // schlechter als das im Wurzelverzeichnis.
+  // A manifest in a workspace subfolder counts too (monorepo), but worse than the one in the root.
   const base = path.split("/").pop() ?? "";
   const baseIndex = SIGNAL_FILES.indexOf(base as (typeof SIGNAL_FILES)[number]);
   return baseIndex === -1 ? -1 : baseIndex + SIGNAL_FILES.length;
 }
 
 /**
- * Wie viele Treffer desselben Dateinamens höchstens mitgenommen werden.
+ * How many hits of the same file name are taken at most.
  *
- * Beim ersten echten Lauf gegen dieses Repo selbst gingen 5 der 14 Plätze an
- * `README.md`-Dateien tief unter `.claude/skills` — der Namensabgleich oben
- * zieht jeden Treffer, egal wie tief. Fünf Beschreibungen desselben UI-Kits
- * sagen über den Stack aber nichts, was die erste nicht schon gesagt hat, und
- * sie verdrängten Dateien, die etwas gesagt hätten. Zwei pro Name lassen den
- * Monorepo-Fall (ein package.json je Workspace) heil und schneiden die
- * Wiederholung ab.
+ * On the first real run against this repo itself, 5 of the 14 slots went to `README.md` files deep under `.claude/skills`:
+ * the name match above takes every hit, however deep. Five descriptions of the same UI kit say nothing about the stack that
+ * the first did not, and they displaced files that would have. Two per name keep the monorepo case (one package.json per
+ * workspace) intact and cut the repetition.
  */
 const MAX_PER_BASENAME = 2;
 
 /**
- * Wählt die Dateien aus, die tatsächlich geholt werden.
+ * Picks the files that are actually fetched.
  *
- * Sortiert nach Signalrang, bei Gleichstand nach Pfadtiefe: `package.json` im
- * Wurzelverzeichnis vor `apps/web/package.json`, denn das obere beschreibt
- * das Projekt, das untere einen Teil davon.
+ * Sorted by signal rank, ties by path depth: `package.json` in the root before `apps/web/package.json`, because the upper
+ * one describes the project and the lower one a part of it.
  */
 export function selectSignalFiles(paths: string[], limit = MAX_REPO_FILES): string[] {
   const ranked = paths

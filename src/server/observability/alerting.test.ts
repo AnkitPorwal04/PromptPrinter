@@ -118,7 +118,7 @@ describe("dispatchAlert mit Upstash", () => {
     vi.doUnmock("@/server/security/redis-client");
   });
 
-  /** Lädt alerting.ts mit diesem gemeinsamen Client. */
+  /** Loads alerting.ts with this shared client. */
   function loadWithRedis(set: ReturnType<typeof vi.fn>) {
     vi.doMock("@/server/security/redis-client", () => ({ redis: { set } }));
     return loadAlerting({ ALERT_WEBHOOK_URL: WEBHOOK });
@@ -160,8 +160,7 @@ describe("alertingConfigured", () => {
     expect(alertingConfigured()).toBe(true);
   });
 
-  // Folgesitzung 2026-10-07: ein Wert aus nur Leerzeichen liess die Admin-Seite
-  // "Alarm eingerichtet" melden, obwohl jeder Aufruf still scheiterte (fetch(" ")).
+  // A whitespace-only value made the admin page report "alert set up" although every call silently failed (fetch(" ")).
   it("is false for an empty or whitespace-only value", async () => {
     for (const blank of ["", "   ", "\n"]) {
       const { alertingConfigured } = await loadAlerting({ ALERT_WEBHOOK_URL: blank });

@@ -3,19 +3,18 @@ import "server-only";
 import { rawRedis } from "@/server/security/redis-client";
 
 /**
- * Hält den Text einer Projektdatei je `storage_path` eine Stunde in Upstash. Jeder Zug eines Projekt-Chats gibt alle
- * angehängten Dateien neu mit (`loadProjectFiles` in features/projects/lib/project-context.ts); ohne Cache kostete
- * das je Datei und Zug einen Abruf aus dem Storage, obwohl sich die Dateien während eines Gesprächs nicht ändern.
+ * Holds a project file's text per `storage_path` for an hour in Upstash. Every turn of a project chat passes all attached
+ * files again (`loadProjectFiles` in features/projects/lib/project-context.ts); without a cache that cost a storage fetch per
+ * file and turn, although the files do not change during a conversation.
  *
- * Ohne Invalidierung richtig, weil `storage_path` nach dem Hochladen feststeht: project-files.tsx lädt jede Datei
- * unter einem neuen Pfad mit eigener ID hoch, geändert wird nie an Ort und Stelle, nur neu hochgeladen (neuer Pfad)
- * oder gelöscht (die Zeile verschwindet). Ein Eintrag zu einer gelöschten Datei liest niemand mehr, er läuft mit der
- * TTL unten ab.
+ * Correct without invalidation, because `storage_path` is fixed after upload: project-files.tsx uploads every file under a
+ * new path with its own id, and nothing is ever changed in place, only uploaded anew (new path) or deleted (the row
+ * disappears). An entry for a deleted file is read by nobody and expires with the TTL below.
  *
- * Nur Pfade im Ordner des Kontos (`{ownerId}/…`): ein Treffer käme sonst ohne jede Eigentümerprüfung, und welchen
- * Pfad eine Zeile nennt, bestimmt, wer sie schreibt.
+ * Only paths in the account's folder (`{ownerId}/…`): a hit would otherwise come without any ownership check, and which path
+ * a row names decides who writes it.
  *
- * Ohne Upstash lädt jeder Aufruf direkt, wie in rate-limit.ts: ungecacht, aber richtig.
+ * Without Upstash every call loads directly, as in rate-limit.ts: uncached, but correct.
  */
 
 const CACHE_PREFIX = "promptprinter/project-file";
@@ -31,11 +30,11 @@ export async function getCachedFileContent(
 
   const key = `${CACHE_PREFIX}:${storagePath}`;
   try {
-    // Nur Text ist ein Treffer. Was sonst aus Upstash kommt, wird neu geladen, statt als Dateitext weiterzugehen.
+    // Only text is a hit. Anything else from Upstash is reloaded instead of passed on as file text.
     const cached: unknown = await rawRedis.get(key);
     if (typeof cached === "string") return cached;
   } catch {
-    // Upstash nicht erreichbar: für diesen Zug ungecacht laden.
+    // Upstash unreachable: load uncached for this turn.
   }
 
   const text = await download();
@@ -43,7 +42,7 @@ export async function getCachedFileContent(
     try {
       await rawRedis.set(key, text, { ex: TTL_SECONDS });
     } catch {
-      // Ein gescheitertes Schreiben heisst nur, dass der nächste Zug wieder lädt.
+      // A failed write only means the next turn loads again.
     }
   }
   return text;

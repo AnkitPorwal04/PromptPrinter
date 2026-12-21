@@ -33,13 +33,13 @@ export function problem(status: number, detail: string, extra: Record<string, un
 }
 
 /**
- * Die Absage eines Ratenlimits (server/security/rate-limit.ts): 429 mit `kind: "rate_limited"` und der Wartezeit in
- * Sekunden, als Feld `retryAfter` (Chat und Terminal-App lesen es) und als Kopf Retry-After.
+ * The refusal of a rate limit (server/security/rate-limit.ts): 429 with `kind: "rate_limited"` and the wait in seconds, as
+ * field `retryAfter` (chat and terminal app read it) and as the Retry-After header.
  */
 export function rateLimitedProblem(detail: string, { resetAt }: { resetAt: number }) {
   const retryAfter = Math.ceil((resetAt - Date.now()) / 1000);
   const response = problem(429, detail, { kind: "rate_limited", retryAfter });
-  // Der Kopf erlaubt keine negative Zahl, etwa wenn die Uhr des Zählers nachgeht.
+  // The header allows no negative number, e.g. if the counter's clock runs slow.
   response.headers.set("retry-after", String(Math.max(0, retryAfter)));
   return response;
 }

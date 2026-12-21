@@ -5,9 +5,8 @@ import type { ServerProvider } from "@/server/llm-failover";
 import type { LlmConfig, LlmMessage, LlmOverride } from "@/server/llm/types";
 import { isSelfHosted } from "@/server/self-hosted";
 
-// Auswahl des Server-Anbieters, Standardmodelle und die Einstellungen, die für jeden
-// Anbieter-Pfad gelten (Token-Grenze, abgeschaltete SDK-Wiederholungen).
-// (Teil von src/server/llm/, siehe index.ts)
+// Selection of the server provider, default models and the settings that apply to every provider path (token limit, SDK
+// retries switched off).
 
 // GLM-4.5-Air, cost-tier default (verified against the live Z.ai account,
 // 2026-07): $0.20/$1.10 per M input/output tokens vs. glm-5-turbo's
@@ -22,26 +21,25 @@ export const ZAI_ENDPOINT = "https://api.z.ai/api/paas/v4/chat/completions";
 
 export const GEMINI_DEFAULT_MODEL = "gemini-3.5-flash";
 
-// BYOK defaults, a user's own account, so cost isn't a lever here the way it
-// is for ZAI_DEFAULT_MODEL; these just need to be a solid, current model per
-// provider, worth revisiting as each provider's lineup moves on. Überschreibbar ohne neuen
-// Release, wenn ein Anbieter ein Modell abschaltet (anthropicModel, openaiModel, geminiByokModel).
+// BYOK defaults, a user's own account, so cost isn't a lever here the way it is for ZAI_DEFAULT_MODEL; these just need to be
+// a solid, current model per provider, worth revisiting as each provider's lineup moves on. Overridable without a new
+// release if a provider switches a model off (anthropicModel, openaiModel, geminiByokModel).
 export const ANTHROPIC_DEFAULT_MODEL = "claude-sonnet-5";
 export const OPENAI_DEFAULT_MODEL = "gpt-5.1";
 
-/** Das Anthropic-Modell eines BYOK-Zugs: `ANTHROPIC_MODEL`, sonst der Standard (auch bei leerem Wert). */
+/** The Anthropic model of a BYOK turn: `ANTHROPIC_MODEL`, otherwise the default (also for an empty value). */
 export function anthropicModel(): string {
   return optionalEnv("ANTHROPIC_MODEL") ?? ANTHROPIC_DEFAULT_MODEL;
 }
 
-/** Das OpenAI-Modell eines BYOK-Zugs: `OPENAI_MODEL`, sonst der Standard (auch bei leerem Wert). */
+/** The OpenAI model of a BYOK turn: `OPENAI_MODEL`, otherwise the default (also for an empty value). */
 export function openaiModel(): string {
   return optionalEnv("OPENAI_MODEL") ?? OPENAI_DEFAULT_MODEL;
 }
 
 /**
- * Das Gemini-Modell eines BYOK-Zugs. Dieselbe Variable wie beim Server-Anbieter (`GEMINI_MODEL`):
- * wird ein Gemini-Modell abgeschaltet, ist es für beide Wege abgeschaltet.
+ * The Gemini model of a BYOK turn. The same variable as for the server provider (`GEMINI_MODEL`): if a Gemini model is
+ * switched off, it is off for both paths.
  */
 export function geminiByokModel(): string {
   return optionalEnv("GEMINI_MODEL") ?? GEMINI_DEFAULT_MODEL;
@@ -54,37 +52,33 @@ export function geminiByokModel(): string {
 // tail if a model ever rambles; the previous 8192 was found oversized against
 // real replies observed in practice. MAX_ASSISTANT_MESSAGE_CHARS
 // (chat-limits.ts) is sized to sit above this ceiling — raise one and check
-// the other, see that file's own comment (QA finding F-2).
+// the other, see that file's own comment.
 export const DEFAULT_MAX_OUTPUT_TOKENS = 6144;
 
 /**
- * Die Anbieter-SDKs wiederholen von sich aus (Anthropic und OpenAI 2 Mal,
- * Gemini bis zu 5). Das ist hier abgeschaltet: wiederholt wird zentral in
- * llm-retry.ts, mit einer Regel für alle vier Anbieter und mit Rückmeldung an
- * den Browser. Zwei wiederholende Schichten ergäben bis zu 3 x 3 Versuche.
+ * The provider SDKs retry on their own (Anthropic and OpenAI 2 times, Gemini up to 5). That is switched off here: retrying
+ * happens centrally in llm-retry.ts, with one rule for all four providers and feedback to the browser. Two retrying layers
+ * would give up to 3 x 3 attempts.
  */
 export const SDK_NO_RETRY = { maxRetries: 0 } as const;
 export const GEMINI_NO_RETRY = { httpOptions: { retryOptions: { attempts: 1 } } } as const;
 
 /**
- * Gemini läuft über die API-Version `v1beta`, fest im Code. Ohne Angabe nimmt der SDK `v1`
- * (oder was `GOOGLE_GENAI_API_VERSION` sagt), und auf `v1` fehlen die `-latest`-Aliase und
- * manche `-preview`-Modelle, die ein eigener Key in `GEMINI_MODEL` nennen kann. Die Angabe im
- * Code geht der Umgebungsvariable vor. Dieselbe Version nennt der Export in
+ * Gemini runs on API version `v1beta`, fixed in code. Without one the SDK takes `v1` (or what `GOOGLE_GENAI_API_VERSION`
+ * says), and `v1` lacks the `-latest` aliases and some `-preview` models that an own key can name in `GEMINI_MODEL`. The
+ * value in code takes precedence over the environment variable. The same version is named by the export in
  * shared/lib/prompt-export.ts.
  */
 export const GEMINI_API_VERSION = "v1beta";
 
-/** Der Anbieter dieses Aufrufs für die Logzeile eines Retries (kein Geheimnis). */
+/** The provider of this call for a retry's log line (no secret). */
 export function providerLabel(override: LlmOverride | undefined, serverProvider?: ServerProvider): string {
   return override?.provider ?? serverProvider ?? llmConfig()?.provider ?? "stub";
 }
 
 /**
- * Der Server-Anbieter, auf den ein Aufruf GENAU laufen soll (Failover,
- * llm-failover.ts), statt dessen, den llmConfig() von sich aus waehlt. Ohne den
- * Key dieses Anbieters gibt es null: ein Failover auf einen nicht konfigurierten
- * Anbieter faellt nicht still auf den anderen zurueck.
+ * The server provider a call should run on EXACTLY (failover, llm-failover.ts), instead of the one llmConfig() chooses on
+ * its own. Without that provider's key it is null: a failover to an unconfigured provider does not silently fall back to the other.
  */
 export function serverConfigFor(provider: ServerProvider): LlmConfig | null {
   if (provider === "zai" && zaiApiKey()) {
@@ -97,9 +91,9 @@ export function serverConfigFor(provider: ServerProvider): LlmConfig | null {
 }
 
 /**
- * Which provider is configured, if any, also the display name for storage. Reihenfolge: Z.ai, Gemini, dann der eigene
- * Endpunkt (`endpoint`). Der kommt zuletzt, damit ein gesetzter Z.ai-Key nie still von einer zweiten Variable
- * verdrängt wird; server/env.ts warnt, wenn LLM_BASE_URL deshalb ungenutzt bleibt.
+ * Which provider is configured, if any, also the display name for storage. Order: Z.ai, Gemini, then the own endpoint
+ * (`endpoint`). It comes last so a set Z.ai key is never silently displaced by a second variable; server/env.ts warns if
+ * LLM_BASE_URL stays unused because of that.
  */
 export function llmConfig(): LlmConfig | null {
   if (zaiApiKey()) {
@@ -116,32 +110,31 @@ export function llmConfig(): LlmConfig | null {
 }
 
 /**
- * Die Chat-Adresse des eigenen Endpunkts: `LLM_BASE_URL` ist die Basis, wie bei OpenAI-SDKs und Ollama
- * (`http://localhost:11434/v1`), `/chat/completions` kommt dazu. Steht es schon da, bleibt die Adresse, wie sie ist.
- * Die Prüfung der Adresse (Einzelbetrieb oder öffentlich und https) macht llm/custom.ts vor jedem Aufruf.
+ * The chat address of the own endpoint: `LLM_BASE_URL` is the base, as with OpenAI SDKs and Ollama
+ * (`http://localhost:11434/v1`), and `/chat/completions` is added. If it is already there, the address stays as it is. The
+ * check of the address (single-instance or public and https) is done by llm/custom.ts before every call.
  */
 export function endpointChatUrl(): string {
   const base = (optionalEnv("LLM_BASE_URL") ?? "").replace(/\/+$/, "");
   return /\/chat\/completions$/.test(base) ? base : `${base}/chat/completions`;
 }
 
-/** Der Key des eigenen Endpunkts, falls er einen verlangt. Ollama und LM Studio brauchen keinen. */
+/** The own endpoint's key, if it requires one. Ollama and LM Studio need none. */
 export function endpointApiKey(): string {
   return optionalEnv("LLM_API_KEY") ?? "";
 }
 
 /**
- * Läuft ein Zug ohne eigenen Key im Einzelbetrieb auf dem Endpunkt des Betreibers? Dann kostet er den Betreiber nichts
- * je Aufruf und zählt nicht gegen Plan und Gratis-Rahmen (server/model-call.ts, server/session.ts). Auf promptprinter.app
- * ist das nie wahr: dort fehlt SELF_HOSTED, und auf Vercel gilt es nicht (server/self-hosted.ts).
+ * Does a turn without an own key run on the operator's endpoint in single-instance operation? Then it costs the operator
+ * nothing per call and does not count against plan and free allowance (server/model-call.ts, server/session.ts). On
+ * promptprinter.app this is never true: SELF_HOSTED is missing there, and on Vercel it does not apply (server/self-hosted.ts).
  */
 export function selfHostedEndpointActive(): boolean {
   return isSelfHosted() && llmConfig()?.provider === "endpoint";
 }
 
-// Die Server-Schlüssel, so wie sie an den Anbieter gehen. Leer und nur Leerzeichen
-// zählen als nicht gesetzt (env.ts und llm-failover.ts sehen es ebenso), und ein
-// Zeilenumbruch hinter dem eingefügten Schlüssel macht den Header nicht ungültig.
+// The server keys, as they go to the provider. Empty and whitespace-only count as not set (env.ts and llm-failover.ts see it
+// the same way), and a line break behind the pasted key does not make the header invalid.
 export function zaiApiKey(): string | undefined {
   return optionalEnv("ZAI_API_KEY");
 }
@@ -151,32 +144,28 @@ export function geminiApiKey(): string | undefined {
 }
 
 /**
- * Z.ais sehendes Modell.
+ * Z.ai's vision model.
  *
- * Gegen den echten Account geprüft (2026-08-03): glm-4.6v und glm-4.5v nehmen
- * beide die OpenAI-kompatible image_url-Form mit Data-URI an, glm-4v-flash
- * existiert dort nicht. Überschreibbar ohne Code-Änderung, dieselbe Linie wie
- * ZAI_MODEL.
+ * Checked against the real account: glm-4.6v and glm-4.5v both accept the OpenAI-compatible image_url form with a data URI;
+ * glm-4v-flash does not exist there. Overridable without a code change, same line as ZAI_MODEL.
  */
 export const ZAI_VISION_DEFAULT_MODEL = "glm-4.6v";
 
 /**
- * Welches Z.ai-Modell antwortet auf diesen Verlauf?
+ * Which Z.ai model answers this history?
  *
- * Das Kosten-Standardmodell glm-4.5-air sieht keine Bilder. Trägt der Verlauf
- * eines, geht GENAU DIESER Zug an das sehende Modell: teurer, aber nur, wenn
- * jemand ein Bild geschickt hat. Zeigt ein späterer Zug ohne Bild keines mehr
- * (die Anhänge fallen aus dem Modell-Budget, siehe attachment-model.ts), läuft
- * er wieder auf dem günstigen Modell.
+ * The default cost model glm-4.5-air sees no images. If the history carries one, EXACTLY THIS turn goes to the vision model:
+ * more expensive, but only when someone sent an image. If a later turn without an image shows none any more (the
+ * attachments drop out of the model budget, see attachment-model.ts), it runs on the cheap model again.
  */
 export function zaiModelFor(textModel: string, messages: readonly LlmMessage[]): string {
   return messages.some((m) => m.images?.length) ? zaiVisionModel() : textModel;
 }
 
 /**
- * Wie ein Z.ai-Aufruf das Denken steuert. Die GLM-Modelle bis glm-5.2 schalten es mit `thinking: disabled` ab;
- * glm-5.3 und neuer denken immer und lehnen das mit 400 ab (Code 1210, am echten Konto geprüft, siehe Changelog), dort
- * heisst es `reasoning_effort: "low"`. Der Denktext selbst erreicht den Nutzer nie (http.ts, `reasoning: "drop"`).
+ * How a Z.ai call controls thinking. The GLM models up to glm-5.2 switch it off with `thinking: disabled`; glm-5.3 and newer
+ * always think and reject that with 400 (code 1210, checked on a real account), where it is `reasoning_effort: "low"`. The
+ * thinking text itself never reaches the user (http.ts, `reasoning: "drop"`).
  */
 export function zaiThinkingParams(model: string): Record<string, unknown> {
   return /^glm-(5\.([3-9]|\d{2,})|[6-9])/.test(model)
@@ -185,9 +174,9 @@ export function zaiThinkingParams(model: string): Record<string, unknown> {
 }
 
 /**
- * Geht eine Anfrage an diese Adresse an Z.ai? Entscheidend ist der Host von ZAI_ENDPOINT, nicht wer die Adresse gesetzt
- * hat: auch der Custom-Slot oder LLM_BASE_URL auf api.z.ai ist Z.ai. Nur dorthin gehören die Felder aus
- * zaiThinkingParams; ein anderer OpenAI-kompatibler Server kennt sie nicht und darf die Anfrage deshalb ablehnen.
+ * Does a request to this address go to Z.ai? What matters is the host of ZAI_ENDPOINT, not who set the address: the custom
+ * slot or LLM_BASE_URL on api.z.ai is Z.ai too. Only there do the fields from zaiThinkingParams belong; another
+ * OpenAI-compatible server does not know them and may therefore reject the request.
  */
 export function isZaiEndpoint(endpoint: string): boolean {
   try {
@@ -197,7 +186,7 @@ export function isZaiEndpoint(endpoint: string): boolean {
   }
 }
 
-/** Das sehende Z.ai-Modell: `ZAI_VISION_MODEL`, sonst der Standard (auch bei leerem Wert). */
+/** The Z.ai vision model: `ZAI_VISION_MODEL`, otherwise the default (also for an empty value). */
 export function zaiVisionModel(): string {
   return optionalEnv("ZAI_VISION_MODEL") ?? ZAI_VISION_DEFAULT_MODEL;
 }

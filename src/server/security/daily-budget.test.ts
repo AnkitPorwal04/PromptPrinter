@@ -1,9 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-// Das Tagesbudget und der Upstash-Client liegen seit der Zerlegung von rate-limit.ts (Betriebs-Audit,
-// Folgesitzung 2026-10-07, Dateigröße) in daily-budget.ts und redis-client.ts. Die Kanten prüft
-// rate-limit.budget.test.ts über rate-limit.ts; hier steht, dass rate-limit.ts denselben Satz weiterreicht
-// (keine zweite Kopie, kein zweiter Client) und dass die Dateien auch allein tragen.
+// The daily budget and the Upstash client live in daily-budget.ts and redis-client.ts. rate-limit.budget.test.ts tests the edges
+// through rate-limit.ts; this file pins that rate-limit.ts passes on the same set (no second copy, no second client) and that the
+// files also stand on their own.
 
 afterEach(() => {
   vi.unstubAllEnvs();

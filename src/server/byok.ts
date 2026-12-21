@@ -10,12 +10,12 @@ import type { CustomProviderMeta } from "@/shared/lib/byok-types";
 
 type SupabaseServerClient = NonNullable<Awaited<ReturnType<typeof createClient>>>;
 
-/** Wofür ein Key gespeichert wird: ein benannter Anbieter oder ein eigener Endpunkt mit Name, Adresse und Modell. */
+/** What a key is stored for: a named provider or an own endpoint with name, address and model. */
 export type ByokTarget =
   | { provider: "anthropic" | "openai" | "gemini" }
   | { provider: "custom"; label: string; baseUrl: string; model: string };
 
-/** Eine Zeile für user_api_keys. Immer alle Spalten: bei einem benannten Anbieter stehen die des Endpunkts auf null. */
+/** A row for user_api_keys. Always all columns: for a named provider the endpoint's are null. */
 export type ByokRow = {
   user_id: string;
   provider: ByokTarget["provider"];
@@ -25,7 +25,7 @@ export type ByokRow = {
   model: string | null;
 };
 
-/** Verschlüsselt den Key für genau diese Zeile. Wirft ohne API_KEY_ENCRYPTION_SECRET (server/security/crypto.ts). */
+/** Encrypts the key for exactly this row. Throws without API_KEY_ENCRYPTION_SECRET (server/security/crypto.ts). */
 export function byokRow(userId: string, apiKey: string, target: ByokTarget): ByokRow {
   const custom = target.provider === "custom" ? target : null;
   return {
@@ -39,11 +39,11 @@ export function byokRow(userId: string, apiKey: string, target: ByokTarget): Byo
 }
 
 /**
- * Geschrieben wird user_api_keys nur hier, mit dem Service-Role-Schlüssel (Migration 0060 entzieht authenticated die
- * Schreibrechte): sonst liessen sich der zweite Faktor und der Probeaufruf von api/settings/api-key über die Data API
- * umgehen, etwa base_url eines custom-Keys auf einen fremden Host setzen. Der Schlüssel umgeht RLS, deshalb steht die
- * user_id der geprüften Sitzung in jeder Zeile und in jedem Filter. Fehlt er, kommt ein Fehler zurück wie von der
- * Datenbank, und die Route antwortet 500 statt mit der Sitzung zu schreiben.
+ * user_api_keys is only written here, with the service-role key (migration 0060 revokes write rights from authenticated):
+ * otherwise the second factor and the trial call of api/settings/api-key could be bypassed through the Data API, e.g. by
+ * pointing a custom key's base_url at a foreign host. The key bypasses RLS, so the user_id of the verified session is in
+ * every row and every filter. If it is missing, an error comes back as from the database, and the route answers 500 instead
+ * of writing with the session.
  */
 async function writeAsServer(
   write: (admin: ReturnType<typeof createAdminClient>) => PromiseLike<{ error: unknown }>
@@ -58,12 +58,12 @@ async function writeAsServer(
   return { error };
 }
 
-/** Legt den Key an oder ersetzt ihn: je Konto und Anbieter eine Zeile. */
+/** Creates the key or replaces it: one row per account and provider. */
 export function saveByokRow(row: ByokRow): Promise<{ error: unknown }> {
   return writeAsServer((admin) => admin.from("user_api_keys").upsert(row, { onConflict: "user_id,provider" }));
 }
 
-/** Macht den Key dieses Anbieters aktiv und alle anderen des Kontos inaktiv, in einer Anweisung (Migration 0059). */
+/** Makes this provider's key active and all others of the account inactive, in one statement (migration 0059). */
 export function activateByokProvider(userId: string, provider: string): Promise<{ error: unknown }> {
   return writeAsServer((admin) =>
     admin.rpc("set_active_byok_provider_for", { target_user: userId, target_provider: provider })
@@ -71,8 +71,8 @@ export function activateByokProvider(userId: string, provider: string): Promise<
 }
 
 /**
- * Entfernt den Key dieses Anbieters; ist er der aktive, macht der Trigger aus Migration 0030 den ältesten übrigen
- * aktiv. `removed` sagt, ob es eine Zeile gab: nur dann gehört ein Eintrag ins Sicherheitsprotokoll.
+ * Removes this provider's key; if it is the active one, the trigger from migration 0030 makes the oldest remaining one
+ * active. `removed` says whether there was a row: only then does an entry belong in the security log.
  */
 export async function removeByokRow(userId: string, provider: string): Promise<{ error: unknown; removed: boolean }> {
   let removed = false;
@@ -90,38 +90,24 @@ export async function removeByokRow(userId: string, provider: string): Promise<{
 }
 
 /**
- * A signed-in user's stored BYOK key, ready to pass as chatComplete's
- * `override`, or null if they haven't configured one.
+ * A signed-in user's stored BYOK key, ready to pass as chatComplete's `override`, or null if they haven't configured one.
  *
- * "unreadable" heisst: es gibt eine Zeile, aber sie lässt sich nicht verwenden (falsches
- * API_KEY_ENCRYPTION_SECRET, Rotation ohne PREVIOUS, kaputte Zeile). Die Aufrufer lehnen dann
- * mit einer eigenen Meldung ab und fallen bewusst nicht auf den Server-Key zurück: das Konto hat
- * einen eigenen Key gewählt, und ein stiller Wechsel fiele erst auf der Rechnung auf.
+ * "unreadable" means: there is a row, but it cannot be used (wrong API_KEY_ENCRYPTION_SECRET, rotation without PREVIOUS,
+ * broken row). Callers then refuse with their own message and deliberately do not fall back to the server key: the account
+ * chose its own key, and a silent switch would only show up on the bill.
  *
- * QA finding S-3: `encrypted_key` used to be readable by the `authenticated`
- * role (a blanket table-level SELECT grant covered every column), which a
- * request-scoped client runs as — so the same read an ordinary signed-in
- * browser session could also have made. Migration 0020 revoked that column
- * from `authenticated`'s grant; this function now reads through the
- * service-role admin client instead (no request-scoped `supabase` param
- * anymore, it wouldn't be able to see `encrypted_key` either way), the one
- * place that legitimately needs the ciphertext. The owner condition stays an
- * explicit `.eq("user_id", userId)` rather than relying on RLS, since the
- * admin client bypasses RLS entirely (defense-in-depth, same principle as
- * every other user-scoped query in this project).
+ * `encrypted_key` is read through the service-role admin client: migration 0020 revoked that column from the
+ * `authenticated` role, which request-scoped clients run as, so this is the one place that legitimately needs the
+ * ciphertext. The owner condition stays an explicit `.eq("user_id", userId)` rather than relying on RLS, since the admin
+ * client bypasses RLS entirely (defence in depth, like every other user-scoped query here).
  *
- * Security-Audit finding M-6: this used to take whichever key was created
- * FIRST (`order("created_at").limit(1)`), while the settings UI listed every
- * configured provider as connected — so a user with two keys had one silently
- * ignored, with no way to tell which. `is_active` (migration 0030) makes that
- * an explicit, user-owned choice, and a partial unique index guarantees at most
- * one per user. The created_at tiebreak is kept purely as a safety net for a
- * row set that somehow has none active; it can only be reached if the
- * migration's backfill and the delete-promotion trigger both failed to apply.
+ * `is_active` (migration 0030) makes the choice of key explicit and user-owned, and a partial unique index guarantees at
+ * most one per user. The created_at tiebreak is purely a safety net for a row set that somehow has none active; it can only
+ * be reached if the migration's backfill and the delete-promotion trigger both failed to apply.
  */
 export async function getUserOverride(userId: string): Promise<LlmOverride | null | "unreadable"> {
-  // Ein Lesefehler ist NICHT "kein eigener Key": der Zug liefe sonst auf dem Server-Key (Kosten beim Betreiber) oder würde
-  // abgelehnt. Er wirft DatabaseReadError, der Aufrufer antwortet mit 503.
+  // A read error is NOT "no own key": the turn would otherwise run on the server key (cost at the operator) or be refused.
+  // It throws DatabaseReadError, and the caller answers 503.
   const { data } = orThrow(
     await createAdminClient()
       .from("user_api_keys")
@@ -166,10 +152,10 @@ export async function getConfiguredProviders(
 }
 
 /**
- * Alles, was die Einstellungen über die Keys eines Kontos zeigen, aus EINER Abfrage: welche Anbieter hinterlegt sind,
- * welcher die Chats wirklich bedient (`activeProvider`, sonst stünden mehrere Keys gleich "verbunden" da, während
- * einer stillschweigend gewinnt) und Name, Adresse und Modell des eigenen Endpunkts. Nie der Schlüssel: gelesen wird
- * mit dem Client des Nutzers, und dessen Spaltenrechte (Migrationen 0020 und 0030) lassen `encrypted_key` nicht zu.
+ * Everything the settings show about an account's keys, from ONE query: which providers are stored, which one really serves
+ * the chats (`activeProvider`, otherwise several keys would look equally "connected" while one silently wins) and name,
+ * address and model of the own endpoint. Never the key: it is read with the user's client, whose column rights (migrations
+ * 0020 and 0030) do not allow `encrypted_key`.
  */
 export async function getByokOverview(
   supabase: SupabaseServerClient,
@@ -191,7 +177,7 @@ export async function getByokOverview(
   return {
     configuredProviders: rows.map((row) => row.provider as ByokProvider),
     activeProvider: (rows.find((row) => row.is_active)?.provider as ByokProvider | undefined) ?? null,
-    // Ein Endpunkt ohne Name, Adresse oder Modell ist keiner.
+    // An endpoint without name, address or model is none.
     customProvider:
       custom?.label && custom.base_url && custom.model
         ? { label: custom.label, baseUrl: custom.base_url, model: custom.model }

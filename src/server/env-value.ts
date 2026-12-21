@@ -1,18 +1,15 @@
 import "server-only";
 
 /**
- * Eine OPTIONALE Umgebungsvariable: leer, nur Leerzeichen und nicht gesetzt sind
- * dasselbe, `undefined`. Sonst der Wert ohne Leerraum an den Rändern.
+ * An OPTIONAL environment variable: empty, only whitespace and unset are the same thing, `undefined`. Otherwise the value
+ * without whitespace at the edges.
  *
- * Warum nicht `process.env.X ?? Standard`: `??` springt nur bei `undefined` an. Ein
- * LEER gesetztes `ZAI_MODEL=` (ein leeres Feld in Vercel, eine Zeile `X=` in einer
- * .env) ergab damit ein leeres Modell statt des Standards, und jede Anfrage ging mit
- * `"model": ""` an den Anbieter (Folgesitzung 2026-10-07). Dieselbe Linie wie `isBlank`
- * in env.ts und `llm-failover.ts`, die beide schon trimmen.
+ * Why not `process.env.X ?? default`: `??` only kicks in for `undefined`. An EMPTY `ZAI_MODEL=` (an empty field in Vercel, a
+ * line `X=` in an .env) gave an empty model instead of the default, and every request went to the provider with
+ * `"model": ""`. Same line as `isBlank` in env.ts and `llm-failover.ts`, which already trim.
  *
- * Auch der Rand zählt: ein beim Einfügen mitgenommener Zeilenumbruch hinter einem
- * Schlüssel macht den Authorization-Header ungültig (fetch wirft, vom Nutzer aus
- * gesehen "Anbieter nicht erreichbar").
+ * The edge counts too: a line break picked up when pasting behind a key makes the Authorization header invalid (fetch
+ * throws, and from the user's view "provider unreachable").
  */
 export function optionalEnv(name: string): string | undefined {
   const value = process.env[name]?.trim();

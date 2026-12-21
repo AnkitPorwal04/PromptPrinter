@@ -22,7 +22,7 @@ describe("Codes der Geräte-Anmeldung", () => {
     expect(hash).toBe(hashDeviceCode(code));
     expect(hash).not.toContain(code);
     expect(hashDeviceCode(code + "x")).not.toBe(hash);
-    // Bekannter Wert (SHA-256 von "abc"): die Hash-Funktion ist wirklich SHA-256.
+    // Known value (SHA-256 of "abc"): the hash function really is SHA-256.
     expect(hashDeviceCode("abc")).toBe("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
   });
 
@@ -51,7 +51,7 @@ describe("Codes der Geräte-Anmeldung", () => {
   it("der Gerätename verliert Steuerzeichen, Zeilenumbrüche und alles über 60 Zeichen", () => {
     expect(cleanClientName(undefined)).toBe("");
     expect(cleanClientName("  pp   cli \n\t auf Laptop ")).toBe("pp cli auf Laptop");
-    // Steuerzeichen, Leserichtung umschalten (U+202E) und unsichtbare Zeichen (U+200B) sind weg.
+    // Control characters, direction switches (U+202E) and invisible characters (U+200B) are gone.
     const messy = String.fromCharCode(97, 0, 98, 0x202e, 99, 0x200b, 100);
     expect(cleanClientName(messy)).toBe("a b c d");
     expect(cleanClientName("x".repeat(100))).toHaveLength(60);

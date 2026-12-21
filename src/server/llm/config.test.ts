@@ -15,10 +15,9 @@ import {
   zaiThinkingParams,
 } from "@/server/llm/config";
 
-// Optionale Umgebungswerte (Betriebs-Audit, Folgesitzung 2026-10-07): ein LEER
-// gesetztes `ZAI_MODEL=` ergab wegen `??` ein leeres Modell statt des Standards, und
-// jede Anfrage ging mit "model": "" an den Anbieter. Leer und nur Leerzeichen zählen
-// wie "nicht gesetzt", dieselbe Linie wie `env.ts` (isBlank) und `llm-failover.ts`.
+// Optional environment values: an EMPTY `ZAI_MODEL=` gave an empty model instead of the default because of `??`, and every
+// request went to the provider with "model": "". Empty and whitespace-only count as "not set", the same line as `env.ts`
+// (isBlank) and `llm-failover.ts`.
 
 afterEach(() => {
   vi.unstubAllEnvs();

@@ -2,10 +2,9 @@ import "server-only";
 
 import { extractStatusCode } from "@/server/llm-retry";
 
-// Typen und Fehlerklassen, die jeder Anbieter-Pfad und jeder Aufrufer teilt.
-// (Teil von src/server/llm/, siehe index.ts)
+// Types and error classes that every provider path and every caller share.
 
-/** `endpoint`: der eigene OpenAI-kompatible Endpunkt des Betreibers (LLM_BASE_URL, llm/config.ts). */
+/** `endpoint`: the operator's own OpenAI-compatible endpoint (LLM_BASE_URL, llm/config.ts). */
 export type LlmConfig = { provider: "zai" | "gemini" | "endpoint"; model: string };
 
 /** Providers a user can bring their own key for (settings → BYOK). */
@@ -24,10 +23,9 @@ export type LlmMessage = {
   role: "user" | "assistant";
   content: string;
   /**
-   * Bilder, die zu dieser Nachricht gehören (Chat-Anhänge). Nur Nutzer-
-   * Nachrichten tragen welche. Jeder Anbieter-Pfad unten übersetzt sie in seine
-   * eigene Form; ein Z.ai-Zug mit Bildern läuft auf dem sehenden Modell
-   * (zaiModelFor), alle anderen Anbieter sind ohnehin multimodal.
+   * Images belonging to this message (chat attachments). Only user messages carry any. Every provider path below translates
+   * them into its own form; a Z.ai turn with images runs on the vision model (zaiModelFor), all other providers are
+   * multimodal anyway.
    */
   images?: AnalysisImage[];
 };
@@ -52,8 +50,8 @@ export class LlmEmptyReplyError extends Error {
 }
 
 /**
- * Der Inhaltsfilter des Anbieters hat die Anfrage abgelehnt oder die Antwort gestoppt (finish.ts). Geht wie jeder
- * Fehler: nichts wird gespeichert oder berechnet. Nie wiederholt und kein Fall für den Ausweich-Anbieter.
+ * The provider's content filter rejected the request or stopped the answer (finish.ts). Goes like any error: nothing is
+ * stored or billed. Never retried and no case for the fallback provider.
  */
 export class LlmBlockedError extends Error {
   constructor(provider: string, reason: string) {
@@ -63,9 +61,8 @@ export class LlmBlockedError extends Error {
 }
 
 /**
- * Der Anbieter meldet in einer Antwort mit Status 200 selbst einen Fehler: ein `error` im Strom oder ein
- * Abschlussgrund, der einen Abbruch nennt. Ein `status` (wenn der Anbieter einen nennt) entscheidet wie bei einer
- * HTTP-Antwort über Wiederholung, Failover und die Meldung an den Nutzer.
+ * The provider itself reports an error in a response with status 200: an `error` in the stream or a finish reason naming an
+ * abort. A `status` (if the provider names one) decides retry, failover and the message to the user, as with an HTTP response.
  */
 export class LlmReportedError extends Error {
   readonly status?: number;
@@ -88,7 +85,7 @@ export class LlmReportedError extends Error {
 export type LlmFailure = "rate_limited" | "auth" | "unavailable" | "empty" | "unknown";
 
 export function classifyLlmFailure(err: unknown): LlmFailure {
-  // Gefiltert heisst für den Nutzer dasselbe wie leer: keine Antwort, anders formuliert klappt es womöglich.
+  // Filtered means the same as empty to the user: no answer; worded differently it may work.
   if (err instanceof LlmEmptyReplyError || err instanceof LlmBlockedError) return "empty";
   const status = extractStatusCode(err);
   if (status === 429) return "rate_limited";
@@ -102,14 +99,13 @@ export function classifyLlmFailure(err: unknown): LlmFailure {
 export type AnalysisImage = { mediaType: string; base64: string };
 
 export type AnalysisResult = LlmResult & {
-  /** Welches Modell tatsächlich geantwortet hat, wird am Brain mitgespeichert. */
+  /** Which model actually answered is stored with the brain. */
   model: string;
 };
 
-// Die Aufrufe der Anbieterfunktionen. Immer EIN Objekt, nie eine Liste von Positionsparametern: Modell, Systemprompt,
-// Text und Key sind alle Strings. Vertauscht kompilierte der Aufruf weiter, und der Key ginge als Prompt an den Anbieter.
+// The calls of the provider functions. Always ONE object, never a list of positional parameters: model, system prompt, text
+// and key are all strings. Swapped, the call would still compile and the key would go to the provider as the prompt.
 
-/** Was jeder Aufruf braucht. */
 type ProviderCall = {
   model: string;
   system: string;
@@ -117,11 +113,11 @@ type ProviderCall = {
   apiKey: string;
 };
 
-/** Eine Chat-Antwort am Stück. */
+/** A chat answer in one piece. */
 export type ProviderChatCall = ProviderCall & { messages: LlmMessage[] };
 
-/** Eine gestreamte Chat-Antwort. `signal` und `onTruncated` wie bei chatCompleteStream (chat.ts). */
+/** A streamed chat answer. `signal` and `onTruncated` as in chatCompleteStream (chat.ts). */
 export type ProviderStreamCall = ProviderChatCall & { signal?: AbortSignal; onTruncated?: () => void };
 
-/** Die Einzelanalyse: ein Textblock, dazu Bilder (ohne Bilder eine leere Liste). */
+/** The single analysis: one block of text, plus images (an empty list without images). */
 export type ProviderAnalyzeCall = ProviderCall & { text: string; images: AnalysisImage[]; signal?: AbortSignal };

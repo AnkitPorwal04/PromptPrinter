@@ -2,46 +2,37 @@ import "server-only";
 
 import { logEvent } from "@/shared/lib/observability";
 
-// Wiederholt einen Modell-Aufruf, wenn er an etwas Vorübergehendem scheitert.
+// Retries a model call when it fails on something transient.
 //
-// ─── Warum es das braucht ──────────────────────────────────────────────────
-// Ein KI-Anbieter ist nicht immer erreichbar: ein Neustart, eine überlastete
-// Region, ein 503 für ein paar Sekunden. Für den Nutzer sieht das wie ein
-// kaputtes Produkt aus, obwohl derselbe Aufruf zwei Sekunden später klappt.
-// Wer die Fehlermeldung wegklickt und erneut sendet, macht von Hand, was hier
-// automatisch passiert. Vor dieser Datei gab es dafür nur die Voreinstellungen
-// der Anbieter-SDKs (Anthropic und OpenAI je 2 Wiederholungen, Gemini bis zu
-// 5), und der Z.ai-Weg per fetch hatte gar keine.
+// ─── Why it is needed ──────────────────────────────────────────────────────
+// An AI provider is not always reachable: a restart, an overloaded region, a 503 for a few seconds. To the user this looks
+// like a broken product, although the same call works two seconds later. Whoever dismisses the error and sends again does
+// by hand what happens automatically here. Before this file there were only the provider SDKs' defaults (Anthropic and
+// OpenAI 2 retries each, Gemini up to 5), and the Z.ai path via fetch had none at all.
 //
-// Die SDK-eigenen Wiederholungen sind in llm.ts abgeschaltet: zwei
-// Schichten, die beide wiederholen, ergäben bis zu 3 x 3 Versuche, und nur
-// diese hier kann dem Nutzer sagen, dass es gerade etwas länger dauert.
+// The SDKs' own retries are switched off in llm.ts: two layers that both retry would give up to 3 x 3 attempts, and only
+// this one can tell the user that it is taking a bit longer.
 //
-// ─── Was wiederholt wird, und was nicht ────────────────────────────────────
-// Wiederholt: Netzwerkabbruch, 408, 429 (Ratenlimit, nicht Guthaben), 500, 502,
-// 503, 504, 520 bis 524 (Cloudflare), 529 (Anthropic "overloaded").
-// Nie wiederholt: alles andere (400, 401, 403, 404, 422: falscher Key oder
-// Anfrage, ein zweiter Versuch ändert nichts), ein leerer Antworttext, ein
-// Zeitlimit (jeder Versuch kostete bis zu eine Minute, das summierte sich über
-// die Laufzeit der Route) und jeder Abbruch durch den Nutzer.
+// ─── What is retried, and what is not ──────────────────────────────────────
+// Retried: network drop, 408, 429 (rate limit, not credit), 500, 502, 503, 504, 520 to 524 (Cloudflare), 529 (Anthropic
+// "overloaded"). Never retried: anything else (400, 401, 403, 404, 422: wrong key or request, a second attempt changes
+// nothing), an empty answer text, a time limit (each attempt cost up to a minute, which added up over the route's runtime)
+// and every abort by the user.
 //
 // ─── Streaming ─────────────────────────────────────────────────────────────
-// Ein Stream wird nur bis zum ERSTEN Textstück wiederholt. Sobald ein Wort beim
-// Nutzer angekommen ist, würde ein neuer Versuch den Text von vorn schreiben
-// und das bereits Gelesene verdoppeln. Danach gilt wie bisher: Fehler gehen
-// weiter, der Browser behält den Teiltext (Audit E-2).
+// A stream is only retried up to the FIRST chunk of text. As soon as a word has reached the user, a new attempt would write
+// the text from the start and double what was already read. After that errors propagate and the browser keeps the partial text.
 //
-// ─── Kosten ────────────────────────────────────────────────────────────────
-// Ein Zug zählt einmal gegen Gratis-Rahmen und Tagesbudget, egal wie viele
-// Versuche er braucht: die Reservierung steht in der Route vor dem Aufruf. Ein
-// Aufruf, der mit 429 oder 5xx scheitert, wird vom Anbieter nicht berechnet.
+// ─── Cost ──────────────────────────────────────────────────────────────────
+// A turn counts once against the free allowance and daily budget, however many attempts it needs: the reservation is in the
+// route before the call. A call that fails with 429 or 5xx is not billed by the provider.
 
 export type RetryPolicy = {
-  /** Versuche insgesamt, der erste eingerechnet. 3 heisst: höchstens 2 Wiederholungen. */
+  /** Attempts in total, the first included. 3 means: at most 2 retries. */
   maxAttempts: number;
-  /** Wartezeit vor der ersten Wiederholung, verdoppelt sich je Versuch. */
+  /** Wait before the first retry, doubling per attempt. */
   baseDelayMs: number;
-  /** Obergrenze für eine einzelne Wartezeit. Auch für Retry-After: wer länger will, wird nicht abgewartet. */
+  /** Upper bound for a single wait. Also for Retry-After: whoever wants longer is not waited for. */
   maxDelayMs: number;
 };
 
@@ -52,7 +43,7 @@ export const DEFAULT_RETRY_POLICY: RetryPolicy = {
 };
 
 export type RetryEvent = {
-  /** Der Versuch, der gerade gescheitert ist (1-basiert). */
+  /** The attempt that just failed (1-based). */
   failedAttempt: number;
   maxAttempts: number;
   delayMs: number;
@@ -62,24 +53,22 @@ export type RetryEvent = {
 
 export type RetryOptions = {
   policy?: Partial<RetryPolicy>;
-  /** Der Abbruch des Nutzers. Wiederholt wird danach nie, und das Warten bricht sofort ab. */
+  /** The user's abort. Never retried afterwards, and the wait ends immediately. */
   signal?: AbortSignal;
-  /** Anbieter für die Logzeile, kein Geheimnis. */
+  /** Provider for the log line, no secret. */
   label?: string;
-  /** Wird vor dem Warten gerufen, damit die Route dem Browser "dauert etwas länger" melden kann. */
+  /** Called before waiting, so the route can tell the browser "this takes a bit longer". */
   onRetry?: (event: RetryEvent) => void;
-  /** Nur für Tests. */
+  /** Tests only. */
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
   random?: () => number;
 };
 
-// ─── Fehler lesen ──────────────────────────────────────────────────────────
+// ─── Reading errors ────────────────────────────────────────────────────────
 
 /**
- * Der HTTP-Status eines Anbieterfehlers. Deckt beide Formen ab, die hier
- * geworfen werden: ein SDK-Fehlerobjekt (Anthropic, OpenAI und Gemini tragen
- * `.status`) und die selbst gebauten Fehler der fetch-Wege, immer im Format
- * "<Anbieter> <Status>: <Detail>".
+ * The HTTP status of a provider error. Covers both forms thrown here: an SDK error object (Anthropic, OpenAI and Gemini
+ * carry `.status`) and the self-built errors of the fetch paths, always in the format "<provider> <status>: <detail>".
  */
 export function extractStatusCode(err: unknown): number | null {
   if (err && typeof err === "object") {
@@ -95,10 +84,8 @@ export function extractStatusCode(err: unknown): number | null {
 }
 
 /**
- * Wie lange der Anbieter um Geduld bittet (Retry-After), in Millisekunden.
- * Kommt entweder als `retryAfterMs` an unseren eigenen Fehlern (llm.ts liest den
- * Header dort) oder als `headers` an einem SDK-Fehler. Der Header ist entweder
- * eine Zahl in Sekunden oder ein Datum.
+ * How long the provider asks for patience (Retry-After), in milliseconds. Arrives either as `retryAfterMs` on our own errors
+ * (llm.ts reads the header there) or as `headers` on an SDK error. The header is either a number of seconds or a date.
  */
 export function extractRetryAfterMs(err: unknown, now: number = Date.now()): number | null {
   if (!err || typeof err !== "object") return null;
@@ -116,7 +103,7 @@ export function extractRetryAfterMs(err: unknown, now: number = Date.now()): num
   return parseRetryAfter(raw, now);
 }
 
-/** "2" sind zwei Sekunden, ein Datum ist der Zeitpunkt. Alles andere zählt als nicht angegeben. */
+/** "2" is two seconds, a date is the point in time. Anything else counts as not given. */
 export function parseRetryAfter(raw: string | null | undefined, now: number = Date.now()): number | null {
   if (!raw) return null;
   const trimmed = raw.trim();
@@ -125,9 +112,8 @@ export function parseRetryAfter(raw: string | null | undefined, now: number = Da
   return Number.isNaN(date) ? null : Math.max(0, date - now);
 }
 
-// Ein 429 ist nicht immer ein "gleich nochmal": ist das Guthaben oder das
-// Kontingent aufgebraucht, hilft Warten nicht, und der Nutzer sollte die
-// Meldung sofort sehen statt erst nach drei Versuchen.
+// A 429 is not always a "try again right away": if credit or quota is used up, waiting does not help, and the user should see
+// the message at once instead of after three attempts.
 const QUOTA_EXHAUSTED =
   /insufficient|balance|billing|recharge|credit|exceeded your current quota|out of (quota|credits)/i;
 
@@ -153,14 +139,10 @@ function hasNetworkCode(err: unknown, depth = 0): boolean {
   return hasNetworkCode(cause, depth + 1);
 }
 
-/**
- * Ist das ein Fehler, der beim nächsten Versuch wahrscheinlich weg ist?
- * Gibt den Grund als kurzen Text zurück (für das Log) oder null.
- */
+/** Is this an error that is probably gone on the next attempt? Returns the reason as short text (for the log) or null. */
 export function transientReason(err: unknown): string | null {
   if (!err) return null;
-  // Der Nutzer hat selbst abgebrochen, oder das Zeitlimit ist abgelaufen:
-  // nichts davon wird mit einem zweiten Versuch besser.
+  // The user aborted, or the time limit ran out: neither gets better with a second attempt.
   if (err instanceof DOMException && (err.name === "AbortError" || err.name === "TimeoutError")) {
     return null;
   }
@@ -175,8 +157,7 @@ export function transientReason(err: unknown): string | null {
     return `http_${status}`;
   }
 
-  // Der Anbieter-SDK-Fehler für eine abgerissene Verbindung (ohne Status).
-  // "APIConnectionTimeoutError" ist ein Zeitlimit und bleibt draussen.
+  // The provider SDK error for a dropped connection (without status). "APIConnectionTimeoutError" is a time limit and stays out.
   const ctorName = (err as { constructor?: { name?: string } }).constructor?.name ?? "";
   if (ctorName === "APIConnectionError") return "network";
 
@@ -188,12 +169,9 @@ export function transientReason(err: unknown): string | null {
 // ─── Warten ────────────────────────────────────────────────────────────────
 
 /**
- * Wartezeit vor dem nächsten Versuch, oder null, wenn aufgegeben werden soll.
- * Verdoppelnd mit "Equal Jitter" (die Hälfte fest, die Hälfte zufällig), damit
- * nicht alle gleichzeitig scheiternden Nutzer im selben Takt wiederkommen.
- * Nennt der Anbieter selbst eine Wartezeit, gilt sie, solange sie unter der
- * Obergrenze liegt: wer 30 Sekunden verlangt, wird nicht abgewartet, sondern
- * bekommt sofort die ehrliche Meldung.
+ * Wait before the next attempt, or null if we should give up. Doubling with "equal jitter" (half fixed, half random), so
+ * not all users failing at the same time come back in step. If the provider names a wait itself, it applies as long as it is
+ * under the upper bound: whoever asks for 30 seconds is not waited for but gets the honest message at once.
  */
 export function nextDelayMs(
   failedAttempt: number,
@@ -227,13 +205,13 @@ function defaultSleep(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
-/** Wie oft der Aufruf insgesamt lief, für das Log der Route. */
+/** How often the call ran in total, for the route's log. */
 function tagAttempts(err: unknown, attempts: number): void {
   if (err && typeof err === "object") {
     try {
       Object.defineProperty(err, "llmAttempts", { value: attempts, configurable: true });
     } catch {
-      // Eingefrorenes Objekt, das Log kommt dann eben ohne die Zahl aus.
+      // Frozen object: the log then simply goes without the number.
     }
   }
 }
@@ -243,7 +221,7 @@ export function attemptsOf(err: unknown): number | undefined {
   return typeof value === "number" ? value : undefined;
 }
 
-/** Eine Entscheidung nach einem gescheiterten Versuch: warten (und melden) oder aufgeben. */
+/** A decision after a failed attempt: wait (and report) or give up. */
 function decide(err: unknown, failedAttempt: number, opts: RetryOptions): number | null {
   if (opts.signal?.aborted) return null;
   const reason = transientReason(err);
@@ -264,9 +242,9 @@ function decide(err: unknown, failedAttempt: number, opts: RetryOptions): number
   return delayMs;
 }
 
-// ─── Die zwei Hüllen ───────────────────────────────────────────────────────
+// ─── The two wrappers ──────────────────────────────────────────────────────
 
-/** Für einen Aufruf, der eine fertige Antwort liefert (Schlüsseltest, Projekt-Analyse). */
+/** For a call that returns a finished answer (key test, project analysis). */
 export async function withRetry<T>(fn: () => Promise<T>, opts: RetryOptions = {}): Promise<T> {
   const sleep = opts.sleep ?? defaultSleep;
   for (let attempt = 1; ; attempt++) {
@@ -283,10 +261,7 @@ export async function withRetry<T>(fn: () => Promise<T>, opts: RetryOptions = {}
   }
 }
 
-/**
- * Für einen Stream von Textstücken. Wiederholt nur, solange noch kein Stück
- * geliefert wurde (siehe oben, "Streaming").
- */
+/** For a stream of text chunks. Only retries while no chunk has been delivered yet (see "Streaming" above). */
 export async function* retryStream(
   start: () => AsyncGenerator<string>,
   opts: RetryOptions = {}

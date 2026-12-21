@@ -32,13 +32,11 @@ export async function createClient() {
 }
 
 /**
- * Der Client für eine Anfrage, die auch von der Kommandozeile kommen darf (Anmeldung per Geräte-Code,
- * `api/cli/*`). Trägt sie `Authorization: Bearer`, gewinnt der Kopf: der Client bekommt genau dieses
- * Token, liest keine Cookies und setzt keine (eine Kommandozeile hat keine, und ein Cookie des Browsers
- * darf ein ungültiges Token nicht retten). Sonst ist es `createClient()`. Die Prüfung bleibt
- * `auth.getUser()` beim Auth-Server: nur so ist ein gelöschtes Konto sofort draußen, das JWT allein
- * wäre bis zu seinem Ablauf gültig. Welche Routen diesen Weg nutzen dürfen, hält
- * tests/guards/bearer-routes.test.ts fest.
+ * The client for a request that may also come from the command line (sign-in by device code, `api/cli/*`). If it carries
+ * `Authorization: Bearer`, the header wins: the client gets exactly that token, reads no cookies and sets none (a command line has
+ * none, and a browser cookie must not rescue an invalid token). Otherwise it is `createClient()`. The check stays
+ * `auth.getUser()` at the auth server: only so is a deleted account out at once, the JWT alone would be valid until it expires.
+ * Which routes may use this path is pinned by tests/guards/bearer-routes.test.ts.
  */
 export async function createClientForRequest(req: Request) {
   const token = bearerToken(req);

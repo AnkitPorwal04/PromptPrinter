@@ -4,10 +4,10 @@ import { randomBytes } from "node:crypto";
 import { createAdminClient } from "@/server/supabase/admin";
 import { orThrow } from "@/server/supabase/query";
 
-// Einen gespeicherten Prompt per Link teilen (Tabelle prompt_shares, Migration 0057). Das Token ist 24 Zufallsbytes in
-// base64url, 32 Zeichen, so wie es die Prüfung in der Datenbank verlangt. Geschrieben und gelesen wird nur hier, mit
-// der Service-Role: die öffentliche Seite /shared/<token> hat keine Sitzung, und `anon` hat keine Rechte auf der
-// Tabelle. Sie bekommt nur Titel und Text, nie etwas über die Person dahinter.
+// Sharing a saved prompt by link (table prompt_shares, migration 0057). The token is 24 random bytes in base64url, 32
+// characters, as the database check requires. It is written and read only here, with the service role: the public page
+// /shared/<token> has no session, and `anon` has no rights on the table. It only gets title and text, never anything about
+// the person behind it.
 
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{32}$/;
 
@@ -15,14 +15,14 @@ export function newShareToken(): string {
   return randomBytes(24).toString("base64url");
 }
 
-/** Nur was wie ein Token aussieht, geht überhaupt an die Datenbank. */
+/** Only what looks like a token reaches the database at all. */
 export function isShareToken(value: string): boolean {
   return TOKEN_PATTERN.test(value);
 }
 
 export type SharedPrompt = { title: string; content: string; sharedAt: string };
 
-/** Titel und Text des geteilten Prompts, oder null (kein Token dieser Form, widerrufen, gelöscht). */
+/** Title and text of the shared prompt, or null (no token of this form, revoked, deleted). */
 export async function loadSharedPrompt(token: string): Promise<SharedPrompt | null> {
   if (!isShareToken(token)) return null;
   const { data } = orThrow(
@@ -42,7 +42,7 @@ export async function loadSharedPrompt(token: string): Promise<SharedPrompt | nu
   };
 }
 
-/** Das Token einer Freigabe des Kontos für diesen Prompt, oder null. */
+/** The token of a share of the account for this prompt, or null. */
 export async function shareTokenFor(userId: string, promptId: string): Promise<string | null> {
   const { data } = orThrow(
     await createAdminClient()
@@ -57,8 +57,8 @@ export async function shareTokenFor(userId: string, promptId: string): Promise<s
 }
 
 /**
- * Gibt den Prompt frei und liefert das Token (`created`: neu angelegt); ist er schon freigegeben, dasselbe Token. Der
- * zusammengesetzte Fremdschlüssel in der Datenbank lässt nur den Eigentümer des Prompts zu.
+ * Shares the prompt and returns the token (`created`: newly made); if it is already shared, the same token. The composite
+ * foreign key in the database only lets the prompt's owner through.
  */
 export async function createShare(userId: string, promptId: string): Promise<{ token: string; created: boolean }> {
   const existing = await shareTokenFor(userId, promptId);
@@ -68,7 +68,7 @@ export async function createShare(userId: string, promptId: string): Promise<{ t
     .from("prompt_shares")
     .insert({ token, prompt_id: promptId, user_id: userId });
   if (error) {
-    // Zwei Klicks gleichzeitig: der zweite trifft auf die Eindeutigkeit von prompt_id und nimmt das Token des ersten.
+    // Two clicks at the same time: the second hits the uniqueness of prompt_id and takes the first one's token.
     if (error.code === "23505") {
       const raced = await shareTokenFor(userId, promptId);
       if (raced) return { token: raced, created: false };
@@ -78,7 +78,7 @@ export async function createShare(userId: string, promptId: string): Promise<{ t
   return { token, created: true };
 }
 
-/** Widerruft die Freigabe; der Link führt danach ins Leere. Gibt zurück, ob es eine gab. */
+/** Revokes the share; the link leads nowhere afterwards. Returns whether there was one. */
 export async function revokeShare(userId: string, promptId: string): Promise<boolean> {
   const { data, error } = await createAdminClient()
     .from("prompt_shares")

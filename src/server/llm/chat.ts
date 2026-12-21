@@ -24,14 +24,14 @@ import { zaiCompleteStream } from "@/server/llm/zai";
 import { streamDeadlines, turnDeadline } from "@/server/llm/http";
 
 /**
- * Die Ströme der SDKs (Anthropic, OpenAI, Gemini, ob per eigenem Key oder auf dem Server-Key) bekommen dieselben Fristen
- * wie Z.ai und Custom: erstes Stück und Leerlauf (streamDeadlines), dazu die Gesamtfrist des Zugs (turnDeadline). Sonst
- * hinge ein Anbieter, der nichts mehr schickt, bis Vercel abbricht, und kein catch gäbe die Reservierungen zurück. Die
- * Frist bis zum ersten Stück ist grosszügig, denkende Modelle schweigen anfangs länger.
+ * The SDK streams (Anthropic, OpenAI, Gemini, whether with own key or on the server key) get the same deadlines as Z.ai and
+ * custom: first chunk and idle (streamDeadlines), plus the turn's total deadline (turnDeadline). Otherwise a provider that
+ * sends nothing any more would hang until Vercel aborts, and no catch would return the reservations. The deadline for the
+ * first chunk is generous; thinking models are silent longer at first.
  *
- * Ein Abbruch kommt immer mit dem Grund des Signals an (TimeoutError der Frist, AbortError des Nutzers), nicht mit dem,
- * was der SDK daraus macht: Gemini wirft einen AbortError, Anthropic und OpenAI beenden den Strom sogar ohne Fehler, und
- * der halbe Text gälte als fertige Antwort.
+ * An abort always arrives with the signal's reason (TimeoutError of the deadline, AbortError of the user), not with what the
+ * SDK makes of it: Gemini throws an AbortError, Anthropic and OpenAI even end the stream without an error, and half the text
+ * would count as a finished answer.
  */
 export const SDK_FIRST_CHUNK_TIMEOUT_MS = 90_000;
 
@@ -55,18 +55,14 @@ async function* withDeadlines(
   }
 }
 
-// Chat-Aufrufe: die Auswahl des Anbieters für eine Antwort, mit Wiederholung und Failover.
-// (Teil von src/server/llm/, siehe index.ts)
 
 /**
- * One completion on a user's own BYOK account (`override`): the server's configured provider
- * never enters the picture, so this works even with no server key at all. Throws on transport
- * errors, non-2xx responses and empty replies. The only caller is /api/settings/api-key's "test
- * this key" call, which surfaces the error message as-is (deliberately the one place raw
- * provider text stays user-visible, see that route's own comment). Ein Zug ohne eigenen Key
- * läuft immer als Strom (chatCompleteStream), deshalb gibt es hier keinen Server-Pfad;
- * /api/chat nimmt classifyLlmFailure, um aus einem Fehler eine deutsche, nichts verratende
- * Meldung zu machen (QA finding U-4).
+ * One completion on a user's own BYOK account (`override`): the server's configured provider never enters the picture, so
+ * this works even with no server key at all. Throws on transport errors, non-2xx responses and empty replies. The only
+ * caller is /api/settings/api-key's "test this key" call, which surfaces the error message as-is (deliberately the one place
+ * raw provider text stays user-visible, see that route's own comment). A turn without an own key always runs as a stream
+ * (chatCompleteStream), so there is no server path here; /api/chat uses classifyLlmFailure to turn an error into a message
+ * that reveals nothing.
  */
 export async function chatComplete(opts: {
   system: string;
@@ -104,29 +100,21 @@ async function chatCompleteOnce(opts: {
 }
 
 /**
- * Same dispatch as chatComplete, but yields text deltas as they arrive
- * instead of waiting for the full reply, /api/chat consumes this to stream
- * the reply to the client turn by turn instead of the client waiting on one
- * opaque round trip. Only used by the chat route: the settings BYOK
- * "test this key" call and anything else that just needs the final text
- * keeps using chatComplete.
+ * Same dispatch as chatComplete, but yields text deltas as they arrive instead of waiting for the full reply; /api/chat
+ * consumes this to stream the reply to the client turn by turn. Only used by the chat route: the settings BYOK "test this
+ * key" call and anything else that just needs the final text keeps using chatComplete.
  *
- * Doesn't itself throw LlmEmptyReplyError, an empty stream (the generator
- * completing having yielded nothing) is indistinguishable from "the model
- * legitimately said nothing" until the caller has seen the whole thing, so
- * detecting that is left to the caller (checking the accumulated text once
- * the generator completes), same as every provider function below already
- * does for its own non-streaming counterpart.
+ * Doesn't itself throw LlmEmptyReplyError: an empty stream (the generator completing having yielded nothing) is
+ * indistinguishable from "the model legitimately said nothing" until the caller has seen the whole thing, so detecting that
+ * is left to the caller (checking the accumulated text once the generator completes), same as every provider function below
+ * already does for its own non-streaming counterpart.
  *
- * `signal`, when given, is threaded into whichever provider call actually
- * runs (all three SDKs plus plain fetch accept an AbortSignal), so a user
- * stopping generation client-side stops the upstream provider call too, not
- * just the delivery to the browser, /api/chat passes its own Request's
- * signal straight through.
+ * `signal`, when given, is threaded into whichever provider call actually runs (all three SDKs plus plain fetch accept an
+ * AbortSignal), so a user stopping generation client-side stops the upstream provider call too, not just the delivery to the
+ * browser; /api/chat passes its own Request's signal straight through.
  *
- * Ein Zug hat eine einzige Gesamtfrist (turnDeadline in http.ts): sie gilt
- * für alle Versuche, die Wartezeiten dazwischen und den Ausweich-Anbieter,
- * damit nichts davon maxDuration der Route erreicht.
+ * A turn has a single total deadline (turnDeadline in http.ts): it covers all attempts, the waits in between and the
+ * fallback provider, so none of it reaches the route's maxDuration.
  */
 export async function* chatCompleteStream(opts: {
   system: string;
@@ -135,26 +123,23 @@ export async function* chatCompleteStream(opts: {
   override?: LlmOverride;
   signal?: AbortSignal;
   /**
-   * Wird gerufen, wenn ein Versuch an etwas Vorübergehendem gescheitert ist
-   * und gleich ein weiterer folgt (siehe llm-retry.ts). Die Chat-Route meldet
-   * daraufhin dem Browser, dass es etwas länger dauert.
+   * Called when an attempt failed on something transient and another follows right away (see llm-retry.ts). The chat route
+   * then tells the browser that it is taking a bit longer.
    */
   onRetry?: (event: RetryEvent) => void;
   /**
-   * Wird gerufen, bevor ein Server-Anbieter gefragt wird, wenn ein Failover
-   * moeglich ist (llm-failover.ts). Die Route erfaehrt so, auf welchem Anbieter
-   * der Zug wirklich lief, fuer das Log. Nie bei einem BYOK-Aufruf.
+   * Called before a server provider is asked, when a failover is possible (llm-failover.ts). The route learns which provider the
+   * turn really ran on, for the log. Never for a BYOK call.
    */
   onProvider?: (provider: ServerProvider) => void;
   /**
-   * Wann die Anfrage an die Route begann (Date.now()): die Gesamtfrist zählt
-   * dann nur noch, was bis zur Obergrenze übrig ist. Ohne Angabe jetzt.
+   * When the request began at the route (Date.now()): the total deadline then only counts what is left up to the upper bound.
+   * Without it, now.
    */
   requestStartedAt?: number;
   /**
-   * Wird am Ende eines Stroms gerufen, dessen Antwort nicht zu Ende ist: an
-   * der Ausgabegrenze abgeschnitten oder ohne Abschluss des Anbieters beendet
-   * (finish.ts). Ein Inhaltsfilter oder ein gemeldeter Fehler wirft.
+   * Called at the end of a stream whose answer is incomplete: cut off at the output limit or ended without a finish from the
+   * provider (finish.ts). A content filter or a reported error throws.
    */
   onTruncated?: () => void;
 }): AsyncGenerator<string> {
@@ -192,7 +177,7 @@ async function* chatCompleteStreamOnce(opts: {
   serverProvider?: ServerProvider;
   onTruncated?: () => void;
 }): AsyncGenerator<string> {
-  // Was jeder Weg bekommt. Modell, Key und Signal nennt jeder Aufruf selbst.
+  // What every path gets. Model, key and signal are named by each call itself.
   const request = {
     system: opts.system,
     messages: opts.messages,

@@ -7,7 +7,7 @@ import {
   MAX_TRANSCRIPT_MESSAGES,
 } from "@/shared/lib/chat-limits";
 
-// Bounded JSON body reading for the API routes (Security-Audit finding H-3).
+// Bounded JSON body reading for the API routes.
 //
 // Next.js App Router route handlers have NO default body size limit — the old
 // `api.bodyParser.sizeLimit` was a Pages Router option and does not apply here.

@@ -22,7 +22,7 @@ function req(cookie?: string) {
 }
 
 describe("requestT", () => {
-  // Die Website ist englisch, neue Besucher sehen die App auf Englisch (30.11.2026).
+  // The website is English, new visitors see the app in English.
   it("falls back to English without a cookie", () => {
     expect(requestT(req()).locale).toBe("en");
     expect(requestT(req()).t).toBe(en);
@@ -80,8 +80,8 @@ describe("messagesFor", () => {
   });
 });
 
-// Englisch ist der Standard für alle, die keine Sprache gewählt haben. Konten aus der Zeit, als die App deutsch
-// startete, behalten Deutsch, statt nach dem Umstieg plötzlich Englisch zu sehen. Eine gewählte Sprache geht vor.
+// English is the default for everyone who has not chosen a language. Accounts from when the app started in German keep
+// German instead of suddenly seeing English after the switch. A chosen language takes precedence.
 describe("defaultLocaleFor", () => {
   it("gives accounts from before the switch German and newer ones English", () => {
     expect(ENGLISH_DEFAULT_SINCE).toBe("2026-12-01T00:00:00Z");

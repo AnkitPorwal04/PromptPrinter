@@ -10,16 +10,13 @@ import {
   type LlmMessage,
 } from "@/server/llm";
 
-// Charakterisierungstests (Betriebs-Audit M7, Teil 2): halten die Anfrageform jedes
-// Anbieters fest, BEVOR llm.ts in ein Verzeichnis zerlegt wird. Sie rufen nur die
-// öffentliche Fläche von "@/server/llm" und ersetzen die drei SDKs sowie fetch, so
-// dass sie vor und nach dem Schnitt dasselbe prüfen: Modell, Systemprompt, Bilder,
-// Token-Grenze, Abbruch-Signal, Wiederholungs-Einstellung der SDKs, Textgewinnung,
-// Verbrauchsangaben und die Fehlerklassen.
+// Characterisation tests: pin down each provider's request shape BEFORE llm.ts is split into a directory. They only call the
+// public surface of "@/server/llm" and replace the three SDKs and fetch, so they check the same before and after the cut:
+// model, system prompt, images, token limit, abort signal, the SDKs' retry setting, text extraction, usage figures and the
+// error classes.
 //
-// Was hier bewusst "komisch" aussieht, ist festgehalten, nicht gutgeheißen: die
-// Reihenfolge von Text und Bild unterscheidet sich zwischen Chat und Analyse
-// (Anthropic). Ein Schnitt darf daran nichts ändern.
+// What looks deliberately "odd" here is recorded, not endorsed: the order of text and image differs between chat and
+// analysis (Anthropic). A cut must not change that.
 
 const sdk = vi.hoisted(() => ({
   anthropicCtor: vi.fn(),
@@ -59,7 +56,7 @@ vi.mock("@google/genai", () => ({
   },
 }));
 
-// Der Custom-Slot prüft seine Adresse gegen SSRF (DNS-Auflösung): hier eine öffentliche.
+// The custom slot checks its address against SSRF (DNS resolution): a public one here.
 vi.mock("node:dns", () => ({
   promises: { lookup: async () => [{ address: "93.184.216.34", family: 4 }] },
 }));
@@ -95,13 +92,12 @@ async function collect(gen: AsyncGenerator<string>): Promise<string[]> {
 }
 const sdkError = (status: number, message = "sdk error") => Object.assign(new Error(message), { status });
 
-// ─── Öffentliche Fläche ──────────────────────────────────────────────────────
+// ─── Public surface ──────────────────────────────────────────────────────────
 
 describe('öffentliche Fläche von "@/server/llm"', () => {
   it("exportiert genau diese Werte (Typen prüft der Compiler über die Aufrufer)", () => {
-    // Ein Schnitt in mehrere Dateien darf nichts hinzufügen oder verlieren: die
-    // Aufrufer (Chat-Route, Einstellungen, Projekt-Gedächtnis, Tests) hängen an
-    // genau dieser Liste.
+    // A split into several files must neither add nor lose anything: the callers (chat route, settings, project memory, tests)
+    // depend on exactly this list.
     expect(Object.keys(llm).sort()).toEqual([
       "LlmEmptyReplyError",
       "ZAI_FIRST_CHUNK_TIMEOUT_MS",
@@ -119,7 +115,7 @@ describe('öffentliche Fläche von "@/server/llm"', () => {
   });
 });
 
-// ─── Anthropic (nur BYOK) ───────────────────────────────────────────────────
+// ─── Anthropic (BYOK only) ──────────────────────────────────────────────────
 
 describe("Anthropic (BYOK)", () => {
   const override = { provider: "anthropic" as const, apiKey: "ak-test" };
@@ -138,7 +134,7 @@ describe("Anthropic (BYOK)", () => {
 
     expect(sdk.anthropicCtor).toHaveBeenCalledWith({ apiKey: "ak-test", maxRetries: 0 });
     expect(sdk.anthropicCreate).toHaveBeenCalledTimes(1);
-    // Genau EIN Argument: ohne Abbruch-Signal im Einzelaufruf.
+    // Exactly ONE argument: no abort signal in the single call.
     expect(sdk.anthropicCreate.mock.calls[0]).toEqual([
       {
         model: "claude-sonnet-5",
@@ -157,7 +153,7 @@ describe("Anthropic (BYOK)", () => {
         ],
       },
     ]);
-    // Nur Textblöcke, zusammengesetzt und getrimmt; Verbrauch umbenannt.
+    // Only text blocks, joined and trimmed; usage renamed.
     expect(result).toEqual({ text: "Hallo Welt", usage: { inputTokens: 11, outputTokens: 7 } });
   });
 
@@ -197,7 +193,7 @@ describe("Anthropic (BYOK)", () => {
     const [body, options] = sdk.anthropicCreate.mock.calls[0];
     expect(body).toMatchObject({ model: "claude-sonnet-5", max_tokens: 6144, stream: true });
     expect(body.system).toEqual([{ type: "text", text: "SYS", cache_control: { type: "ephemeral" } }]);
-    // Mit den Fristen verbunden (server/llm/chat.ts, withDeadlines): der Abbruch des Aufrufers schlägt durch.
+    // Joined with the deadlines (server/llm/chat.ts, withDeadlines): the caller's abort comes through.
     expect(options.signal).toBeInstanceOf(AbortSignal);
     controller.abort();
     expect(options.signal.aborted).toBe(true);
@@ -207,7 +203,7 @@ describe("Anthropic (BYOK)", () => {
   it("chatCompleteStream ohne Signal reicht trotzdem ein Optionsobjekt durch", async () => {
     sdk.anthropicCreate.mockResolvedValue(events([]));
     await collect(chatCompleteStream({ system: "S", messages: history, override }));
-    // Ohne eigenes Signal trägt der Aufruf das der Fristen.
+    // Without its own signal the call carries the deadlines' one.
     expect(sdk.anthropicCreate.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
   });
 
@@ -254,7 +250,7 @@ describe("Anthropic (BYOK)", () => {
   });
 });
 
-// ─── OpenAI (nur BYOK) ──────────────────────────────────────────────────────
+// ─── OpenAI (BYOK only) ─────────────────────────────────────────────────────
 
 describe("OpenAI (BYOK)", () => {
   const override = { provider: "openai" as const, apiKey: "ok-test" };
@@ -318,7 +314,7 @@ describe("OpenAI (BYOK)", () => {
     const [body, options] = sdk.openaiCreate.mock.calls[0];
     expect(body).toMatchObject({ model: "gpt-5.1", max_completion_tokens: 6144, stream: true });
     expect(body.messages[0]).toEqual({ role: "system", content: "SYS" });
-    // Mit den Fristen verbunden (server/llm/chat.ts, withDeadlines): der Abbruch des Aufrufers schlägt durch.
+    // Joined with the deadlines (server/llm/chat.ts, withDeadlines): the caller's abort comes through.
     expect(options.signal).toBeInstanceOf(AbortSignal);
     controller.abort();
     expect(options.signal.aborted).toBe(true);
@@ -362,11 +358,11 @@ describe("OpenAI (BYOK)", () => {
   });
 });
 
-// ─── Gemini (Server-Zweitanbieter und BYOK) ─────────────────────────────────
+// ─── Gemini (server second provider and BYOK) ───────────────────────────────
 
 describe("Gemini", () => {
   const override = { provider: "gemini" as const, apiKey: "gk-test" };
-  // Feste API-Version (ohne Angabe nähme der SDK `v1`) und keine Wiederholung im SDK.
+  // Fixed API version (without one the SDK would take `v1`) and no retry in the SDK.
   const GEMINI_OPTIONS = { apiVersion: "v1beta", httpOptions: { retryOptions: { attempts: 1 } } };
 
   it("BYOK chatComplete: Rollen model/user, Bilder als inlineData, Systemanweisung, Token-Grenze", async () => {
@@ -415,7 +411,7 @@ describe("Gemini", () => {
     expect(body.model).toBe("gemini-3.5-flash");
     const { abortSignal, ...config } = body.config;
     expect(config).toEqual({ systemInstruction: "SYS", maxOutputTokens: 6144 });
-    // Mit den Fristen verbunden (server/llm/chat.ts, withDeadlines): der Abbruch des Aufrufers schlägt durch.
+    // Joined with the deadlines (server/llm/chat.ts, withDeadlines): the caller's abort comes through.
     expect(abortSignal).toBeInstanceOf(AbortSignal);
     controller.abort();
     expect(abortSignal.aborted).toBe(true);
@@ -492,7 +488,7 @@ describe("Gemini", () => {
   });
 });
 
-// ─── Analyse über fetch (Z.ai und Custom-Slot teilen sich den Weg) ───────────
+// ─── Analysis via fetch (Z.ai and the custom slot share the path) ────────────
 
 describe("analyzeComplete über fetch", () => {
   const OK = JSON.stringify({
@@ -574,7 +570,7 @@ describe("analyzeComplete über fetch", () => {
     expect(models).toEqual(["glm-text-x", "glm-vision-x"]);
   });
 
-  // Folgesitzung 2026-10-07: ein leer gesetztes `ZAI_MODEL=` ging als "model": "" an Z.ai.
+  // An empty `ZAI_MODEL=` used to go to Z.ai as "model": "".
   it("Z.ai: leer gesetzte ZAI_MODEL und ZAI_VISION_MODEL ergeben die Standardmodelle, nie ein leeres", async () => {
     vi.stubEnv("ZAI_API_KEY", "zk");
     vi.stubEnv("ZAI_MODEL", "");
@@ -600,8 +596,8 @@ describe("analyzeComplete über fetch", () => {
     expect(init.headers).toEqual({ authorization: "Bearer zk", "content-type": "application/json" });
   });
 
-  // Der Host entscheidet, nicht der Modellname: auch ein GLM-Modell hinter einem anderen Server (OpenRouter, vLLM)
-  // bekommt keine Felder von Z.ai, ein Endpunkt, der unbekannte Felder ablehnt, liesse sonst nur die Analyse scheitern.
+  // The host decides, not the model name: even a GLM model behind another server (OpenRouter, vLLM) gets no Z.ai fields; an
+  // endpoint that rejects unknown fields would otherwise only make the analysis fail.
   it.each(["mein-modell", "glm-4.5-air", "glm-5.3"])(
     "Custom-Slot: eigene Adresse und eigenes Modell (%s), ohne die Felder von Z.ai",
     async (model) => {
@@ -694,7 +690,7 @@ describe("analyzeComplete über fetch", () => {
   });
 });
 
-// ─── Z.ai: Token-Grenze und Standardwerte des Chats ──────────────────────────
+// ─── Z.ai: token limit and chat defaults ─────────────────────────────────────
 
 describe("Standardwerte des Chats", () => {
   it("ohne eigene Grenze gehen 6144 Token an Z.ai, eigene Grenzen werden durchgereicht", async () => {
@@ -710,8 +706,8 @@ describe("Standardwerte des Chats", () => {
   });
 });
 
-// Die Modelle der Nutzer-Keys (BYOK) sind per Umgebung überschreibbar (config.ts, #216): wird ein
-// Modell abgeschaltet, genügt eine Konfigurationsänderung. Ohne Variable gilt der Standard.
+// The models of the user keys (BYOK) can be overridden through the environment (config.ts, #216): if a model is switched
+// off, a configuration change is enough. Without the variable the default applies.
 describe("Modellnamen der Nutzer-Keys aus der Umgebung", () => {
   const one: LlmMessage[] = [{ role: "user", content: "x" }];
 

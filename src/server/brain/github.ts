@@ -5,47 +5,37 @@ import { readCappedText } from "@/server/llm/http";
 import { logEvent, logWarning } from "@/shared/lib/observability";
 import { selectSignalFiles, summarizeTree } from "@/server/brain/github-select";
 
-// GitHub-Import für das Projekt-Gedächtnis.
+// GitHub import for the project memory.
 //
-// ─── Warum hier kein SSRF-Risiko entsteht ──────────────────────────────────
-// Der Nutzer gibt eine Repo-URL an, und der Server holt daraufhin Daten. Das
-// ist exakt die Form, in der die App schon einmal eine echte SSRF-Lücke hatte
-// (Kritik-Pass S-1, BYOK-Custom-Provider: `z.string().url()`, und der Server
-// fetchte, was da stand). Deshalb ist der Ansatz hier ein anderer:
+// ─── Why there is no SSRF risk here ────────────────────────────────────────
+// The user gives a repo URL and the server then fetches data. That is exactly the shape in which the app once had a real
+// SSRF hole (BYOK custom provider: `z.string().url()`, and the server fetched whatever was there). So the approach here is
+// different:
 //
-//   Die eingegebene URL wird NIE gefetcht. Aus ihr werden nur `owner` und
-//   `repo` extrahiert, beide gegen GitHubs eigenes Namensalphabet validiert,
-//   und danach werden ausschliesslich URLs aufgerufen, die dieses Modul aus
-//   zwei fest verdrahteten Hosts selbst zusammensetzt.
+//   The entered URL is NEVER fetched. Only `owner` and `repo` are extracted from it, both validated against GitHub's own
+//   name alphabet, and afterwards only URLs are called that this module assembles itself from two hard-wired hosts.
 //
-// Damit gibt es keinen Eingabewert, der das Ziel des Requests bestimmen
-// könnte — kein `169.254.169.254`, kein `localhost`, kein Redirect-Trick.
-// assertPublicHttpsUrl() (url-safety.ts) ist hier folgerichtig NICHT nötig:
-// die Funktion existiert für den Fall, dass ein Host aus Nutzereingabe
-// stammt, und genau das ist hier konstruktiv ausgeschlossen.
+// So no input value can determine the target of the request: no `169.254.169.254`, no `localhost`, no redirect trick.
+// assertPublicHttpsUrl() (url-safety.ts) is consequently NOT needed here: that function exists for a host that comes from
+// user input, and that is ruled out by construction.
 //
-// ─── Warum zwei Hosts ──────────────────────────────────────────────────────
-// api.github.com ist unauthentifiziert auf 60 Requests/Stunde PRO IP
-// gedeckelt — auf einer geteilten Server-IP wäre das nach ein paar Analysen
-// aufgebraucht. Deshalb laufen nur die zwei Requests darüber, die es müssen
-// (Metadaten + Dateibaum), und die eigentlichen Dateiinhalte kommen von
-// raw.githubusercontent.com, das nicht gegen dieses Kontingent zählt. Aus
-// „14 Requests pro Analyse" werden so 2. Mit gesetztem GITHUB_TOKEN sind es
-// 5000/h, dann ist das ohnehin kein Thema mehr.
+// ─── Why two hosts ─────────────────────────────────────────────────────────
+// api.github.com is capped at 60 requests/hour PER IP when unauthenticated; on a shared server IP that is used up after a
+// few analyses. So only the two requests that must go through it do (metadata + file tree), and the actual file contents
+// come from raw.githubusercontent.com, which does not count against this quota. "14 requests per analysis" becomes 2. With
+// GITHUB_TOKEN set it is 5000/h, and then it is no issue anyway.
 
 const API_HOST = "https://api.github.com";
 const RAW_HOST = "https://raw.githubusercontent.com";
 
 /**
- * GitHubs eigenes Namensalphabet.
+ * GitHub's own name alphabet.
  *
- * Benutzer- und Organisationsnamen dürfen bei GitHub ausschliesslich
- * Buchstaben, Ziffern und Bindestriche enthalten — insbesondere KEINE Punkte.
- * Das ist hier nicht nur Kosmetik, sondern die Prüfung, an der die Kurzform
- * `owner/repo` von einem fremden Host wie `evil.com/owner/repo` unterschieden
- * wird: Letzteres scheitert am Punkt im Owner-Segment.
+ * User and organisation names on GitHub may only contain letters, digits and hyphens, in particular NO dots. That is not
+ * cosmetic here but the check that tells the short form `owner/repo` from a foreign host like `evil.com/owner/repo`: the
+ * latter fails on the dot in the owner segment.
  *
- * Repo-Namen dürfen zusätzlich Punkt und Unterstrich führen.
+ * Repo names may additionally contain dots and underscores.
  */
 const OWNER_PATTERN = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/;
 const REPO_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
@@ -53,14 +43,11 @@ const REPO_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
 export type GithubRepoRef = {
   owner: string;
   repo: string;
-  /** Kanonisch neu zusammengesetzt, nie die Roheingabe. */
+  /** Canonically reassembled, never the raw input. */
   url: string;
 };
 
-/**
- * Warum ein Import fehlschlug — als stabiler Code, nie als Provider-Text
- * (Security-Audit M-1). Die UI übersetzt ihn selbst.
- */
+/** Why an import failed, as a stable code, never as provider text. The UI translates it itself. */
 export type GithubErrorCode =
   | "repo_invalid_url"
   | "repo_not_found"
@@ -76,44 +63,39 @@ export class GithubImportError extends Error {
 }
 
 /**
- * Zieht owner/repo aus allem, was ein Mensch als „mein Repo" hinschreibt.
+ * Pulls owner/repo out of whatever a person writes down as "my repo".
  *
- * Akzeptiert die Web-URL (auch mit /tree/main/... dahinter), die .git-Form,
- * die SSH-Form und die blosse `owner/repo`-Kurzform. Gibt `null` zurück,
- * sobald irgendetwas nicht passt — es gibt bewusst keinen „na gut, versuchen
- * wir's"-Pfad, denn das Ergebnis dieser Funktion bestimmt, welche URL der
- * Server gleich aufruft.
+ * Accepts the web URL (also with /tree/main/... behind it), the .git form, the SSH form and the bare `owner/repo` short
+ * form. Returns `null` as soon as anything does not fit; there is deliberately no "oh well, let's try" path, because this
+ * function's result decides which URL the server calls next.
  */
 export function parseGithubRepoUrl(raw: string): GithubRepoRef | null {
   const input = raw.trim();
   if (!input || input.length > 300) return null;
 
-  // Schema + Host abschneiden, aber NUR wenn der Host wirklich github.com
-  // ist. Bleibt danach ein Schema stehen, war es ein anderer Host
-  // (`https://evil.com/owner/repo`) — dann wird abgelehnt statt geraten.
+  // Strip scheme + host, but ONLY if the host really is github.com. If a scheme remains afterwards, it was another host
+  // (`https://evil.com/owner/repo`): reject instead of guessing.
   const ssh = input.match(/^git@github\.com:(.+)$/i);
   let path = ssh ? ssh[1] : input.replace(/^(https?:\/\/)?(www\.)?github\.com\//i, "");
   if (/^[a-z][a-z0-9+.-]*:/i.test(path)) return null;
 
-  // Query und Fragment abschneiden, bevor gesplittet wird: GitHubs eigene UI
-  // hängt regelmässig `?tab=readme-ov-file` oder `#readme` an, und wer die
-  // Adresszeile kopiert, bringt das mit. Für owner/repo trägt es nichts bei.
+  // Strip query and fragment before splitting: GitHub's own UI regularly appends `?tab=readme-ov-file` or `#readme`, and
+  // whoever copies the address bar brings that along. It adds nothing for owner/repo.
   path = path.split("#")[0].split("?")[0];
   path = path.replace(/^\/+/, "").replace(/\.git$/i, "");
 
   const segments = path.split("/").filter((s) => s.length > 0);
   if (segments.length < 2) return null;
 
-  // Alles hinter owner/repo (z. B. /tree/main/src) wird verworfen, nicht
-  // interpretiert: analysiert wird immer das ganze Repo auf seinem
-  // Default-Branch.
+  // Everything behind owner/repo (e.g. /tree/main/src) is discarded, not interpreted: the whole repo on its default branch
+  // is always analysed.
   const [owner, repo] = segments;
   if (!OWNER_PATTERN.test(owner) || !REPO_PATTERN.test(repo)) return null;
 
   return { owner, repo, url: `https://github.com/${owner}/${repo}` };
 }
 
-// Die Auswahl der Dateien liegt in github-select.ts (Dateigröße), bleibt von hier aus erreichbar.
+// The file selection lives in github-select.ts (file size) and stays reachable from here.
 export { selectSignalFiles, summarizeTree };
 
 export type RepoFile = { path: string; content: string };
@@ -124,26 +106,26 @@ export type RepoSnapshot = {
   sha: string;
   defaultBranch: string;
   description: string | null;
-  /** GitHubs eigene Spracherkennung, ein guter erster Anhaltspunkt. */
+  /** GitHub's own language detection, a good first hint. */
   primaryLanguage: string | null;
   topics: string[];
   /** Verdichteter Verzeichnisbaum, siehe summarizeTree(). */
   treeSummary: string;
-  /** Anzahl Dateien im Repo (vor jeder Kürzung), für die Verdichtung. */
+  /** Number of files in the repo (before any trimming), for the condensing. */
   fileCount: number;
   files: RepoFile[];
 };
 
-/** Und höchstens so viel Text je Datei mitnehmen. */
+/** And take at most this much text per file. */
 const MAX_REPO_FILE_CHARS = 20000;
 
 /**
- * Größere Dateien liest der Import nicht: wie groß sie sind, bestimmt das fremde Repo, und bis zu 14 laufen parallel.
- * Die Grenze greift an der Größe aus GitHubs Baum, bevor die Auswahl ihre Plätze vergibt, und beim Lesen.
+ * The import does not read larger files: the foreign repo decides how big they are, and up to 14 run in parallel. The limit
+ * applies to the size from GitHub's tree, before the selection hands out its slots, and while reading.
  */
 const MAX_REPO_FILE_BYTES = 200_000;
 
-/** Verzeichnisse, deren Inhalt über die Architektur nichts aussagt. */
+/** Directories whose content says nothing about the architecture. */
 const IGNORED_TREE_PREFIXES = [
   "node_modules/",
   ".git/",
@@ -161,16 +143,12 @@ const IGNORED_TREE_PREFIXES = [
 const REQUEST_TIMEOUT_MS = 15000;
 
 /**
- * Verbindet den vom Aufrufer durchgereichten Abbruch (die Analyse-Route
- * gibt ihren eigenen request.signal weiter) MIT dem festen Timeout, statt
- * ihn zu ERSETZEN.
+ * Combines the abort passed in by the caller (the analysis route passes its own request.signal) WITH the fixed timeout
+ * instead of REPLACING it.
  *
- * M-11 (Audit 06.09.2026): `signal ?? AbortSignal.timeout(...)` sah aus wie
- * ein Rueckfall, war aber ein Ersatz — der einzige Produktionsaufrufer
- * reicht immer ein Signal durch, der `??`-Zweig griff also nie, und die
- * 15s existierten faktisch nicht. Haengt GitHub, lief die Analyse bis zur
- * maxDuration der Route (300s) statt nach 15 Sekunden abzubrechen. Dasselbe
- * Muster wie llm.ts' withProviderTimeout.
+ * `signal ?? AbortSignal.timeout(...)` looked like a fallback but was a replacement: the only production caller always
+ * passes a signal, so the `??` branch never applied and the 15 s did not exist. If GitHub hung, the analysis ran up to the
+ * route's maxDuration (300 s) instead of aborting after 15 seconds. Same pattern as llm.ts' withProviderTimeout.
  */
 export function withRequestTimeout(signal?: AbortSignal): AbortSignal {
   const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
@@ -183,10 +161,9 @@ function githubHeaders(): HeadersInit {
     "user-agent": "PromptPrinter-ProjectBrain",
     "x-github-api-version": "2022-11-28",
   };
-  // Optional: hebt das Kontingent von 60/h auf 5000/h. Ohne Token
-  // funktioniert alles, nur eben seltener (siehe Kopfkommentar).
-  // optionalEnv: ein leer gesetztes Token oder ein Zeilenumbruch dahinter (beim
-  // Einfügen in Vercel mitgenommen) machte aus jedem Import ein "repo_unavailable".
+  // Optional: raises the quota from 60/h to 5000/h. Everything works without a token, just less often (see the header comment).
+  // optionalEnv: an empty token or a line break behind it (picked up when pasting into Vercel) turned every import into a
+  // "repo_unavailable".
   const token = optionalEnv("GITHUB_TOKEN");
   if (token) {
     headers.authorization = `Bearer ${token}`;
@@ -195,18 +172,14 @@ function githubHeaders(): HeadersInit {
 }
 
 /**
- * Meldet, wie viel vom GitHub-Kontingent noch da ist (Betriebs-Audit M4,
- * 05.10.2026). Ohne diese Zeile liess sich nicht sehen, ob GITHUB_TOKEN in
- * Produktion wirklich greift: der Header steht nur in GitHubs Antwort, und die
- * Route reicht ihn nicht weiter. Mit Token steht hier `limit: 5000`, ohne
- * `limit: 60` (pro IP, auf einer geteilten Server-IP schnell aufgebraucht).
+ * Logs how much of the GitHub quota is left. Without this line it could not be seen whether GITHUB_TOKEN really takes
+ * effect in production: the header only appears in GitHub's response, and the route does not pass it on. With a token this
+ * shows `limit: 5000`, without `limit: 60` (per IP, quickly used up on a shared server IP).
  *
- * Nie der Token selbst, nur ob einer gesetzt ist. Eine Antwort ohne diese Header
- * (die Raw-Dateien vom CDN) loggt nichts.
+ * Never the token itself, only whether one is set. A response without these headers (the raw files from the CDN) logs nothing.
  */
 function logQuota(res: Response): void {
-  // Number(null) ist 0: erst auf das Vorhandensein pruefen, sonst meldete jede
-  // Antwort ohne die Header "Limit 0".
+  // Number(null) is 0: check for presence first, otherwise every response without the headers would report "limit 0".
   const rawLimit = res.headers.get("x-ratelimit-limit");
   const rawRemaining = res.headers.get("x-ratelimit-remaining");
   if (rawLimit === null || rawRemaining === null) return;
@@ -226,9 +199,8 @@ async function githubJson<T>(url: string, signal?: AbortSignal): Promise<T> {
     res = await fetch(url, {
       headers: githubHeaders(),
       signal: withRequestTimeout(signal),
-      // Ein Redirect könnte das Ziel verlassen; hier gibt es keinen legitimen
-      // Grund dafür, also gar nicht erst folgen (dieselbe Linie wie llm.ts'
-      // customComplete seit S-1).
+      // A redirect could leave the target; there is no legitimate reason for it here, so do not follow at all (same line as
+      // llm.ts' customComplete).
       redirect: "error",
     });
   } catch {
@@ -239,12 +211,10 @@ async function githubJson<T>(url: string, signal?: AbortSignal): Promise<T> {
 
   if (res.status === 404) throw new GithubImportError("repo_not_found");
   if (res.status === 403 || res.status === 429) {
-    // GitHub setzt bei aufgebrauchtem Kontingent x-ratelimit-remaining: 0;
-    // ein 403 ohne das ist eher „privates Repo, kein Zugriff", und das ist
-    // aus Nutzersicht dasselbe wie „gibt es nicht".
+    // GitHub sets x-ratelimit-remaining: 0 when the quota is used up; a 403 without it is more likely "private repo, no
+    // access", and from the user's view that is the same as "does not exist".
     const exhausted = res.headers.get("x-ratelimit-remaining") === "0";
-    // Fuer den Nutzer nur "in einer Stunde nochmal", fuer den Betreiber ein
-    // Alarm: das Kontingent ist ein Betriebszustand, kein Nutzerfehler.
+    // For the user only "try again in an hour", for the operator an alarm: the quota is an operational state, not a user error.
     if (exhausted) {
       logWarning("brain.github_rate_limited", { authenticated: Boolean(optionalEnv("GITHUB_TOKEN")) });
     }
@@ -268,22 +238,19 @@ type RepoMeta = {
 };
 
 type TreeResponse = {
-  // Die SHA des zurückgegebenen Baum-Objekts selbst — GitHub akzeptiert einen
-  // Branch-Namen hier nur als Komfort, löst ihn aber intern auf den exakten
-  // Tree-Stand auf. Ändert sich auch nur eine Datei, ändert sich diese SHA.
+  // The SHA of the returned tree object itself. GitHub only accepts a branch name here as a convenience but resolves it
+  // internally to the exact tree state. If even one file changes, this SHA changes.
   sha?: string;
   tree?: { path?: string; type?: string; size?: number }[];
   truncated?: boolean;
 };
 
 /**
- * Holt den analysierbaren Stand eines öffentlichen Repos.
+ * Fetches the analysable state of a public repo.
  *
- * Private Repos sind bewusst nicht unterstützt: dafür bräuchte es OAuth mit
- * Repo-Scope, also einen dauerhaften Zugriff auf fremden Quellcode auf dem
- * Server. Das ist eine eigene Vertrauens- und Datenschutzfrage, keine
- * Erweiterung dieses Features — wer ein privates Repo analysieren lassen
- * will, lädt die relevanten Dateien hoch, dafür gibt es die Dateiliste.
+ * Private repos are deliberately not supported: that would need OAuth with repo scope, i.e. permanent access to foreign
+ * source code on the server. That is a trust and privacy question of its own, not an extension of this feature; whoever
+ * wants a private repo analysed uploads the relevant files, which is what the file list is for.
  */
 export async function fetchRepoSnapshot(
   ref: GithubRepoRef,
@@ -292,8 +259,8 @@ export async function fetchRepoSnapshot(
   const slug = `${encodeURIComponent(ref.owner)}/${encodeURIComponent(ref.repo)}`;
 
   const meta = await githubJson<RepoMeta>(`${API_HOST}/repos/${slug}`, signal);
-  // Mit GITHUB_TOKEN antwortet GitHub auch für private Repos, die der Token sieht. Für die Person zählt ein solches wie
-  // eines, das es nicht gibt, und nach den Metadaten ist Schluss.
+  // With GITHUB_TOKEN GitHub also answers for private repos the token can see. To the person such a repo counts as one that
+  // does not exist, and it ends after the metadata.
   if (meta.private === true) throw new GithubImportError("repo_not_found");
   const defaultBranch = typeof meta.default_branch === "string" ? meta.default_branch : "main";
 
@@ -309,16 +276,14 @@ export async function fetchRepoSnapshot(
 
   if (paths.length === 0) throw new GithubImportError("repo_empty");
 
-  // Eine zu große Datei zählt im Baum und in der Anzahl mit, kommt aber nicht in die Auswahl: so geht ihr Platz an die
-  // nächste Signaldatei. Fehlt die Größe, entscheidet die Grenze beim Lesen (fetchRawFile).
+  // A file that is too large counts in the tree and the count but does not enter the selection: its slot goes to the next
+  // signal file. If the size is missing, the limit while reading decides (fetchRawFile).
   const readable = blobs
     .filter((entry) => !(typeof entry.size === "number" && entry.size > MAX_REPO_FILE_BYTES))
     .map((entry) => entry.path as string);
 
-  // Parallel, denn keine dieser Dateien hängt von einer anderen ab, und sie
-  // liegen alle auf dem CDN. Seriell wären es bei 14 Dateien 14 addierte
-  // Latenzen auf dem kritischen Pfad einer Analyse, auf die der Nutzer
-  // sichtbar wartet.
+  // In parallel, since none of these files depends on another and they all live on the CDN. Serially, 14 files would add up
+  // to 14 latencies on the critical path of an analysis the user visibly waits for.
   const files = (
     await Promise.all(
       selectSignalFiles(readable).map((path) => fetchRawFile(ref, defaultBranch, path, signal))
@@ -327,14 +292,10 @@ export async function fetchRepoSnapshot(
 
   return {
     ref,
-    // M-13 (Audit 06.09.2026): stand vorher auf defaultBranch, also z.B. dem
-    // festen String "main" — fuer JEDES Repo, bei JEDEM Lauf unveraenderlich.
-    // Migration 0037 schreibt der Spalte ausdruecklich den Zweck zu, ein
-    // Gedaechtnis als veraltet zu erkennen, sobald sich das Repo aendert —
-    // mit einem Branch-Namen statt einer echten Inhalts-SHA konnte das nie
-    // eintreten. tree.sha ist die SHA des zurueckgegebenen Baum-Objekts
-    // selbst (siehe TreeResponse oben), aendert sich also mit jeder Aenderung
-    // am Dateibestand, und kostet keinen zusaetzlichen Request.
+    // The tree SHA, not defaultBranch (a fixed string like "main", unchanging for EVERY repo on EVERY run). Migration 0037
+    // gives the column the purpose of recognising a memory as stale once the repo changes, which a branch name instead of a
+    // real content SHA could never do. tree.sha is the SHA of the returned tree object itself (see TreeResponse above), so it
+    // changes with every change to the file set, and costs no extra request.
     sha: typeof tree.sha === "string" ? tree.sha : defaultBranch,
     defaultBranch,
     description: typeof meta.description === "string" ? meta.description : null,
@@ -349,10 +310,9 @@ export async function fetchRepoSnapshot(
 }
 
 /**
- * Die Baum-SHA des Standard-Branches jetzt, mit EINER Anfrage (#244). Dieselbe Zahl, die fetchRepoSnapshot beim
- * Analysieren als `sha` speichert: "HEAD" löst GitHub auf den Standard-Branch auf, und die SHA des Wurzelbaums
- * hängt nicht davon ab, ob der Baum rekursiv geliefert wird (gegen api.github.com geprüft). Ohne
- * `recursive` bleibt die Antwort klein.
+ * The tree SHA of the default branch right now, with ONE request (#244). The same number fetchRepoSnapshot stores as `sha`
+ * when analysing: GitHub resolves "HEAD" to the default branch, and the root tree's SHA does not depend on whether the tree
+ * is delivered recursively (checked against api.github.com). Without `recursive` the response stays small.
  */
 export async function fetchRepoHeadSha(ref: GithubRepoRef, signal?: AbortSignal): Promise<string> {
   const slug = `${encodeURIComponent(ref.owner)}/${encodeURIComponent(ref.repo)}`;
@@ -361,13 +321,13 @@ export async function fetchRepoHeadSha(ref: GithubRepoRef, signal?: AbortSignal)
   return tree.sha;
 }
 
-/** Eine volle Git-SHA. Ein älteres Gedächtnis trägt noch den Branch-Namen statt einer SHA und lässt sich nicht vergleichen. */
+/** A full Git SHA. An older memory still carries the branch name instead of a SHA and cannot be compared. */
 export const GIT_SHA = /^[0-9a-f]{40}$/;
 
 /**
- * Eine einzelne Datei vom Raw-CDN. Ein Fehlschlag ist hier kein Grund, die ganze Analyse abzubrechen — eine fehlende
- * Datei von vierzehn heisst nur, dass ein Signal weniger da ist. Eine Datei über MAX_REPO_FILE_BYTES zählt wie eine
- * fehlende (der Inhalt kann größer ankommen, als der Baum ankündigt, etwa wenn der Branch inzwischen weiterzog).
+ * A single file from the raw CDN. A failure here is no reason to abort the whole analysis: one missing file of fourteen only
+ * means one signal fewer. A file over MAX_REPO_FILE_BYTES counts like a missing one (the content can arrive larger than the
+ * tree announced, e.g. if the branch has moved on meanwhile).
  */
 async function fetchRawFile(
   ref: GithubRepoRef,
@@ -375,9 +335,8 @@ async function fetchRawFile(
   path: string,
   signal?: AbortSignal
 ): Promise<RepoFile | null> {
-  // Der Pfad kommt aus GitHubs eigener Tree-Antwort, nicht aus Nutzereingabe.
-  // Trotzdem segmentweise kodiert: ein Dateiname mit `?` oder `#` würde die
-  // URL sonst an der falschen Stelle beenden.
+  // The path comes from GitHub's own tree response, not from user input. Still encoded segment by segment: a file name with
+  // `?` or `#` would otherwise end the URL in the wrong place.
   const encodedPath = path.split("/").map(encodeURIComponent).join("/");
   const url = `${RAW_HOST}/${encodeURIComponent(ref.owner)}/${encodeURIComponent(ref.repo)}/${encodeURIComponent(branch)}/${encodedPath}`;
 
@@ -394,7 +353,7 @@ async function fetchRawFile(
       content: text.length > MAX_REPO_FILE_CHARS ? `${text.slice(0, MAX_REPO_FILE_CHARS)}…` : text,
     };
   } catch {
-    // Zu groß (readCappedText bricht den Rest dann ab) oder die Anfrage scheiterte: die Datei fehlt.
+    // Too large (readCappedText then aborts the rest) or the request failed: the file is missing.
     return null;
   }
 }

@@ -3,12 +3,12 @@ import { join } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-// Jede Funktion, die einen Anbieter fragt, nimmt genau EIN Objekt (types.ts: ProviderChatCall und die anderen). Modell,
-// Systemprompt, Text und Key sind alle Strings: in einer Positionsliste kompilierte ein vertauschter Aufruf weiter.
-// Gelesen wird der Quelltext, weil `Function.length` einen Parameter mit Vorgabewert nicht mitzählt.
+// Every function that asks a provider takes exactly ONE object (types.ts: ProviderChatCall and the others). Model, system
+// prompt, text and key are all strings: in a positional list a swapped call would still compile. The source text is read
+// because `Function.length` does not count a parameter with a default value.
 
 const DIR = join(process.cwd(), "src/server/llm");
-/** Namen wie `geminiAnalyze`, `customCompleteStream` oder `chatCompleteOnce`. */
+/** Names like `geminiAnalyze`, `customCompleteStream` or `chatCompleteOnce`. */
 const CALL_NAME = /(Complete|CompleteStream|Analyze)(Once)?$/;
 
 function providerFunctions(): { name: string; parameters: number }[] {

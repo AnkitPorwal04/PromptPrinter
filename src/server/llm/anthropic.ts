@@ -13,7 +13,6 @@ import {
   type ProviderStreamCall,
 } from "@/server/llm/types";
 
-// Anthropic: nur BYOK. (Teil von src/server/llm/, siehe index.ts)
 
 // ─── Anthropic (BYOK only, never the server's own provider) ────────────────
 
@@ -40,7 +39,7 @@ function anthropicSystemBlocks(system: string): Anthropic.TextBlockParam[] {
   return [{ type: "text", text: system, cache_control: { type: "ephemeral" } }];
 }
 
-/** Wirft, wenn Anthropic die Antwort gestoppt hat (finish.ts); eine abgeschnittene Antwort bleibt. */
+/** Throws if Anthropic stopped the answer (finish.ts); a truncated answer stays. */
 function ensureNotStopped(reason: string | null | undefined): void {
   if (reason) cutOffByReason(anthropicFinish(reason), "Anthropic", reason);
 }
@@ -95,7 +94,7 @@ export async function* anthropicCompleteStream({
     },
     { signal }
   );
-  // Endet der Strom ohne `stop_reason`, ist die Antwort nicht zu Ende. Fehler im Strom wirft der SDK selbst.
+  // If the stream ends without `stop_reason`, the answer is incomplete. Errors in the stream are thrown by the SDK itself.
   let cutOff = true;
   for await (const event of stream) {
     if (event.type === "content_block_delta" && event.delta.type === "text_delta") {

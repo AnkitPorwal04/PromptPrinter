@@ -5,9 +5,9 @@ import { logSecurityEvent, safeSecurityContext } from "@/server/security/securit
 import { createAdminClient } from "@/server/supabase/admin";
 import type { Json } from "@/shared/supabase/database.types";
 
-// Vorgänge, die länger bleiben müssen als das Log: Änderungen an Keys und Einwilligung, das Löschen eines Kontos. Sie
-// stehen zusätzlich in public.security_events, einer Tabelle nur für den Server und nur zum Anhängen. Nach 180 Tagen
-// löscht sie ein Datenbank-Job (docs/SETUP.md, "Security log").
+// Events that have to stay longer than the log: changes to keys and consent, deleting an account. They are also in
+// public.security_events, a table for the server only and append-only. A database job deletes them after 180 days (docs/SETUP.md,
+// "Security log").
 
 export type DurableSecurityEvent =
   | "api_key.saved"
@@ -30,8 +30,8 @@ export type DurableSecurityEvent =
 type Details = Record<string, string | number | boolean | null>;
 
 /**
- * Schreibt den Vorgang ins Log und in die Tabelle. Wirft nie: scheitert das Protokoll, bleibt die Aktion des Nutzers
- * trotzdem gültig, und der Fehler steht im Log. Wird abgewartet, denn eine Funktion auf Vercel endet mit der Antwort.
+ * Writes the event to the log and the table. Never throws: if the record fails, the user's action stays valid anyway and the
+ * failure is in the log. Awaited, because a function on Vercel ends with the response.
  */
 export async function recordSecurityEvent(
   event: DurableSecurityEvent,

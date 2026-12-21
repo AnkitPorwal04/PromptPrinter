@@ -7,9 +7,9 @@ import { isSavedPromptId } from "@/shared/lib/start-from-prompt";
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
 
 /**
- * Der Text eines eigenen gespeicherten Prompts für `?from=<id>` (shared/lib/start-from-prompt.ts), sonst null. Gelesen
- * wird mit der Sitzung (RLS) und zusätzlich nur Zeilen des Kontos (`user_id`). Eine fremde, gelöschte oder unsinnige ID
- * ergibt still null: die Seite startet ohne Vorbelegung und verrät nicht, ob es die ID gibt.
+ * The text of an own saved prompt for `?from=<id>` (shared/lib/start-from-prompt.ts), otherwise null. It is read with the session
+ * (RLS) and additionally only rows of the account (`user_id`). A foreign, deleted or nonsensical id silently yields null: the page
+ * starts without prefill and does not reveal whether the id exists.
  */
 export async function loadStartPrompt(supabase: ServerClient, userId: string, from: unknown): Promise<string | null> {
   if (!isSavedPromptId(from)) return null;

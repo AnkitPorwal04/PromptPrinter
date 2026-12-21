@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// Der Key-Hinweis im Chat (getNeedsOwnKey, getFreePromptsLeft): im Einzelbetrieb auf dem Endpunkt des Betreibers
-// sieht ein Free-Konto ohne Key keinen Hinweis, sonst wie bisher.
+// The key hint in the chat (getNeedsOwnKey, getFreePromptsLeft): in single-instance operation on the operator's endpoint a free
+// account without a key sees no hint, otherwise as usual.
 
 const getUser = vi.fn();
 let plan = "free";
@@ -48,7 +48,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllEnvs());
 
-// Frisch geladen, damit React `cache()` keinen Wert aus einem anderen Test hält.
+// Loaded fresh so React's `cache()` keeps no value from another test.
 const load = () => import("@/server/session");
 
 describe("Key-Hinweis im Chat", () => {
@@ -69,7 +69,7 @@ describe("Key-Hinweis im Chat", () => {
     expect(await getNeedsOwnKey()).toBe(true);
   });
 
-  // Eine Zeile mit plan = 'pro' bleibt in der Datenbank stehen und ist Free (shared/lib/plans.ts).
+  // A row with plan = 'pro' stays in the database and is Free (shared/lib/plans.ts).
   it("eine alte Zeile mit plan = 'pro' ohne Key ist Free: erst der Gratis-Zähler, danach der Key-Hinweis", async () => {
     vi.stubEnv("SELF_HOSTED", "");
     plan = "pro";

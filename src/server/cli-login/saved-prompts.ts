@@ -2,30 +2,30 @@ import "server-only";
 
 import { mapSavedPromptRows, type SavedPrompt } from "@/shared/lib/saved-prompts";
 
-// Die gespeicherten Prompts für das Terminal (app/api/cli/prompts). Der MCP-Server des Terminal-Programms listet
-// und liest sie, damit eine andere KI einen gespeicherten Prompt holen kann. Hier steht der reine Teil: Eingaben
-// prüfen, das Suchmuster bauen, Zeilen in die Antwortform bringen. Auth und Abfrage stehen in den Routen.
+// The saved prompts for the terminal (app/api/cli/prompts). The terminal program's MCP server lists and reads them so
+// another AI can fetch a saved prompt. This is the pure part: validate inputs, build the search pattern, shape rows into
+// the response form. Auth and query live in the routes.
 
-/** Standard und Grenzen für `limit`. Eine Zahl außerhalb wird auf den Bereich geklemmt, keine Zahl ist ein Fehler. */
+/** Default and bounds for `limit`. A number outside is clamped to the range, a non-number is an error. */
 export const PROMPT_LIST_LIMIT = { default: 20, min: 1, max: 50 } as const;
 
-/** Höchstlänge der Suche in Zeichen. Länger ist ein Fehler, nicht still gekürzt: der Aufrufer soll es merken. */
+/** Maximum search length in characters. Longer is an error, not silently cut: the caller should notice. */
 export const PROMPT_QUERY_MAX = 200;
 
-/** Länge der Vorschau in Zeichen (Codepunkte, kein halbes Emoji am Ende). */
+/** Length of the preview in characters (code points, no half emoji at the end). */
 export const PROMPT_PREVIEW_CHARS = 200;
 
-/** Gelesen wird nur, was die Antwort braucht. */
+/** Only what the response needs is read. */
 export const SAVED_PROMPT_COLUMNS = "id, created_at, outputs";
 
-/** `null` heisst: ungültig (400). Fehlt der Wert, gilt der Standard. */
+/** `null` means invalid (400). If the value is missing, the default applies. */
 export function parseListLimit(raw: string | null): number | null {
   if (raw === null || raw.trim() === "") return PROMPT_LIST_LIMIT.default;
   if (!/^-?\d{1,6}$/.test(raw.trim())) return null;
   return Math.min(PROMPT_LIST_LIMIT.max, Math.max(PROMPT_LIST_LIMIT.min, Number(raw.trim())));
 }
 
-/** `undefined` heisst: keine Suche; `null`: zu lang (400). Leerraum am Rand zählt nicht mit. */
+/** `undefined` means no search; `null`: too long (400). Whitespace at the edge does not count. */
 export function parseQuery(raw: string | null): string | undefined | null {
   if (raw === null) return undefined;
   const q = raw.trim();
@@ -34,23 +34,23 @@ export function parseQuery(raw: string | null): string | undefined | null {
 }
 
 /**
- * Das Muster für `ilike` auf einer einzelnen Spalte. Der Suchtext geht nie in einen `.or(...)`-Ausdruck, dort
- * wären Komma, Klammer und Punkt Syntax. In einem einfachen Filter ist der ganze Rest nach `ilike.` der Wert,
- * zu entschärfen bleiben die Platzhalter von LIKE: `\`, `%` und `_` bekommen einen Backslash. PostgREST macht
- * aus jedem `*` ein `%`, ein maskierter Stern wäre danach `\%` und passte auf ein echtes Prozentzeichen; der
- * Stern wird deshalb `_` (ein beliebiges Zeichen). Das trifft mehr als gemeint, `containsQuery` siebt nach.
+ * The pattern for `ilike` on a single column. The search text never goes into an `.or(...)` expression, where comma,
+ * parenthesis and dot are syntax. In a simple filter everything after `ilike.` is the value; what remains to defuse are
+ * LIKE's wildcards: `\`, `%` and `_` get a backslash. PostgREST turns every `*` into `%`, so an escaped star would then be
+ * `\%` and match a real percent sign; the star therefore becomes `_` (any one character). That matches more than meant, and
+ * `containsQuery` sieves it out.
  */
 export function likePattern(q: string): string {
   const escaped = q.replace(/[\\%_]/g, (c) => `\\${c}`).replaceAll("*", "_");
   return `%${escaped}%`;
 }
 
-/** Ob die Datenbank wegen eines Sterns mehr geliefert haben kann, als gesucht war. */
+/** Whether the database may have returned more than was searched for because of a star. */
 export function needsSieve(q: string): boolean {
   return q.includes("*");
 }
 
-/** Die genaue Prüfung ohne Gross/Klein, für die Zeilen, die `likePattern` zu großzügig traf. */
+/** The exact check without case, for the rows `likePattern` matched too generously. */
 export function containsQuery(prompt: SavedPrompt, q: string): boolean {
   const needle = q.toLowerCase();
   return prompt.title.toLowerCase().includes(needle) || prompt.content.toLowerCase().includes(needle);
@@ -63,8 +63,8 @@ function preview(content: string): string {
 type Row = { id: string; created_at: string; outputs: unknown };
 
 /**
- * Führt die Treffer aus Titel und Prompttext zusammen: jede Zeile einmal, neueste zuerst, höchstens `limit`.
- * Zeilen ohne lesbaren Prompt fallen weg (mapSavedPromptRows), die Liste kann deshalb kürzer sein als `limit`.
+ * Merges the hits from title and prompt text: every row once, newest first, at most `limit`. Rows without a readable prompt
+ * drop out (mapSavedPromptRows), so the list can be shorter than `limit`.
  */
 export function toListItems(rows: Row[], limit: number, q?: string) {
   const unique = [...new Map(rows.map((row) => [row.id, row])).values()].sort((a, b) =>
@@ -76,7 +76,7 @@ export function toListItems(rows: Row[], limit: number, q?: string) {
     .map((p) => ({ id: p.id, title: p.title, createdAt: p.createdAt, preview: preview(p.content) }));
 }
 
-/** Eine Zeile als ganzer Prompt, oder `null`, wenn sie keinen lesbaren Prompt trägt. */
+/** A row as a whole prompt, or `null` if it carries no readable prompt. */
 export function toDetail(row: Row): SavedPrompt | null {
   return mapSavedPromptRows([row])[0] ?? null;
 }

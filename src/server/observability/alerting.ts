@@ -23,8 +23,7 @@ import { redis } from "@/server/security/redis-client";
 // Unset ALERT_WEBHOOK_URL (the default) means alerting is off and nothing here
 // runs — same posture as Upstash being optional in dev.
 
-// optionalEnv: ein Wert aus nur Leerzeichen zählte als "eingerichtet", und jeder
-// Aufruf scheiterte still (fetch(" ")).
+// optionalEnv: a whitespace-only value counted as "set up", and every call failed silently (fetch(" ")).
 const WEBHOOK_URL = optionalEnv("ALERT_WEBHOOK_URL");
 
 /** How long one event key stays muted after an alert goes out. */

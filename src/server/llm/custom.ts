@@ -17,36 +17,35 @@ import { isZaiEndpoint } from "@/server/llm/config";
 import { toOpenAiMessages } from "@/server/llm/messages";
 import type { LlmResult, ProviderChatCall, ProviderStreamCall } from "@/server/llm/types";
 
-// Jeder OpenAI-kompatible Endpunkt: der Custom-Slot (BYOK) und der eigene Endpunkt des Betreibers (LLM_BASE_URL).
-// (Teil von src/server/llm/, siehe index.ts)
+// Every OpenAI-compatible endpoint: the custom slot (BYOK) and the operator's own endpoint (LLM_BASE_URL).
 
 /**
- * Woher die Adresse kommt. `byok`: ein Nutzer hat sie eingetragen, sie ist nie vertrauenswürdig. `server`: der
- * Betreiber hat sie in der Umgebung gesetzt (llm/config.ts, endpointChatUrl).
+ * Where the address comes from. `byok`: a user entered it, never trustworthy. `server`: the operator set it in the
+ * environment (llm/config.ts, endpointChatUrl).
  */
 export type EndpointSource = "byok" | "server";
 
-/** Zu einem Aufruf hier gehört die Adresse. Ohne `source` gilt die strenge Prüfung einer Nutzer-Adresse. */
+/** The address belongs to a call here. Without `source` the strict check of a user address applies. */
 type EndpointTarget = { endpoint: string; source?: EndpointSource };
 
 const LABELS: Record<EndpointSource, string> = { byok: "Custom-Provider", server: "LLM-Endpunkt" };
 
 /**
- * Die Prüfung vor JEDER Anfrage, nicht nur beim Speichern. Eine Nutzer-Adresse geht immer durch die volle SSRF-Prüfung
- * (private, Loopback- und Link-Local-Ziele, Cloud-Metadaten; was url-safety.ts abdeckt und was nicht, steht dort), auch
- * im Einzelbetrieb. Nur die Adresse des Betreibers darf im Einzelbetrieb lokal sein.
+ * The check before EVERY request, not only when saving. A user address always goes through the full SSRF check (private,
+ * loopback and link-local targets, cloud metadata; what url-safety.ts covers and what not is stated there), also in
+ * single-instance operation. Only the operator's address may be local in single-instance operation.
  */
 function checkEndpoint(endpoint: string, source: EndpointSource): Promise<void> {
   return source === "server" ? assertServerEndpointUrl(endpoint, isSelfHosted()) : assertPublicHttpsUrl(endpoint);
 }
 
 /**
- * Die Anfrage an den Endpunkt, bis zu einer erfolgreichen Antwort. Beide Aufrufer teilen sich diesen Kopf; sie
- * unterscheiden sich nur im Rumpf (`stream`) und in der Auswertung.
+ * The request to the endpoint, up to a successful answer. Both callers share this head; they only differ in the body
+ * (`stream`) and the evaluation.
  *
- * Ein Redirect würde wieder auf eine ungeprüfte Adresse zeigen, nachdem die Prüfung schon bestanden hat, und wird von
- * einem echten chat/completions-Endpunkt nicht erwartet: `redirect: "error"`. Ohne Key (Ollama, LM Studio) geht kein
- * Authorization-Kopf mit, ein leeres `Bearer` lehnen manche Server ab.
+ * A redirect would point to an unchecked address again after the check has passed, and a real chat/completions endpoint does
+ * not expect one: `redirect: "error"`. Without a key (Ollama, LM Studio) no Authorization header goes along; some servers
+ * reject an empty `Bearer`.
  */
 async function postChatCompletion(args: {
   endpoint: string;

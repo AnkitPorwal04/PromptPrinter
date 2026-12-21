@@ -3,14 +3,14 @@ import "server-only";
 import { cleanClientName } from "@/server/cli-login/codes";
 import { clientIp } from "@/server/security/rate-limit";
 
-// Woher eine Anmeldung per Geräte-Code kommt. Die Bestätigungsseite zeigt es dem Nutzer, damit er eine fremde Anfrage
-// erkennt (RFC 8628, Abschnitt 5.4). Der Name des Geräts allein hilft nicht: ihn wählt der Anfragende selbst.
+// Where a device-code login comes from. The approval page shows it to the user so they recognise a foreign request (RFC 8628,
+// section 5.4). The device name alone does not help: the requester picks it themselves.
 
 export type RequestContext = { ip: string | null; location: string | null; userAgent: string | null };
 
 const MAX_USER_AGENT_CHARS = 120;
 
-/** Den Kopf setzt Vercel mit URL-Kodierung. Ein kaputter Wert ist kein Ort. */
+/** Vercel sets the header URL-encoded. A broken value is no place. */
 function decoded(value: string | null): string | null {
   if (!value) return null;
   try {
@@ -21,8 +21,8 @@ function decoded(value: string | null): string | null {
 }
 
 /**
- * Stadt und Land stehen nur auf Vercel in vertrauenswürdigen Köpfen: anderswo schickt sie der Aufrufer selbst und könnte
- * dem Nutzer einen beliebigen Ort anzeigen. Nur ungefähr, und ohne Anfrage an einen weiteren Dienst.
+ * City and country are only in trustworthy headers on Vercel: elsewhere the caller sends them itself and could show the
+ * user an arbitrary place. Only approximate, and without a request to another service.
  */
 function coarseLocation(req: Request): string | null {
   if (!process.env.VERCEL) return null;
@@ -32,7 +32,7 @@ function coarseLocation(req: Request): string | null {
   return cleanClientName(parts.join(", ")) || null;
 }
 
-/** Adresse, ungefährer Ort und Programm einer Anfrage, bereinigt wie der Name des Geräts: nichts davon ist geprüft. */
+/** Address, approximate place and program of a request, cleaned like the device name: none of it is verified. */
 export function requestContext(req: Request): RequestContext {
   const ip = clientIp(req);
   return {

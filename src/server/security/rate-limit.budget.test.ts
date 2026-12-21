@@ -1,9 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { counterRedisDouble } from "@tests/support/redis-double";
 
-// Die Tagesbudgets des Servers (Serverschlüssel und Ausweich-Anbieter): Kanten, die rate-limit.test.ts nicht
-// festhält. Festgenagelt vor der Zerlegung von rate-limit.ts (Betriebs-Audit, Folgesitzung 2026-10-07,
-// Dateigröße), über dieselbe Fläche ("@/server/security/rate-limit"). Nach dem Schnitt bleiben sie unverändert.
+// The server's daily budgets (server key and fallback provider): edges that rate-limit.test.ts does not pin down. They go through
+// the same surface ("@/server/security/rate-limit") as the code that uses them.
 
 const { logWarning } = vi.hoisted(() => ({ logWarning: vi.fn() }));
 vi.mock("@/shared/lib/observability", async (importOriginal) => ({
@@ -115,10 +114,10 @@ describe("reserveServerKeyCall: Grenze, Warnsignal, Aufräumen", () => {
     const incr = vi.fn().mockResolvedValueOnce(5).mockResolvedValueOnce(6).mockResolvedValueOnce(7);
     const { reserveServerKeyCall } = await withRedis({ incr, expire: vi.fn(), decr: vi.fn() });
 
-    await reserveServerKeyCall(); // genau am Budget
+    await reserveServerKeyCall(); // exactly at the budget
     expect(logWarning).not.toHaveBeenCalled();
 
-    await reserveServerKeyCall(); // erste Überschreitung
+    await reserveServerKeyCall(); // first overrun
     expect(logWarning).toHaveBeenCalledTimes(1);
     expect(logWarning).toHaveBeenCalledWith("spend_guard.budget_exhausted", {
       day: DAY,
@@ -127,7 +126,7 @@ describe("reserveServerKeyCall: Grenze, Warnsignal, Aufräumen", () => {
       note: expect.stringContaining("LLM_DAILY_CALL_BUDGET"),
     });
 
-    await reserveServerKeyCall(); // weitere Überschreitung: keine zweite Warnung
+    await reserveServerKeyCall(); // further overrun: no second warning
     expect(logWarning).toHaveBeenCalledTimes(1);
   });
 
@@ -249,7 +248,7 @@ describe("reserveFailoverCall: Schlüssel, Aufräumen, Rückgabe, Warnsignal", (
     const incr = vi.fn().mockResolvedValueOnce(3).mockResolvedValueOnce(4).mockResolvedValueOnce(5);
     const { reserveFailoverCall } = await withRedis({ incr, expire: vi.fn(), decr: vi.fn() });
 
-    expect((await reserveFailoverCall())?.allowed).toBe(true); // genau am Budget
+    expect((await reserveFailoverCall())?.allowed).toBe(true); // exactly at the budget
     expect(logWarning).not.toHaveBeenCalled();
 
     expect((await reserveFailoverCall())?.allowed).toBe(false);

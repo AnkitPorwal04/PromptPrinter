@@ -4,33 +4,27 @@ import { recordSecurityEvent } from "@/server/security/security-events";
 import { createAdminClient } from "@/server/supabase/admin";
 
 /**
- * Die Einwilligung in die Übermittlung an Z.ai (Singapur), Rechts-Audit R-1.
+ * Consent to the transfer to Z.ai (Singapore).
  *
- * Auf dem Server-Key (Gratis-Rahmen, Admin) geht jede Chat-Nachricht an Z.ai. Für Singapur (und China, wo
- * Z.ai-Konzerngesellschaften nicht auszuschliessen sind) gibt es weder einen
- * Angemessenheitsbeschluss der EU noch eine Anerkennung des Bundesrats, und die
- * Vereinbarung von Z.ai enthält keine Standardvertragsklauseln. Als Grundlage
- * bleibt die ausdrückliche, informierte Einwilligung (Art. 49 Abs. 1 lit. a
- * DSGVO, Art. 17 Abs. 1 lit. a revDSG). Der Chat fragt deshalb einmal, bevor der
- * erste Zug auf dem Server-Key läuft, und der Server prüft es bei jedem Zug.
+ * On the server key (free allowance, admin) every chat message goes to Z.ai. For Singapore (and China, where Z.ai group
+ * companies cannot be ruled out) there is neither an EU adequacy decision nor a recognition by the Swiss Federal Council,
+ * and Z.ai's agreement contains no standard contractual clauses. What remains as a basis is explicit, informed consent
+ * (Art. 49(1)(a) GDPR, Art. 17(1)(a) revFADP). So the chat asks once before the first turn runs on the server key, and the
+ * server checks it on every turn.
  *
- * ⚠️ Das ist ein Notbehelf, keine Heilung. Der EDSA sieht Einwilligungen als
- * Ausnahme für gelegentliche Übermittlungen, nicht für eine dauerhafte; die
- * saubere Lösung sind Standardvertragsklauseln von Z.ai (Mail vom 2026-10-17,
- * Antwort steht aus) oder ein Anbieter mit solchen.
+ * ⚠️ This is a stopgap, not a cure. The EDPB sees consent as an exception for occasional transfers, not a permanent one;
+ * the clean solution is standard contractual clauses from Z.ai or a provider that has them.
  *
- * Gespeichert wird beim Konto, in `app_metadata` (Supabase Auth): nur mit dem
- * Service-Role-Schlüssel beschreibbar, der Nutzer kann es nicht selbst setzen
- * und braucht dafür keine Tabelle und keine Migration. Dort steht nur der letzte
- * Stand; dass und wann erteilt oder widerrufen wurde, hält das Sicherheitsprotokoll
- * fest (server/security/security-events.ts). Wer den Hinweistext wesentlich ändert,
- * setzt ZAI_CONSENT_VERSION hoch, dann fragt der Chat neu.
+ * Stored on the account, in `app_metadata` (Supabase Auth): writable only with the service-role key, so the user cannot set
+ * it themselves, and it needs no table and no migration. Only the latest state is there; that and when consent was given or
+ * withdrawn is held by the security log (server/security/security-events.ts). Whoever changes the notice text materially
+ * raises ZAI_CONSENT_VERSION, and the chat asks again.
  */
 export const ZAI_CONSENT_VERSION = "2026-11-08";
 
 export type ZaiConsent = { version: string; at: string };
 
-/** Hat dieses Konto der aktuellen Fassung des Hinweises zugestimmt? */
+/** Has this account agreed to the current version of the notice? */
 export function zaiConsentOf(appMetadata: unknown): ZaiConsent | null {
   const raw = (appMetadata as { zai_consent?: Partial<ZaiConsent> | null } | null | undefined)?.zai_consent;
   if (!raw || raw.version !== ZAI_CONSENT_VERSION || typeof raw.at !== "string") return null;
@@ -41,11 +35,11 @@ export function hasZaiConsent(appMetadata: unknown): boolean {
   return zaiConsentOf(appMetadata) !== null;
 }
 
-/** Schreibt die Zustimmung (oder löscht sie, bei `granted: false`). Wirft bei einem Fehler. */
+/** Writes the consent (or deletes it, with `granted: false`). Throws on error. */
 export async function setZaiConsent(userId: string, granted: boolean): Promise<void> {
   const admin = createAdminClient();
   const { error } = await admin.auth.admin.updateUserById(userId, {
-    // `null` entfernt den Schlüssel, die übrigen Felder in app_metadata bleiben.
+    // `null` removes the key; the other fields in app_metadata stay.
     app_metadata: { zai_consent: granted ? { version: ZAI_CONSENT_VERSION, at: new Date().toISOString() } : null },
   });
   if (error) throw error;

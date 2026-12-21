@@ -169,8 +169,8 @@ describe("assertServerEndpointUrl (LLM_BASE_URL des Betreibers)", () => {
   });
 });
 
-// Die Grenzen jedes gesperrten IPv4-Bereichs: erste und letzte Adresse gesperrt, die Nachbarn davor und danach offen.
-// Ein Bereich, der um eine Adresse zu eng ist (etwa 172.16 bis 172.30), fiele an einer Stichprobe aus der Mitte nicht auf.
+// The bounds of every blocked IPv4 range: first and last address blocked, the neighbours before and after open. A range that is
+// one address too narrow (say 172.16 to 172.30) would not show in a sample from the middle.
 describe("assertPublicHttpsUrl: Grenzen der IPv4-Bereiche", () => {
   const RANGES: [string, string, string, (string | null)[]][] = [
     ["0.0.0.0/8, dieses Netz", "0.0.0.0", "0.255.255.255", [null, "1.0.0.0"]],
@@ -188,7 +188,7 @@ describe("assertPublicHttpsUrl: Grenzen der IPv4-Bereiche", () => {
     ["224.0.0.0 aufwärts, Multicast und reserviert", "224.0.0.0", "255.255.255.255", ["223.255.255.255", null]],
   ];
 
-  /** Als Adresse in der URL (ohne DNS) und als Antwort des Namensdienstes. */
+  /** As an address in the URL (no DNS) and as the name service's answer. */
   async function refused(ip: string) {
     await expect(assertPublicHttpsUrl(`https://${ip}/v1`), `URL ${ip}`).rejects.toThrow("nicht erlaubt");
     lookupMock.mockResolvedValue([{ address: ip, family: 4 }]);
@@ -212,9 +212,9 @@ describe("assertPublicHttpsUrl: Grenzen der IPv4-Bereiche", () => {
   });
 });
 
-// Dieselbe Prüfung für IPv6. fe80::/10, fec0::/10 und ff00::/8 liegen lückenlos hintereinander, sie haben deshalb nur
-// vor dem ersten Bereich einen offenen Nachbarn. Die letzten vier Zeilen tragen eine IPv4-Adresse in sich: gesperrt,
-// wenn diese privat ist, offen, wenn sie öffentlich ist oder die Adresse knapp neben dem Trägerbereich liegt.
+// The same check for IPv6. fe80::/10, fec0::/10 and ff00::/8 follow each other without a gap, so only the first range has an open
+// neighbour. The last four rows carry an IPv4 address: blocked if it is private, open if it is public or lies just beside the
+// carrier range.
 describe("assertPublicHttpsUrl: Grenzen der IPv6-Bereiche", () => {
   const ones = (count: number) => ":ffff".repeat(count);
   const RANGES: [string, string[], string[]][] = [
@@ -247,8 +247,8 @@ describe("assertPublicHttpsUrl: Grenzen der IPv6-Bereiche", () => {
   });
 });
 
-// Die Kennung eines Zählers (server/security/rate-limit.ts): IPv6 zählt je /64, sonst wäre jede Adresse eines
-// Anschlusses ein frischer Zähler.
+// A counter's identifier (server/security/rate-limit.ts): IPv6 counts per /64, otherwise every address of a connection would be a
+// fresh counter.
 describe("addressBucket", () => {
   it.each([
     ["2001:db8:1:2:3:4:5:6", "2001:db8:1:2::/64"],
@@ -275,7 +275,7 @@ describe("addressBucket", () => {
     "203.0.113.7",
     "unknown",
     "",
-    // Keine gültige Form: bleibt, wie sie ist, statt in einem erfundenen Netz zu landen.
+    // Not a valid form: stays as it is instead of landing in an invented network.
     "1::2::3",
     "1:2:3:4:5:6:7:8::1::2",
     "1:2:3",

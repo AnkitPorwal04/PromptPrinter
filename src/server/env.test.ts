@@ -211,10 +211,9 @@ describe("hasNoTrustedClientIp", () => {
   });
 });
 
-// Eine offene Rotation des BYOK-Secrets ist waehrend der Umstellung gewollt und
-// danach ein Fehler: das alte Secret bleibt fuer jede nicht umgeschluesselte
-// Zeile gueltig, solange die Variable steht. Der Hinweis beim Start sorgt dafuer,
-// dass "vorlaeufig" nicht stillschweigend "dauerhaft" wird.
+// An open rotation of the BYOK secret is intended during the changeover and an error afterwards: the old secret stays valid
+// for every row not re-encrypted, as long as the variable is set. The notice at startup makes sure "temporary" does not
+// silently become "permanent".
 describe("hasOpenEncryptionRotation", () => {
   it("meldet eine offene Rotation, wenn ein anderes altes Secret gesetzt ist", () => {
     expect(

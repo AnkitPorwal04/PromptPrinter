@@ -7,10 +7,9 @@ import { isUuid } from "@/shared/lib/uuid";
 import { getSessionUser } from "@/server/session";
 import { orThrow } from "@/server/supabase/query";
 
-// The workspace shell (layout) and its subroutes (Übersicht, Chats, Ergebnisse)
-// all need the same project row. Layouts can't pass props to pages, so every
-// segment calls getProject(id), React's cache() dedupes it to one query per
-// request. Missing/foreign ids 404 here, so callers get a non-null project.
+// The workspace shell (layout) and its subroutes (overview, chats, results) all need the same project row. Layouts can't pass
+// props to pages, so every segment calls getProject(id), React's cache() dedupes it to one query per request. Missing/foreign
+// ids 404 here, so callers get a non-null project.
 
 export type WorkspaceProject = {
   id: string;
@@ -39,24 +38,20 @@ function asStringRecord(value: unknown): Record<string, string> {
 }
 
 export const getProject = cache(async (id: string): Promise<WorkspaceProject> => {
-  // getSessionUser() statt eines eigenen auth.getUser(): diese Funktion ist
-  // zwar schon `cache()`-dedupliziert, aber nur gegen sich selbst. So teilen
-  // sich (app)-Layout, Seite und getProject() denselben Auth-Aufruf.
+  // getSessionUser() instead of an own auth.getUser(): this function is already `cache()`-deduplicated, but only against
+  // itself. That way the (app) layout, page and getProject() share the same auth call.
   const user = await getSessionUser();
   if (!user) redirect("/login");
 
-  // Eine vertippte Kennung ist ein 404, keine Fehlerseite: Postgres lehnte sie mit einem Fehler ab, und der wirft.
+  // A mistyped id is a 404, not an error page: Postgres would reject it with an error, and that throws.
   if (!isUuid(id)) notFound();
 
   const supabase = await createClient();
 
-  // RLS scopes the read to the owner; the explicit .eq("user_id", …) is
-  // defense-in-depth on top of it (CLAUDE.md's own standard for user-scoped
-  // queries).
-  // Either a foreign owner or a malformed/missing id yields no row, so both
-  // cases 404 identically below rather than distinguishing "not yours" from
-  // "doesn't exist", which would leak which ids are in use.
-  // Ein Lesefehler ist kein "nicht gefunden": er wirft (Fehlerseite), statt ein vorhandenes Projekt als 404 zu zeigen.
+  // RLS scopes the read to the owner; the explicit .eq("user_id", …) is defense-in-depth on top of it (CLAUDE.md's own standard
+  // for user-scoped queries). Either a foreign owner or a malformed/missing id yields no row, so both cases 404 identically
+  // below rather than distinguishing "not yours" from "doesn't exist", which would leak which ids are in use. A read error is
+  // no "not found": it throws (error page) instead of showing an existing project as a 404.
   const { data } = orThrow(
     await supabase
       .from("projects")

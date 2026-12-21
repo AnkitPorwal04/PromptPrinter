@@ -6,9 +6,9 @@ vi.mock("@/shared/lib/observability", () => ({ logWarning: vi.fn() }));
 
 type FreeTrial = typeof import("@/server/free-trial");
 
-// free-trial.ts zählt ohne Redis in einer Map (Tests, Entwicklung) und in Produktion in Redis. Dieselben Fälle laufen
-// deshalb gegen beide Wege: die Map und eine Attrappe, die Redis nachbildet, so weit free-trial.ts und
-// reserve-counter.ts es nutzen. Was nur Redis betrifft (Ablaufzeiten, Fehler je Befehl), steht im letzten Block.
+// free-trial.ts counts in a Map without Redis (tests, development) and in Redis in production. The same cases therefore run
+// against both paths: the Map and a stand-in that imitates Redis as far as free-trial.ts and reserve-counter.ts use it.
+// What only concerns Redis (expiry times, errors per command) is in the last block.
 
 const ACCOUNT_TTL = 400 * 24 * 60 * 60;
 const DAY_TTL = 2 * 24 * 60 * 60;
@@ -16,7 +16,7 @@ const DAY = "2026-11-26";
 
 const req = (ip = "192.0.2.1") => new Request("https://promptprinter.app/api/chat", { headers: { "x-forwarded-for": ip } });
 
-/** Lädt free-trial.ts neu, mit diesem Client; `null` heißt kein Redis, dann zählt die Map. */
+/** Reloads free-trial.ts with this client; `null` means no Redis, then the Map counts. */
 async function load(redis: unknown): Promise<FreeTrial> {
   vi.resetModules();
   vi.doMock("@/server/security/redis-client", () => ({ redis }));
@@ -24,8 +24,8 @@ async function load(redis: unknown): Promise<FreeTrial> {
 }
 
 /**
- * Redis im Speicher: Zähler, Mengen und Ablaufzeiten, `NX` lässt einen gesetzten Ablauf stehen, `decr` zieht wie das
- * Rückgabe-Skript nur ab, was noch da ist. Jeder Befehl ist eine Attrappe, die ein Test scheitern lassen kann.
+ * Redis in memory: counters, sets and expiry times; `NX` leaves a set expiry alone, `decr` only subtracts what is still
+ * there, like the return script. Every command is a stand-in a test can make fail.
  */
 function fakeRedis() {
   const counters = new Map<string, number>();
@@ -152,13 +152,13 @@ describe.each(backends)("Gratis-Rahmen $name", ({ open }) => {
       if (typeof slot === "string") throw new Error(slot);
     }
     expect(await turn("noch-ein-konto", "203.0.113.9")).toBe("budget");
-    // Die Ablehnung hat dem neuen Konto nichts abgezogen.
+    // The refusal did not deduct anything from the new account.
     expect(await backend.ft.freePromptsLeft("noch-ein-konto")).toBe(FREE_TRIAL.prompts);
     expect(typeof (await turn("noch-ein-konto", "203.0.113.10"))).toBe("object");
   });
 
-  // #391: Ein Anschluss bekommt meist ein ganzes /64. Zählte jede Adresse für sich, finge er mit jeder neuen Adresse
-  // und jedem neuen Konto von vorn an, bis das Tagesbudget für alle anderen aufgebraucht wäre.
+  // #391: A connection usually gets a whole /64. If each address counted separately, it would start over with every new
+  // address and every new account, until the daily budget was used up for everyone else.
   it("begrenzt IPv6 je /64: eine neue Adresse im selben Netz hilft nicht, ein anderes Netz zählt für sich", async () => {
     for (let i = 0; i < backend.ft.FREE_TRIAL_TURNS_PER_IP_DAY; i++) {
       const slot = await turn(`v6-konto-${i}`, `2001:db8:1:1::${(i + 1).toString(16)}`);
@@ -184,7 +184,7 @@ describe.each(backends)("Gratis-Rahmen $name", ({ open }) => {
     if (typeof slot === "string") throw new Error(slot);
     await slot.promptDelivered("Rolle: Du bist ein Tutor.\r\n");
     expect(typeof (await ft.reserveFreeTrialTestRun(req(), "d1", hash))).toBe("object");
-    // Ein anderes Konto hat diesen Prompt nicht bekommen.
+    // Another account did not get this prompt.
     expect(await ft.reserveFreeTrialTestRun(req(), "d2", hash)).toBe("notDelivered");
   });
 
@@ -194,7 +194,7 @@ describe.each(backends)("Gratis-Rahmen $name", ({ open }) => {
     expect(typeof first).toBe("object");
     expect(await backend.ft.reserveFreeTrialTestRun(req(), "t1", "hash-a")).toBe("used");
     expect(await backend.ft.freePromptsLeft("t1")).toBe(FREE_TRIAL.prompts);
-    // Ein Zug geht danach unverändert.
+    // A turn goes through unchanged afterwards.
     expect(typeof (await turn("t1"))).toBe("object");
   });
 

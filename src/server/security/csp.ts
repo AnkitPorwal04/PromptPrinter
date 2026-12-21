@@ -2,77 +2,51 @@ import "server-only";
 
 import { thirdPartiesFor, type ThirdParties } from "@/shared/lib/third-party-paths";
 
-// Content-Security-Policy for every response (QA finding S-2: chat renders
-// third-party markdown via react-markdown, which never emits raw HTML — no
-// rehype-raw, no dangerouslySetInnerHTML — so there's no known injection
-// path today, but a CSP is the standard second layer of defense regardless.
+// Content-Security-Policy for every response. The chat renders third-party markdown via react-markdown, which never emits raw
+// HTML (no rehype-raw, no dangerouslySetInnerHTML), so there is no known injection path, but a CSP is the standard second layer.
 //
 // Trusted origins beyond 'self':
-// - challenges.cloudflare.com: Turnstile captcha, loaded as an external
-//   <script src> (shared/ui/turnstile-widget.tsx) plus its iframe challenge overlay.
-// - the Supabase project origin: the browser client talks to it directly
-//   (auth, storage, PostgREST), and the previews of chat attachments are signed
-//   URLs on this origin (img-src). No other image host is listed: no code shows
-//   an image from anywhere else, and every host in the list is a place a
-//   smuggled-in markup hole could load from. Every LLM provider call — Z.ai,
-//   Gemini, BYOK Anthropic/OpenAI/custom — happens server-side, so none of them
-//   need a connect-src entry here.
+// - challenges.cloudflare.com: Turnstile captcha, loaded as an external <script src> (shared/ui/turnstile-widget.tsx) plus its
+//   iframe challenge overlay.
+// - the Supabase project origin: the browser client talks to it directly (auth, storage, PostgREST), and the previews of chat
+//   attachments are signed URLs on this origin (img-src). No other image host is listed: no code shows an image from anywhere
+//   else, and every host in the list is a place a smuggled-in markup hole could load from. Every LLM provider call (Z.ai, Gemini,
+//   BYOK Anthropic/OpenAI/custom) happens server-side, so none needs a connect-src entry.
 //
-// ─── Zwei Varianten, nicht eine (gefunden 05.08.2026) ──────────────────────
-// `buildCsp(nonce)` braucht einen PRO-REQUEST-Nonce, den nur `(app)/layout.tsx`
-// noch per `headers()` liest und weiterreicht (Planpunkt B-2 hat diesen Aufruf
-// aus dem Root-Layout entfernt, um die oeffentlichen Seiten statisch
-// auszuliefern — ein `headers()`-Aufruf dort haette wieder den GESAMTEN
-// Routenbaum dynamisch gemacht). Auf jeder anderen Route — Landing, `/open-source`,
-// `/login`, `/signup`, `/terms`, `/docs/*` — threadet nichts mehr einen Nonce zu
-// Next' eigenen Hydration-Scripts durch. Die STRIKTE, nonce-only-Policy darf
-// deshalb nicht auf JEDE Antwort: Next' eigene `<script>`-Tags (die die
-// serialisierten Server-Component-Daten tragen) haben dort keinen zur Antwort
-// passenden Nonce, die CSP blockierte sie, React hydrierte nie — sichtbar als
-// leere Seite plus wiederholtem "Connection closed" von Turnstiles eigenem
-// Skript, dessen Kanal nicht zustande kommt, weil der React-Baum drumherum nie
-// fertig wird.
+// Two variants, not one:
+// `buildCsp(nonce)` needs a PER-REQUEST nonce, which only `(app)/layout.tsx` reads via `headers()` and passes on. Reading
+// `headers()` in the root layout would make the WHOLE route tree dynamic, so the public pages (landing, `/open-source`, `/login`,
+// `/signup`, `/terms`, `/docs/*`) are static, and nothing there threads a nonce to Next's own hydration scripts. The strict
+// nonce-only policy therefore must not go on EVERY response: Next's own `<script>` tags (carrying the serialized Server
+// Component data) have no matching nonce there, the CSP blocked them, and React never hydrated: an empty page plus a repeating
+// "Connection closed" from Turnstile's own script, whose channel never opens because the React tree around it never finishes.
 //
-// `buildStaticCsp()` ist die Antwort fuer genau diese Routen: kein Nonce,
-// dafuer `'unsafe-inline'` in `script-src` — vertretbar, weil keine dieser
-// Seiten je Drittinhalt oder Nutzer-HTML rendert (das ist ein (app)-only-
-// Risiko, siehe oben), und ein Browser ignoriert `'unsafe-inline'` ohnehin
-// automatisch, sobald IRGENDEIN Nonce/Hash in derselben Direktive steht — die
-// beiden Policies koennen sich also nie gegenseitig aufweichen, weil
-// `buildStaticCsp()` niemals einen Nonce-Token enthaelt. Next' eigene
-// Doku bestaetigt das als die dokumentierte Grenze: ein Nonce-basiertes CSP
-// ist mit statisch generierten Seiten grundsaetzlich nicht vereinbar, weil ein
-// Nonce pro Anfrage einzigartig sein muss und eine statische Seite keine
-// Anfrage kennt.
+// `buildStaticCsp()` is for exactly these routes: no nonce, `'unsafe-inline'` in `script-src` instead. That is acceptable
+// because none of these pages ever renders third-party content or user HTML (that is an (app)-only risk, see above). A browser
+// ignores `'unsafe-inline'` anyway as soon as ANY nonce/hash is in the same directive, so the two policies can never weaken each
+// other as long as `buildStaticCsp()` never contains a nonce token. Next's docs confirm this limit: a nonce-based CSP is
+// fundamentally incompatible with statically generated pages, because a nonce must be unique per request and a static page has
+// no request.
 //
-// Der Proxy (src/proxy.ts) entscheidet anhand `isAppPath(pathname)`
-// (shared/lib/app-routes.ts, die eine Quelle für "ist das eine (app)-Route"),
-// welche der beiden hier gilt. Nicht anhand `requiresSession()`: das trifft auch
-// jede tote Adresse, deren statische 404-Seite unter der Nonce-Policy aus
-// demselben Grund nicht hydriert.
+// The proxy (src/proxy.ts) picks one by `isAppPath(pathname)` (shared/lib/app-routes.ts, the single source for "is this an
+// (app) route"). Not by `requiresSession()`: that also matches every dead address, whose static 404 page would not hydrate
+// under the nonce policy for the same reason.
 
-// ─── Drittanbieter nur dort, wo eine Seite sie wirklich einbindet ──────────
-// (Betriebs-Audit 04.10.2026, Punkt "unsafe-inline auf öffentlichen Seiten")
+// Third parties only where a page really includes them.
 //
-// Die Policy für statische Seiten kommt nicht ohne `'unsafe-inline'` aus (siehe
-// oben: Nexts eigene Inline-Skripte tragen keinen Nonce, ein Hash pro Build
-// und Seite ist mit statischen Seiten nicht machbar). Das lässt sich nicht
-// wegdiskutieren, aber seine Wirkung begrenzen:
+// The policy for static pages cannot do without `'unsafe-inline'` (see above: Next's own inline scripts carry no nonce, and a
+// hash per build and page is not feasible with static pages). That can't be argued away, but its effect can be limited:
 //
-// 1. Cloudflare Turnstile steht nur in der Policy der Routen, die es laden.
-//    Auf /terms, in der Hilfe und auf der Startseite hätte ein eingeschleustes
-//    Skript sonst einen fremden Host mehr zum Nachladen, ohne dass die Seite
-//    ihn je braucht. Eine Route bekommt nur, was sie einbindet
-//    (`thirdPartiesFor`).
-// 2. `script-src-attr 'none'` sperrt Inline-Event-Handler (`onerror=`,
-//    `onclick=`): der übliche Weg, eine HTML-Injektion in Code zu verwandeln.
-//    `'unsafe-inline'` in `script-src` erlaubt sie sonst mit. React hängt
-//    Handler per addEventListener an, Turnstile ebenso (geprüft: kein
-//    Inline-Handler in seinem Quelltext). `<script>`-Blöcke bleiben
-//    erlaubt, das ist die Grenze, die diese Variante nicht überschreitet.
-// Die Pfadlisten (`thirdPartiesFor`) stehen in shared/lib/third-party-paths.ts, weil der Browser sie auch
-// braucht: die Policy hängt am Dokument, ein Seitenwechsel ohne Neuladen behält die der ersten Seite
-// (shared/providers/fresh-document-for-third-parties.tsx lädt dann neu).
+// 1. Cloudflare Turnstile appears only in the policy of the routes that load it. On /terms, in the help and on the landing page
+//    an injected script would otherwise get one more foreign host to load from, without the page ever needing it. A route gets
+//    only what it includes (`thirdPartiesFor`).
+// 2. `script-src-attr 'none'` blocks inline event handlers (`onerror=`, `onclick=`): the usual way to turn an HTML injection
+//    into code, which `'unsafe-inline'` in `script-src` would otherwise allow. React attaches handlers with addEventListener,
+//    and so does Turnstile (checked: no inline handler in its source). `<script>` blocks stay allowed; that is the limit this
+//    variant does not cross.
+// The path lists (`thirdPartiesFor`) live in shared/lib/third-party-paths.ts because the browser needs them too: the policy
+// belongs to the document, and a page change without reload keeps the first page's policy
+// (shared/providers/fresh-document-for-third-parties.tsx then reloads).
 export { thirdPartiesFor, type ThirdParties };
 
 const NO_THIRD_PARTIES: ThirdParties = { turnstile: false };
@@ -89,26 +63,23 @@ function supabaseOrigin(): string {
   return supabaseUrl ? new URL(supabaseUrl).origin : "";
 }
 
-/** Alles ausser `script-src`, identisch für beide Varianten. */
+/** Everything except `script-src`, identical for both variants. */
 function sharedDirectives(scriptSrc: string, parties: ThirdParties): string[] {
   const connectSrc = ["'self'", parties.turnstile ? TURNSTILE_ORIGIN : "", supabaseOrigin()]
     .filter(Boolean)
     .join(" ");
-  // Ohne eingebundenen Drittanbieter bleibt `frame-src` nicht leer stehen
-  // (eine fehlende Direktive fällt auf default-src zurück, also 'self'),
-  // sondern wird ausdrücklich zu 'none'.
+  // Without an included third party `frame-src` is not left empty (a missing directive falls back to default-src, i.e. 'self')
+  // but explicitly set to 'none'.
   const frameSrc = parties.turnstile ? TURNSTILE_ORIGIN : "'none'";
-  // Die Supabase-Origin traegt die Vorschaubilder der Chat-Anhaenge (signierte
-  // Adressen, features/chat/lib/attachment-store.ts); ohne den Eintrag blockierte
-  // der Browser jedes angehaengte Foto. Sonst nur eigene Bilder und data:-URLs.
+  // The Supabase origin carries the previews of chat attachments (signed addresses, features/chat/lib/attachment-store.ts); without
+  // the entry the browser would block every attached photo. Otherwise only own images and data: URLs.
   const imgSrc = ["'self'", "data:", supabaseOrigin()].filter(Boolean).join(" ");
 
   return [
     "default-src 'self'",
     `script-src ${scriptSrc}`,
-    // Inline-Event-Handler gibt es in dieser App nicht (siehe oben), und sie
-    // sind der übliche Weg, eine HTML-Injektion in Code zu verwandeln, auch
-    // wo `script-src` selbst `'unsafe-inline'` führt.
+    // There are no inline event handlers in this app (see above), and they are the usual way to turn an HTML injection into code,
+    // even where `script-src` itself carries `'unsafe-inline'`.
     "script-src-attr 'none'",
     // Tailwind/Framer Motion set inline `style` attributes at runtime;
     // limiting this further isn't practical without breaking layout.
@@ -126,11 +97,10 @@ function sharedDirectives(scriptSrc: string, parties: ThirdParties): string[] {
 }
 
 /**
- * Für `(app)/*` — dynamisch, `headers()` threadet den Nonce bis zu next-themes durch.
+ * For `(app)/*`: dynamic, `headers()` threads the nonce through to next-themes.
  *
- * `parties` nennt die Drittanbieter, die die Seite einbindet (`thirdPartiesFor`).
- * Ohne Angabe bekommt sie keinen: sicher als Voreinstellung, und eine Seite, die
- * einen braucht, merkt es sofort (das Captcha lädt nicht).
+ * `parties` names the third parties the page includes (`thirdPartiesFor`). Without it the page gets none: safe as the default,
+ * and a page that needs one notices at once (the captcha does not load).
  */
 export function buildCsp(nonce: string, parties: ThirdParties = NO_THIRD_PARTIES): string {
   const scriptSrc = [
@@ -146,21 +116,17 @@ export function buildCsp(nonce: string, parties: ThirdParties = NO_THIRD_PARTIES
 }
 
 /**
- * Für jede Route ausserhalb von `(app)/*` — Marketing, Auth, Legal, Docs.
+ * For every route outside `(app)/*`: marketing, auth, legal, docs.
  *
- * Kein Nonce (siehe Kommentar oben, warum keiner ankäme), dafür
- * `'unsafe-inline'` in `script-src`. Vertretbar hier, weil keine dieser
- * Seiten Nutzer- oder Drittinhalt als HTML rendert. Die Wirkung ist begrenzt
- * durch `script-src-attr 'none'` und dadurch, dass nur die Routen Drittanbieter
- * zugelassen bekommen, die sie einbinden (`thirdPartiesFor`).
+ * No nonce (see the comment above on why none would arrive), `'unsafe-inline'` in `script-src` instead. Acceptable here because
+ * none of these pages renders user or third-party content as HTML. The effect is limited by `script-src-attr 'none'` and by only
+ * allowing the routes the third parties they include (`thirdPartiesFor`).
  *
- * Das gilt bewusst auch für `/login`, `/signup` und `/reset-password`, obwohl sie
- * Passwörter annehmen (#238, Messung im Issue): die Nonce-Policy macht aus jedem
- * Aufruf eine Funktion statt einer fertigen Seite, verdoppelt bis verdreifacht lokal
- * die Zeit bis zum ersten Byte und das HTML von `/login` und `/signup`, und sie hilft
- * nur zusammen mit einer Skript-Injektion, die es dort nicht gibt.
- * Neu zu entscheiden, sobald eine der drei Seiten fremden Inhalt als HTML rendert
- * oder Next Hashes für die Inline-Skripte statischer Seiten stabil anbietet.
+ * This deliberately covers `/login`, `/signup` and `/reset-password` too, although they take passwords (#238, measured in the
+ * issue): the nonce policy turns every request into a function instead of a finished page, doubles to triples the local time to
+ * first byte and the HTML of `/login` and `/signup`, and only helps together with a script injection that does not exist there.
+ * Decide anew as soon as one of the three pages renders foreign content as HTML or Next offers stable hashes for the inline
+ * scripts of static pages.
  */
 export function buildStaticCsp(parties: ThirdParties = NO_THIRD_PARTIES): string {
   const scriptSrc = [

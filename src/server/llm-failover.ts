@@ -6,71 +6,62 @@ import { reserveFailoverCall } from "@/server/security/rate-limit";
 import { redis } from "@/server/security/redis-client";
 import { logEvent, logWarning } from "@/shared/lib/observability";
 
-// Umschalten auf Gemini, wenn Z.ai ausfaellt (Betriebs-Audit M3, 05.10.2026).
+// Switching to Gemini when Z.ai fails.
 //
-// ─── Warum es das braucht ──────────────────────────────────────────────────
-// llm-retry.ts faengt kurze Aussetzer ab: drei Versuche in rund zwei Sekunden.
-// Faellt Z.ai laenger aus, ist der Chat fuer jeden Nutzer ohne eigenen Key tot,
-// und nichts schaltet um. llmConfig() waehlt Gemini nur, wenn ZAI_API_KEY FEHLT:
-// eine Auswahl beim Start, kein Umschalten bei einem Ausfall. Die
-// Datenschutzerklaerung nennt Gemini trotzdem als "Ausweich-Anbieter, falls
-// Z.ai nicht verfuegbar ist", das war bis hierher nicht wahr.
+// ─── Why it is needed ──────────────────────────────────────────────────────
+// llm-retry.ts absorbs short blips: three attempts in about two seconds. If Z.ai is down for longer, the chat is dead for
+// every user without an own key, and nothing switches. llmConfig() only picks Gemini when ZAI_API_KEY is MISSING: a
+// selection at startup, no switching on an outage. The privacy policy nonetheless names Gemini as a "fallback provider if
+// Z.ai is unavailable", which was not true until this.
 //
-// ─── Wann umgeschaltet wird ────────────────────────────────────────────────
-// Nur wenn alles zutrifft:
-//   1. Es ist der Server-Key im Spiel. Wer seinen eigenen Key mitbringt (BYOK),
-//      landet nie auf dem Konto des Betreibers: andere Kosten, andere Daten.
-//   2. Beide Server-Keys sind gesetzt (failoverEnabled).
-//   3. Die Versuche gegen Z.ai sind erschoepft (llm-retry.ts) UND der Fehler ist
-//      ein AUSFALL: Netzabbruch, 408/425/429 ohne Guthaben-Text, 5xx, oder kein
-//      erstes Textstueck innerhalb des Zeitlimits (llm.ts).
-//   4. Bei einem Stream ist noch KEIN Textstueck beim Nutzer angekommen, sonst
-//      begaenne die Antwort von vorn und das Gelesene verdoppelte sich.
-//   5. Das Failover-Tagesbudget ist nicht aufgebraucht (rate-limit.ts).
+// ─── When it switches ──────────────────────────────────────────────────────
+// Only when all of this holds:
+//   1. The server key is in play. Whoever brings their own key (BYOK) never lands on the operator's account: different
+//      costs, different data.
+//   2. Both server keys are set (failoverEnabled).
+//   3. The attempts against Z.ai are exhausted (llm-retry.ts) AND the error is an OUTAGE: network drop, 408/425/429 without
+//      a credit text, 5xx, or no first chunk of text within the time limit (llm.ts).
+//   4. For a stream, NO chunk of text has reached the user yet, otherwise the answer would start over and what was read
+//      would double.
+//   5. The failover daily budget is not used up (rate-limit.ts).
 //
-// ─── Wann NICHT ────────────────────────────────────────────────────────────
-// 400/401/403/404/422 (falscher Key oder falsche Anfrage, Gemini haette dasselbe
-// Problem oder verdeckte eine kaputte Konfiguration), ein 429 mit aufgebrauchtem
-// Guthaben (das soll jemand SEHEN, nicht still auf eine teurere Rechnung
-// umleiten), eine leere Antwort (modell-, nicht ausfallbedingt), und jeder
-// Abbruch durch den Nutzer.
+// ─── When NOT ──────────────────────────────────────────────────────────────
+// 400/401/403/404/422 (wrong key or wrong request; Gemini would have the same problem or hide a broken configuration), a
+// 429 with used-up credit (someone should SEE that, not silently redirect to a more expensive bill), an empty answer (a
+// model issue, not an outage), and every abort by the user.
 //
-// ─── Leistungsschalter ─────────────────────────────────────────────────────
-// Ohne ihn liefe jeder Zug waehrend eines Ausfalls erst dreimal gegen den toten
-// Anbieter, bevor er auf Gemini kaeme. Der Schalter merkt sich den Ausfall fuer
-// ALLE Instanzen (Redis):
-//   - 3 gescheiterte Zuege in Folge innerhalb von 2 Minuten oeffnen ihn.
-//   - Geoeffnet gehen die Zuege fuer 60 Sekunden direkt zu Gemini.
-//   - Danach "Bewaehrung" (5 Minuten): ein Zug versucht Z.ai wieder. Gelingt er,
-//     ist der Schalter zu. Scheitert er, ist er sofort wieder offen, ohne erneut
-//     drei Zuege zu brauchen.
-// Ohne Redis (lokal) gilt derselbe Ablauf pro Prozess. Faellt Redis aus, gilt der
-// Schalter als zu: es wird wie bisher zuerst Z.ai gefragt.
+// ─── Circuit breaker ───────────────────────────────────────────────────────
+// Without it every turn during an outage would first run three times against the dead provider before reaching Gemini. The
+// breaker remembers the outage for ALL instances (Redis):
+//   - 3 failed turns in a row within 2 minutes open it.
+//   - While open, turns go straight to Gemini for 60 seconds.
+//   - Then "probation" (5 minutes): one turn tries Z.ai again. If it works, the breaker is closed. If it fails, it is open
+//     again at once, without needing three turns again.
+// Without Redis (locally) the same flow applies per process. If Redis fails, the breaker counts as closed: Z.ai is asked
+// first as usual.
 //
-// ─── Kosten ────────────────────────────────────────────────────────────────
-// Ein Zug zählt weiter einmal gegen Gratis-Rahmen und das normale
-// Tagesbudget (die Reservierung steht in der Route, vor dem Aufruf). Zusaetzlich
-// belegt ein Failover-Zug einen Platz im eigenen Budget, weil Gemini je Zug etwa
-// das Achtfache kostet. Scheitert auch Gemini, wird der Platz zurueckgegeben.
+// ─── Cost ──────────────────────────────────────────────────────────────────
+// A turn still counts once against the free allowance and the normal daily budget (the reservation is in the route, before
+// the call). In addition, a failover turn takes a slot in its own budget, because Gemini costs about eight times as much per
+// turn. If Gemini fails too, the slot is returned.
 
 export type ServerProvider = "zai" | "gemini";
 
-/** Beide Server-Keys da: nur dann gibt es ueberhaupt etwas, auf das umzuschalten waere. */
+/** Both server keys present: only then is there anything to switch to. */
 export function failoverEnabled(env: Record<string, string | undefined> = process.env): boolean {
   return Boolean(env.ZAI_API_KEY?.trim()) && Boolean(env.GEMINI_API_KEY?.trim());
 }
 
 /**
- * Ist das ein AUSFALL des Anbieters, und wenn ja, warum (fuer das Log)?
+ * Is this an OUTAGE of the provider, and if so why (for the log)?
  *
- * Bewusst enger als "irgendein Fehler": siehe "Wann NICHT" oben. Baut auf
- * transientReason() auf (408/425/429 ohne Guthaben-Text, 5xx, Netzabbruch) und
- * nimmt das Zeitlimit dazu, das llm-retry.ts nie wiederholt, bei dem aber ein
- * ANDERER Anbieter genau die richtige Antwort ist.
+ * Deliberately narrower than "any error": see "When NOT" above. Builds on transientReason() (408/425/429 without a credit
+ * text, 5xx, network drop) and adds the time limit, which llm-retry.ts never retries but for which ANOTHER provider is
+ * exactly the right answer.
  */
 export function outageReason(err: unknown): string | null {
   if (!err) return null;
-  // Der Nutzer hat selbst abgebrochen: kein Ausfall.
+  // The user aborted: no outage.
   if (err instanceof DOMException && err.name === "AbortError") return null;
   if (err instanceof Error && (err.name === "AbortError" || err.name === "LlmEmptyReplyError")) {
     return null;
@@ -81,23 +72,23 @@ export function outageReason(err: unknown): string | null {
 
 // ─── Der Leistungsschalter ─────────────────────────────────────────────────
 
-/** Was der Schalter braucht: Schlüssel mit Ablaufzeit, mehr nicht. */
+/** What the breaker needs: keys with an expiry, nothing more. */
 export type BreakerStore = {
   exists(keys: string[]): Promise<boolean[]>;
   set(key: string, ttlSeconds: number): Promise<void>;
-  /** Zählt hoch; die Ablaufzeit gilt ab dem ersten Mal. */
+  /** Counts up; the expiry applies from the first time. */
   incr(key: string, ttlSeconds: number): Promise<number>;
   del(keys: string[]): Promise<void>;
 };
 
 export const BREAKER_CONFIG = {
-  /** Gescheiterte Zuege in Folge, die den Schalter oeffnen. */
+  /** Failed turns in a row that open the breaker. */
   failuresToOpen: 3,
-  /** In diesem Fenster muessen sie liegen. */
+  /** They must lie within this window. */
   failureWindowSeconds: 120,
-  /** So lange gehen Zuege direkt zu Gemini. */
+  /** For this long turns go straight to Gemini. */
   openSeconds: 60,
-  /** Danach so lange gilt ein einzelner Fehlschlag als sofortiges Wiederoeffnen. */
+  /** After that, for this long a single failure counts as an immediate reopen. */
   probationSeconds: 300,
 } as const;
 
@@ -106,11 +97,11 @@ const KEY_PROBATION = "llm-breaker:zai:probation";
 const KEY_FAILS = "llm-breaker:zai:fails";
 
 export type Breaker = {
-  /** Wohin der naechste Zug geht, und ob er ein Probeaufruf nach einer Pause ist. */
+  /** Where the next turn goes, and whether it is a probe after a pause. */
   pick(): Promise<{ provider: ServerProvider; probe: boolean }>;
-  /** Ein Zug ist an einem Ausfall von Z.ai gescheitert. */
+  /** A turn failed because of a Z.ai outage. */
   recordFailure(): Promise<void>;
-  /** Ein Zug gegen Z.ai ist durchgegangen. Nur ein Probeaufruf aendert etwas. */
+  /** A turn against Z.ai went through. Only a probe changes anything. */
   recordSuccess(probe: boolean): Promise<void>;
 };
 
@@ -131,7 +122,7 @@ export function createBreaker(store: BreakerStore): Breaker {
         if (isOpen) return { provider: "gemini", probe: false };
         return { provider: "zai", probe: onProbation };
       } catch {
-        // Redis weg: wie bisher zuerst Z.ai fragen, nie wegen des Schalters ausfallen.
+        // Redis gone: ask Z.ai first as usual, never fail because of the breaker.
         return { provider: "zai", probe: false };
       }
     },
@@ -146,7 +137,7 @@ export function createBreaker(store: BreakerStore): Breaker {
         const failures = await store.incr(KEY_FAILS, failureWindowSeconds);
         if (failures >= failuresToOpen) await open("threshold", failures);
       } catch {
-        // Best effort: ein verlorener Zaehler heisst nur, dass es einen Zug laenger dauert.
+        // Best effort: a lost counter only means it takes one turn longer.
       }
     },
 
@@ -156,13 +147,13 @@ export function createBreaker(store: BreakerStore): Breaker {
         await store.del([KEY_PROBATION, KEY_FAILS]);
         logEvent("llm.breaker_closed", { provider: "zai" });
       } catch {
-        // Die Bewaehrung laeuft von selbst ab.
+        // The probation expires by itself.
       }
     },
   };
 }
 
-/** Pro Prozess, fuer lokal ohne Redis und fuer die Tests. `now` ist austauschbar. */
+/** Per process, for local use without Redis and for tests. `now` is replaceable. */
 export function createMemoryStore(now: () => number = Date.now): BreakerStore {
   const entries = new Map<string, { value: number; expiresAt: number }>();
 
@@ -207,9 +198,9 @@ function createRedisStore(client: Redis): BreakerStore {
     async set(key, ttlSeconds) {
       await client.set(key, "1", { ex: ttlSeconds });
     },
-    // Eine Transaktion wie in server/security/reserve-counter.ts: ein Zähler ohne Ablauf sammelte Ausfälle über
-    // Wochen und öffnete den Schalter dann, obwohl keine drei im Fenster liegen. `NX` lässt das Fenster ab dem
-    // ersten Ausfall laufen und gibt einem Zähler ohne Ablauf beim nächsten einen.
+    // A transaction like in server/security/reserve-counter.ts: a counter without expiry would collect outages over weeks and
+    // then open the breaker although there are not three in the window. `NX` lets the window run from the first outage and
+    // gives a counter without expiry one on the next.
     async incr(key, ttlSeconds) {
       const [count] = await client.multi().incr(key).expire(key, ttlSeconds, "NX").exec<[number, 0 | 1]>();
       return count;
@@ -222,12 +213,12 @@ function createRedisStore(client: Redis): BreakerStore {
 
 let sharedBreaker: Breaker | undefined;
 
-/** Nur für Tests: vergisst den Schalter dieses Prozesses, damit kein Test den Zustand des vorigen erbt. */
+/** Tests only: forgets this process's breaker so no test inherits the previous one's state. */
 export function __resetServerBreakerForTests(): void {
   sharedBreaker = undefined;
 }
 
-/** Der Schalter dieses Prozesses: Redis, wenn konfiguriert, sonst Speicher. */
+/** This process's breaker: Redis if configured, otherwise memory. */
 export function serverBreaker(): Breaker {
   sharedBreaker ??= createBreaker(redis ? createRedisStore(redis) : createMemoryStore());
   return sharedBreaker;
@@ -237,19 +228,16 @@ export function serverBreaker(): Breaker {
 
 export type FailoverOptions = {
   signal?: AbortSignal;
-  /** Wird gerufen, bevor ein Anbieter gefragt wird, damit die Route den echten kennt. */
+  /** Called before a provider is asked, so the route knows the real one. */
   onProvider?: (provider: ServerProvider) => void;
-  /** Nur fuer Tests. */
+  /** Tests only. */
   breaker?: Breaker;
 };
 
 type Slot = { release: () => Promise<void> };
 const NO_SLOT: Slot = { release: async () => {} };
 
-/**
- * Darf nach diesem Fehler umgeschaltet werden? Gibt den belegten Platz im
- * Failover-Budget zurueck, oder null, wenn der Fehler stehen bleiben soll.
- */
+/** May we switch after this error? Returns the claimed slot in the failover budget, or null if the error should stand. */
 async function claimFailover(err: unknown, opts: FailoverOptions, breaker: Breaker): Promise<Slot | null> {
   const reason = outageReason(err);
   if (!reason) return null;
@@ -259,7 +247,7 @@ async function claimFailover(err: unknown, opts: FailoverOptions, breaker: Break
 
   const slot = await reserveFailoverCall();
   if (slot && !slot.allowed) {
-    // rate-limit.ts hat die Warnung schon geschrieben.
+    // rate-limit.ts has already written the warning.
     await slot.release();
     return null;
   }
@@ -273,7 +261,7 @@ async function claimFailover(err: unknown, opts: FailoverOptions, breaker: Break
   return slot ?? NO_SLOT;
 }
 
-/** Ist der Schalter offen, geht der Zug direkt zu Gemini, solange das Budget es erlaubt. */
+/** If the breaker is open, the turn goes straight to Gemini as long as the budget allows. */
 async function claimDirectGemini(): Promise<Slot | null> {
   const slot = await reserveFailoverCall();
   if (slot && !slot.allowed) {
@@ -283,10 +271,7 @@ async function claimDirectGemini(): Promise<Slot | null> {
   return slot ?? NO_SLOT;
 }
 
-/**
- * Ein Stream mit Ausweich-Anbieter. `run(provider)` startet den Stream gegen den
- * genannten Anbieter (samt dessen Wiederholungen, siehe llm.ts).
- */
+/** A stream with a fallback provider. `run(provider)` starts the stream against the named provider (with its retries, see llm.ts). */
 export async function* streamWithFailover(
   run: (provider: ServerProvider) => AsyncGenerator<string>,
   opts: FailoverOptions = {}
@@ -306,7 +291,7 @@ export async function* streamWithFailover(
         throw err;
       }
     }
-    // Budget aufgebraucht: lieber Z.ai doch noch fragen als gar nichts liefern.
+    // Budget used up: better to ask Z.ai after all than deliver nothing.
   }
 
   opts.onProvider?.("zai");
@@ -333,7 +318,7 @@ export async function* streamWithFailover(
   await breaker.recordSuccess(pick.probe);
 }
 
-/** Dasselbe fuer einen Aufruf, der eine fertige Antwort liefert (Projekt-Analyse). */
+/** The same for a call that returns a finished answer (project analysis). */
 export async function callWithFailover<T>(
   run: (provider: ServerProvider) => Promise<T>,
   opts: FailoverOptions = {}

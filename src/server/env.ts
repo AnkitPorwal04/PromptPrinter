@@ -2,7 +2,7 @@ import "server-only";
 
 import { hasSelfHostedOnVercel, isSelfHosted } from "@/server/self-hosted";
 
-// Startup validation of the environment (QA finding S-2).
+// Startup validation of the environment.
 //
 // Several variables are not "recommended" but load-bearing: without them the
 // app comes up, serves its public pages, and then fails at the first thing a
@@ -63,11 +63,11 @@ function isBlank(value: string | undefined): boolean {
   return value === undefined || value.trim() === "";
 }
 
-/** 32 Zeichen Zufall tragen als Hex 128 Bit, als Base64 192 Bit: genug, dass Raten gegen einen Datenbank-Abzug nichts bringt. */
+/** 32 characters of randomness carry 128 bits as hex, 192 as base64: enough that guessing against a database dump gets nowhere. */
 export const MIN_ENCRYPTION_SECRET_LENGTH = 32;
 
-// Teile von Platzhaltern aus Vorlagen. Lang genug, dass ein echter Zufallswert sie nicht zufällig enthält: diese
-// Prüfung darf eine laufende Produktion nie aus Pech anhalten. Bewusst nicht "secret" oder "test" allein.
+// Parts of placeholders from templates. Long enough that a real random value does not contain them by chance: this check
+// must never stop a running production out of bad luck. Deliberately not "secret" or "test" alone.
 const PLACEHOLDER_MARKERS = [
   "placeholder",
   "changeme",
@@ -84,13 +84,13 @@ const PLACEHOLDER_MARKERS = [
   "example",
 ];
 
-/** So wenige verschiedene Zeichen hat kein Zufallswert dieser Länge, auch nicht in Hex ("aaaa…", "abcabc…"). */
+/** No random value of this length has so few distinct characters, not even in hex ("aaaa…", "abcabc…"). */
 const MIN_DISTINCT_SECRET_CHARS = 8;
 
 /**
- * Was gegen diesen Wert von API_KEY_ENCRYPTION_SECRET spricht, sonst null. Er wird direkt zu Schlüsselmaterial
- * (server/security/crypto.ts), deshalb muss er selbst langer Zufall sein. Gilt nicht für den alten Wert einer
- * Rotation: von einem schwachen Secret soll man weg können. Der Wert selbst steht nie in einer Meldung.
+ * What speaks against this value of API_KEY_ENCRYPTION_SECRET, otherwise null. It becomes key material directly
+ * (server/security/crypto.ts), so it must itself be long randomness. Does not apply to the old value of a rotation: one
+ * should be able to move away from a weak secret. The value itself is never in a message.
  */
 export function encryptionSecretProblem(secret: string): "too_short" | "placeholder" | null {
   if (secret.length < MIN_ENCRYPTION_SECRET_LENGTH) return "too_short";
@@ -123,7 +123,7 @@ function conditionalRequirements(env: EnvLike): EnvRequirement[] {
   ];
 }
 
-/** Im Einzelbetrieb (server/self-hosted.ts) zählt das Ratenlimit im Speicher des einen Prozesses: Upstash ist dort keine Pflicht. */
+/** In single-instance operation (server/self-hosted.ts) the rate limit counts in the one process's memory: Upstash is not required there. */
 const OPTIONAL_WHEN_SELF_HOSTED = new Set(["UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"]);
 
 /** Missing required variables for the given environment, in declaration order. */
@@ -138,15 +138,14 @@ export function missingProductionEnv(
 }
 
 /**
- * True für eine eigene Installation, die keinem Weiterleitungs-Kopf glaubt: alle anonymen Anfragen
- * teilen sich dann einen Ratenlimit-Zähler (server/security/rate-limit.ts, clientIp). Sicher, aber bei
- * Besuchern hinter einem Proxy zu eng, daher eine Warnung und kein Abbruch.
+ * True for an own installation that trusts no forwarding header: all anonymous requests then share one rate-limit counter
+ * (server/security/rate-limit.ts, clientIp). Safe, but too tight for visitors behind a proxy, hence a warning and no abort.
  */
 export function hasNoTrustedClientIp(env: EnvLike = process.env): boolean {
   return env.NODE_ENV === "production" && isBlank(env.VERCEL) && isBlank(env.TRUSTED_PROXY_HOPS);
 }
 
-/** True when no server-side model provider is configured (stub mode). Der eigene Endpunkt braucht Adresse UND Modell. */
+/** True when no server-side model provider is configured (stub mode). The own endpoint needs address AND model. */
 export function hasNoModelProvider(env: EnvLike = process.env): boolean {
   return isBlank(env.ZAI_API_KEY) && isBlank(env.GEMINI_API_KEY) && !hasModelEndpoint(env);
 }
@@ -156,14 +155,14 @@ function hasModelEndpoint(env: EnvLike): boolean {
 }
 
 /**
- * Was am eigenen Modell-Endpunkt (LLM_BASE_URL, server/llm/config.ts) nicht stimmt, sonst null. Alles davon startet,
- * der Chat antwortet dann aber nicht über diesen Endpunkt: deshalb eine Warnung mit dem Grund.
+ * What is wrong with the own model endpoint (LLM_BASE_URL, server/llm/config.ts), otherwise null. All of it starts, but the
+ * chat then does not answer through that endpoint: hence a warning with the reason.
  *
- * - `no_model`: Adresse ohne LLM_MODEL. Ein Modellname ist Pflicht, einen Standard gibt es für fremde Server nicht.
- * - `shadowed`: ZAI_API_KEY oder GEMINI_API_KEY ist auch gesetzt und kommt zuerst.
- * - `needs_self_hosted`: eine http-Adresse ohne SELF_HOSTED=1. Der Aufruf scheitert dann an derselben Prüfung wie ein
- *   Endpunkt, den ein Nutzer einträgt (server/security/url-safety.ts); die prüft auch https-Ziele im eigenen Netz,
- *   aber erst beim Aufruf, weil sie den Namen auflösen muss.
+ * - `no_model`: address without LLM_MODEL. A model name is required; there is no default for foreign servers.
+ * - `shadowed`: ZAI_API_KEY or GEMINI_API_KEY is also set and comes first.
+ * - `needs_self_hosted`: an http address without SELF_HOSTED=1. The call then fails on the same check as an endpoint a user
+ *   enters (server/security/url-safety.ts); that also checks https targets in the own network, but only at call time,
+ *   because it has to resolve the name.
  */
 export function modelEndpointProblem(env: EnvLike = process.env): "no_model" | "shadowed" | "needs_self_hosted" | null {
   if (isBlank(env.LLM_BASE_URL)) return null;
@@ -176,21 +175,18 @@ export function modelEndpointProblem(env: EnvLike = process.env): "no_model" | "
 /**
  * True when a PRODUCTION deployment carries a non-https NEXT_PUBLIC_APP_URL.
  *
- * Being merely *set* is not enough for this one, which is why the presence
- * check above cannot catch it: the value is load-bearing twice over, and a
- * plausible-but-wrong value (a leftover http://localhost:3000, say) boots
- * perfectly and then breaks both silently.
+ * Being merely *set* is not enough for this one, which is why the presence check above cannot catch it: the value is
+ * load-bearing twice over, and a plausible-but-wrong value (a leftover http://localhost:3000, say) boots perfectly and then
+ * breaks both silently.
  *
- * 1. secureCookieOptions (server/supabase/cookie-options.ts) decides whether the
- *    session cookie gets the `Secure` flag by asking whether siteUrl() is
- *    https. Non-https here means production session cookies are written
- *    WITHOUT Secure, i.e. a browser will send them over plaintext http.
- * 2. siteUrl() builds the absolute links in confirmation and password-reset
- *    mails, so every new signup would be mailed a link into localhost.
+ * 1. secureCookieOptions (server/supabase/cookie-options.ts) decides whether the session cookie gets the `Secure` flag by
+ *    asking whether siteUrl() is https. Non-https here means production session cookies are written WITHOUT Secure, i.e. a
+ *    browser will send them over plaintext http.
+ * 2. siteUrl() builds the absolute links in confirmation and password-reset mails, so every new signup would be mailed a
+ *    link into localhost.
  *
- * Deshalb bricht der Start ab. Wer das Image nur lokal über http ausprobiert, sagt es ausdrücklich:
- * ALLOW_INSECURE_APP_URL=1 macht daraus eine Warnung (docs/DOCKER.md). Hinter einem Proxy, der TLS beendet,
- * gehört hier die öffentliche https-Adresse hin.
+ * So startup aborts. Whoever only tries the image locally over http says so explicitly: ALLOW_INSECURE_APP_URL=1 turns it
+ * into a warning (docs/DOCKER.md). Behind a proxy that terminates TLS, the public https address belongs here.
  */
 export function hasInsecureAppUrl(env: EnvLike = process.env): boolean {
   if (env.NODE_ENV !== "production") return false;

@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { tablesClient } from "@tests/support/supabase-tables";
 import { getProject } from "@/server/project";
 
-// getProject trägt die Regel der Workspace-Seiten: ohne Sitzung zur Anmeldung, eine fremde oder falsch geformte
-// Kennung ist ein 404, und die Abfrage grenzt selbst auf das Konto ein (RLS und zusätzlich user_id). Der Nachbau liefert
-// jede Zeile, die die Abfrage durchlässt, wie eine Datenbank, deren Policy zu weit geht.
+// getProject carries the rule of the workspace pages: without a session to sign-in, a foreign or malformed id is a 404, and
+// the query narrows to the account itself (RLS and additionally user_id). The imitation returns every row the query lets
+// through, like a database whose policy goes too far.
 const OWN = "6f1c2d3e-4b5a-4c7d-8e9f-0a1b2c3d4e5f";
 const FOREIGN = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
 const MISSING = "11111111-2222-4333-8444-555555555555";
@@ -109,7 +109,7 @@ describe("getProject", () => {
     ["nichts", null, {}],
   ])("gibt als context %s weiter", async (_name, context, expected) => {
     client = tablesClient({ tables: { projects: [row(OWN, "user-1", { context })] } });
-    // toEqual auf dem Feld: toMatchObject liesse zusätzliche Einträge durchgehen.
+    // toEqual on the field: toMatchObject would let extra entries through.
     expect((await getProject(OWN)).context).toEqual(expected);
   });
 });

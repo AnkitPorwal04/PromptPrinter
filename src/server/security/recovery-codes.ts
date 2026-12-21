@@ -4,17 +4,17 @@ import { createHash, randomInt } from "node:crypto";
 import { createAdminClient } from "@/server/supabase/admin";
 import { USER_CODE_ALPHABET } from "@/shared/lib/cli-user-code";
 
-// Die Wiederherstellungscodes des zweiten Faktors (Tabelle mfa_recovery_codes): der Rückweg, wenn das Gerät weg ist. Der Nutzer
-// sieht sie genau einmal, gespeichert wird nur der Hash. Sie gelten nur zusammen mit dem Passwort, denn das Einlösen verlangt eine
-// Sitzung. Jede Funktion wirft bei einem Datenbankfehler, die Route antwortet dann 503.
+// The second factor's recovery codes (table mfa_recovery_codes): the way back when the device is gone. The user sees them exactly
+// once, only the hash is stored. They only work together with the password, because redeeming needs a session. Every function
+// throws on a database error, and the route then answers 503.
 
 const TABLE = "mfa_recovery_codes";
 
-/** Zehn wie bei den meisten Diensten: genug für Jahre, und einen Zettel lang. */
+/** Ten, as at most services: enough for years, and one sheet of paper long. */
 export const RECOVERY_CODE_COUNT = 10;
 
-// 16 Zeichen aus 28 sind rund 77 Bit: zu viel zum Durchprobieren, auch mit einem Abzug der Tabelle. Deshalb reicht SHA-256, und ein
-// Passwort-KDF brächte nichts. Das Konto steht mit im Hash, damit gleiche Codes bei zwei Konten nicht auffallen.
+// 16 characters out of 28 are about 77 bits: too much to guess, even with a dump of the table. SHA-256 is therefore enough, and a
+// password KDF would add nothing. The account is part of the hash so equal codes of two accounts don't show.
 const CODE_CHARS = 16;
 const GROUP_CHARS = 4;
 
@@ -30,16 +30,16 @@ function newCode(): string {
 
 const formatCode = (code: string) => code.match(new RegExp(`.{${GROUP_CHARS}}`, "g"))!.join("-");
 
-/** Was getippt wurde, ohne Trennzeichen und in Grossbuchstaben, oder null, wenn es kein Code sein kann. */
+/** What was typed, without separators and in upper case, or null if it cannot be a code. */
 export function normalizeRecoveryCode(raw: string): string | null {
   const code = raw.toUpperCase().replace(/[\s-]/g, "");
   if (code.length !== CODE_CHARS || [...code].some((c) => !USER_CODE_ALPHABET.includes(c))) return null;
   return code;
 }
 
-/** Ersetzt alle Codes dieses Kontos und gibt die neuen zurück, zum einzigen Mal, formatiert zum Abschreiben. */
-// Erst einfügen, dann die älteren Zeilen löschen: scheitert das Einfügen, gelten die alten Codes weiter, statt dass das
-// Konto ohne Rückweg dasteht. Scheitert nur das Löschen, wirft es: die neuen Codes sind noch nicht ausgegeben.
+/** Replaces all codes of this account and returns the new ones, this once, formatted for writing down. */
+// Insert first, then delete the older rows: if the insert fails, the old codes stay valid instead of leaving the account without a
+// way back. If only the delete fails, it throws: the new codes have not been handed out yet.
 export async function replaceRecoveryCodes(userId: string): Promise<string[]> {
   const admin = createAdminClient();
   const codes = Array.from({ length: RECOVERY_CODE_COUNT }, newCode);
@@ -59,8 +59,8 @@ export async function replaceRecoveryCodes(userId: string): Promise<string[]> {
 }
 
 /**
- * Löst einen Code ein: ein einziges Update, das nur eine offene Zeile dieses Kontos trifft. Derselbe Code gilt nur einmal, auch bei
- * zwei gleichzeitigen Anfragen. `false` für alles, was kein offener Code dieses Kontos ist.
+ * Redeems a code: a single update that only hits an open row of this account. The same code works only once, even with two
+ * simultaneous requests. `false` for anything that is not an open code of this account.
  */
 export async function redeemRecoveryCode(userId: string, raw: string): Promise<boolean> {
   const code = normalizeRecoveryCode(raw);
@@ -76,7 +76,7 @@ export async function redeemRecoveryCode(userId: string, raw: string): Promise<b
   return (data?.length ?? 0) > 0;
 }
 
-/** Wie viele Codes noch offen sind, für die Einstellungen. */
+/** How many codes are still open, for the settings. */
 export async function countRecoveryCodes(userId: string): Promise<number> {
   const { count, error } = await createAdminClient()
     .from(TABLE)

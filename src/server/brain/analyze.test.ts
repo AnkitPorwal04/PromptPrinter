@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// vi.hoisted, weil vi.mock an den Dateianfang gehoben wird: eine gewoehnliche
-// const waere zum Zeitpunkt der Factory noch nicht initialisiert.
+// vi.hoisted, because vi.mock is hoisted to the top of the file: an ordinary const would not be initialised yet when the
+// factory runs.
 const { analyzeComplete } = vi.hoisted(() => ({ analyzeComplete: vi.fn() }));
 vi.mock("@/server/llm", () => ({ analyzeComplete }));
 
@@ -44,8 +44,7 @@ describe("extractJsonObject", () => {
     expect(extractJsonObject('{"a":1}')).toEqual({ a: 1 });
   });
 
-  // Modelle halten sich an "nur JSON" meistens, aber nicht immer. Das ist
-  // kein Fehler des Nutzers und darf eine bezahlte Analyse nicht verwerfen.
+  // Models usually stick to "JSON only", but not always. That is no user error and must not throw away a paid analysis.
   it("survives a markdown fence", () => {
     expect(extractJsonObject('```json\n{"a":1}\n```')).toEqual({ a: 1 });
     expect(extractJsonObject('```\n{"a":1}\n```')).toEqual({ a: 1 });
@@ -78,8 +77,7 @@ describe("parseBrainFacts", () => {
     expect(facts.confidence).toBe("low");
   });
 
-  // Eine einzelne zu lange Konvention darf nicht die ganze Analyse verwerfen,
-  // fuer die gerade ein Modellaufruf bezahlt wurde.
+  // A single over-long convention must not discard the whole analysis for which a model call was just paid.
   it("salvages the valid fields when strict validation fails", () => {
     const facts = parseBrainFacts(
       JSON.stringify({
@@ -96,8 +94,8 @@ describe("parseBrainFacts", () => {
     expect(facts.confidence).toBe("medium");
   });
 
-  // Die Seite liest das Gespeicherte mit demselben Schema und verwirft es sonst als Ganzes: was das feldweise Retten
-  // schreibt, muss das Schema annehmen, auch wenn jedes Feld und jede Liste zu lang war.
+  // The page reads what is stored with the same schema and otherwise discards it as a whole: what field-wise salvaging writes
+  // must be accepted by the schema, even if every field and list was too long.
   it("rettet jedes Feld genau auf die Grenzen, die das Schema annimmt", () => {
     const long = "x".repeat(2000);
     const list = Array.from({ length: 40 }, () => long);
@@ -174,7 +172,7 @@ describe("buildAnalysisText", () => {
     );
     expect(text).toContain("shot.png");
     expect(text).toContain("designSystem");
-    // Die Base64-Daten selbst gehoeren in den Bildteil, nicht in den Text.
+    // The base64 data itself belongs in the image part, not in the text.
     expect(text).not.toContain("base64");
   });
 });
@@ -213,8 +211,7 @@ describe("analyzeProjectBrain", () => {
     expect(analyzeComplete).toHaveBeenCalledWith(expect.objectContaining({ override }));
   });
 
-  // Security-Audit M-1: weder Modellname noch Anbieter-Wortlaut duerfen in
-  // der Datenbank oder beim Client landen.
+  // Neither model name nor provider wording may end up in the database or at the client.
   it("turns a provider failure into a stable code", async () => {
     analyzeComplete.mockRejectedValue(new Error("Z.ai 429: rate limit for glm-4.5-air"));
     const error = await analyzeProjectBrain(input()).catch((e: unknown) => e);

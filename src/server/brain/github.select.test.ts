@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { selectSignalFiles, summarizeTree } from "./github";
 
-// Die Auswahl der Signaldateien und die Verdichtung des Baums: Kanten, die github.test.ts nicht festhält.
-// Festgenagelt vor der Zerlegung von github.ts (Betriebs-Audit, Folgesitzung 2026-10-07, Dateigröße). Beide
-// Funktionen sind rein (kein Netz, keine Datenbank), die Tests bleiben nach dem Schnitt unverändert.
+// The selection of signal files and the condensing of the tree: edges github.test.ts does not pin down. Pinned before
+// github.ts was split up. Both functions are pure (no network, no database), and the tests stay unchanged across the cut.
 
-// Die Reihenfolge der Signaldateien, wörtlich: das Budget wird von oben nach unten vergeben.
+// The order of the signal files, verbatim: the budget is handed out top to bottom.
 const SIGNAL_ORDER = [
   "package.json",
   "pyproject.toml",
@@ -79,8 +78,8 @@ describe("selectSignalFiles: Rangfolge und Gleichstand", () => {
   });
 
   it("zählt die Obergrenze je Dateiname ohne Rücksicht auf Groß- und Kleinschreibung", () => {
-    // README.md (Rang 32) und readme.md (Rang 33) teilen sich den Namen "readme.md": zwei Plätze, der dritte
-    // Treffer (im Unterordner, also noch weiter hinten) fällt weg.
+    // README.md (rank 32) and readme.md (rank 33) share the name "readme.md": two slots; the third hit (in a subfolder, so
+    // even further back) drops out.
     const chosen = selectSignalFiles(["README.md", "readme.md", "docs/README.md"]);
     expect(chosen).toEqual(["README.md", "readme.md"]);
   });
@@ -97,8 +96,8 @@ describe("selectSignalFiles: Rangfolge und Gleichstand", () => {
 
 describe("summarizeTree: Format, Grenzen, Sortierung", () => {
   it("liefert genau das Format 'Verzeichnisse: …' und 'Dateitypen: …' in zwei Zeilen", () => {
-    // Gruppiert wird nach den ersten ZWEI Segmenten: eine Datei direkt in src/ hat nur zwei (src und ihren Namen) und
-    // zählt deshalb unter "src/a.ts", nicht unter "src".
+    // Grouped by the first TWO segments: a file directly in src/ has only two (src and its name) and so counts under
+    // "src/a.ts", not under "src".
     expect(summarizeTree(["src/a.ts", "src/b.ts", "package.json"])).toBe(
       "Verzeichnisse: (root) (1), src/a.ts (1), src/b.ts (1)\nDateitypen: .ts 2, .json 1"
     );

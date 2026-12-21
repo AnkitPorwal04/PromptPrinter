@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { de } from "@/shared/i18n/messages/de";
 
-// Der Fehlerweg der Gedächtnis-Analyse: welcher Code nach aussen und in die Zeile geht, nie der Wortlaut des Fehlers,
-// und dass ein gescheitertes Schreiben des Status die Antwort nicht ändert.
+// The error path of the memory analysis: which code goes out and into the row, never the error's wording, and that a failed
+// status write does not change the response.
 
 const captureError = vi.fn();
 vi.mock("@/shared/lib/observability", async (importOriginal) => {
@@ -17,7 +17,7 @@ import { GithubImportError } from "./github";
 type Admin = Parameters<typeof reportAnalysisFailure>[1]["admin"];
 type Update = { table: string; values: Record<string, unknown>; filters: [string, unknown][] };
 
-/** Ein Service-Role-Client, der nur update kennt und mitschreibt, was er schreiben soll. */
+/** A service-role client that only knows update and records what it is asked to write. */
 function adminWith(error: unknown = null) {
   const updates: Update[] = [];
   const admin = {

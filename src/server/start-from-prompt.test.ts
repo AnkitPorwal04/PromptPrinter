@@ -5,7 +5,7 @@ vi.mock("server-only", () => ({}));
 import { loadStartPrompt } from "./start-from-prompt";
 import { DatabaseReadError } from "@/server/supabase/query";
 
-// Ein Stub des Sitzungs-Clients: jede Abfrage schreibt ihre Aufrufe mit, `result` entscheidet die Antwort.
+// A stub of the session client: every query records its calls, `result` decides the answer.
 let calls: [string, ...unknown[]][] = [];
 let result: { data: unknown; error: unknown } = { data: null, error: null };
 

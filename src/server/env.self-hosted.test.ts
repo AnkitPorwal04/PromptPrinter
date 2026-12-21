@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { assertEnv, hasNoModelProvider, missingProductionEnv, modelEndpointProblem } from "@/server/env";
 
-// Der Einzelbetrieb in der Startprüfung (server/self-hosted.ts): Upstash wird optional, sonst nichts.
+// Single-instance operation in the startup check (server/self-hosted.ts): Upstash becomes optional, nothing else.
 
 const selfHosted: Record<string, string | undefined> = {
   NODE_ENV: "production",
@@ -61,7 +61,7 @@ describe("assertEnv im Einzelbetrieb", () => {
   it("bricht auf Vercel mit SELF_HOSTED=1 ab, statt den Wert still zu übergehen", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     expect(() => assertEnv({ ...selfHosted, VERCEL: "1" })).toThrow(/SELF_HOSTED=1/);
-    // Auch mit Upstash und allem anderen: der Widerspruch allein reicht.
+    // Even with Upstash and everything else: the contradiction alone is enough.
     const complete = { ...selfHosted, VERCEL: "1", UPSTASH_REDIS_REST_URL: "https://u", UPSTASH_REDIS_REST_TOKEN: "t" };
     expect(() => assertEnv(complete)).toThrow(/SELF_HOSTED=1/);
   });

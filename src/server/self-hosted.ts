@@ -1,25 +1,25 @@
 import "server-only";
 
 /**
- * Der Einzelbetrieb: eine eigene Installation in EINEM Prozess (`npm start`, `npm run dev`, das Docker-Image), die
- * der Betreiber ausdrücklich mit `SELF_HOSTED=1` einschaltet (docs/SETUP.md, "Self-hosting"). Nur hier gilt:
+ * Single-instance operation: an own installation in ONE process (`npm start`, `npm run dev`, the Docker image) that the operator
+ * switches on explicitly with `SELF_HOSTED=1` (docs/SETUP.md, "Self-hosting"). Only here:
  *
- * - Upstash ist keine Pflicht, das Ratenlimit zählt im Speicher des Prozesses (server/security/rate-limit.ts). In
- *   einem Prozess ist das eine echte Grenze, über mehrere Instanzen wäre es keine.
- * - Der Modell-Endpunkt des Betreibers (`LLM_BASE_URL`) darf auf dem eigenen Rechner oder im eigenen Netz liegen
- *   und http sprechen (server/security/url-safety.ts). Endpunkte, die Nutzer selbst eintragen (BYOK), nie.
- * - Ein Zug auf diesem Endpunkt kostet den Betreiber nichts pro Aufruf: er zählt nicht gegen Plan und Gratis-Rahmen
- *   (server/model-call.ts, selfHostedEndpointActive in llm/config.ts). Stundenlimit und Tagesbudget bleiben.
+ * - Upstash is not required; the rate limit counts in the process's memory (server/security/rate-limit.ts). In one process that is
+ *   a real limit; across several instances it would not be.
+ * - The operator's model endpoint (`LLM_BASE_URL`) may sit on the machine itself or in the own network and speak http
+ *   (server/security/url-safety.ts). Endpoints users enter themselves (BYOK) never.
+ * - A turn on this endpoint costs the operator nothing per call: it does not count against plan and free allowance
+ *   (server/model-call.ts, selfHostedEndpointActive in llm/config.ts). Hourly limit and daily budget stay.
  *
- * Auf Vercel gilt der Schalter nie: dort laufen viele Instanzen, ein Limiter im Speicher begrenzt nichts, und
- * promptprinter.app darf durch eine falsch gesetzte Variable nicht lockerer werden. `assertEnv` (server/env.ts)
- * bricht den Start dort ab, statt den Wert still zu übergehen.
+ * On Vercel the switch never applies: many instances run there, a limiter in memory limits nothing, and promptprinter.app must not
+ * get looser through a wrongly set variable. `assertEnv` (server/env.ts) aborts the start there instead of quietly ignoring the
+ * value.
  */
 export function isSelfHosted(env: Record<string, string | undefined> = process.env): boolean {
   return env.SELF_HOSTED?.trim() === "1" && !env.VERCEL?.trim();
 }
 
-/** `SELF_HOSTED=1` auf Vercel: ein Widerspruch, den der Start meldet (server/env.ts). */
+/** `SELF_HOSTED=1` on Vercel: a contradiction the start reports (server/env.ts). */
 export function hasSelfHostedOnVercel(env: Record<string, string | undefined> = process.env): boolean {
   return env.SELF_HOSTED?.trim() === "1" && Boolean(env.VERCEL?.trim());
 }

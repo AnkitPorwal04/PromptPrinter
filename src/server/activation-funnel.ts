@@ -3,28 +3,25 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/shared/supabase/database.types";
 
-// Die Aktivierung nach Anmeldewoche (Audit 2026-10-18, #128): von wie vielen neuen Konten haben
-// wie viele einen Key hinterlegt, eine Antwort von Finn bekommen und einen Prompt gespeichert.
-// Nur Zähler über Daten, die der Dienst ohnehin speichert, nichts davon verlässt den Server und
-// kein Inhalt wird gelesen. Nur für `is_admin` gedacht (Abschnitt "Betrieb" der Seite /usage),
-// das Modul fragt über den Service-Role-Client quer über alle Konten.
+// Activation by sign-up week (#128): of how many new accounts how many stored a key, got an answer from Finn and saved a
+// prompt. Only counters over data the service stores anyway; none of it leaves the server and no content is read. Meant for
+// `is_admin` only (the "Operations" section of /usage); the module queries across all accounts with the service-role client.
 //
-// Eine Abfrage je Konto und Signal statt einer SQL-Funktion: Migrationen auf Produktion brauchen
-// Kasums Ja, und die Auswertung soll sofort laufen. Bei dem Umfang des Produkts sind das ein paar
-// Dutzend kleine Abfragen, die Obergrenze `FUNNEL_MAX_ACCOUNTS` hält sie im Rahmen. Wer weit mehr
-// Konten hat, ersetzt `loadActivationFunnel` durch eine Aggregat-Funktion in der Datenbank.
+// One query per account and signal instead of a SQL function: migrations on production need Kasum's yes, and the analysis
+// should work immediately. At this product's size that is a few dozen small queries, and the cap `FUNNEL_MAX_ACCOUNTS`
+// keeps them in bounds. Whoever has far more accounts replaces `loadActivationFunnel` with an aggregate function in the database.
 
-/** Wie viele Wochen (die laufende eingeschlossen) die Ansicht zeigt. */
+/** How many weeks (including the current one) the view shows. */
 export const FUNNEL_WEEKS = 8;
 
-/** Obergrenze der Konten, die ein Aufruf prüft; mehr gilt als abgeschnitten. */
+/** Cap on the accounts one call checks; more counts as truncated. */
 export const FUNNEL_MAX_ACCOUNTS = 300;
 
-/** Wie viele Konten gleichzeitig geprüft werden. */
+/** How many accounts are checked at once. */
 const PROBE_CONCURRENCY = 25;
 
 export type FunnelWeek = {
-  /** Montag 00:00 UTC der Anmeldewoche, `YYYY-MM-DD`. */
+  /** Monday 00:00 UTC of the sign-up week, `YYYY-MM-DD`. */
   weekStart: string;
   signups: number;
   withKey: number;
@@ -33,17 +30,17 @@ export type FunnelWeek = {
 };
 
 export type ActivationFunnel = {
-  /** Älteste Woche zuerst, die laufende zuletzt; Wochen ohne Anmeldung stehen mit Nullen drin. */
+  /** Oldest week first, current last; weeks without sign-ups are included with zeros. */
   weeks: FunnelWeek[];
-  /** Es gab mehr Konten als `FUNNEL_MAX_ACCOUNTS`, die ältesten fehlen. */
+  /** There were more accounts than `FUNNEL_MAX_ACCOUNTS`; the oldest are missing. */
   truncated: boolean;
-  /** Die Obergrenze, für den Hinweis bei `truncated`. */
+  /** The cap, for the hint on `truncated`. */
   accountLimit: number;
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Montag 00:00 UTC der Woche, in die `date` fällt. */
+/** Monday 00:00 UTC of the week `date` falls in. */
 export function weekStartUtc(date: Date): Date {
   const day = (date.getUTCDay() + 6) % 7; // Montag = 0
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() - day));
@@ -53,7 +50,7 @@ function isoDay(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
-/** Beginn der ältesten gezeigten Woche. */
+/** Start of the oldest week shown. */
 export function funnelSince(now: Date, weeks: number = FUNNEL_WEEKS): Date {
   return new Date(weekStartUtc(now).getTime() - (weeks - 1) * 7 * DAY_MS);
 }
@@ -65,7 +62,7 @@ export type FunnelSignals = {
   withSavedPrompt: ReadonlySet<string>;
 };
 
-/** Verteilt Konten und ihre Signale auf Wochen. Rein, ohne Datenbank. */
+/** Distributes accounts and their signals over weeks. Pure, no database. */
 export function buildFunnelWeeks(
   accounts: readonly FunnelAccount[],
   signals: FunnelSignals,
@@ -86,7 +83,7 @@ export function buildFunnelWeeks(
     if (Number.isNaN(created) || created < first) continue;
     const index = Math.floor((weekStartUtc(new Date(created)).getTime() - first) / (7 * DAY_MS));
     const row = rows[index];
-    if (!row) continue; // jünger als die laufende Woche: Uhrenabweichung, nicht zählen
+    if (!row) continue; // newer than the current week: clock skew, do not count
     row.signups += 1;
     if (signals.withKey.has(account.id)) row.withKey += 1;
     if (signals.withAnswer.has(account.id)) row.withAnswer += 1;
@@ -97,7 +94,7 @@ export function buildFunnelWeeks(
 
 type Admin = Pick<SupabaseClient<Database>, "from">;
 
-/** Welche der Konten in `table` mindestens eine Zeile haben (je Konto eine `limit(1)`-Abfrage). */
+/** Which of the accounts have at least one row in `table` (one `limit(1)` query per account). */
 async function accountsWithRows(
   admin: Admin,
   table: keyof Database["public"]["Tables"],
@@ -105,7 +102,7 @@ async function accountsWithRows(
   extra?: { column: string; value: string }
 ): Promise<Set<string>> {
   const found = new Set<string>();
-  // Tabelle und Zusatzspalte sind hier Daten; eine Abfrage über eine Vereinigung von Tabellen löst der Typprüfer nicht auf.
+  // Table and extra column are data here; the type checker cannot resolve a query over a union of tables.
   const untyped = admin as unknown as Pick<SupabaseClient, "from">;
   for (let i = 0; i < ids.length; i += PROBE_CONCURRENCY) {
     const batch = ids.slice(i, i + PROBE_CONCURRENCY);
@@ -122,11 +119,10 @@ async function accountsWithRows(
 }
 
 /**
- * Die Aktivierung der Konten der letzten `FUNNEL_WEEKS` Wochen.
+ * Activation of the accounts of the last `FUNNEL_WEEKS` weeks.
  *
- * "Mit Key" meint: heute ein Key hinterlegt (wer ihn wieder entfernt, fällt heraus). "Mit Antwort"
- * und "mit gespeichertem Prompt" zählen, was noch gespeichert ist: wer den Chat oder den Prompt
- * gelöscht hat, fällt ebenfalls heraus. Die Zahlen sind eine Untergrenze, kein Protokoll.
+ * "With key" means: a key is stored today (whoever removes it drops out). "With answer" and "with saved prompt" count what
+ * is still stored: whoever deleted the chat or the prompt drops out too. The numbers are a lower bound, not a log.
  */
 export async function loadActivationFunnel(
   admin: Admin,
@@ -146,7 +142,7 @@ export async function loadActivationFunnel(
 
   const [withKey, withAnswer, withSavedPrompt] = await Promise.all([
     accountsWithRows(admin, "user_api_keys", ids),
-    // Eine Zeile je Zug: `role = assistant` ist die Antwort, nicht die Frage.
+    // One row per turn: `role = assistant` is the answer, not the question.
     accountsWithRows(admin, "messages", ids, { column: "role", value: "assistant" }),
     accountsWithRows(admin, "saved_prompts", ids),
   ]);

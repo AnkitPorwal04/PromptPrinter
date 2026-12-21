@@ -10,8 +10,8 @@ import { __resetServerBreakerForTests } from "@/server/llm-failover";
 import { anthropicFinish, cutOffByReason, geminiFinish, openAiFinish } from "@/server/llm/finish";
 import { LlmBlockedError, LlmReportedError } from "@/server/llm/types";
 
-// Warum eine Antwort endet (#403): Jeder Weg liest den Abschlussgrund. Abgeschnitten meldet onTruncated, ein
-// Inhaltsfilter oder gemeldeter Fehler wirft wie jeder Fehler. Die drei SDKs laufen echt, nur fetch ist ersetzt.
+// Why an answer ends (#403): every path reads the finish reason. Truncated reports onTruncated; a content filter or a
+// reported error throws like any error. The three SDKs run for real; only fetch is replaced.
 
 vi.mock("node:dns", () => ({
   promises: { lookup: async () => [{ address: "93.184.216.34", family: 4 }] },
@@ -19,7 +19,7 @@ vi.mock("node:dns", () => ({
 
 const message = [{ role: "user" as const, content: "hi" }];
 
-// ─── Die Leitungen der Anbieter ──────────────────────────────────────────────
+// ─── The providers' wires ────────────────────────────────────────────────────
 
 const sse = (data: unknown) => `data: ${typeof data === "string" ? data : JSON.stringify(data)}\n\n`;
 const openAiText = (text: string, finish: string | null = null) =>
@@ -44,7 +44,7 @@ const anthropicEnd = (stopReason: string) => [
 const geminiText = (text: string, finishReason?: string) =>
   sse({ candidates: [{ content: { role: "model", parts: [{ text }] }, ...(finishReason ? { finishReason } : {}) }] });
 
-/** Ein Strom mit „Hal“ und „lo“, danach dem Ende `reason`; ohne Angabe schliesst die Verbindung ohne Abschluss. */
+/** A stream with "Hal" and "lo", then the end `reason`; without one the connection closes without a finish. */
 type Wire = (reason?: string) => string[];
 const openAiWire: Wire = (reason) => [openAiText("Hal"), openAiText("lo"), ...(reason ? [openAiEnd(reason), DONE] : [])];
 const anthropicWire: Wire = (reason) => [
@@ -55,7 +55,7 @@ const anthropicWire: Wire = (reason) => [
 ];
 const geminiWire: Wire = (reason) => [geminiText("Hal"), geminiText("lo", reason)];
 
-/** Jede Anfrage bekommt eine frische Antwort mit diesen Zeilen. */
+/** Every request gets a fresh response with these lines. */
 function answer(lines: string[]) {
   const fetchMock = vi.fn(
     async (_url: unknown, _init?: RequestInit) =>
@@ -78,7 +78,7 @@ type Path = { override?: LlmOverride; env?: Record<string, string> };
 const zai: Path = {};
 const serverGemini: Path = { env: { ZAI_API_KEY: "", GEMINI_API_KEY: "gemini-key" } };
 
-/** Führt einen Zug aus und sagt, was ankam, ob er „abgeschnitten“ meldete und woran er scheiterte. */
+/** Runs a turn and says what arrived, whether it reported "truncated" and what it failed with. */
 async function run(path: Path) {
   for (const [name, value] of Object.entries(path.env ?? {})) vi.stubEnv(name, value);
   const onTruncated = vi.fn();

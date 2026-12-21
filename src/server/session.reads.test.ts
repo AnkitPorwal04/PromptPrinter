@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { tablesClient, type TablesClientOptions } from "@tests/support/supabase-tables";
 
-// Die Lesewege von session.ts: ohne Sitzung wird nichts gelesen, ein Lesefehler wirft (statt "kein Profil", also
-// "kein Admin", oder "kein Key" zu bedeuten), und der Key-Hinweis hängt an Plan, Key und Gratis-Rahmen. Der
-// Einzelbetrieb steht in session.test.ts.
+// The read paths of session.ts: without a session nothing is read, a read error throws (instead of meaning "no profile", i.e.
+// "no admin", or "no key"), and the key hint depends on plan, key and free allowance. Single-instance operation is in
+// session.test.ts.
 let user: { id: string } | null = { id: "user-1" };
 let client = tablesClient();
 const createClient = vi.fn(async () => ({
@@ -109,7 +109,7 @@ describe("Key-Hinweis im Chat auf dem Server-Key", () => {
     [3, { needsKey: false, left: 3 }],
     [1, { needsKey: false, left: 1 }],
     [0, { needsKey: true, left: null }],
-    // null heisst "nicht zählbar" (kein Redis): dann verlangt die Seite den Key, statt einen Rahmen zu versprechen.
+    // null means "not countable" (no Redis): then the page asks for the key instead of promising an allowance.
     [null, { needsKey: true, left: null }],
   ])("ohne Key bei %j Gratis-Prompts: %o", async (left, expected) => {
     freePromptsLeft.mockResolvedValue(left);

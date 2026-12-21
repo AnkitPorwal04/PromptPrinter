@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// Eine Absage des Ratenlimits gehört ins Sicherheitsprotokoll (jede zehnte). Eigene Datei, weil der Zweig ohne Redis die
-// Module neu lädt und die Zufallszahl festlegt.
+// A rejection by the rate limiter goes into the security log (every tenth). Own file because the branch without Redis reloads the
+// modules and fixes the random number.
 
 const logRateLimited = vi.fn();
 vi.mock("@/server/security/security-log", () => ({

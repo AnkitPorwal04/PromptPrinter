@@ -39,19 +39,15 @@ import {
   type ProviderAnalyzeCall,
 } from "@/server/llm/types";
 
-// Die Einzelanalyse des Projekt-Gedächtnisses. (Teil von src/server/llm/, siehe index.ts)
 
-// ─── Multimodale Einzelanalyse (Project Brain) ─────────────────────────────
+// ─── Multimodal single analysis (project brain) ────────────────────────────
 //
-// Ein einzelner, nicht gestreamter Aufruf mit einem langen Textblock und
-// optional ein paar Bildern. Kein Chat-Verlauf, keine Rollen, genau eine
-// Frage — deshalb eine eigene Funktion und keine dritte Variante von
-// chatComplete: dessen `messages: LlmMessage[]` sind reiner Text, und sie um
-// Bildteile zu erweitern hätte jeden bestehenden Aufrufer mitverbogen.
+// A single, non-streamed call with one long text block and optionally a few images. No chat history, no roles, exactly one
+// question: hence a function of its own and not a third variant of chatComplete, whose `messages: LlmMessage[]` are plain
+// text, and extending them with image parts would have bent every existing caller.
 //
-// Der einzige Anbieter, der hier ein anderes Modell braucht, ist Z.ai: das
-// Kosten-Standardmodell glm-4.5-air ist textonly. Die drei BYOK-Anbieter
-// fahren ihr normales Modell, alle sind ohnehin multimodal.
+// The only provider that needs a different model here is Z.ai: the default cost model glm-4.5-air is text-only. The three
+// BYOK providers use their normal model; all are multimodal anyway.
 
 
 export async function analyzeComplete(opts: {
@@ -88,7 +84,7 @@ async function analyzeCompleteOnce(opts: {
   serverProvider?: ServerProvider;
 }): Promise<AnalysisResult> {
   const images = opts.images ?? [];
-  // Was jeder Weg bekommt. Modell und Key nennt jeder Aufruf selbst.
+  // What every path gets. Model and key are named by each call itself.
   const request = {
     system: opts.system,
     text: opts.text,
@@ -112,8 +108,7 @@ async function analyzeCompleteOnce(opts: {
         endpoint: opts.override.baseUrl,
         model: opts.override.model,
         label: "Custom-Provider",
-        // Der Endpunkt stammt aus Nutzereingabe, also vor JEDEM Request gegen
-        // SSRF prüfen — dieselbe Regel wie in customComplete.
+        // The endpoint comes from user input, so check it against SSRF before EVERY request: the same rule as in customComplete.
         endpointCheck: "byok",
       });
     }
@@ -124,9 +119,8 @@ async function analyzeCompleteOnce(opts: {
   if (!config) throw new Error("no LLM provider configured");
 
   if (config.provider === "zai") {
-    // Nur wenn wirklich Bilder dabei sind auf das (teurere) sehende Modell
-    // wechseln. Eine Analyse aus reinen Textquellen — der Normalfall — läuft
-    // weiter auf dem Kosten-Standardmodell.
+    // Only when images are really included switch to the (more expensive) vision model. An analysis from text-only sources, the
+    // normal case, keeps running on the default cost model.
     const model = images.length > 0 ? zaiVisionModel() : config.model;
     return openAiCompatibleAnalyze({
       ...request,
@@ -153,10 +147,10 @@ async function analyzeCompleteOnce(opts: {
 }
 
 /**
- * Z.ai, der Custom-Slot und der eigene Endpunkt sprechen dieselbe API, also auch denselben Code. `endpointCheck`:
- * `fixed` ist die feste Adresse von Z.ai, `byok` eine Nutzer-Adresse (volle SSRF-Prüfung), `server` LLM_BASE_URL des
- * Betreibers (lokal nur im Einzelbetrieb, llm/custom.ts erklärt die Regel). Was nur Z.ai betrifft (die Felder zum
- * Denken, den Denktext verwerfen), hängt an der Adresse selbst (isZaiEndpoint), nicht an `endpointCheck`.
+ * Z.ai, the custom slot and the own endpoint speak the same API, so they share the code. `endpointCheck`: `fixed` is Z.ai's
+ * fixed address, `byok` a user address (full SSRF check), `server` the operator's LLM_BASE_URL (local only in single-instance
+ * operation, llm/custom.ts explains the rule). What only concerns Z.ai (the thinking fields, discarding the thinking text)
+ * hangs on the address itself (isZaiEndpoint), not on `endpointCheck`.
  */
 async function openAiCompatibleAnalyze(
   args: ProviderAnalyzeCall & { endpoint: string; label: string; endpointCheck: "fixed" | "byok" | "server" }
@@ -181,9 +175,9 @@ async function openAiCompatibleAnalyze(
       ],
       max_tokens: args.maxOutputTokens,
       stream: false,
-      // GLM entscheidet sonst selbst, ob es "denkt", verbraucht das Ausgabebudget für unsichtbare Zwischenschritte
-      // und liefert am Ende ein leeres content-Feld: aus, oder knapp bei Modellen, die immer denken. Nur an Z.ai,
-      // dort auch an eine Nutzer-Adresse; ein anderer Server kennt diese Felder nicht und darf die Anfrage ablehnen.
+      // GLM otherwise decides itself whether it "thinks", spends the output budget on invisible intermediate steps and ends with an
+      // empty content field: off, or minimal for models that always think. Only for Z.ai, there also for a user address; another
+      // server does not know these fields and may reject the request.
       ...(zai ? zaiThinkingParams(args.model) : {}),
     }),
   });
@@ -191,6 +185,6 @@ async function openAiCompatibleAnalyze(
   if (!res.ok) await throwProviderError(args.label, res);
 
   const json = JSON.parse(await readCappedText(res, MAX_RESPONSE_BYTES)) as OpenAiCompatibleResponse;
-  // Der Denktext ist keine Faktenliste: bei Z.ai nie als Ersatz für eine leere Antwort nehmen.
+  // The thinking text is not a facts list: with Z.ai never take it as a replacement for an empty answer.
   return { ...readCompletion(json, args.label, { reasoning: zai ? "drop" : "fallback" }), model: args.model };
 }

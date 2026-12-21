@@ -4,20 +4,18 @@ import { redis } from "@/server/security/redis-client";
 
 export type CounterReservation = { allowed: boolean; release: () => Promise<void> };
 
-// `decr` auf einen abgelaufenen Schlüssel legte den Wert -1 an, ohne Ablauf. Das Skript zieht nur ab, was noch da ist.
+// `decr` on an expired key created the value -1 without expiry. The script only subtracts what is still there.
 const RELEASE_SCRIPT = `if redis.call('EXISTS', KEYS[1]) == 1 then return redis.call('DECR', KEYS[1]) end return 0`;
 
 /**
- * Die eine Regel hinter den Kostenbremsen (Gratis-Rahmen, Tagesbudgets): atomar hochzählen, Platz
- * reservieren, `release()` gibt ihn zurück, wenn der Aufruf nicht stattfand.
+ * The one rule behind the cost brakes (free allowance, daily budgets): count up atomically, reserve a slot, `release()` gives it
+ * back if the call did not happen.
  *
- * Zählen und Ablauf laufen in einer Transaktion: ein Schlüssel ohne Ablauf bliebe für immer liegen, und ein
- * Fehler zwischen zwei Einzelbefehlen hätte den Platz verbraucht, ohne dass jemand ihn zurückgibt. `NX` lässt
- * den Ablauf des ersten Aufrufs stehen.
+ * Counting and expiry run in one transaction: a key without expiry would stay forever, and an error between two single commands
+ * would have used up the slot without anyone returning it. `NX` leaves the first call's expiry alone.
  *
- * `null` ohne Redis oder bei einem Redis-Fehler: die Aufrufer laufen dann ohne diese Grenze weiter (fail open),
- * ein Aussetzer soll den Chat nicht für alle abschalten, und das Stundenlimit gilt weiter. `onExhausted` läuft
- * bei jeder Überschreitung, mit dem Stand.
+ * `null` without Redis or on a Redis error: callers then run without this limit (fail open); a glitch should not switch the chat
+ * off for everyone, and the hourly limit still applies. `onExhausted` runs on every overrun, with the current state.
  */
 export async function reserveCounter({
   key,
@@ -40,7 +38,7 @@ export async function reserveCounter({
         try {
           await redis!.eval(RELEASE_SCRIPT, [key], []);
         } catch {
-          // Best effort: eine verpasste Rückgabe hält den Platz bis zum Ablauf, sie gewährt nie zu viel.
+          // Best effort: a missed release holds the slot until expiry, it never grants too much.
         }
       },
     };

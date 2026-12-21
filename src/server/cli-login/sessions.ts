@@ -3,20 +3,20 @@ import "server-only";
 import { recordSecurityEvent } from "@/server/security/security-events";
 import { createAdminClient } from "@/server/supabase/admin";
 
-// Die Terminal-Sitzungen eines Kontos (Tabelle cli_sessions): sichtbar, einzeln widerrufbar, mit Höchstalter. Das Terminal
-// behält eine echte Supabase-Sitzung, einen eigenen Token-Typ gibt es bewusst nicht (docs/SETUP.md, "Terminal sign-in").
-// Nur der Server liest und schreibt. Jede Funktion wirft bei einem Datenbankfehler, die Routen antworten dann 503.
+// An account's terminal sessions (table cli_sessions): visible, revocable one by one, with a maximum age. The terminal keeps
+// a real Supabase session; there is deliberately no token type of its own (docs/SETUP.md, "Terminal sign-in"). Only the
+// server reads and writes. Every function throws on a database error, and the routes then answer 503.
 
 const TABLE = "cli_sessions";
 
 /**
- * So lange bleibt ein Terminal höchstens angemeldet, danach meldet man es neu an (ein Code, ein Klick). Die Sitzung
- * lässt sich nicht verlängern: Time-box von Supabase Auth gibt es erst im Pro-Tarif, deshalb steht das Ende in der
- * Tabelle, und ein Job in der Datenbank beendet abgelaufene Sitzungen (Migration, prune_cli_login).
+ * A terminal stays signed in for this long at most, after that it is signed in again (one code, one click). The session
+ * cannot be extended: Supabase Auth's time-box only exists in the Pro plan, so the end is in the table, and a database job
+ * ends expired sessions (migration, prune_cli_login).
  */
 export const CLI_SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
-/** "Zuletzt benutzt" reicht grob, ein Schreibzugriff je Chat-Zug nicht. */
+/** "Last used" is fine roughly; a write per chat turn is not. */
 const LAST_USED_RESOLUTION_MS = 15 * 60 * 1000;
 
 export type CliSessionRow = {
@@ -28,8 +28,8 @@ export type CliSessionRow = {
 };
 
 /**
- * Sitzung und Konto aus dem JWT, ohne die Signatur zu prüfen: das Token kommt gerade vom Auth-Server, oder getUser() hat
- * es gerade geprüft. `null` bei allem, was kein solches Token ist.
+ * Session and account from the JWT, without checking the signature: the token has just come from the auth server, or
+ * getUser() has just verified it. `null` for anything that is not such a token.
  */
 function claimsOfToken(accessToken: string): { sessionId: string; userId: string } | null {
   try {
@@ -41,7 +41,7 @@ function claimsOfToken(accessToken: string): { sessionId: string; userId: string
   }
 }
 
-/** Trägt eine frisch ausgestellte Sitzung ein. `false`, wenn das Token keine Sitzung nennt oder das Eintragen scheitert. */
+/** Registers a freshly issued session. `false` if the token names no session or the registration fails. */
 export async function registerCliSession(accessToken: string, clientName: string): Promise<boolean> {
   const claims = claimsOfToken(accessToken);
   if (!claims) return false;
@@ -55,8 +55,8 @@ export async function registerCliSession(accessToken: string, clientName: string
 }
 
 /**
- * Beendet genau diese Sitzung bei Supabase Auth. `false`, wenn sie nicht diesem Konto gehört, schon weg oder gar keine
- * Terminal-Sitzung ist: die Funktion in der Datenbank trifft nur Einträge aus cli_sessions, nie einen Browser.
+ * Ends exactly this session at Supabase Auth. `false` if it does not belong to this account, is already gone or is no
+ * terminal session at all: the database function only hits entries from cli_sessions, never a browser.
  */
 export async function endCliSession(
   sessionId: string,
@@ -73,7 +73,7 @@ export async function endCliSession(
   return true;
 }
 
-/** Der Eintrag dieser Sitzung, gesucht nach Sitzung UND Konto. `null` ohne Eintrag, wirft bei einem Lesefehler. */
+/** This session's entry, looked up by session AND account. `null` without an entry, throws on a read error. */
 async function readCliSession(admin: ReturnType<typeof createAdminClient>, claims: { sessionId: string; userId: string }) {
   const { data, error } = await admin
     .from(TABLE)
@@ -86,8 +86,8 @@ async function readCliSession(admin: ReturnType<typeof createAdminClient>, claim
 }
 
 /**
- * Ist das eine eingetragene Terminal-Sitzung, auch eine über dem Höchstalter? Für das Abmelden, nachdem der Auth-Server
- * das Token anerkannt hat: wer sich abmeldet, beendet die Sitzung, egal wie alt sie ist. Schreibt nichts.
+ * Is this a registered terminal session, even one over the maximum age? For signing out, after the auth server has accepted
+ * the token: whoever signs out ends the session, however old it is. Writes nothing.
  */
 export async function isCliSession(accessToken: string): Promise<boolean> {
   const claims = claimsOfToken(accessToken);
@@ -97,9 +97,9 @@ export async function isCliSession(accessToken: string): Promise<boolean> {
 export type CliSessionVerdict = "ok" | "unknown" | "expired";
 
 /**
- * Darf diese Sitzung weiterarbeiten? Für den Chat und das Erneuern, nachdem der Auth-Server das Token anerkannt hat.
- *   "unknown"  nicht eingetragen: kein Terminal, etwa das Token einer Browser-Sitzung
- *   "expired"  älter als das Höchstalter, wird hier auch gleich beendet
+ * May this session keep working? For the chat and for renewing, after the auth server has accepted the token.
+ *   "unknown"  not registered: no terminal, e.g. the token of a browser session
+ *   "expired"  older than the maximum age, also ended right here
  */
 export async function checkCliSession(accessToken: string): Promise<CliSessionVerdict> {
   const claims = claimsOfToken(accessToken);
@@ -115,7 +115,7 @@ export async function checkCliSession(accessToken: string): Promise<CliSessionVe
   }
 
   if (Date.now() - new Date(data.last_used_at).getTime() >= LAST_USED_RESOLUTION_MS) {
-    // Best effort: "zuletzt benutzt" darf nie einen Chat-Zug aufhalten.
+    // Best effort: "last used" must never hold up a chat turn.
     await admin
       .from(TABLE)
       .update({ last_used_at: new Date().toISOString() })
@@ -125,7 +125,7 @@ export async function checkCliSession(accessToken: string): Promise<CliSessionVe
   return "ok";
 }
 
-/** Die angemeldeten Terminals dieses Kontos, neueste zuerst, ohne schon abgelaufene. */
+/** This account's signed-in terminals, newest first, without those already expired. */
 export async function listCliSessions(userId: string): Promise<CliSessionRow[]> {
   const { data, error } = await createAdminClient()
     .from(TABLE)

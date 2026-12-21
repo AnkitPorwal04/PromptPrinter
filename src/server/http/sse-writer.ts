@@ -2,10 +2,9 @@ import "server-only";
 
 import type { ChatStreamEventName, ChatStreamPayloads } from "@/shared/lib/chat-stream";
 
-// Gegenstück zu sse-stream.ts's parseSseEvents: writes /api/chat's hand-rolled
-// `event: X\ndata: Y\n\n` wire protocol server-side instead of parsing it
-// client-side. Welche Ereignisse es gibt und welche Nutzlast sie tragen, steht in
-// shared/lib/chat-stream.ts; `send` nimmt nur diese Formen.
+// Counterpart to sse-stream.ts's parseSseEvents: writes /api/chat's hand-rolled `event: X\ndata: Y\n\n` wire protocol
+// server-side instead of parsing it client-side. Which events exist and which payload they carry is in
+// shared/lib/chat-stream.ts; `send` only takes those shapes.
 
 /**
  * Wraps a ReadableStream controller with `send`/`closeQuietly` helpers. Both

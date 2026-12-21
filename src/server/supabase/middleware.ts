@@ -8,12 +8,11 @@ import { isAppPath, PUBLIC_EXACT, PUBLIC_PREFIXES } from "@/shared/lib/app-route
 
 type CookieSet = { name: string; value: string; options: CookieOptions };
 
-// Ein Pfad, zu dem es garantiert keine Route gibt. Ein Rewrite dorthin lässt
-// Next die Root-not-found.tsx mit Status 404 ausliefern.
+// A path for which there is guaranteed no route. A rewrite there makes Next serve the root not-found.tsx with status 404.
 const NOT_FOUND_PATH = "/__not-found";
 
-// Welche Pfade ein abgemeldeter Besucher erreicht (PUBLIC_PREFIXES, PUBLIC_EXACT)
-// und welche zur App gehören (APP_PREFIXES), steht in shared/lib/app-routes.ts.
+// Which paths a signed-out visitor reaches (PUBLIC_PREFIXES, PUBLIC_EXACT) and which belong to the app (APP_PREFIXES) is in
+// shared/lib/app-routes.ts.
 
 /**
  * "Needs a session" is NOT the same as "is an app page": it is also true for
@@ -37,25 +36,18 @@ export function requiresSession(pathname: string): boolean {
 }
 
 /**
- * Braucht dieser Pfad ueberhaupt einen Blick auf die Session?
+ * Does this path need a look at the session at all?
  *
- * Bis Planpunkt B-2 lief `supabase.auth.getUser()` auf JEDEM Request — auch
- * beim Abruf von `/terms`, `/docs` oder der Landing Page, wo das Ergebnis
- * niemanden interessiert. Fuer anonyme Besucher war das folgenlos, fuer
- * eingeloggte eine zusaetzliche Netzwerkrunde vor jedem Seitenaufruf.
+ * `supabase.auth.getUser()` used to run on EVERY request, even when fetching `/terms`, `/docs` or the landing page, where nobody
+ * cares about the result. For anonymous visitors that was harmless; for signed-in ones it was an extra network round before every
+ * page view.
  *
- * Zwei oeffentliche Pfade brauchen den Blick trotzdem, und das ist der Grund,
- * warum hier nicht einfach `!requiresSession(pathname)` steht:
- * `/login` und `/signup` leiten eingeloggte Nutzer nach `/chats/new` weiter,
- * und dafuer muss man wissen, ob jemand eingeloggt ist. `/reset-password` und
- * `/auth/*` bleiben ebenfalls drin: dort werden Sessions gerade hergestellt
- * oder geaendert, und das Aktualisieren der Cookies laeuft ueber genau diesen
- * Aufruf.
+ * Two public paths still need the look, which is why this is not simply `!requiresSession(pathname)`: `/login` and `/signup`
+ * redirect signed-in users to `/chats/new`, and for that one must know whether someone is signed in. `/reset-password` and
+ * `/auth/*` stay in too: sessions are being created or changed there, and refreshing the cookies runs through exactly this call.
  *
- * Die uebrigen oeffentlichen Seiten verlieren dadurch nur die Cookie-
- * Auffrischung waehrend des Lesens. Das ist unkritisch: der naechste Schritt
- * in die App frischt auf, und bis dahin passiert nichts, was eine gueltige
- * Session braeuchte.
+ * The other public pages only lose the cookie refresh while being read. That is harmless: the next step into the app refreshes,
+ * and until then nothing happens that would need a valid session.
  */
 function needsSessionLookup(pathname: string): boolean {
   if (requiresSession(pathname)) return true;
@@ -70,10 +62,8 @@ function needsSessionLookup(pathname: string): boolean {
 }
 
 /**
- * Weiterleitung auf eine Seite der Anmeldung. Das Ziel samt Abfrage steht in `next`
- * (`/chats/new?from=<id>` öffnet nach der Anmeldung denselben Ausgangs-Prompt), die
- * Parameter der alten Adresse bleiben nicht an der neuen hängen. Das Formular liest
- * `next` nur über `safeNextPath`.
+ * Redirect to a sign-in page. The target with its query goes in `next` (`/chats/new?from=<id>` opens the same starting prompt after
+ * sign-in); the old address's parameters do not stick to the new one. The form reads `next` only through `safeNextPath`.
  */
 function redirectWithNext(request: NextRequest, pathname: string) {
   const redirect = request.nextUrl.clone();
@@ -86,8 +76,7 @@ function redirectWithNext(request: NextRequest, pathname: string) {
 export async function updateSession(request: NextRequest, requestHeaders: Headers) {
   let response = NextResponse.next({ request: { headers: requestHeaders } });
 
-  // Oeffentliche Seiten kommen ohne Supabase-Runde aus (B-2). Vor dem Anlegen
-  // des Clients, damit wirklich nichts passiert — nicht erst vor dem Aufruf.
+  // Public pages need no Supabase round. Before creating the client, so really nothing happens, not only before the call.
   if (!needsSessionLookup(request.nextUrl.pathname)) return response;
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -114,11 +103,9 @@ export async function updateSession(request: NextRequest, requestHeaders: Header
   const { pathname } = request.nextUrl;
 
   if (!user && requiresSession(pathname)) {
-    // Weder öffentlich noch Teil der App: eine tote Adresse. Bis 2026-10-01
-    // ging auch sie auf /login, also 307 auf eine Seite mit Status 200. Eine
-    // Suchmaschine sieht darin nie ein 404 und behält die Adresse im Index.
-    // Der Rewrite hält die Voreinstellung "unbekannt ist gesperrt" (M-7): auch
-    // eine vergessene App-Seite zeigt abgemeldet nur das 404, nie ihren Inhalt.
+    // Neither public nor part of the app: a dead address. It used to go to /login too, so 307 to a page with status 200. A search
+    // engine never sees a 404 in that and keeps the address in the index. The rewrite keeps the default "unknown is blocked": even a
+    // forgotten app page shows only the 404 when signed out, never its content.
     if (!isAppPath(pathname)) {
       const notFound = request.nextUrl.clone();
       notFound.pathname = NOT_FOUND_PATH;
@@ -129,8 +116,8 @@ export async function updateSession(request: NextRequest, requestHeaders: Header
     return redirectWithNext(request, "/login");
   }
 
-  // Wer einen zweiten Faktor eingerichtet hat, sieht die App erst nach dem Nachweis. Eine Weiterleitung statt einer Absage: die
-  // Sitzung ist nicht falsch, ihr fehlt nur noch ein Schritt. Die Routen unter /api prüfen selbst, wo es zählt.
+  // Whoever has set up a second factor sees the app only after proving it. A redirect instead of a refusal: the session is not wrong,
+  // it only lacks one more step. The routes under /api check themselves where it matters.
   if (user && isAppPath(pathname) && (await lacksSecondFactor(supabase, user))) {
     return redirectWithNext(request, "/login/second-factor");
   }

@@ -1,11 +1,11 @@
 import "server-only";
 
-// Der begrenzte Leser für Bodys von aussen: die Anfrage an eine Route (request-body.ts) und die Antwort eines fremden
-// Servers (llm/http.ts, über sie auch der GitHub-Import).
+// The bounded reader for bodies from outside: the request to a route (request-body.ts) and the response of a foreign server
+// (llm/http.ts, and through it the GitHub import).
 
 /**
- * Liest `body` als UTF-8-Text, höchstens `maxBytes`. Liefert der Strom mehr, bricht er ab und wirft, was `tooLarge`
- * baut: sonst liefe die Übertragung weiter, obwohl niemand mehr liest.
+ * Reads `body` as UTF-8 text, at most `maxBytes`. If the stream delivers more, it aborts and throws what `tooLarge` builds:
+ * otherwise the transfer would continue although nobody reads any more.
  */
 export async function readCappedStream(
   body: ReadableStream<Uint8Array>,
@@ -20,9 +20,9 @@ export async function readCappedStream(
       const { done, value } = await reader.read();
       if (done) break;
       total += value.byteLength;
-      // Vor dem Sammeln geprüft: im Speicher liegt nie mehr als ein Stück über der Grenze.
+      // Checked before collecting: in memory there is never more than one chunk over the limit.
       if (total > maxBytes) {
-        // Ohne `await`: der Fehler geht sofort hinaus, auch wenn sich die Quelle mit dem Abbrechen Zeit lässt.
+        // Without `await`: the error goes out immediately, even if the source takes its time cancelling.
         void reader.cancel().catch(() => {});
         throw tooLarge();
       }

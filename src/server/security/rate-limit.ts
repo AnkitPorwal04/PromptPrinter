@@ -1,16 +1,13 @@
 import "server-only";
 
 /**
- * Rate limiter. Uses Upstash Redis when UPSTASH_REDIS_REST_URL +
- * UPSTASH_REDIS_REST_TOKEN are set, durable and shared across serverless
- * instances, the only limiter that's actually global. Falls back to an
- * in-memory map when unconfigured, but that fallback is scoped to one
- * process/instance, fine for local dev (a single process), not a real limit
- * in serverless/multi-instance production (each instance gets its own N
- * requests, multiplying the real ceiling by however many instances are warm).
- * In production without Upstash configured, requests fail closed instead of
- * silently running under a limiter that no longer limits anything global, außer im Einzelbetrieb (server/self-hosted.ts):
- * ein einzelner Prozess, für den die Map im Speicher die ganze Grenze ist.
+ * Rate limiter. Uses Upstash Redis when UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN are set: durable and shared across
+ * serverless instances, the only limiter that is actually global. Falls back to an in-memory map when unconfigured, but that
+ * fallback is scoped to one process/instance: fine for local dev (a single process), not a real limit in serverless/multi-instance
+ * production (each instance gets its own N requests, multiplying the real ceiling by however many instances are warm). In
+ * production without Upstash configured, requests fail closed instead of silently running under a limiter that no longer limits
+ * anything global, except in single-instance operation (server/self-hosted.ts): one process, for which the in-memory map is the
+ * whole limit.
  */
 import { Ratelimit } from "@upstash/ratelimit";
 import { logWarning } from "@/shared/lib/observability";
@@ -31,7 +28,7 @@ type Bucket = { count: number; resetAt: number };
 const buckets = new Map<string, Bucket>();
 
 // Every key that ever hits the fallback gets an entry that only ever
-// OVERWRITES on expiry, never deletes (QA finding P-5): a single caller
+// OVERWRITES on expiry, never deletes: a single caller
 // cycling through many keys (any IP, and before rateLimitKey's own fix, any
 // value a caller could put in x-forwarded-for) grew this map forever. A
 // counter that sweeps expired entries out every Nth write bounds it without
@@ -133,7 +130,7 @@ async function checkRateLimit(
       // ceiling across the deployment is N times higher than `limit` says.
       // Feeding the same `limit` through here would silently multiply the
       // configured ceiling for as long as the outage lasts — precisely the
-      // moment an actual attack is most likely underway (QA finding P-7),
+      // moment an actual attack is most likely underway,
       // rather than degrading. A tenth of the real limit per instance is a
       // deliberately blunt compromise: still lets legitimate traffic through
       // during a brief hiccup, without handing out N times the real ceiling.
@@ -164,7 +161,7 @@ async function checkRateLimit(
   return memoryRateLimit(key, { limit, windowMs });
 }
 
-// Das Tagesbudget des Servers liegt in daily-budget.ts (Dateigröße), bleibt von hier aus erreichbar.
+// The server's daily budget lives in daily-budget.ts and stays reachable from here.
 export {
   readDailyServerKeyUsage,
   reserveFailoverCall,
@@ -172,13 +169,10 @@ export {
 } from "@/server/security/daily-budget";
 
 /**
- * Ein Zähler je Aktion. Upstash bildet den Redis-Schlüssel aus Präfix, Kennung
- * und Zeitfenster, die Obergrenze gehört nicht dazu: zwei Routen mit demselben
- * Schlüssel und demselben Fenster erhöhen denselben Zähler und vergleichen ihn
- * nur mit ihrer eigenen Grenze. Fünf Chat-Antworten sperrten so den Datenexport
- * (Grenze 5). Darum hat jede Route einen eigenen Namen, und `rateLimitKey`
- * verlangt ihn. Jeder Eintrag darf genau einmal vorkommen
- * (tests/guards/rate-limit-scopes.test.ts).
+ * One counter per action. Upstash builds the Redis key from prefix, identifier and time window; the ceiling is no part of it: two
+ * routes with the same key and the same window raise the same counter and compare it only with their own limit. Five chat answers
+ * would thus lock the data export (limit 5). So every route has its own name, and `rateLimitKey` requires it. Every entry may
+ * occur exactly once (tests/guards/rate-limit-scopes.test.ts).
  */
 export type RateLimitScope =
   | "chat"
@@ -214,10 +208,10 @@ export type RateLimitScope =
   | "test-run";
 
 /**
- * Der Zähler, gegen den eine Anfrage zählt, immer innerhalb eines `scope`: das angemeldete Konto, sonst der Anschluss
- * (clientAddressBucket). Der Zweig ohne Konto ist die einzige Bremse der anonymen Routen: auth, contact, cli-device,
- * cli-token, cli-refresh und cli-logout rufen ohne Nutzer auf. Welche Kopfzeile die Adresse liefert und warum nur
- * diese, steht bei clientIp.
+ * The counter a request counts against, always within a `scope`: the signed-in account, otherwise the connection
+ * (clientAddressBucket). The branch without an account is the only brake on the anonymous routes: auth, contact, cli-device,
+ * cli-token, cli-refresh and cli-logout are called without a user. Which header supplies the address and why only that one is
+ * explained at clientIp.
  */
 export function rateLimitKey(
   req: Request,
@@ -229,42 +223,40 @@ export function rateLimitKey(
 }
 
 /**
- * Der Zähler eines Kontos von einem Anschluss aus (clientAddressBucket). Für Grenzen, die jemand mit demselben
- * Konto, etwa mit dem Passwort, nicht für den Besitzer aufbrauchen soll. Das Protokoll (logRateLimited) liest davon nur
- * Bereich und Konto, nie die Adresse.
+ * The counter of one account from one connection (clientAddressBucket). For limits that someone with the same account (say, with
+ * the password) should not be able to use up for the owner. The log (logRateLimited) reads only scope and account from it, never
+ * the address.
  */
 export function rateLimitKeyPerAddress(req: Request, scope: RateLimitScope, userId: string): string {
   return `${scope}:u:${userId}:ip:${clientAddressBucket(req)}`;
 }
 
 /**
- * Der Anschluss einer Anfrage als Kennung eines Zählers: die Adresse aus clientIp, IPv6 als ihr /64 (addressBucket).
- * Ein Anschluss bekommt meist ein ganzes /64, mit der einzelnen Adresse bekäme jede darin einen frischen Zähler. Jeder
- * Zähler je IP nimmt diese Kennung: rateLimitKey ohne Konto, rateLimitKeyPerAddress und die Tagesgrenze des
- * Gratis-Rahmens (server/free-trial.ts). Turnstile bekommt weiter die genaue Adresse aus clientIp.
+ * A request's connection as the identifier of a counter: the address from clientIp, IPv6 as its /64 (addressBucket). A connection
+ * usually gets a whole /64; with the single address every address in it would get a fresh counter. Every per-IP counter takes this
+ * identifier: rateLimitKey without an account, rateLimitKeyPerAddress and the free allowance's daily limit (server/free-trial.ts).
+ * Turnstile still gets the exact address from clientIp.
  */
 export function clientAddressBucket(req: Request): string {
   return addressBucket(clientIp(req));
 }
 
 /**
- * Die genaue Adresse des Aufrufers, wie der Rand sie meldet, etwa für `remoteip` bei Turnstile; ein Zähler nimmt
- * clientAddressBucket. Es gibt nur diese eine Ableitung der Adresse: eine zweite an anderer Stelle liesse leicht wieder
- * einen Kopf gelten, den der Aufrufer selbst wählt, und jeder neue Wert darin wäre ein frischer Zähler.
+ * The caller's exact address as the edge reports it, e.g. for `remoteip` at Turnstile; a counter uses clientAddressBucket. This is
+ * the only derivation of the address: a second one elsewhere would easily accept a header again that the caller picks, and every
+ * new value in it would be a fresh counter.
  *
- * Auf Vercel gelten nur die Köpfe, die der Rand laut Dokumentation selbst setzt
- * (https://vercel.com/docs/headers/request-headers): x-vercel-forwarded-for zuerst, denn ein Proxy, den ein Kunde
- * vor Vercel stellt, kann es nicht überschreiben, dann x-forwarded-for und x-real-ip mit demselben Wert.
- * cf-connecting-ip setzt Vercel nie, den könnte jeder selbst schicken. x-forwarded-for ist eine Kette: jeder Proxy
- * hängt an, was er gesehen hat, der Wert des Aufrufers steht also vorn und der vom Rand beobachtete hinten. Vercel
- * überschreibt den Kopf mit einem einzelnen Wert; der letzte Eintrag zählt trotzdem, für den Fall eines Trusted Proxy
- * vor Vercel, mit dem er wieder eine Kette wäre.
+ * On Vercel only the headers the edge itself sets count, per its documentation
+ * (https://vercel.com/docs/headers/request-headers): x-vercel-forwarded-for first, because a proxy a customer puts in front of
+ * Vercel cannot overwrite it, then x-forwarded-for and x-real-ip with the same value. Vercel never sets cf-connecting-ip, so
+ * anyone could send it. x-forwarded-for is a chain: every proxy appends what it saw, so the caller's value stands first and the
+ * one the edge observed last. Vercel overwrites the header with a single value; the last entry counts anyway, in case a trusted
+ * proxy in front of Vercel makes it a chain again.
  *
- * Weiterleitungs-Köpfe sagen nur dann die Wahrheit, wenn ein Rand sie setzt. Auf
- * Vercel (VERCEL ist dort immer gesetzt) ist das so. Eine eigene Installation
- * nennt in TRUSTED_PROXY_HOPS, wie viele Proxys vor ihr stehen; ohne die Angabe
- * schickt der Client den Kopf selbst und jeder Wert wäre ein frischer Zähler, also
- * gilt "unknown": alle anonymen Anfragen teilen sich einen Zähler (docs/DOCKER.md).
+ * Forwarding headers tell the truth only if an edge sets them. On Vercel (VERCEL is always set there) that is the case. A
+ * self-run installation says in TRUSTED_PROXY_HOPS how many proxies stand in front of it; without it the client sends the header
+ * itself and every value would be a fresh counter, so "unknown" applies: all anonymous requests share one counter
+ * (docs/DOCKER.md).
  */
 export function clientIp(req: Request): string {
   if (!process.env.VERCEL) return selfHostedClientIp(req);
@@ -289,9 +281,8 @@ export function clientIp(req: Request): string {
 }
 
 /**
- * Jeder Proxy hängt an, was er gesehen hat. Bei n vertrauten Proxys steht der Client also an der n-ten
- * Stelle von hinten, alles davor hat er selbst geschickt. Eine kürzere Kette ist nicht durch diese
- * Proxys gelaufen und zählt nicht.
+ * Every proxy appends what it saw. With n trusted proxies the client is therefore at the n-th position from the end, everything
+ * before it was sent by the client itself. A shorter chain did not pass through these proxies and does not count.
  */
 function selfHostedClientIp(req: Request): string {
   const hops = Number(process.env.TRUSTED_PROXY_HOPS);

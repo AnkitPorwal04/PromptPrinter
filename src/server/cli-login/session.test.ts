@@ -102,7 +102,7 @@ describe("revokeCliSession", () => {
     expect(await revokeCliSession("tok")).toEqual({ userId: "u1" });
     expect(adminGetUser).toHaveBeenCalledWith("tok");
     expect(adminSignOut).toHaveBeenCalledWith("tok", "local");
-    // Ohne terminalOnly auch eine nicht eingetragene Sitzung: api/cli/token beendet so die, deren Eintrag scheitert.
+    // Without terminalOnly also an unregistered session: that is how api/cli/token ends the ones whose registration fails.
     expect(isCliSession).not.toHaveBeenCalled();
   });
 

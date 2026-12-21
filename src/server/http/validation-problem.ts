@@ -5,24 +5,22 @@ import { flattenIssues, responseIssues, type z } from "@/shared/lib/zod";
 import type { Messages } from "@/shared/i18n/messages/de";
 import { fmt } from "@/shared/i18n/format";
 
-// Wie eine abgewiesene Eingabe beim Nutzer ankommt (#130). Die Routen schickten
-// `detail: "Invalid request"`, auf Englisch und ohne zu sagen, welches Feld es war,
-// und die Oberfläche zeigt nur `detail`. Jetzt steht dort ein Satz in der Sprache des
-// Aufrufers, der das Feld nennt. `issues` bleibt, wie es war: der maschinenlesbare
-// Teil der Antwort, den die `*.validation.cases.json` neben den Routen festhalten.
+// How a rejected input reaches the user (#130). The routes used to send `detail: "Invalid request"`, in English and without
+// saying which field it was, and the UI only shows `detail`. Now there is a sentence in the caller's language that names the
+// field. `issues` stays as it was: the machine-readable part of the response, which the `*.validation.cases.json` next to
+// the routes pin down.
 
 type ApiMessages = Messages["api"];
 
-/** Der Rumpf ist kein lesbares JSON. */
+/** The body is not readable JSON. */
 export function invalidJsonProblem(m: Pick<ApiMessages, "unreadable">) {
   return problem(400, m.unreadable);
 }
 
 /**
- * Ein Satz zum ersten Fehler. Nennt das Feld nur, wenn das Wörterbuch es kennt
- * (`api.fields`) und der Fehler sich in einfachen Worten sagen lässt (leer, zu kurz, zu
- * lang, keine Adresse, keine E-Mail-Adresse). Alles andere, etwa ein unbekannter
- * Schlüssel, bleibt bei dem allgemeinen Satz: das macht kein Nutzer von Hand.
+ * A sentence for the first error. Names the field only if the dictionary knows it (`api.fields`) and the error can be said
+ * in plain words (empty, too short, too long, no address, no email address). Everything else, such as an unknown key, stays
+ * with the general sentence: no user does that by hand.
  */
 export function describeIssue(issue: z.core.$ZodIssue, m: ApiMessages): string {
   const key = String(issue.path[0] ?? "");
@@ -31,7 +29,7 @@ export function describeIssue(issue: z.core.$ZodIssue, m: ApiMessages): string {
   if (!field) return m.unprocessable;
 
   switch (issue.code) {
-    // Ein fehlendes Feld ist für den Nutzer ein leeres.
+    // A missing field is an empty one to the user.
     case "invalid_type":
       return fmt(m.fieldEmpty, { field });
     case "too_small":
@@ -51,10 +49,9 @@ export function describeIssue(issue: z.core.$ZodIssue, m: ApiMessages): string {
 }
 
 /**
- * 400 für eine Eingabe, die das Schema ablehnt. `describe` benennt, WAS dem Nutzer
- * gesagt wird, wenn das nicht dieselben Fehler sind wie die der Antwort: bei einer
- * Vereinigung meldet `issues` den ersten weichen Zweig (siehe `responseIssues`), der
- * Nutzer meint aber den Zweig, den er ausgefüllt hat.
+ * 400 for an input the schema rejects. `describe` names WHAT the user is told when that is not the same errors as the
+ * response's: for a union, `issues` reports the first soft branch (see `responseIssues`), but the user means the branch they
+ * filled in.
  */
 export function validationProblem(
   m: ApiMessages,

@@ -1,20 +1,19 @@
 import "server-only";
 
-// Wer das Turnstile-Token der anonymen Auth-Aktionen prüft (app/api/auth/route.ts). Standard: `/api/auth` selbst
-// (server/security/turnstile.ts). Mit AUTH_CAPTCHA_VIA_SUPABASE=true reicht die Route das Token als
-// `options.captchaToken` an Supabase Auth weiter und prüft es nicht selbst, denn ein Token ist nur einmal
-// einlösbar: zwei Prüfer brächen jeden Versuch. Dann gilt das CAPTCHA auch für den direkten Weg zu Supabase Auth
-// mit dem Anon-Key, an dem die Route vorbeigeht.
+// Who verifies the Turnstile token of the anonymous auth actions (app/api/auth/route.ts). Default: `/api/auth` itself
+// (server/security/turnstile.ts). With AUTH_CAPTCHA_VIA_SUPABASE=true the route passes the token on to Supabase Auth as
+// `options.captchaToken` and does not verify it itself, because a token can only be redeemed once: two verifiers would break
+// every attempt. Then the CAPTCHA also applies to the direct path to Supabase Auth with the anon key, which the route bypasses.
 //
-// Der Schalter allein schwächt die Prüfung: ohne CAPTCHA im Supabase-Dashboard prüft dann niemand. Deshalb erst das
-// Dashboard, dann der Schalter (docs/SETUP.md, "Sign-in: lockout per account").
+// The switch alone weakens the check: without CAPTCHA in the Supabase dashboard nobody checks then. So the dashboard first,
+// then the switch (docs/SETUP.md, "Sign-in: lockout per account").
 
-/** Prüft Supabase Auth das Turnstile-Token statt `/api/auth`? Nur der Wert "true" schaltet um. */
+/** Does Supabase Auth verify the Turnstile token instead of `/api/auth`? Only the value "true" switches. */
 export function captchaViaSupabase(): boolean {
   return process.env.AUTH_CAPTCHA_VIA_SUPABASE === "true";
 }
 
-/** Lehnt Supabase Auth die Anfrage wegen des CAPTCHAs ab (Code `captcha_failed`, ältere Versionen nur im Text)? */
+/** Does Supabase Auth reject the request because of the CAPTCHA (code `captcha_failed`, older versions only in the text)? */
 export function isSupabaseCaptchaError(error: { message?: string; code?: string } | null | undefined): boolean {
   if (!error) return false;
   return error.code === "captcha_failed" || /captcha/i.test(error.message ?? "");

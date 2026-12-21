@@ -8,11 +8,10 @@ import type { VersionTarget } from "@/shared/lib/prompt-versions";
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
 
 /**
- * Der gespeicherte Prompt, von dem Speichern in diesem Chat eine neue Version anbietet, sonst null: zuerst der zuletzt
- * aus diesem Chat gespeicherte (`saved_prompts.conversation_id`), sonst der Ursprung des Chats aus "Als Ausgangspunkt
- * nutzen" (`conversations.source_prompt_id`), und für einen neuen Chat, der noch keine ID hat, der Prompt aus `?from=`.
- * Gelesen wird mit der Sitzung (RLS) und zusätzlich nur Zeilen des Kontos (`user_id`); eine fremde oder unsinnige ID
- * ergibt still null.
+ * The saved prompt for which saving in this chat offers a new version, otherwise null: first the one last saved from this
+ * chat (`saved_prompts.conversation_id`), otherwise the chat's origin from "Use as starting point"
+ * (`conversations.source_prompt_id`), and for a new chat that has no id yet, the prompt from `?from=`. It is read with the
+ * session (RLS) and additionally only rows of the account (`user_id`); a foreign or nonsensical id silently yields null.
  */
 export async function loadVersionTarget(
   supabase: ServerClient,

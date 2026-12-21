@@ -4,13 +4,13 @@ import { redis } from "@/server/security/redis-client";
 import { createAdminClient } from "@/server/supabase/admin";
 import { captureError } from "@/shared/lib/observability";
 
-// Die tiefe Prüfung von /api/health: erreicht der Server die Datenbank und Redis. Ohne Redis-Client (Einzelbetrieb) zählt
-// nur die Datenbank; ob Upstash fehlen darf, entscheidet die Route an der Konfiguration.
+// The deep check of /api/health: does the server reach the database and Redis. Without a Redis client (single instance)
+// only the database counts; whether Upstash may be missing is decided by the route from the configuration.
 
 const TIMEOUT_MS = 2000;
 
-// /api/health ist ohne Anmeldung erreichbar. Das Ergebnis gilt deshalb je Instanz so lange weiter, und wer die Adresse in
-// Schleife aufruft, erzeugt keine Last auf Datenbank und Redis.
+// /api/health is reachable without login. The result therefore holds per instance for this long, and whoever calls the
+// address in a loop creates no load on database and Redis.
 const REUSE_MS = 10_000;
 
 let last: { startedAt: number; reachable: Promise<boolean> } | null = null;
@@ -35,7 +35,7 @@ async function queryDatabase(signal: AbortSignal): Promise<void> {
   if (error) throw error;
 }
 
-/** Wahr, wenn der Dienst innerhalb der Frist antwortet. Welcher ausfiel und warum, steht nur im Protokoll. */
+/** True if the service answers within the deadline. Which one failed and why is only in the log. */
 async function answers(dependency: "database" | "redis", ping: (signal: AbortSignal) => Promise<unknown>): Promise<boolean> {
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;

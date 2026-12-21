@@ -2,30 +2,29 @@ import "server-only";
 
 import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "crypto";
 
-// Verschlüsselt die API-Keys der Nutzer (BYOK, Einstellungen), bevor sie in die Datenbank gehen
-// (user_api_keys.encrypted_key). AES-256-GCM: ein veränderter Chiffretext scheitert beim Entschlüsseln laut,
-// statt still Unsinn zu liefern, der dann als API-Key an einen Anbieter ginge.
+// Encrypts the users' API keys (BYOK, settings) before they go into the database (user_api_keys.encrypted_key). AES-256-GCM:
+// a modified ciphertext fails loudly on decryption instead of silently returning nonsense that would then go to a provider as
+// an API key.
 //
-// API_KEY_ENCRYPTION_SECRET steht nur in der Umgebung des Servers, nie in der Datenbank und nie im Quelltext:
-// auch ein vollständiger Abzug der Tabelle nützt ohne ihn nichts. Ohne den Wert gibt es keine Verschlüsselung,
-// auch nicht in der Entwicklung (einen Wegwerfwert erzeugen: .env.example). Seine Stärke prüft env.ts beim Start.
+// API_KEY_ENCRYPTION_SECRET lives only in the server's environment, never in the database and never in the source: even a
+// complete dump of the table is useless without it. Without the value there is no encryption, not even in development
+// (generate a throwaway value: .env.example). Its strength is checked by env.ts at startup.
 //
-// Ein gespeicherter Wert sieht so aus: `pp2.<kid>.<base64url(iv + tag + chiffretext)>`.
-//   - Den Schlüssel leitet HKDF aus dem Secret ab, mit einem Kontexttext. Kein Passwort-KDF und kein Salz: das
-//     Secret ist langer Zufall (env.ts), und dafür braucht HKDF beides nicht (RFC 5869, Abschnitt 3.1).
-//   - `kid` nennt das Secret: vier Byte aus demselben HKDF, daraus lässt sich nichts zurückrechnen. So findet
-//     decrypt() während einer Rotation das richtige Secret, ohne zu probieren.
-//   - `user_id|provider` gehen als zusätzliche authentifizierte Daten ein. Ein Wert lässt sich nur in seiner
-//     eigenen Zeile öffnen, ein Tausch zweier Chiffretexte in der Tabelle scheitert am Tag.
+// A stored value looks like this: `pp2.<kid>.<base64url(iv + tag + ciphertext)>`.
+//   - The key is derived from the secret by HKDF with a context string. No password KDF and no salt: the secret is long
+//     randomness (env.ts), and HKDF needs neither for that (RFC 5869, section 3.1).
+//   - `kid` names the secret: four bytes from the same HKDF, from which nothing can be computed back. That is how decrypt()
+//     finds the right secret during a rotation without trying.
+//   - `user_id|provider` go in as additional authenticated data. A value can only be opened in its own row; swapping two
+//     ciphertexts in the table fails on the tag.
 //
-// decrypt() öffnet nur dieses Format. Jeder andere Wert wirft, auch ein base64-Wert ohne Präfix und ohne Bindung an
-// die Zeile: getUserOverride() meldet ihn als unlesbar, der Nutzer gibt den Key neu ein.
+// decrypt() only opens this format. Every other value throws, including a base64 value without prefix and without binding to
+// the row: getUserOverride() reports it as unreadable, and the user enters the key again.
 //
-// scripts/rotate-byok-secret.mjs trägt eine Kopie davon, tests/guards/rotate-byok-secret.test.ts hält beide
-// gegeneinander fest.
+// scripts/rotate-byok-secret.mjs carries a copy of this, tests/guards/rotate-byok-secret.test.ts pins both against each other.
 
 const ALGORITHM = "aes-256-gcm";
-const IV_LENGTH = 12; // die für GCM empfohlene Länge
+const IV_LENGTH = 12; // the length recommended for GCM
 const TAG_LENGTH = 16;
 
 const FORMAT_PREFIX = "pp2";
@@ -33,7 +32,7 @@ const HKDF_NO_SALT = Buffer.alloc(0);
 const KEY_INFO = "promptprinter/byok/v2/aes-256-gcm";
 const KID_INFO = "promptprinter/byok/v2/key-id";
 
-/** Die Zeile, zu der ein Wert gehört. */
+/** The row a value belongs to. */
 export type KeyBinding = { userId: string; provider: string };
 
 function hkdf(secret: string, info: string, length: number): Buffer {
@@ -51,9 +50,9 @@ function currentSecret(): string {
 }
 
 /**
- * Das alte Secret während einer Rotation, sonst null. Mit API_KEY_ENCRYPTION_SECRET_PREVIOUS liest decrypt() noch
- * Werte unter dem alten Secret, encrypt() schreibt schon unter dem neuen; scripts/rotate-byok-secret.mjs schlüsselt
- * den Rest um, danach kommt die Variable wieder weg. Ohne aktuelles Secret ist sie kein Ersatz dafür.
+ * The old secret during a rotation, otherwise null. With API_KEY_ENCRYPTION_SECRET_PREVIOUS decrypt() still reads values
+ * under the old secret and encrypt() already writes under the new one; scripts/rotate-byok-secret.mjs re-encrypts the rest,
+ * after which the variable goes away. Without a current secret it is no substitute for one.
  */
 function previousSecret(): string | null {
   const previous = process.env.API_KEY_ENCRYPTION_SECRET_PREVIOUS;
@@ -62,7 +61,7 @@ function previousSecret(): string | null {
   return previous;
 }
 
-/** Verschlüsselt `plaintext` für genau diese Zeile. Das Ergebnis gehört nach `encrypted_key`. */
+/** Encrypts `plaintext` for exactly this row. The result belongs in `encrypted_key`. */
 export function encrypt(plaintext: string, binding: KeyBinding): string {
   const secret = currentSecret();
   const iv = randomBytes(IV_LENGTH);
@@ -74,8 +73,8 @@ export function encrypt(plaintext: string, binding: KeyBinding): string {
 }
 
 /**
- * Macht `encrypt` rückgängig. Wirft bei fremdem Format, falschem Secret, veränderten Daten oder einer fremden Zeile
- * (Tag von GCM). Jeder Wurf heisst: dieser Key ist nicht verwendbar, kein Versuch, einen Teil zu retten.
+ * Undoes `encrypt`. Throws on a foreign format, wrong secret, modified data or a foreign row (GCM tag). Every throw means:
+ * this key is not usable, no attempt to salvage part of it.
  */
 export function decrypt(blob: string, binding: KeyBinding): string {
   if (!blob.startsWith(`${FORMAT_PREFIX}.`)) throw new Error("unsupported key format");

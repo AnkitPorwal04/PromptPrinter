@@ -52,7 +52,7 @@ describe("getUserOverride", () => {
     expect(await getUserOverride("user-1")).toBeNull();
   });
 
-  // #202: ein Lesefehler ist NICHT "kein eigener Key": der Zug liefe sonst auf dem Server-Key, Kosten beim Betreiber.
+  // #202: a read error is NOT "no own key": the turn would otherwise run on the server key, at the operator's cost.
   it("throws instead of returning null when the read fails", async () => {
     adminResult = { data: null, error: { message: "connection reset" } };
     await expect(getUserOverride("user-1")).rejects.toThrow("database read failed: user_api_keys");
@@ -166,7 +166,7 @@ describe("getByokOverview", () => {
   });
   const custom = { label: "Mein Gateway", base_url: "https://api.example.com", model: "m" };
 
-  /** Zählt die Abfragen und hält Spalten und Bedingungen fest. */
+  /** Counts the queries and records columns and conditions. */
   function counting(result: { data: Row[] | null; error?: { message: string } }) {
     const calls = { from: [] as string[], select: [] as string[], eq: [] as [string, unknown][] };
     const chain: Record<string, unknown> = {

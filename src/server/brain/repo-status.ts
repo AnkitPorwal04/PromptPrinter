@@ -3,16 +3,14 @@ import "server-only";
 import { fetchRepoHeadSha, GIT_SHA, parseGithubRepoUrl } from "@/server/brain/github";
 import { redis } from "@/server/security/redis-client";
 
-// Hat sich das analysierte GitHub-Repo seit der Analyse geändert? (#244)
+// Has the analysed GitHub repo changed since the analysis? (#244)
 //
-// Eine einzige Anfrage an api.github.com (der Baum des Standard-Branches), verglichen mit der SHA, die die
-// Analyse in project_brains.repo_ref gespeichert hat. Jede Unsicherheit heisst `null`, nie "veraltet": kein
-// Hinweis ist besser als ein falscher (Repo gelöscht oder privat, Limit erreicht, GitHub nicht erreichbar,
-// alter Eintrag ohne SHA).
+// A single request to api.github.com (the default branch's tree), compared with the SHA the analysis stored in
+// project_brains.repo_ref. Any uncertainty means `null`, never "stale": no hint is better than a wrong one (repo deleted or
+// private, limit reached, GitHub unreachable, old entry without SHA).
 //
-// Der Zwischenspeicher in Redis hält die SHA kurz fest, damit ein Neuladen oder mehrere Projekte mit demselben
-// Repo nicht jedes Mal fragen. Ein Fehlschlag wird noch kürzer gemerkt, damit ein erschöpftes Kontingent nicht
-// von jedem Aufruf neu getroffen wird. Ohne Redis wird jedes Mal gefragt.
+// The Redis cache holds the SHA briefly so a reload or several projects with the same repo do not ask every time. A failure
+// is remembered even more briefly, so an exhausted quota is not hit afresh by every call. Without Redis it asks every time.
 
 const CACHE_PREFIX = "promptprinter/brain-head";
 const HEAD_TTL_SECONDS = 300;
@@ -35,14 +33,14 @@ export async function isRepoStale(
     if (cached === FAILURE_MARK) return null;
     if (typeof cached === "string" && GIT_SHA.test(cached)) head = cached;
   } catch {
-    // Redis nicht erreichbar: ohne Zwischenspeicher weiter.
+    // Redis unreachable: carry on without the cache.
   }
 
   if (head === null) {
     try {
       head = await fetchRepoHeadSha(ref, signal);
     } catch {
-      // Ein Abbruch des Browsers ist kein Fehler bei GitHub: er darf die Prüfung nicht für alle sperren.
+      // A browser abort is no error at GitHub: it must not block the check for everyone.
       if (signal?.aborted) return null;
       await remember(key, FAILURE_MARK, FAILURE_TTL_SECONDS);
       return null;
@@ -53,8 +51,8 @@ export async function isRepoStale(
 }
 
 /**
- * Nach einer Analyse: die SHA, die sie gelesen hat, ist der Stand des Repos. Sonst hielte der Zwischenspeicher bis zu
- * HEAD_TTL_SECONDS lang die ältere SHA, und gleich nach "Neu analysieren" hiesse es "veraltet".
+ * After an analysis: the SHA it read is the repo's state. Otherwise the cache would hold the older SHA for up to
+ * HEAD_TTL_SECONDS, and right after "Analyse again" it would say "stale".
  */
 export async function rememberRepoHead(repoUrl: string | null, sha: string | null): Promise<void> {
   if (!repoUrl || !sha || !GIT_SHA.test(sha)) return;
@@ -68,6 +66,6 @@ async function remember(key: string, value: string, ttlSeconds: number): Promise
   try {
     await redis.set(key, value, { ex: ttlSeconds });
   } catch {
-    // Best-effort: die nächste Prüfung fragt eben noch einmal.
+    // Best effort: the next check simply asks once more.
   }
 }

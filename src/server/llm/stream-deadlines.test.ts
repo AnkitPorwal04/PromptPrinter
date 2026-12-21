@@ -10,10 +10,9 @@ import {
   STREAM_TOTAL_TIMEOUT_MS,
 } from "@/server/llm/http";
 
-// Zeitgrenzen eines Antwort-Stroms (#204, #392, #404): jeder Weg zum Modell hat eine Frist bis zum
-// ersten Textstück und eine Leerlauf-Frist, die mit jedem Textstück neu startet; der ganze Zug hat
-// eine Gesamtgrenze unter maxDuration der Route. Die drei SDKs laufen echt, nur fetch ist ersetzt: ob
-// sie einen Abbruch als Fehler melden, entscheidet über das Aufräumen der Route.
+// Time limits of an answer stream: every path to the model has a deadline up to the first chunk of text and an idle deadline
+// that restarts with every chunk; the whole turn has a total limit under the route's maxDuration. The three SDKs run for
+// real, only fetch is replaced: whether they report an abort as an error decides the route's cleanup.
 
 vi.mock("node:dns", () => ({
   promises: { lookup: async () => [{ address: "93.184.216.34", family: 4 }] },
@@ -21,7 +20,7 @@ vi.mock("node:dns", () => ({
 
 const message = [{ role: "user" as const, content: "hi" }];
 
-/** Wie ein Anbieter Text und Ende auf die Leitung schreibt; `opening` kommt sofort, noch ohne Text. */
+/** How a provider writes text and end onto the wire; `opening` comes immediately, still without text. */
 type Wire = { opening?: string[]; text: (text: string) => string; ending: string[] };
 
 const openAiChunk = (choice: object) => `data: ${JSON.stringify({ choices: [{ index: 0, ...choice }] })}\n\n`;
@@ -54,13 +53,13 @@ const geminiWire: Wire = {
 type Frame = { afterMs: number; text: string };
 
 /**
- * Ein fetch, dessen Antwort Textstücke nach festen Abständen liefert und danach schweigt (`end`
- * false) oder endet. Wie echtes fetch bricht der Strom mit dem Grund des Signals ab.
+ * A fetch whose response delivers chunks of text at fixed intervals and then stays silent (`end` false) or ends. Like real
+ * fetch the stream aborts with the signal's reason.
  */
 function slowFetch(frames: Frame[], end: boolean, wire: Wire = openAiWire) {
   const encoder = new TextEncoder();
   return vi.fn(async (_url: unknown, init: RequestInit) => {
-    // Wie echtes fetch: mit einem schon abgebrochenen Signal geht gar nichts mehr hinaus.
+    // Like real fetch: with an already aborted signal nothing goes out any more.
     init.signal?.throwIfAborted();
     const timers: ReturnType<typeof setTimeout>[] = [];
     const body = new ReadableStream<Uint8Array>({
@@ -89,12 +88,11 @@ function slowFetch(frames: Frame[], end: boolean, wire: Wire = openAiWire) {
   });
 }
 
-/** enqueue wirft, sobald der Strom abgebrochen wurde: dann gibt es nichts mehr zu liefern. */
+/** enqueue throws as soon as the stream was aborted: then there is nothing left to deliver. */
 function offer(controller: ReadableStreamDefaultController<Uint8Array>, chunk: Uint8Array) {
   try {
     controller.enqueue(chunk);
   } catch {
-    // Strom schon beendet.
   }
 }
 
@@ -105,7 +103,7 @@ async function collect(gen: AsyncGenerator<string>, out: string[] = []): Promise
 
 type Start = (signal?: AbortSignal) => AsyncGenerator<string>;
 
-/** Ein Zug mit eigenem Key, ohne `override` auf dem Server-Key. */
+/** A turn with an own key, without `override` on the server key. */
 const turn =
   (override?: LlmOverride): Start =>
   (signal) =>
@@ -118,13 +116,13 @@ const byok = turn({
   baseUrl: "https://example.test/v1/chat/completions",
   model: "some-model",
 });
-/** Der Server-Anbieter Gemini: nur sein Schlüssel ist gesetzt, also auch kein Failover. */
+/** The server provider Gemini: only its key is set, so no failover either. */
 const serverGemini: Start = (signal) => {
   vi.stubEnv("ZAI_API_KEY", "");
   vi.stubEnv("GEMINI_API_KEY", "gemini-key");
   return zai(signal);
 };
-/** Der eigene Endpunkt des Betreibers als Server-Anbieter: kein Server-Schlüssel, nur Adresse und Modell. */
+/** The operator's own endpoint as server provider: no server key, only address and model. */
 const serverEndpoint: Start = (signal) => {
   vi.stubEnv("ZAI_API_KEY", "");
   vi.stubEnv("LLM_BASE_URL", "https://example.test/v1");
@@ -217,7 +215,7 @@ describe.each([
     const first = gen.next();
     await vi.advanceTimersByTimeAsync(200);
     expect((await first).value).toBe("a");
-    // Der Verbraucher braucht 100 s für das erste Stück: weit über der Leerlauf-Frist.
+    // The consumer takes 100 s for the first chunk: far above the idle deadline.
     await vi.advanceTimersByTimeAsync(100_000);
 
     expect(await collect(gen)).toEqual(["b"]);
@@ -255,7 +253,7 @@ describe.each([
   });
 });
 
-/** `maxDuration` einer Route in Millisekunden, aus ihrem Quelltext. */
+/** A route's `maxDuration` in milliseconds, from its source. */
 function maxDurationOf(route: "chat" | "test-run"): number {
   const source = readFileSync(new URL(`../../app/api/${route}/route.ts`, import.meta.url), "utf8");
   return Number(/export const maxDuration = (\d+)/.exec(source)?.[1]) * 1000;
@@ -285,7 +283,7 @@ describe("Gesamtgrenze", () => {
   });
 });
 
-/** Eine Fehlerantwort, die erst nach `afterMs` kommt: spät genug, um viel Zeit zu kosten, früh genug für einen neuen Versuch. */
+/** An error response that only comes after `afterMs`: late enough to cost a lot of time, early enough for a new attempt. */
 function lateError(status: number, afterMs: number, headers: Record<string, string> = {}) {
   return (_url: unknown, init: RequestInit) =>
     new Promise<Response>((resolve, reject) => {
@@ -301,14 +299,14 @@ function lateError(status: number, afterMs: number, headers: Record<string, stri
     });
 }
 
-/** Ein stetiger Strom, der von sich aus nie endet. */
+/** A steady stream that never ends on its own. */
 const endless = (wire: Wire = openAiWire) =>
   slowFetch(Array.from({ length: 60 }, () => ({ afterMs: 10_000, text: "x" })), false, wire);
 
 describe("Gesamtfrist je Zug (#404)", () => {
   beforeEach(() => __resetServerBreakerForTests());
 
-  /** Läuft den Zug unter der künstlichen Uhr bis zum Ende und sagt, womit und nach wie vielen Millisekunden er endete. */
+  /** Runs the turn under the artificial clock to the end and says what it ended with and after how many milliseconds. */
   async function endOf(stream: AsyncGenerator<string>) {
     const startedAt = Date.now();
     const result = collect(stream).then(
@@ -320,8 +318,8 @@ describe("Gesamtfrist je Zug (#404)", () => {
   }
 
   it.each([
-    // Zwei Fehler kurz vor der Frist für das erste Textstück, dann ein langsamer Strom: je Versuch gerechnet wäre
-    // erst nach rund 330 s (Z.ai) bzw. 390 s (eigener Endpunkt) Schluss.
+    // Two errors shortly before the deadline for the first chunk of text, then a slow stream: counted per attempt it would only
+    // be over after about 330 s (Z.ai) or 390 s (own endpoint).
     ["Z.ai", zai, ZAI_FIRST_CHUNK_TIMEOUT_MS - 1000],
     ["Custom-Slot", byok, CUSTOM_FIRST_CHUNK_TIMEOUT_MS - 5000],
   ])("%s: zwei späte, wiederholbare Fehler und ein langer Strom enden vor maxDuration", async (_name, start, lateMs) => {

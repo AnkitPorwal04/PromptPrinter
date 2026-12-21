@@ -1,10 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { geminiAnalyze, geminiComplete, geminiCompleteStream } from "./gemini";
 
-// Der echte SDK, nur fetch ist ersetzt: diese Tests halten die Adresse fest, die er wirklich aufruft.
-// server/llm-providers.test.ts ersetzt den SDK und sieht nur, was ihm übergeben wird; ob er die
-// API-Version auch anwendet, zeigt erst die Adresse. Ohne feste Version nähme der SDK `v1`, und dort
-// fehlen Modelle, die auf `v1beta` laufen (config.ts, GEMINI_API_VERSION).
+// The real SDK, only fetch is replaced: these tests pin down the address it really calls. server/llm-providers.test.ts
+// replaces the SDK and only sees what is passed to it; whether it also applies the API version only shows in the address.
+// Without a fixed version the SDK would take `v1`, which lacks models that run on `v1beta` (config.ts, GEMINI_API_VERSION).
 
 const reply = {
   candidates: [{ content: { role: "model", parts: [{ text: "ok" }] } }],
@@ -17,7 +16,7 @@ function urlOf(input: unknown): string {
   return (input as Request).url;
 }
 
-/** Ersetzt fetch und gibt die Liste der aufgerufenen Adressen zurück. */
+/** Replaces fetch and returns the list of called addresses. */
 function captureFetch(respond: () => Response): string[] {
   const urls: string[] = [];
   vi.stubGlobal(

@@ -4,14 +4,14 @@ import { promises as dns } from "node:dns";
 import { isIP } from "node:net";
 
 /**
- * Sperrt SSRF über Adressen, die ein Nutzer einträgt: die baseUrl des Custom-Anbieters (BYOK). Geprüft wird vor jeder
- * Anfrage dorthin, in server/llm/custom.ts (Chat und Test-Aufruf der Einstellungen) und in server/llm/analyze.ts
- * (Projekt-Gedächtnis). Jedes angemeldete Konto darf die Adresse setzen, der Server darf damit nie sein eigenes Netz
- * erreichen: Cloud-Metadaten (169.254.169.254), localhost, RFC1918 und Ähnliches.
+ * Blocks SSRF through addresses a user enters: the custom provider's baseUrl (BYOK). Checked before every request to it, in
+ * server/llm/custom.ts (chat and the settings' test call) and in server/llm/analyze.ts (project memory). Any signed-in account may
+ * set the address; the server must never reach its own network with it: cloud metadata (169.254.169.254), localhost, RFC1918 and
+ * the like.
  *
- * Aufgelöst wird der Name, geprüft jede Adresse, nicht nur die in der URL. `fetch` löst für die Verbindung erneut auf:
- * wer sein DNS selbst steuert, kann dazwischen den Eintrag wechseln (DNS-Rebinding). Das fängt diese Prüfung nicht ab,
- * die Verbindung ist nicht an die geprüfte Adresse gebunden.
+ * The name is resolved and every address is checked, not only the one in the URL. `fetch` resolves again for the connection:
+ * whoever controls their own DNS can swap the record in between (DNS rebinding). This check does not catch that; the connection
+ * is not bound to the checked address.
  */
 export async function assertPublicHttpsUrl(rawUrl: string): Promise<void> {
   let url: URL;
@@ -59,13 +59,13 @@ export async function assertPublicHttpsUrl(rawUrl: string): Promise<void> {
 }
 
 /**
- * Der Modell-Endpunkt des Betreibers (`LLM_BASE_URL`, server/llm/config.ts). Er kommt aus der Umgebung, nicht aus einer
- * Eingabe, und gilt trotzdem nur im Einzelbetrieb (`selfHosted`, server/self-hosted.ts) als vertrauenswürdig: dann darf
- * er auf dem eigenen Rechner liegen (Ollama auf `http://localhost:11434/v1`), im eigenen Netz oder auf dem Docker-Host,
- * und http sprechen. Ohne Einzelbetrieb gilt dieselbe Prüfung wie für einen Endpunkt, den ein Nutzer einträgt.
+ * The operator's model endpoint (`LLM_BASE_URL`, server/llm/config.ts). It comes from the environment, not from input, and is
+ * still only trusted in single-instance operation (`selfHosted`, server/self-hosted.ts): then it may sit on the machine itself
+ * (Ollama on `http://localhost:11434/v1`), in the own network or on the Docker host, and speak http. Without single-instance
+ * operation the same check applies as for an endpoint a user enters.
  *
- * Endpunkte der Nutzer (BYOK) laufen nie hierüber, immer über `assertPublicHttpsUrl`: sonst könnte jedes Konto einer
- * eigenen Installation den Server Anfragen an das Netz des Betreibers schicken lassen.
+ * Users' endpoints (BYOK) never go through here, always through `assertPublicHttpsUrl`: otherwise any account of an own
+ * installation could make the server send requests into the operator's network.
  */
 export async function assertServerEndpointUrl(rawUrl: string, selfHosted: boolean): Promise<void> {
   if (!selfHosted) return assertPublicHttpsUrl(rawUrl);
@@ -87,7 +87,7 @@ function isPrivateOrReservedIp(ip: string): boolean {
   return true; // Unrecognized shape, fail closed.
 }
 
-/** Ein Netzbereich, zerlegt in die Gruppen seiner Adresse (IPv4: 4 zu 8 Bit, IPv6: 8 zu 16 Bit). */
+/** A network range, split into the groups of its address (IPv4: 4 by 8 bits, IPv6: 8 by 16 bits). */
 type Range = { network: number[]; prefix: number };
 
 function parseRange(cidr: string, toGroups: (address: string) => number[] | null): Range {
@@ -97,10 +97,10 @@ function parseRange(cidr: string, toGroups: (address: string) => number[] | null
   return { network, prefix: Number(prefix) };
 }
 
-/** Der eine Vergleich für beide Adressarten: jede Gruppe liegt in dem Stück, das das Präfix ihr lässt. */
+/** The one comparison for both address kinds: every group lies in the piece the prefix leaves it. */
 function inRange(address: number[], { network, prefix }: Range, groupBits: number): boolean {
   return network.every((group, i) => {
-    // 1, wenn das Präfix die Gruppe ganz festlegt, 2^groupBits, wenn es sie nicht mehr erreicht.
+    // 1 if the prefix fixes the group completely, 2^groupBits if it no longer reaches it.
     const span = 2 ** Math.min(Math.max((i + 1) * groupBits - prefix, 0), groupBits);
     const first = group - (group % span);
     return address[i] >= first && address[i] <= first + span - 1;
@@ -110,11 +110,11 @@ function inRange(address: number[], { network, prefix }: Range, groupBits: numbe
 const octets = (ip: string) => ip.split(".").map(Number);
 
 const BLOCKED_IPV4 = [
-  "0.0.0.0/8", // dieses Netz
+  "0.0.0.0/8", // this network
   "10.0.0.0/8", // privat (RFC 1918)
   "100.64.0.0/10", // CGNAT (RFC 6598)
   "127.0.0.0/8", // Loopback
-  "169.254.0.0/16", // Link-Local, darin die Metadaten der Cloud-Anbieter
+  "169.254.0.0/16", // link-local, containing the cloud providers' metadata
   "172.16.0.0/12", // privat (RFC 1918)
   "192.0.0.0/24", // IETF-Protokollzuweisungen
   "192.0.2.0/24", // TEST-NET-1
@@ -122,7 +122,7 @@ const BLOCKED_IPV4 = [
   "198.18.0.0/15", // Benchmarks
   "198.51.100.0/24", // TEST-NET-2
   "203.0.113.0/24", // TEST-NET-3
-  "224.0.0.0/3", // Multicast (224 bis 239), reserviert und Broadcast (240 bis 255)
+  "224.0.0.0/3", // multicast (224 to 239), reserved and broadcast (240 to 255)
 ].map((cidr) => parseRange(cidr, octets));
 
 function isPrivateIPv4(ip: string): boolean {
@@ -132,9 +132,8 @@ function isPrivateIPv4(ip: string): boolean {
 }
 
 /**
- * Die acht 16-Bit-Gruppen einer IPv6-Adresse, oder null, wenn die Form nicht stimmt. Die
- * Bereiche werden auf den Zahlen geprüft, nicht auf dem Text: dieselbe Adresse lässt sich
- * mehrfach schreiben ("::ffff:127.0.0.1", "::ffff:7f00:1", "0:0:0:0:0:ffff:7f00:1").
+ * The eight 16-bit groups of an IPv6 address, or null if the form is wrong. The ranges are checked on the numbers, not on the
+ * text: the same address can be written several ways ("::ffff:127.0.0.1", "::ffff:7f00:1", "0:0:0:0:0:ffff:7f00:1").
  */
 function ipv6Groups(ip: string): number[] | null {
   let n = ip.toLowerCase().split("%")[0];
@@ -154,13 +153,13 @@ function ipv6Groups(ip: string): number[] | null {
   return groups.some((g) => Number.isNaN(g) || g < 0 || g > 0xffff) ? null : groups;
 }
 
-/** Die IPv4-Adresse, die in zwei Gruppen einer IPv6-Adresse steht. */
+/** The IPv4 address that sits in two groups of an IPv6 address. */
 const embeddedIPv4 = (hi: number, lo: number) => [hi >> 8, hi & 0xff, lo >> 8, lo & 0xff].join(".");
 
 /**
- * Die Adresse als Kennung eines Zählers (server/security/rate-limit.ts): IPv6 als ihr /64-Netz, denn ein Anschluss bekommt
- * meist ein ganzes /64 und jede Adresse darin wäre sonst ein frischer Zähler. ::ffff:a.b.c.d zählt wie die IPv4-Adresse,
- * alles andere (IPv4, "unknown") bleibt, wie es ist.
+ * The address as a counter's identifier (server/security/rate-limit.ts): IPv6 as its /64 network, since a connection usually gets
+ * a whole /64 and every address in it would otherwise be a fresh counter. ::ffff:a.b.c.d counts like the IPv4 address; everything
+ * else (IPv4, "unknown") stays as it is.
  */
 export function addressBucket(ip: string): string {
   const groups = ip.includes(":") ? ipv6Groups(ip) : null;
@@ -178,14 +177,14 @@ const BLOCKED_IPV6 = [
   "ff00::/8", // Multicast
   "2001:db8::/32", // Dokumentation
   "100::/64", // Discard
-  "64:ff9b:1::/48", // NAT64 für den lokalen Gebrauch
+  "64:ff9b:1::/48", // NAT64 for local use
   "3fff::/20", // Dokumentation (RFC 9637)
-  "5f00::/16", // Segment Routing (SRv6), laut IANA nicht global erreichbar (RFC 9602)
+  "5f00::/16", // Segment Routing (SRv6), not globally reachable per IANA (RFC 9602)
 ].map((cidr) => parseRange(cidr, ipv6Groups));
 
 /**
- * Bereiche, deren Adressen eine IPv4-Adresse tragen und wie diese zählen; `at` ist die erste der beiden Gruppen, in
- * denen sie steht. ::/96 umfasst auch ::1 und ::, die als 0.0.0.1 und 0.0.0.0 in "dieses Netz" fallen.
+ * Ranges whose addresses carry an IPv4 address and count like it; `at` is the first of the two groups it sits in. ::/96 also
+ * covers ::1 and ::, which fall into "this network" as 0.0.0.1 and 0.0.0.0.
  */
 const IPV4_CARRIERS = (
   [

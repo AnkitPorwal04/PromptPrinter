@@ -27,7 +27,7 @@ import {
   type ServerProvider,
 } from "./llm-failover";
 
-// Ein Anbieterfehler in der Form, die llm.ts wirft: "<Anbieter> <Status>: <Detail>".
+// A provider error in the form llm.ts throws: "<provider> <status>: <detail>".
 function httpError(status: number, detail = "boom"): Error {
   return new Error(`Z.ai ${status}: ${detail}`);
 }
@@ -62,13 +62,12 @@ describe("outageReason", () => {
     expect(outageReason(new DOMException("no first chunk", "TimeoutError"))).toBe("timeout");
   });
 
-  // Falscher Key oder falsche Anfrage: Gemini haette dasselbe Problem, oder
-  // der Failover verdeckte eine kaputte Konfiguration.
+  // Wrong key or wrong request: Gemini would have the same problem, or the failover would hide a broken configuration.
   it.each([400, 401, 403, 404, 422])("HTTP %i ist KEIN Ausfall", (status) => {
     expect(outageReason(httpError(status))).toBeNull();
   });
 
-  // Das soll jemand SEHEN, nicht still auf eine teurere Rechnung umleiten.
+  // Someone should SEE this, not silently redirect to a more expensive bill.
   it.each([
     "Insufficient balance or no resource package. Please recharge.",
     "You exceeded your current quota, please check your plan and billing details.",
@@ -199,7 +198,7 @@ describe("Leistungsschalter", () => {
 describe("Leistungsschalter über den gemeinsamen Redis-Client", () => {
   const FAILS = "llm-breaker:zai:fails";
 
-  /** Redis im Speicher, so weit der Schalter es nutzt: Werte, Ablaufzeiten, `NX` lässt einen gesetzten Ablauf stehen. */
+  /** Redis in memory as far as the switch uses it: values, expiry times; `NX` leaves a set expiry alone. */
   function fakeRedis() {
     const values = new Map<string, number>();
     const expiry = new Map<string, number>();
@@ -215,7 +214,7 @@ describe("Leistungsschalter über den gemeinsamen Redis-Client", () => {
         return 1;
       }),
     };
-    // `incr` und `expire` am Client selbst sind eigene Attrappen: ein Einzelbefehl an der Transaktion vorbei fällt auf.
+    // `incr` and `expire` on the client itself are stand-ins of their own: a single command bypassing the transaction stands out.
     const client = {
       multi: counterRedisDouble(queued).multi,
       incr: vi.fn(),
@@ -237,7 +236,7 @@ describe("Leistungsschalter über den gemeinsamen Redis-Client", () => {
     return { client, queued, values, expiry };
   }
 
-  /** Der Schalter dieses Prozesses, frisch geladen mit diesem gemeinsamen Client. */
+  /** This process's switch, freshly loaded with this shared client. */
   async function serverBreakerWith(redis: unknown) {
     vi.resetModules();
     vi.doMock("@/server/security/redis-client", () => ({ redis }));
@@ -298,7 +297,7 @@ describe("streamWithFailover", () => {
     return out;
   }
 
-  /** Ein Stream, der erst die genannten Stuecke liefert und dann mit `error` endet (oder sauber). */
+  /** A stream that first delivers the named chunks and then ends with `error` (or cleanly). */
   function scripted(chunks: string[], error?: unknown): () => AsyncGenerator<string> {
     return async function* () {
       for (const chunk of chunks) yield chunk;
@@ -337,7 +336,7 @@ describe("streamWithFailover", () => {
     expect(mocks.reserveFailoverCall).not.toHaveBeenCalled();
   });
 
-  // Der Kern: ein simulierter Z.ai-Ausfall loest den Wechsel aus.
+  // The core: a simulated Z.ai outage triggers the switch.
   it("ein Ausfall von Z.ai vor dem ersten Textstueck schaltet auf Gemini um und meldet es im Log", async () => {
     const { calls, providers, breaker, run, onProvider } = setup({
       zai: scripted([], httpError(503, "overloaded")),
@@ -366,7 +365,7 @@ describe("streamWithFailover", () => {
     expect(mocks.logWarning).toHaveBeenCalledWith("llm.failover", expect.objectContaining({ reason: "timeout" }));
   });
 
-  // Das Gegenstueck: diese Fehler duerfen den Wechsel NICHT ausloesen.
+  // The counterpart: these errors must NOT trigger the switch.
   it.each([
     ["falscher Key (401)", httpError(401, "invalid api key")],
     ["Zugriff verweigert (403)", httpError(403)],
@@ -403,7 +402,7 @@ describe("streamWithFailover", () => {
       })()
     ).rejects.toBe(error);
 
-    // Der Nutzer behaelt, was er gelesen hat, und es beginnt nichts von vorn.
+    // The user keeps what they read, and nothing starts over.
     expect(received).toEqual(["Hallo "]);
     expect(calls).toEqual(["zai"]);
   });

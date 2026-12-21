@@ -2,9 +2,8 @@ import { describe, expect, it } from "vitest";
 import { selectSignalFiles as viaGithub, summarizeTree as summaryViaGithub } from "./github";
 import { selectSignalFiles, summarizeTree } from "./github-select";
 
-// Die Auswahl liegt seit der Zerlegung von github.ts (Betriebs-Audit, Folgesitzung 2026-10-07, Dateigröße) in
-// github-select.ts. Die Kanten prüft github.select.test.ts über github.ts; hier steht, dass github.ts denselben
-// Satz weiterreicht (keine zweite Kopie) und dass die Datei auch allein trägt.
+// The selection lives in github-select.ts, split out of github.ts for file size. github.select.test.ts checks the edges
+// through github.ts; this one checks that github.ts passes on the same set (no second copy) and that the file also stands alone.
 
 describe("github-select.ts", () => {
   it("github.ts reicht dieselben Funktionen weiter, keine Kopie", () => {

@@ -4,13 +4,12 @@ import { logWarning } from "@/shared/lib/observability";
 import { redis } from "@/server/security/redis-client";
 import { reserveCounter, type CounterReservation } from "@/server/security/reserve-counter";
 
-// Die Tagesbudgets des Servers (Serverschlüssel und Ausweich-Anbieter), aus rate-limit.ts ausgelagert
-// (Dateigröße, Betriebs-Audit Folgesitzung 2026-10-07). Unverändert verschoben; rate-limit.ts reicht die drei
-// Funktionen weiter, die Aufrufer importieren wie bisher von dort.
+// The server's daily budgets (server key and fallback provider). rate-limit.ts passes the three functions on, so callers import
+// from there.
 
 const TWO_DAYS_SECONDS = 2 * 24 * 60 * 60;
 
-/** Der UTC-Tag als YYYY-MM-DD, der Tagesanteil beider Schlüssel. */
+/** The UTC day as YYYY-MM-DD, the day part of both keys. */
 function utcDay(): string {
   return new Date().toISOString().slice(0, 10);
 }
@@ -20,17 +19,14 @@ function utcDay(): string {
 /**
  * Default ceiling on calls per UTC day that run on the SERVER's provider key.
  *
- * Roughly $0.012 per call at the observed worst case (24k input + 6144 output
- * tokens on glm-4.5-air), so 1000 bounds a bad day at about $12 rather than at
- * "whatever the internet felt like".
+ * Roughly $0.012 per call at the observed worst case (24k input + 6144 output tokens on glm-4.5-air), so 1000 bounds a bad day at
+ * about $12 rather than at "whatever the internet felt like".
  *
- * Wer dieses Budget ausgeben kann (shared/lib/plans.ts): Züge im Gratis-Rahmen, die vorher schon ihr eigenes,
- * kleineres Tagesbudget passieren (server/free-trial.ts), und Admins. Ein Konto mit eigenem Key ruft das nie auf,
- * BYOK läuft auf seinem eigenen Konto. Die Grenze liegt deshalb weit über dem Tagesbudget des Gratis-Rahmens: sie
- * soll nie die Bremse im Alltag sein, nur die für ein Leck.
+ * Who can spend this budget (shared/lib/plans.ts): turns in the free allowance, which already pass their own smaller daily budget
+ * first (server/free-trial.ts), and admins. An account with its own key never calls it; BYOK runs on its own account. The limit
+ * therefore sits far above the free allowance's daily budget: it is never meant to be the everyday brake, only the one for a leak.
  *
- * Override with LLM_DAILY_CALL_BUDGET once real traffic says otherwise — that
- * is a business decision, not a code change.
+ * Override with LLM_DAILY_CALL_BUDGET once real traffic says otherwise: that is a business decision, not a code change.
  */
 const DEFAULT_DAILY_SERVER_KEY_CALLS = 1000;
 
@@ -41,7 +37,7 @@ function dailyServerKeyBudget(): number {
 
 /**
  * Today's server-key call count and its ceiling, without consuming a slot.
- * Feeds the admin ops view (QA finding C-7) — the counter is the one number
+ * Feeds the admin ops view — the counter is the one number
  * that would have made the anonymous-chat hole visible while it was open, so
  * it needs to be readable somewhere other than a log line.
  */
@@ -60,7 +56,7 @@ export async function readDailyServerKeyUsage(): Promise<{
   }
 }
 
-// Der Tag der letzten Warnung, kein Boolean: ein langlebiger Container soll jeden erschöpften Tag melden.
+// The day of the last warning, not a boolean: a long-lived container should report every exhausted day.
 let budgetWarnedOn: string | null = null;
 
 /**
@@ -105,20 +101,15 @@ export async function reserveServerKeyCall(): Promise<CounterReservation | null>
 }
 
 /**
- * Eigenes Tagesbudget fuer Zuege, die wegen eines Ausfalls von Z.ai auf Gemini
- * laufen (Betriebs-Audit M3, llm-failover.ts).
+ * Own daily budget for turns that run on Gemini because Z.ai is down (llm-failover.ts).
  *
- * Eigene Zahl statt derselben wie oben, weil Gemini je Zug deutlich mehr kostet
- * als glm-4.5-air (grob das Achtfache, Stand 03.09.2026: $1,50/$9,00 gegen
- * $0,20/$1,10 je Mio. Tokens). Wuerde ein Ausfall die ganzen 1000 Zuege des
- * normalen Budgets auf Gemini schieben, kaeme die Rechnung etwa auf das
- * Achtfache. Mit 200 Zuegen (rund $4,50 im Beobachtungsfall von 6k rein, 1,5k
- * raus) bleibt der Ausfall eine begrenzte Ausgabe, und der Zug zaehlt ausserdem
- * weiter gegen das normale Budget (er hat dort schon seinen Platz reserviert).
+ * A separate number because Gemini costs clearly more per turn than glm-4.5-air (roughly eight times: $1.50/$9.00 against
+ * $0.20/$1.10 per million tokens). If an outage pushed the whole 1000 turns of the normal budget onto Gemini, the bill would be
+ * about eight times as high. With 200 turns (about $4.50 in the observed case of 6k in, 1.5k out) the outage stays a bounded
+ * expense, and the turn also keeps counting against the normal budget (it already reserved its slot there).
  *
- * Ist es aufgebraucht, laeuft kein Zug mehr auf Gemini, und der Nutzer bekommt
- * die ehrliche Fehlermeldung des Ausfalls: das ist die gewollte Obergrenze, kein
- * Fehler. Anpassbar ueber LLM_FAILOVER_DAILY_CALLS.
+ * Once used up, no turn runs on Gemini any more and the user gets the honest error message of the outage: that is the intended
+ * ceiling, not a bug. Adjustable through LLM_FAILOVER_DAILY_CALLS.
  */
 const DEFAULT_DAILY_FAILOVER_CALLS = 200;
 
@@ -130,10 +121,8 @@ function dailyFailoverBudget(): number {
 let failoverBudgetWarnedOn: string | null = null;
 
 /**
- * Reserviert einen Failover-Zug fuer heute (UTC). Gleiche Form wie
- * reserveServerKeyCall: `null` ohne Redis oder bei einem Redis-Fehler (dann gilt
- * keine Obergrenze, ein Zug auf dem Ausweich-Anbieter ist besser als keiner), und
- * `release()` gibt den Platz zurueck, wenn auch Gemini scheitert.
+ * Reserves a failover turn for today (UTC). Same shape as reserveServerKeyCall: `null` without Redis or on a Redis error (then
+ * no ceiling applies; a turn on the fallback provider beats none), and `release()` gives the slot back if Gemini fails too.
  */
 export async function reserveFailoverCall(): Promise<CounterReservation | null> {
   const day = utcDay();
