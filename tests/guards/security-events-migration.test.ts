@@ -2,9 +2,9 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// Das Sicherheitsprotokoll gehört allein dem Server und lässt sich nur anhängen. Ein Recht für anon oder authenticated
-// machte es für jeden Nutzer lesbar, ein Recht zum Ändern für service_role nähme ihm den Wert als Beleg. Die Frist ist
-// ein Versprechen in der Dokumentation: der Test hält sie an der Stelle fest, die sie durchsetzt.
+// The security log belongs to the server alone and can only be appended to. A right for anon or authenticated would make it
+// readable for every user, a right to change for service_role would take its value as evidence. The retention period is a promise
+// in the documentation: the test pins it at the place that enforces it.
 
 const DIR = join(process.cwd(), "supabase", "migrations");
 const file = readdirSync(DIR).find((name) => name.endsWith("_security_events.sql"));

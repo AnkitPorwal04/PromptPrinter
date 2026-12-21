@@ -4,28 +4,23 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { lineOf, parse, resolveModule, walk } from "./parse-source";
 
-// Hält CLAUDE.mds Regel für die Seiten der eingeloggten App fest:
-//
-//   "User-scoped Queries: RLS scope + zusätzlich explizit .eq("user_id", …)"
-//
-// RLS bleibt die eigentliche Schranke. Der Filter ist die zweite Linie für den Tag, an dem eine Policy zu weit gerät,
-// etwa für geteilte Projekte: ohne ihn zeigte die Seitenleiste dann fremde Titel (#398). owner-scoped-writes.test.ts
-// prüft die Schreibzugriffe aus dem Browser je Datei; dieser Guard prüft die Abfragen unter src/app/(app)/ je Abfrage,
-// ein `user_id` in einer anderen Abfrage derselben Datei zählt also nicht.
-//
-// Geprüft wird jede Kette `<client>.from(<tabelle>)…` auf einem Client mit RLS, also aus `createClient` von
-// server/supabase/server.ts oder shared/supabase/client.ts. Sie braucht `.eq("user_id", …)`, bei `profiles`
-// `.eq("id", …)`, denn dort ist die Zeilenkennung die des Kontos. Der Admin-Client bleibt draussen: er umgeht RLS, und
-// /usage liest mit ihm absichtlich über alle Konten. Welchen Wert der Filter bekommt, sieht der Guard nicht; dass es
-// die Kennung aus der geprüften Sitzung ist, halten die Tests der Seiten fest (layout.test.tsx, chats/[id]/page.test.tsx).
-// Den Quelltext liest der Parser (parse-source.ts): ein `user_id` im Kommentar zählt nicht.
+// Pins CLAUDE.md's rule for the pages of the signed-in app:
+//   "User-scoped queries: RLS scope + additionally explicit .eq("user_id", …)"
+// RLS remains the actual barrier. The filter is the second line for the day a policy turns out too wide, for shared projects say:
+// without it the sidebar would then show foreign titles (#398). owner-scoped-writes.test.ts checks the writes from the browser per
+// file; this guard checks the queries under src/app/(app)/ per query, so a `user_id` in another query of the same file doesn't count.
+// Checked is every chain `<client>.from(<table>)…` on a client with RLS, so from `createClient` of server/supabase/server.ts or
+// shared/supabase/client.ts. It needs `.eq("user_id", …)`, for `profiles` `.eq("id", …)`, because there the row identifier is the
+// account's. The admin client stays outside: it bypasses RLS, and /usage deliberately reads across all accounts with it. Which
+// value the filter gets the guard doesn't see; that it is the identifier from the verified session is pinned by the pages' tests
+// (layout.test.tsx, chats/[id]/page.test.tsx). The parser reads the source text (parse-source.ts): a `user_id` in a comment doesn't count.
 
 const ROOT = process.cwd();
 const APP = "src/app/(app)";
 const RLS_CLIENTS = new Set(["src/server/supabase/server", "src/shared/supabase/client"]);
 const FACTORY = "createClient";
 
-/** Tabellen, deren Zeilenkennung die Kennung des Kontos ist. */
+/** Tables whose row identifier is the account's identifier. */
 const OWNER_COLUMN: Record<string, string> = { profiles: "id" };
 
 type Query = { file: string; line: number; table: string; scoped: boolean };
@@ -36,7 +31,7 @@ function unwrap(node: ts.Expression): ts.Expression {
   return current;
 }
 
-/** Die Aufrufe, die an `.from(…)` hängen, in Reihenfolge: aus `.select("id").eq("user_id", x)` werden select und eq. */
+/** The calls that hang on `.from(…)`, in order: `.select("id").eq("user_id", x)` becomes select and eq. */
 function chainAfter(from: ts.CallExpression): { method: string; args: readonly ts.Expression[] }[] {
   const calls: { method: string; args: readonly ts.Expression[] }[] = [];
   let current: ts.Expression = from;
@@ -51,7 +46,7 @@ function chainAfter(from: ts.CallExpression): { method: string; args: readonly t
   return calls;
 }
 
-/** Jede Abfrage einer Datei auf einem Client mit RLS, und ob sie auf das Konto eingrenzt. */
+/** Every query of a file on a client with RLS, and whether it narrows to the account. */
 function queriesIn(file: string, text?: string): Query[] {
   const source = parse(file, text);
   const factories = new Set<string>();
@@ -93,7 +88,7 @@ function queriesIn(file: string, text?: string): Query[] {
     const receiver = unwrap(node.expression.expression);
     if (!((ts.isIdentifier(receiver) && clients.has(receiver.text)) || isFactoryCall(receiver))) return;
     const [table] = node.arguments;
-    // Eine berechnete Tabelle kann jede sein, auch eine mit user_id: sie braucht den Filter wie jede andere.
+    // A computed table can be any, also one with user_id: it needs the filter like any other.
     const name = ts.isStringLiteralLike(table) ? table.text : null;
     const owner = (name && OWNER_COLUMN[name]) || "user_id";
     const scoped = chainAfter(node).some(
@@ -117,7 +112,7 @@ describe("Eigentümer-Eingrenzung bei Abfragen der eingeloggten Seiten", () => {
   const queries = sourceFiles(APP).flatMap((file) => queriesIn(file));
 
   it("findet die Abfragen der Seiten, auch die der Seitenleiste", () => {
-    // Ein Guard, der nichts findet, sähe grün aus, egal was die Seiten tun.
+    // A guard that finds nothing would look green no matter what the pages do.
     expect(queries.length).toBeGreaterThan(10);
     const sidebar = queries.filter((q) => q.file === `${APP}/layout.tsx`).map((q) => q.table);
     expect(sidebar.sort()).toEqual(["conversations", "projects"]);

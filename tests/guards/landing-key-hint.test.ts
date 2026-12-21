@@ -3,12 +3,10 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { FREE_TRIAL } from "@/shared/lib/plans";
 
-// #126: wer auf "Start with Finn" klickt, soll vorher wissen, wie es auf Free läuft: drei Prompts gehen auf
-// Finn (FREE_TRIAL in shared/lib/plans.ts), danach braucht es einen eigenen KI-Key. Dieser Guard hält die Stellen
-// fest, an denen beides stehen muss: unter den drei Schritten, im Abschluss, in der Anmeldung und auf /open-source.
-// **Nicht im Hero**:
-// die Zeile unter den Knöpfen (damals "Du brauchst dafür einen KI-Key ...") hat Kasum am 2026-10-20 wieder
-// entfernt, sie passt nicht auf die Startseite. Der Guard sorgt dafür, dass sie nicht zurückkommt.
+// #126: whoever clicks "Start with Finn" should know beforehand how it runs on Free: three prompts go on Finn (FREE_TRIAL in
+// shared/lib/plans.ts), after that an own AI key is needed. This guard pins the places where both must stand: under the three
+// steps, in the closing, in the sign-up and on /open-source. **Not in the hero**: the line under the buttons ("You need an AI key
+// for that ...") was removed again, it doesn't suit the start page. The guard makes sure it doesn't come back.
 
 const ROOT = join(__dirname, "..", "..");
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");

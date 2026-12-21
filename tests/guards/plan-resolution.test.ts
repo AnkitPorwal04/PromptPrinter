@@ -2,16 +2,15 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// Aus `profiles.plan` wird ein `PlanKey` nur in `src/shared/lib/plans.ts` (#141).
-//
-// Fünf Stellen schrieben die Zeile `raw === "pro" || raw === "team" ? raw : "free"` von Hand, obwohl `toPlanKey()`
-// sie schon konnte; dazu kamen Kopien der Folge "Plan, Admin, wirksame Limits". Kommt ein Plan dazu oder ändert
-// sich die Regel für Admins, hätte eine vergessene Kopie ein Limit falsch durchgesetzt. Jetzt gibt es
-// `toPlanKey()` für den Wert und `resolvePlan()` für die ganze Folge; dieser Guard hält die Kopien draußen.
+// A `PlanKey` is made from `profiles.plan` only in `src/shared/lib/plans.ts` (#141).
+// Five places wrote the line `raw === "pro" || raw === "team" ? raw : "free"` by hand, although `toPlanKey()` could already do
+// it; in addition there were copies of the sequence "plan, admin, effective limits". If a plan is added or the rule for admins
+// changes, a forgotten copy would enforce a limit wrongly. Now there is `toPlanKey()` for the value and `resolvePlan()` for the
+// whole sequence; this guard keeps the copies out.
 const ROOT = process.cwd();
 const OWNER = "src/shared/lib/plans.ts";
 
-// `x === "pro" || x === "team"` (und die umgekehrte Reihenfolge), mit beliebigem Ausdruck links.
+// `x === "pro" || x === "team"` (and the reverse order), with any expression on the left.
 const HAND_ROLLED_PLAN =
   /(["'])(?:pro|team)\1\s*\|\|[^;\n]{0,80}?===?\s*(["'])(?:team|pro)\2|===?\s*(["'])(?:pro|team)\3\s*\|\|[^;\n]{0,80}?===?\s*(["'])(?:team|pro)\4/;
 

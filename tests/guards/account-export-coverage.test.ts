@@ -3,25 +3,24 @@ import { describe, expect, it } from "vitest";
 import { EXPORT_EXCLUDED_TABLES, EXPORT_SECTIONS, TERMINAL_SESSIONS_SECTION } from "@/server/account-export";
 import { parse } from "./parse-source";
 
-// #388: Der Datenexport (src/server/account-export.ts) soll alles enthalten, was zu einem Nutzer gehört. Jede Tabelle
-// aus database.types.ts mit einer Spalte user_id ist deshalb entweder ein Abschnitt des Exports oder steht mit Grund in
-// EXPORT_EXCLUDED_TABLES. Kommt eine Tabelle dazu (nach einer Migration schreibt man die Typen neu, docs/SETUP.md,
-// "Datenbank-Typen"), schlägt dieser Test an, bis sie an einer der beiden Stellen steht. Den Abgleich der Typen mit dem
-// Schema der Migrationen macht die CI in e2e.yml.
+// #388: the data export (src/server/account-export.ts) should contain everything that belongs to a user. Every table from
+// database.types.ts with a column user_id is therefore either a section of the export or stands with a reason in
+// EXPORT_EXCLUDED_TABLES. If a table is added (after a migration the types are rewritten, docs/SETUP.md, "Database types"), this
+// test trips until it stands in one of the two places. The comparison of the types with the migrations' schema is done by the CI in e2e.yml.
 
 const TYPES = "src/shared/supabase/database.types.ts";
 
 const nameOf = (name: ts.PropertyName) =>
   ts.isIdentifier(name) || ts.isStringLiteralLike(name) ? name.text : name.getText();
 
-/** Der Typ einer Eigenschaft eines Typ-Literals, `undefined`, wenn es sie nicht gibt. */
+/** The type of a property of a type literal, `undefined` if there is none. */
 function property(node: ts.TypeNode | undefined, name: string): ts.TypeNode | undefined {
   if (!node || !ts.isTypeLiteralNode(node)) return undefined;
   const member = node.members.find((m) => ts.isPropertySignature(m) && nameOf(m.name) === name);
   return member && ts.isPropertySignature(member) ? member.type : undefined;
 }
 
-/** Jede Tabelle in Database["public"]["Tables"], mit den Spalten ihrer Zeile. */
+/** Every table in Database["public"]["Tables"], with the columns of its row. */
 function tables(): { table: string; columns: string[] }[] {
   const source = parse(TYPES);
   const database = source.statements.find(
@@ -43,8 +42,8 @@ const excluded = () => Object.keys(EXPORT_EXCLUDED_TABLES);
 describe("Datenexport: jede Tabelle eines Nutzers", () => {
   it("liest die Tabellen und ihre Spalten wirklich aus database.types.ts", () => {
     expect(userTables()).toEqual(expect.arrayContaining(["messages", "prompt_shares", "cli_sessions", "saved_prompts"]));
-    // Das Konto selbst hängt an profiles.id, nicht an user_id; es ist der Abschnitt "account". Jede andere Tabelle
-    // ohne user_id soll hier auffallen: gehört sie doch einem Nutzer (etwa über owner_id), gehört sie in den Export.
+    // The account itself hangs on profiles.id, not on user_id; it is the section "account". Every other table without user_id should
+    // stand out here: if it does belong to a user (say through owner_id), it belongs in the export.
     expect(tables().filter((t) => !t.columns.includes("user_id")).map((t) => t.table)).toEqual(["profiles"]);
   });
 

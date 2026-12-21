@@ -2,10 +2,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// Handy-Audit 2026-10-17: /plans war bei 375 px seitlich scrollbar. Die Tabelle steckt in einem
-// `overflow-x-auto`-Div, ihre `sr-only`-Beschriftungen sind aber `position: absolute`. Ohne
-// positionierten Vorfahren gehören sie zum Dokument und nicht zum scrollenden Div: der Div schneidet
-// sie nicht ab, die Seite wird breiter als das Handy. Ein `relative` am Div genügt.
+// On the phone the plans page was scrollable sideways at 375 px. The table sits in an `overflow-x-auto` div, but its `sr-only`
+// labels are `position: absolute`. Without a positioned ancestor they belong to the document and not to the scrolling div: the div
+// doesn't clip them, the page becomes wider than the phone. A `relative` on the div suffices.
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

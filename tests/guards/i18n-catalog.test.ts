@@ -5,13 +5,10 @@ import { LOCALES } from "@/shared/i18n/locales";
 import { messagesFor } from "@/server/i18n";
 import { de } from "@/shared/i18n/messages/de";
 
-// Was TypeScript an den Wörterbüchern NICHT prüfen kann.
-//
-// Der Typ `Messages` erzwingt, dass jede Sprache jeden Schlüssel hat. Er sagt
-// aber nichts über den Inhalt: eine Übersetzung, die "{count}" vergisst oder
-// "{name}" zu "{nom}" übersetzt, kompiliert, und auf dem Bildschirm steht
-// dann eine leere Stelle oder ein roher Platzhalter. Das prüft dieser Guard
-// für jede Sprache in LOCALES gegen Deutsch.
+// What TypeScript can NOT check on the dictionaries.
+// The type `Messages` enforces that every language has every key. But it says nothing about the content: a translation that
+// forgets "{count}" or translates "{name}" to "{nom}" compiles, and the screen then shows an empty spot or a raw placeholder. This
+// guard checks that for every language in LOCALES against German.
 
 type Tree = { [key: string]: string | string[] | Tree };
 
@@ -54,9 +51,7 @@ describe("i18n-Wörterbücher", () => {
   });
 
   it("nur der Server lädt die Wörterbücher der anderen Sprachen", () => {
-    // Eine Client-Komponente, die ein fremdes Wörterbuch importiert, zieht es
-    // für jeden Nutzer ins Bundle. Der Weg in den Browser ist der
-    // I18nProvider, der nur die aktive Sprache bekommt.
+    // A client component that imports a foreign dictionary pulls it into the bundle for every user. The way into the browser is the I18nProvider, which gets only the active language.
     const src = join(process.cwd(), "src");
     const offenders: string[] = [];
     const walk = (dir: string) => {

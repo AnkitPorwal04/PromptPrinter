@@ -2,10 +2,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// Handy-Audit 2026-10-17: in der eingeloggten App standen 51 Stellen mit 10 bis 11,5 px (Hinweise,
-// Datumszeilen, Abzeichen, "Finn ist eine KI ..."). Auf dem Handy ist das kaum lesbar. Untergrenze 12 px.
-// Die öffentlichen Seiten (Landing, Hilfe, Vergleiche, Rechtstexte) und die Auth-Seiten sind bewusst nicht
-// erfasst: Kasum findet die Startseite auf dem Handy gut, und das Hero steht auf der Nicht-anfassen-Liste.
+// In the signed-in app there were 51 places with 10 to 11.5 px (hints, date lines, badges, "Finn is an AI ..."). On the phone that
+// is hardly readable. Lower limit 12 px. The public pages (landing, help, comparisons, legal texts) and the auth pages are
+// deliberately not covered: Kasum finds the start page good on the phone, and the hero stands on the do-not-touch list.
 
 const APP_DIRS = [
   "src/app/(app)",

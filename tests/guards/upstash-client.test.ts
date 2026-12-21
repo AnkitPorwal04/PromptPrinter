@@ -3,15 +3,13 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { moduleReferences, parse } from "./parse-source";
 
-// Den Upstash-Client baut nur server/security/redis-client.ts. Ein zweiter Bau entscheidet für sich, ab wann es Redis
-// gibt und wie Antworten gelesen werden, und geht an den Attrappen vorbei, die den gemeinsamen ersetzen. Wer das Paket
-// als Wert holt, baut oder kann bauen; `import type` bleibt frei.
-//
-// Gelesen wird mit dem Parser (parse-source.ts): jede Schreibweise eines Imports zählt, ein Kommentar nicht.
+// The Upstash client is built only by server/security/redis-client.ts. A second build decides for itself from when there is Redis
+// and how answers are read, and bypasses the dummies that replace the shared one. Whoever fetches the package as a value builds or
+// can build; `import type` stays free. Read with the parser (parse-source.ts): every spelling of an import counts, a comment doesn't.
 const ROOT = process.cwd();
 const CLIENT = "src/server/security/redis-client.ts";
 
-/** Die Zeilen, an denen die Datei etwas aus "@upstash/redis" als Wert holt. */
+/** The lines where the file fetches something from "@upstash/redis" as a value. */
 function upstashValueImports(file: string, text?: string): number[] {
   return moduleReferences(parse(file, text))
     .filter((ref) => !ref.typeOnly && ref.values.length > 0 && /^@upstash\/redis(?:\/|$)/.test(ref.specifier ?? ""))

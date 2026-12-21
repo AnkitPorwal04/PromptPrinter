@@ -2,12 +2,10 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// Datenmodell der gespeicherten Prompts (#140, Migration 0049).
-//
-// Die Tabelle hieß `generations`, solange es eine Generierungs-Pipeline gab. Sie heißt
-// `saved_prompts`, und die Reste der Pipeline (Spalten, `projects.status`, der Plan `team`)
-// sind weg. Ohne diesen Guard schliche der alte Name über eine kopierte Abfrage zurück, und
-// die Abfrage liefe dann in Produktion gegen eine Tabelle, die es nicht mehr gibt.
+// Data model of the saved prompts (#140, migration 0049).
+// The table was called `generations` as long as there was a generation pipeline. It is called `saved_prompts`, and the remains of
+// the pipeline (columns, `projects.status`, the plan `team`) are gone. Without this guard the old name would sneak back through a
+// copied query, and the query would then run in production against a table that doesn't exist.
 
 const SRC = join(__dirname, "..", "..", "src");
 
@@ -39,9 +37,8 @@ describe("Datenmodell der gespeicherten Prompts", () => {
     expect(offenders, offenders.join("\n  ")).toEqual([]);
   });
 
-  // Eine Spaltenliste ist eine Zeichenkette, der Typprüfer sieht sie nicht: `getProject()` forderte
-  // `status` noch an, als die Spalte schon weg war, und die Projektseite lud nicht mehr (der
-  // Browser-Test in der CI fand es, kein Unit-Test mit gemocktem Supabase).
+  // A column list is a string, the type checker doesn't see it: `getProject()` still requested `status` when the column was already
+  // gone, and the project page didn't load (the browser test in the CI found it, no unit test with mocked Supabase).
   it("fordert `projects.status` nirgends mehr an", () => {
     const offenders = files
       .filter(({ text }) => /from\(\s*["']projects["']\s*\)[\s\S]{0,300}?\.select\(\s*["'`][^"'`]*\bstatus\b/.test(text))

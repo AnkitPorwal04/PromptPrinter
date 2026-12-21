@@ -2,17 +2,13 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// Hält fest, dass die Animations-Engine von framer-motion nicht wieder in den ersten Chunk wandert.
-//
-// ─── Warum ein Guard ───────────────────────────────────────────────────────
-// `motion.div` bringt die ganze Engine mit (Layout, Ziehen, alle Gesten), `m.div` unter einem
-// `LazyMotion` nur die Hülle und die Funktionen von `domAnimation`. Lighthouse mobil maß live
-// 380 ms Total Blocking Time auf der Startseite, der größte Einzelposten war der framer-motion-Chunk
-// mit 1,2 s Ausführung (#135). Ein einziges neues `motion.div` zieht die volle Engine zurück in den
-// ersten Chunk, ohne dass es jemand bemerkt: die Seite sieht gleich aus, sie ist nur schwerer.
-//
-// `domAnimation` hat kein `layout` und kein `drag` (das wäre `domMax`). Ein solches Attribut an
-// einem `m.*` täte nichts, ohne Fehlermeldung. Deshalb auch das verboten.
+// Pins that framer-motion's animation engine doesn't move back into the first chunk.
+// ─── Why a guard ──────────────────────────────────────────────────────────
+// `motion.div` brings the whole engine (layout, dragging, all gestures), `m.div` under a `LazyMotion` only the shell and the
+// functions of `domAnimation`. Lighthouse mobile measured live 380 ms total blocking time on the start page, the biggest single
+// item was the framer-motion chunk with 1.2 s of execution (#135). A single new `motion.div` pulls the full engine back into the
+// first chunk without anyone noticing: the page looks the same, it is only heavier.
+// `domAnimation` has no `layout` and no `drag` (that would be `domMax`). Such an attribute on an `m.*` would do nothing, without an error message. So that is forbidden too.
 
 const ROOT = join(process.cwd(), "src");
 
@@ -55,7 +51,7 @@ describe("LazyMotion", () => {
   });
 
   it("nutzt keine Attribute, die nur `domMax` kennt (layout, layoutId, drag)", () => {
-    // Ein Attribut je Zeile am Zeilenanfang, so schreibt Prettier mehrzeiliges JSX.
+    // One attribute per line at the start of the line, that is how Prettier writes multi-line JSX.
     const domMaxOnly = /^\s+(?:layout|layoutId|layoutScroll|drag|dragConstraints)(?:=|\s*$|\s*\/?>)/m;
     const offenders = files
       .filter((f) => f.name.endsWith(".tsx") && domMaxOnly.test(f.source))

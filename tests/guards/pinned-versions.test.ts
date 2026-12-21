@@ -2,25 +2,21 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// Versionen, die Dependabot NICHT sieht (Betriebs-Audit 04.10.2026, M10), und
-// die Zusagen rund um Dependabot selbst.
-//
-// Dependabot kennt Pakete aus package.json und Actions aus .github/workflows.
-// Die Version der Supabase-CLI steht aber als Text an mehreren Stellen: als Eingabe
-// der Action in e2e.yml und e2e-prod.yml, in der Anleitung (docs/SETUP.md) und in
-// der Fehlermeldung von e2e/support/env.ts. Wer sie an einer Stelle anhebt und die
-// anderen vergisst, bekommt lokal eine andere Datenbank als in der CI, also
-// genau die Abweichung, die der lokale Stack ausschließen soll.
+// Versions that Dependabot does NOT see, and the commitments around Dependabot itself.
+// Dependabot knows packages from package.json and actions from .github/workflows. The Supabase CLI's version, though, stands as
+// text in several places: as the action's input in e2e.yml and e2e-prod.yml, in the guide (docs/SETUP.md) and in the error message
+// of e2e/support/env.ts. Whoever raises it in one place and forgets the others gets a different database locally than in the CI,
+// exactly the deviation the local stack should rule out.
 
 const ROOT = join(__dirname, "..", "..");
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
 
-/** Alle Stellen, an denen die Supabase-CLI-Version steht, mit Fundort. */
+/** All places where the Supabase CLI version stands, with location. */
 function supabaseCliVersions() {
   const found: { where: string; version: string }[] = [];
 
   for (const workflow of [".github/workflows/e2e.yml", ".github/workflows/e2e-prod.yml"]) {
-    // `uses: supabase/setup-cli@…` gefolgt von `with:` und `version: X`.
+    // `uses: supabase/setup-cli@…` followed by `with:` and `version: X`.
     const action = read(workflow).match(
       /uses:\s*supabase\/setup-cli@[^\n]*\n\s*with:\s*\n\s*version:\s*([0-9][0-9.]*)/
     );
@@ -50,8 +46,7 @@ describe("Supabase-CLI-Version", () => {
     expect(where).toEqual(
       new Set([".github/workflows/e2e.yml", ".github/workflows/e2e-prod.yml", "docs/SETUP.md", "e2e/support/env.ts"])
     );
-    // SETUP.md nennt sie dreimal (Fließtext + zwei Befehle), jede der beiden
-    // Actions und die Fehlermeldung je einmal.
+    // SETUP.md names it three times (running text + two commands), each of the two actions and the error message once.
     expect(found.length).toBeGreaterThanOrEqual(6);
   });
 
@@ -70,19 +65,18 @@ describe("Dependabot", () => {
   it("deckt npm und github-actions ab, beide wöchentlich", () => {
     expect(config).toMatch(/package-ecosystem:\s*npm\b/);
     expect(config).toMatch(/package-ecosystem:\s*github-actions\b/);
-    // Zwei Einträge, zwei Zeitpläne: keiner täglich, keiner fehlt.
+    // Two entries, two schedules: none daily, none missing.
     expect(config.match(/interval:\s*weekly/g)).toHaveLength(2);
     expect(config).not.toMatch(/interval:\s*daily/);
   });
 
   it("gruppiert nur Minor und Patch, Majors kommen einzeln", () => {
-    // Nur die `groups:`-Blöcke zählen (ein `ignore:` nennt auch update-types).
+    // Only the `groups:` blocks count (an `ignore:` names update-types too).
     const blocks = [...config.replaceAll("\r\n", "\n").matchAll(/^ {4}groups:\n((?: {6,}.*\n?)+)/gm)].map((m) => m[1]);
     expect(blocks, "je Ökosystem ein groups-Block").toHaveLength(2);
     for (const block of blocks) {
       const types = [...block.matchAll(/^\s*-\s*(\w+)\s*$/gm)].map((m) => m[1]);
-      // Ein "major" in einer Gruppe würde Sprünge mit Breaking Change in einen
-      // Sammel-PR legen, der sich nicht teilweise zurücknehmen lässt.
+      // A "major" in a group would put jumps with a breaking change into a collective PR that can't be partly reverted.
       expect(types.sort()).toEqual(["minor", "patch"]);
     }
   });
@@ -97,11 +91,9 @@ describe("Dependabot", () => {
   });
 
   it("kommt mit den Overrides zurecht: ein Override auf eine direkte Abhängigkeit folgt ihr per $name", () => {
-    // Steht ein Paket in `overrides` UND als direkte Abhängigkeit, muss der
-    // Override `$paket` sein. Eine Kopie der Spanne bricht, sobald Dependabot
-    // den direkten Eintrag anhebt: npm antwortet mit EOVERRIDE ("Override for
-    // postcss@8.5.28 conflicts with direct dependency"), und Dependabot kann
-    // diese Abhängigkeit nie mehr aktualisieren (06.10.2026 so passiert).
+    // If a package stands in `overrides` AND as a direct dependency, the override must be `$package`. A copy of the range breaks as
+    // soon as Dependabot raises the direct entry: npm answers with EOVERRIDE ("Override for postcss@8.5.28 conflicts with direct
+    // dependency"), and Dependabot can never update this dependency again.
     const pkg = JSON.parse(read("package.json")) as {
       overrides?: Record<string, unknown>;
       dependencies?: Record<string, string>;
@@ -123,8 +115,7 @@ describe("Dependabot", () => {
     const dir = join(ROOT, ".github", "workflows");
     for (const file of readdirSync(dir).filter((f) => /\.ya?ml$/.test(f))) {
       const text = readFileSync(join(dir, file), "utf8");
-      // Kommentare dürfen das Wort nennen (diese Datei erklärt es selbst), der
-      // ausführbare Teil nicht.
+      // Comments may name the word (this file explains it itself), the executable part may not.
       const code = text
         .split("\n")
         .filter((line) => !line.trimStart().startsWith("#"))

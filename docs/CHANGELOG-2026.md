@@ -11,6 +11,27 @@ verschobene Datei zeigt auf ihren neuen Ort (`src/server/llm.ts` → `src/server
 
 ---
 
+## 2026-12-22: Kommentare im Code sind englisch (Branch `docs/comments-english`)
+
+Kasums Entscheid: Kommentare im Code sind englisch und knapp (vorher Deutsch mit Umlauten). Der Code ist öffentlich, die
+Website ist seit 2026-11-30 englisch, und Beitragende lesen sonst nichts.
+
+- Alle Kommentare in `src/`, `tests/`, `e2e/`, `cli/`, `skill/`, `scripts/`, `supabase/` (SQL und `config.toml`), den
+  Workflows, `Dockerfile`, Compose-Dateien, `.env.example` und den Konfigurationsdateien sind durchgegangen: Wiederholungen
+  des Codes, auskommentierter Code und Verlauf ("früher", Daten, Audit-Kennungen, Planpunkte) gestrichen, der Rest sinngemäß
+  übersetzt. Texte für Nutzer (Wörterbücher, Rechtstexte, Seiten, Finns Systemprompt) und Zeichenketten im Code blieben unberührt.
+- `tests/guards/comment-history.test.ts`: neue Prüfung "kein deutscher Kommentar" (Umlaute, ß und deutsche Wörter in
+  Kommentarzeilen, Zeichenketten in Anführungszeichen ausgenommen, null Funde erlaubt); die Ratsche gegen Verlauf misst jetzt
+  englische Marker ("used to", "no longer", Daten, Audit-Kennungen) und ist auf den gemessenen Stand zurückgesetzt (347, vorher
+  552); sie liest außer `src/` auch Tests, `e2e/`, `cli/`, `skill/`, SQL und `.env.example`. Mutationstest: ein deutscher
+  Kommentar und ein Datum in `env.ts` ließen den Test scheitern.
+- `skill/pp/scripts/context.mjs` und seine Kopie `cli/src/context.mjs` zusammen übersetzt, Prüfsumme in
+  `cli/contract/context-pin.json` und `cli/contract/pins.json` nachgezogen.
+- **Offen:** der Rest der Verlaufskommentare (Audit-Kennungen "QA finding K-1" und Daten in englischen Kommentaren) steht im
+  Basiswert von `comment-history.baseline.json` und wird beim Anfassen der Datei bereinigt.
+
+---
+
 ## 2026-12-20: Verschlüsselte Sicherung von Datenbank und Dateien (Branch `ci/nightly-backup`)
 
 Kasums Entscheid: die kostenlose Variante statt Supabase Pro. Pro kostet hier rund 35 USD im Monat, und seine

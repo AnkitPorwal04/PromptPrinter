@@ -5,10 +5,9 @@ import { describe, expect, it, vi } from "vitest";
 import { BUCKETS, LIST_PAGE_SIZE, MIN_AGE_MS, run } from "../../scripts/reconcile-project-files-storage.mjs";
 import { POSTGREST_PAGE_SIZE } from "@/shared/lib/storage-cleanup";
 
-// scripts/reconcile-project-files-storage.mjs entfernt mit --delete Dateien, auf die keine Zeile mehr zeigt (#425).
-// Liest es eine Liste nicht ganz, sehen lebende Dateien verwaist aus und werden gelöscht. Geprüft wird gegen eine
-// Attrappe des Supabase-Clients, die list() und PostgREST nachbildet: Ordner mit id null, ohne Angabe höchstens 100
-// Einträge, höchstens 1000 Zeilen je Antwort. Gegen einen echten Bucket läuft hier nichts.
+// scripts/reconcile-project-files-storage.mjs removes with --delete files that no row points to (#425). If it doesn't read a list
+// completely, living files look orphaned and get deleted. Checked against a dummy of the Supabase client that imitates list() and
+// PostgREST: folders with id null, without a statement at most 100 entries, at most 1000 rows per answer. Nothing runs here against a real bucket.
 
 const NOW = Date.parse("2026-11-25T12:00:00.000Z");
 const OLD = new Date(NOW - 3 * MIN_AGE_MS).toISOString();
@@ -17,7 +16,7 @@ const FRESH = new Date(NOW - 10 * 60 * 1000).toISOString();
 type Stored = { path: string; changed?: string | null };
 type Row = { id: string; storage_path: string };
 
-/** storage.from(bucket): list() zeigt eine Ebene, Ordner mit id null, sortiert, ohne limit höchstens 100 Einträge. */
+/** storage.from(bucket): list() shows one level, folders with id null, sorted, without limit at most 100 entries. */
 function fakeBucket(objects: Stored[], options: { failList?: boolean } = {}) {
   const list = vi.fn(async (prefix: string = "", search?: { limit?: number; offset?: number }) => {
     if (options.failList) return { data: null, error: new Error("storage down") };
@@ -43,14 +42,14 @@ function fakeBucket(objects: Stored[], options: { failList?: boolean } = {}) {
 }
 
 type TableOptions = {
-  /** Wie viele Zeilen PostgREST höchstens je Antwort liefert (max_rows). */
+  /** How many rows PostgREST delivers at most per answer (max_rows). */
   maxRows?: number;
-  /** Läuft nach jeder ausgelieferten Seite und darf die Zeilen ändern, wie ein Nutzer während des Laufs. */
+  /** Runs after every delivered page and may change the rows, like a user during the run. */
   afterPage?: (rows: Row[]) => void;
   failRead?: boolean;
 };
 
-/** Eine Tabelle mit storage_path: Seiten über range(), Zählung per head, Nachfrage per in(), ohne Seiten gekappt. */
+/** A table with storage_path: pages through range(), count through head, follow-up through in(), without pages capped. */
 function fakeTable(paths: string[], options: TableOptions = {}) {
   const rows: Row[] = paths.map((storage_path, i) => ({ id: `row-${String(i).padStart(6, "0")}`, storage_path }));
   const maxRows = options.maxRows ?? POSTGREST_PAGE_SIZE;
@@ -75,7 +74,7 @@ function fakeTable(paths: string[], options: TableOptions = {}) {
           return { range };
         },
         in: inFilter,
-        // Ohne range: wie PostgREST höchstens maxRows Zeilen, ohne es zu melden.
+        // Without range: like PostgREST at most maxRows rows, without reporting it.
         then: (resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) =>
           Promise.resolve({ data: pathsOf(rows.slice(0, maxRows)), error: null }).then(resolve, reject),
       };
@@ -121,7 +120,7 @@ function scenario(setup: {
   return { storage, db, out, err, start, removed };
 }
 
-/** n Pfade in einem Ordner, nach Namen sortierbar. */
+/** n paths in a folder, sortable by name. */
 const files = (folder: string, n: number, name = "f") =>
   Array.from({ length: n }, (_, i) => `${folder}/${name}${String(i).padStart(4, "0")}.md`);
 
@@ -137,7 +136,7 @@ describe("Abgleich-Skript: nur sicher verwaiste Dateien", () => {
   });
 
   it("liest jede Ebene über 100 Einträge hinaus", async () => {
-    // 120 Nutzerordner, im letzten ein Projekt mit 231 Dateien: die Waise steht auf beiden Ebenen hinter Seite eins.
+    // 120 user folders, in the last one a project with 231 files: the orphan stands behind page one on both levels.
     const users = Array.from({ length: 120 }, (_, i) => `user-${String(i).padStart(3, "0")}`);
     const live = [...users.map((user) => `${user}/proj/a.md`), ...files("user-119/proj", 230)];
     const orphan = "user-119/proj/zz-orphan.md";
@@ -198,14 +197,13 @@ describe("Abgleich-Skript: nur sicher verwaiste Dateien", () => {
 
       expect(s.storage.remove).not.toHaveBeenCalled();
       expect(s.err.join("\n")).toMatch(/Abgebrochen, nichts gelöscht: 500 Zeilen .* zählt 1200/);
-      // Auch ohne --delete keine Liste, die lebende Dateien als Waisen ausgibt.
+      // Even without --delete no list that outputs living files as orphans.
       expect(s.out.join("\n")).not.toContain("verwaist");
     }
   });
 
   it("bricht ab, wenn direkt vor dem Löschen doch eine Zeile auf eine Waise zeigt (verrutschte Seiten)", async () => {
-    // Nach der ersten Seite löscht jemand eine Zeile daraus: die zweite Seite beginnt eine Zeile später, die Zeile an
-    // Stelle 1000 fehlt in der Liste, und die Zählung stimmt trotzdem wieder.
+    // After the first page someone deletes a row from it: the second page begins one row later, the row at position 1000 is missing from the list, and the count is right again anyway.
     const live = files("user-1/proj", 1200);
     let pages = 0;
     const s = scenario({
@@ -274,8 +272,7 @@ describe("Abgleich-Skript: nur sicher verwaiste Dateien", () => {
     expect(supabase.from).not.toHaveBeenCalled();
   });
 
-  // Vitest löst den Import von storage-cleanup.ts selbst auf; Node muss es auch ohne Vitest können, und beim Import
-  // darf nichts loslaufen.
+  // Vitest resolves the import of storage-cleanup.ts itself; Node must manage that without Vitest too, and nothing may start on import.
   it("lädt unter Node ohne Vitest, ohne beim Import zu starten", () => {
     const script = pathToFileURL(join(process.cwd(), "scripts/reconcile-project-files-storage.mjs")).href;
     const child = spawnSync(

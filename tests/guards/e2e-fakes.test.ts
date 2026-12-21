@@ -20,9 +20,9 @@ import { fetchRepoHeadSha, fetchRepoSnapshot, parseGithubRepoUrl } from "@/serve
 import { chatComplete } from "@/server/llm";
 import { sendMail } from "@/server/mail/resend";
 
-// Die Stellvertreter der Browser-Tests (e2e/support/fakes.cjs) gegen den Code der App, ohne Datenbank und Browser:
-// was die App von GitHub, OpenAI und Resend erwartet, liefern sie, sonst scheiterte der Browser-Test erst in CI. Und
-// das Vorladen in den Server (outbound-fakes.cjs) greift wirklich.
+// The browser tests' stand-ins (e2e/support/fakes.cjs) against the app's code, without database and browser: what the app expects
+// from GitHub, OpenAI and Resend they deliver, otherwise the browser test would fail only in CI. And the preloading into the
+// server (outbound-fakes.cjs) really takes effect.
 
 const standIn = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
   const request = new Request(input, init);
@@ -35,7 +35,7 @@ const standIn = vi.fn(async (input: string | URL | Request, init?: RequestInit) 
 beforeEach(() => {
   standIn.mockClear();
   vi.stubGlobal("fetch", standIn);
-  // Wie im Server der Tests (e2e/support/env.ts): das SDK liest die Basisadresse sonst aus der Shell.
+  // As in the tests' server (e2e/support/env.ts): the SDK otherwise reads the base address from the shell.
   vi.stubEnv("OPENAI_BASE_URL", "");
   vi.stubEnv("OPENAI_CUSTOM_HEADERS", "");
 });

@@ -5,9 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-// scripts/backup/ sichert Datenbank und Storage verschlüsselt und spielt die Sicherung in ein leeres Projekt ein.
-// pg_dump, psql, tar und die Storage-Schnittstelle sind hier Attrappen; der Lauf gegen einen echten Stack steht in
-// docs/SETUP.md, "Backups".
+// scripts/backup/ backs up database and storage encrypted and restores the backup into an empty project. pg_dump, psql, tar and
+// the storage interface are dummies here; the run against a real stack stands in docs/SETUP.md, "Backups".
 
 const runner = vi.hoisted(() => vi.fn());
 vi.mock("../../scripts/backup/lib.mjs", async (importOriginal) => ({

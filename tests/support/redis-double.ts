@@ -1,9 +1,8 @@
 type Fn = (...args: never[]) => unknown;
 
 /**
- * Legt `multi()` und das Rückgabe-Skript von server/security/reserve-counter.ts über einfache Attrappen für `incr`,
- * `expire`, `decr` und `sadd`, damit ein Test die einzelnen Schritte prüfen kann. `exec` scheitert als Ganzes. Jeder
- * Schritt bekommt genau die Argumente des Aufrufs, ein `expire` ohne Modus also zwei.
+ * Puts `multi()` and the return script of server/security/reserve-counter.ts over simple dummies for `incr`, `expire`, `decr` and
+ * `sadd`, so a test can check the individual steps. `exec` fails as a whole. Every step gets exactly the call's arguments, so an `expire` without a mode gets two.
  */
 export function counterRedisDouble<T extends { incr?: unknown; expire?: unknown; decr?: unknown; sadd?: unknown }>(
   double: T

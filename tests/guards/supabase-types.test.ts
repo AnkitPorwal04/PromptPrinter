@@ -2,9 +2,9 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// Die Spaltennamen der Abfragen prüft der Typprüfer gegen src/shared/supabase/database.types.ts. Das hält nur, solange
-// jede Fabrik den Typ `Database` trägt und niemand das Ergebnis behauptet: `.maybeSingle<T>()` ersetzt den erkannten
-// Zeilentyp, ein falscher Spaltenname fiele dann wieder erst zur Laufzeit auf.
+// The type checker checks the column names of queries against src/shared/supabase/database.types.ts. That holds only as long as
+// every factory carries the type `Database` and nobody asserts the result: `.maybeSingle<T>()` replaces the recognised row type, a
+// wrong column name would then again stand out only at runtime.
 
 const ROOT = process.cwd();
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");

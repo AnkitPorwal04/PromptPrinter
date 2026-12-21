@@ -2,20 +2,12 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// Eine Node-Hauptversion für alles, was wir testen und ausliefern
-// (Betriebs-Audit 04.10.2026, M8).
-//
-// Bis zum 06.10.2026 lief Produktion auf Node 24 (Vercel), während CI, E2E,
-// Docker und .nvmrc auf 22 standen: getestet war nie das, was ausgeliefert wurde.
-// Dieser Test liest alle Stellen, an denen die Version steht, und scheitert, wenn
-// sie auseinanderlaufen. Die Quelle der Wahrheit ist `.nvmrc`.
-//
-// WAS DIESER TEST NICHT SEHEN KANN: die Projekt-Einstellung "Node.js Version" in
-// Vercel liegt außerhalb des Repositories. Sie stand am 06.10.2026 auf 24.x. Da
-// `engines.node` in package.json die Projekt-Einstellung übersteuert (Vercel-
-// Dokumentation, "Node.js versions"), entscheidet in Wahrheit die engines-Zeile,
-// und die prüft dieser Test. Wer die Hauptversion wechselt, stellt zusätzlich die
-// Vercel-Einstellung auf dieselbe Version (docs/SETUP.md, "Node version").
+// One Node major version for everything we test and ship.
+// Production ran on Node 24 (Vercel) while CI, E2E, Docker and .nvmrc stood on 22: what was tested was never what was shipped.
+// This test reads all places where the version stands and fails if they drift apart. The source of truth is `.nvmrc`.
+// WHAT THIS TEST CAN'T SEE: the project setting "Node.js Version" in Vercel lies outside the repository. Since `engines.node` in
+// package.json overrides the project setting (Vercel documentation, "Node.js versions"), the engines line really decides, and
+// this test checks it. Whoever switches the major version additionally sets the Vercel setting to the same version (docs/SETUP.md, "Node version").
 
 const ROOT = join(__dirname, "..", "..");
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8").replaceAll("\r\n", "\n");
@@ -29,9 +21,8 @@ const pkg = JSON.parse(read("package.json")) as {
 
 const workflowFiles = readdirSync(join(ROOT, ".github", "workflows")).filter((f) => /\.ya?ml$/.test(f));
 
-// Ausnahme für die Programme, die beim Nutzer laufen (cli/, skill/): ihr engines.node nennt eine untere Grenze
-// (">=22"), ihr Workflow testet eine Matrix. Sie enthält die untere Grenze und die Version aus .nvmrc und nichts
-// ausserhalb; jeder andere Workflow hat keine Matrix für Node.
+// Exception for the programs that run at the user's (cli/, skill/): their engines.node names a lower bound (">=22"), their
+// workflow tests a matrix. It contains the lower bound and the version from .nvmrc and nothing outside; every other workflow has no matrix for Node.
 const PACKAGE_OF_WORKFLOW: Record<string, string> = { "cli.yml": "cli/package.json", "skill.yml": "skill/package.json" };
 
 function nodeMatrixFits(file: string, text: string): boolean {
@@ -61,8 +52,7 @@ describe(`Node ${major} an allen Stellen`, () => {
 
   it("Dockerfile: jede Stufe baut auf node:<Hauptversion>-alpine, per Digest festgelegt und überall derselbe", () => {
     const froms = [...read("Dockerfile").matchAll(/^FROM\s+(node:\S+)/gm)].map((m) => m[1]);
-    // deps, builder, runner. Weniger hieße, dass eine Stufe entfernt wurde und
-    // dieser Test stillschweigend weniger prüft.
+    // deps, builder, runner. Fewer would mean a stage was removed and this test silently checks less.
     expect(froms.length).toBeGreaterThanOrEqual(3);
     for (const image of froms) expect(image).toMatch(new RegExp(`^node:${major}-alpine@sha256:[0-9a-f]{64}$`));
     expect(new Set(froms).size).toBe(1);
@@ -124,18 +114,14 @@ describe(`Node ${major} an allen Stellen`, () => {
     const setup = read("docs/SETUP.md");
     const section = setup.split(/^### Node version\s*$/m)[1]?.split(/^#{2,3} /m)[0] ?? "";
     expect(section, "Abschnitt '### Node version' fehlt").not.toBe("");
-    // Die fett gesetzte Festlegung, nicht irgendeine Erwähnung: der Abschnitt
-    // nennt zur Einordnung auch Node 22, 20 und 26.
+    // The bold-set commitment, not any mention: the section names Node 22, 20 and 26 too for context.
     expect(section).toContain(`**Node ${major}**`);
-    // Der Hinweis auf die Einstellung außerhalb des Repositories ist der Grund,
-    // warum es den Abschnitt gibt.
+    // The note about the setting outside the repository is the reason the section exists.
     expect(section).toMatch(/Vercel/);
   });
 
-  // In der CI setzt setup-node die Version aus .nvmrc. Stimmt die Laufzeit hier
-  // nicht, ist der setup-node-Schritt wirkungslos geworden, und alle Tests der
-  // CI liefen wieder auf der falschen Version. Lokal bewusst nicht erzwungen:
-  // wer mit einer anderen Version entwickelt, soll nicht an diesem Test scheitern.
+  // In the CI setup-node sets the version from .nvmrc. If the runtime here doesn't match, the setup-node step has become
+  // ineffective, and all the CI's tests would again run on the wrong version. Locally deliberately not enforced: whoever develops with another version shouldn't fail on this test.
   it.runIf(process.env.CI === "true")("die CI läuft tatsächlich auf der Version aus .nvmrc", () => {
     expect(Number(process.versions.node.split(".")[0])).toBe(major);
   });

@@ -1,13 +1,11 @@
 /**
- * Ein Supabase-Client über festen Zeilen, ohne RLS, mit dem Teil der Abfragesprache, den die Seiten und die
- * Server-Module lesen: `select` (auch `{ count: "exact", head: true }`), `eq`, `is`, `gte`, `order`, `limit`,
- * `range`, `maybeSingle`, `rpc` und das `await` auf die Kette. Er filtert, sortiert, kappt und zählt wie PostgREST,
- * `count` zählt also alle passenden Zeilen, unabhängig von `limit` und `range`, und eine Zeile trägt nur die Spalten,
- * die `select` nennt: eine vergessene Spalte fehlt auch im Test. Weil keine Policy mitspielt, zeigt ein Test, ob eine
- * Abfrage selbst nach dem Konto eingrenzt. `errors` lässt eine Tabelle oder Funktion mit einem Fehler antworten, wie
- * supabase-js: `data` und `count` sind null, geworfen wird nichts. `reads` hält je Abfrage fest, was gefragt wurde.
- *
- * Wer nur einfache Zeilenabfragen braucht, nimmt supabase-rows.ts.
+ * A Supabase client over fixed rows, without RLS, with the part of the query language the pages and server modules read: `select`
+ * (also `{ count: "exact", head: true }`), `eq`, `is`, `gte`, `order`, `limit`, `range`, `maybeSingle`, `rpc` and the `await` on
+ * the chain. It filters, sorts, caps and counts like PostgREST, so `count` counts all matching rows regardless of `limit` and
+ * `range`, and a row carries only the columns `select` names: a forgotten column is missing in the test too. Because no policy
+ * takes part, a test shows whether a query narrows to the account itself. `errors` lets a table or function answer with an error,
+ * like supabase-js: `data` and `count` are null, nothing is thrown. `reads` records per query what was asked.
+ * Whoever needs only simple row queries takes supabase-rows.ts.
  */
 export type Row = Record<string, unknown>;
 export type Filter = [operator: "eq" | "is" | "gte", column: string, value: unknown];
@@ -15,12 +13,9 @@ export type Filter = [operator: "eq" | "is" | "gte", column: string, value: unkn
 const matches = (row: Row, [operator, column, value]: Filter) =>
   operator === "gte" ? String(row[column]) >= String(value) : row[column] === value;
 
-/**
- * Die Namen, unter denen die Spalten einer `select`-Liste in der Antwort stehen (`messages(count)` heisst `messages`,
- * `alias:spalte` heisst `alias`), oder null für "alle".
- */
+/** The names under which the columns of a `select` list stand in the answer (`messages(count)` is `messages`, `alias:column` is `alias`), or null for "all". */
 function selected(columns: string): string[] | null {
-  // Kommas in Klammern gehören zur verschachtelten Auswahl.
+  // Commas in parentheses belong to the nested selection.
   const parts = columns.split(/,(?![^(]*\))/).map((part) => part.split(/[(:!]/)[0].trim());
   return parts.includes("*") ? null : parts.filter(Boolean);
 }
@@ -43,9 +38,9 @@ type Result = { data: Row[] | null; count: number | null; error: { message: stri
 
 export type TablesClientOptions = {
   tables?: Record<string, Row[]>;
-  /** Antwort je Funktionsname von `rpc`. */
+  /** Answer per function name of `rpc`. */
   rpc?: Record<string, Row[]>;
-  /** Meldung je Tabelle oder Funktionsname: die Abfrage liefert dann diesen Fehler. */
+  /** Message per table or function name: the query then delivers this error. */
   errors?: Record<string, string>;
 };
 
@@ -65,7 +60,7 @@ export function tablesClient({ tables = {}, rpc = {}, errors = {} }: TablesClien
 
     const matching = () => {
       const rows = (tables[table] ?? []).filter((row) => read.filters.every((filter) => matches(row, filter)));
-      // Die erste `order` entscheidet, spätere nur bei Gleichstand.
+      // The first `order` decides, later ones only on a tie.
       return [...rows].sort((a, b) => {
         for (const { column, ascending } of order) {
           const left = String(a[column]);

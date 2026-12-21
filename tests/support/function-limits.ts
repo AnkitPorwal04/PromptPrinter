@@ -3,24 +3,23 @@ import { join, relative } from "node:path";
 import { Linter, type Rule } from "eslint";
 import typescriptConfig from "eslint-config-next/typescript";
 
-// Misst Funktionslänge, Komplexität und Verschachtelung mit den Kernregeln von ESLint und ordnet jeden Fund einer
-// Funktion zu. Benannt wird sie nach sich und den umschließenden Funktionen, nie nach der Zeile, damit ein Fund
-// beim Verschieben derselbe bleibt. Die Schranke dazu: tests/guards/function-limits.test.ts.
+// Measures function length, complexity and nesting with ESLint's core rules and assigns every finding to a function. It is named
+// after itself and the enclosing functions, never after the line, so a finding stays the same when moved. The barrier for it: tests/guards/function-limits.test.ts.
 
 export const LIMITS = { lines: 100, complexity: 15, depth: 4 } as const;
 export type Metric = keyof typeof LIMITS;
 
-/** Funktion → Maß → Werte über der Grenze, absteigend: gleich benannte Funktionen einer Datei teilen sich die Liste. */
+/** Function → measure → values above the limit, descending: functions of the same name in a file share the list. */
 export type FileFindings = Record<string, Partial<Record<Metric, number[]>>>;
-/** Datei (Pfad relativ zum Repo, mit "/") → Funde. */
+/** File (path relative to the repo, with "/") → findings. */
 export type Findings = Record<string, FileFindings>;
 
 const EXCLUDED = [
   /\.test\.(tsx?|mjs)$/,
-  // Wörterbücher sind Daten, Rechtstexte Fließtext: beides lässt sich nicht sinnvoll zerlegen.
+  // Dictionaries are data, legal texts running text: neither can sensibly be split.
   /^src\/shared\/i18n\/messages\//,
   /^src\/app\/\(marketing\)\/\(legal\)\//,
-  // Geprüfte Kopie des Skill-Skripts, sie wird nicht von Hand geändert.
+  // Checked copy of the skill script, it isn't changed by hand.
   /^cli\/src\/context\.mjs$/,
 ];
 
@@ -59,7 +58,7 @@ type Found = { node: Node; start: Position; end: Position };
 const FUNCTION_TYPES = ["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"];
 const MEMBER_TYPES = ["Property", "MethodDefinition", "PropertyDefinition"];
 
-/** `a`, aus `x.b` das `b`, aus einem Schlüssel `"c"` das `c`. */
+/** `a`, from `x.b` the `b`, from a key `"c"` the `c`. */
 function shortName(node: Node | string | null | undefined): string {
   if (typeof node === "string") return node;
   if (!node) return "anonym";
@@ -71,7 +70,7 @@ function shortName(node: Node | string | null | undefined): string {
   return "anonym";
 }
 
-/** Die Klasse oder das benannte Objekt, zu dem eine Methode gehört. */
+/** The class or named object a method belongs to. */
 function ownerName(container: Node | null | undefined): string | null {
   if (container?.type === "ClassBody") return container.parent?.id ? shortName(container.parent.id) : null;
   const holder = container?.parent;
@@ -79,7 +78,7 @@ function ownerName(container: Node | null | undefined): string | null {
   return holder?.type === "Property" ? shortName(holder.key) : null;
 }
 
-/** Der Name einer Funktion: ihr eigener, sonst der der Stelle, an der sie steht. */
+/** A function's name: its own, otherwise that of the place where it stands. */
 function label(node: Node): string {
   if (node.id) return shortName(node.id);
   const parent = node.parent;
@@ -96,7 +95,7 @@ function label(node: Node): string {
       return shortName(parent.left);
     case "CallExpression":
     case "NewExpression": {
-      // `const save = useCallback(…)` heißt nach beidem, ein loser `useEffect(…)` nach dem Aufruf.
+      // `const save = useCallback(…)` is named after both, a loose `useEffect(…)` after the call.
       const call = `${shortName(parent.callee)}()`;
       const declared = parent.parent?.type === "VariableDeclarator" ? parent.parent.id : null;
       return declared?.type === "Identifier" ? `${shortName(declared)} = ${call}` : call;
@@ -123,7 +122,7 @@ function functionPath(fn: Node): string {
   return names.join(" › ");
 }
 
-/** Sammelt jede Funktion samt der Spanne, in der ESLint einen Fund zu ihr melden kann (bei Methoden ab dem Namen). */
+/** Collects every function with the span in which ESLint can report a finding for it (for methods from the name). */
 function collector(found: Found[]): Rule.RuleModule {
   const collect = (raw: unknown) => {
     const node = raw as Node;
@@ -136,11 +135,11 @@ function collector(found: Found[]): Rule.RuleModule {
 
 const before = (a: Position, b: Position) => a.line < b.line || (a.line === b.line && a.column <= b.column);
 
-/** Die innerste Funktion an einer Stelle. `found` steht in der Reihenfolge des Baums, innen also später. */
+/** The innermost function at a position. `found` stands in tree order, so inner ones later. */
 function innermost(found: Found[], at: Position): Node | null {
   let best: Found | null = null;
   for (const entry of found) {
-    // `end` zeigt hinter das letzte Zeichen.
+    // `end` points behind the last character.
     const inside = before(entry.start, at) && !before(entry.end, at);
     if (inside && (!best || before(best.start, entry.start))) best = entry;
   }
@@ -155,7 +154,7 @@ const RULES: Record<string, { metric: Metric; value: RegExp }> = {
 
 const parser = typescriptConfig.find((entry) => entry.languageOptions?.parser)?.languageOptions?.parser;
 
-/** Die Funde einer Datei. Wirft, wenn ESLint sie nicht lesen kann: eine ungemessene Datei sähe sonst sauber aus. */
+/** A file's findings. Throws if ESLint can't read it: an unmeasured file would otherwise look clean. */
 export function measureText(file: string, text: string): FileFindings {
   if (!parser) throw new Error("eslint-config-next/typescript liefert keinen Parser mehr.");
   const found: Found[] = [];
@@ -166,7 +165,7 @@ export function measureText(file: string, text: string): FileFindings {
         files: ["**/*.{ts,tsx,mjs}"],
         plugins: { guard: { rules: { functions: collector(found) } } },
         languageOptions: { parser },
-        // `eslint-disable` in einer Datei darf die Messung nicht abschalten.
+        // An `eslint-disable` in a file must not switch the measurement off.
         linterOptions: { noInlineConfig: true },
         rules: {
           "guard/functions": "error",
@@ -182,10 +181,10 @@ export function measureText(file: string, text: string): FileFindings {
     { filename: file }
   );
 
-  // Je Funktion der höchste Wert: `max-depth` meldet jeden zu tiefen Block einzeln.
+  // Per function the highest value: `max-depth` reports every too-deep block individually.
   const worst = new Map<Node | null, Partial<Record<Metric, number>>>();
   for (const message of messages) {
-    // Der Hinweis, dass ein `eslint-disable` wirkungslos ist.
+    // The notice that an `eslint-disable` has no effect.
     if (!message.ruleId && message.message.includes("noInlineConfig")) continue;
     const rule = message.ruleId ? RULES[message.ruleId] : undefined;
     const value = Number(rule?.value.exec(message.message)?.[1]);
@@ -211,8 +210,8 @@ export function measureText(file: string, text: string): FileFindings {
 export type Excess = { file: string; name: string; metric: Metric; value: number; allowed: number | undefined };
 
 /**
- * Alle Werte aus `findings`, die über dem Wert gleichen Rangs in `reference` liegen oder dort fehlen. Mit dem
- * Basiswert als `reference` sind das neue und gewachsene Funde, andersherum die Einträge, die niemand mehr braucht.
+ * All values from `findings` that lie above the value of the same rank in `reference` or are missing there. With the baseline as
+ * `reference` those are new and grown findings, the other way round the entries nobody needs.
  */
 export function above(findings: Findings, reference: Findings): Excess[] {
   return Object.entries(findings).flatMap(([file, functions]) =>

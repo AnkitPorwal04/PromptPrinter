@@ -2,28 +2,24 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// Rechte und Herkunft der Workflows (Repository-Schutz #133, Code-Scanning
-// "actions/missing-workflow-permissions").
-//
-// Der Token eines Laufs ist ohne Angabe so breit, wie die Repository-Einstellung
-// es erlaubt, und ein Tag wie `@v7` kann jemand verschieben. Darum trägt jeder
-// Workflow oben `permissions:` (nur lesen, wer mehr braucht, nennt es) und jede
-// Action hängt an einer Commit-SHA. Dependabot (`github-actions`) hebt die SHA
-// zusammen mit dem Versionskommentar an.
+// Permissions and origin of the workflows (repository protection #133, code scanning "actions/missing-workflow-permissions").
+// Without a statement a run's token is as broad as the repository setting allows, and a tag like `@v7` can be moved by someone.
+// So every workflow carries `permissions:` at the top (read only, whoever needs more names it) and every action hangs on a commit
+// SHA. Dependabot (`github-actions`) raises the SHA together with the version comment.
 
 const DIR = join(__dirname, "..", "..", ".github", "workflows");
 const workflows = readdirSync(DIR)
   .filter((f) => /\.ya?ml$/.test(f))
   .map((file) => ({ file, text: readFileSync(join(DIR, file), "utf8").replaceAll("\r\n", "\n") }));
 
-/** Zeilen ohne Kommentare, damit eine Erklärung im Text nichts auslöst. */
+/** Lines without comments, so an explanation in the text triggers nothing. */
 const codeOf = (text: string) =>
   text
     .split("\n")
     .filter((line) => !line.trimStart().startsWith("#"))
     .join("\n");
 
-/** Die Jobs eines Workflows mit ihrem Text, ohne Kommentare. */
+/** The jobs of a workflow with their text, without comments. */
 function jobsOf(text: string): { name: string; body: string }[] {
   const lines = (codeOf(text).split(/^jobs:\n/m)[1] ?? "").split("\n");
   const jobs: { name: string; lines: string[] }[] = [];
@@ -35,7 +31,7 @@ function jobsOf(text: string): { name: string; body: string }[] {
   return jobs.map((job) => ({ name: job.name, body: job.lines.join("\n") }));
 }
 
-/** Die Zweige hinter `push: branches:`, inline oder als Liste; null, wenn der Filter fehlt. */
+/** The branches behind `push: branches:`, inline or as a list; null if the filter is missing. */
 function pushBranches(text: string): string[] | null {
   const push = codeOf(text).match(/^ {2}push:\n((?: {4,}.*\n)+)/m)?.[1];
   const branches = push?.match(/^ {4}branches:(.*)\n((?: {6,}- .*\n)*)/m);
@@ -79,9 +75,8 @@ describe("Workflows", () => {
     }
   });
 
-  // #222: push auf jeden Branch UND pull_request starteten jeden Commit eines PR-Branches zweimal (die Gruppen
-  // der Concurrency unterscheiden sich, der zweite Lauf bricht den ersten nicht ab). Ein Workflow, der auf
-  // pull_request läuft, hört bei push nur auf main.
+  // #222: push on every branch AND pull_request started every commit of a PR branch twice (the concurrency groups differ, the
+  // second run doesn't cancel the first). A workflow that runs on pull_request listens on push only for main.
   it("startet jeden Commit einmal: läuft ein Workflow auf pull_request, hört push nur auf main", () => {
     let geprueft = 0;
     for (const { file, text } of workflows) {

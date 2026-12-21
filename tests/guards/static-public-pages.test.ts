@@ -2,25 +2,16 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// Haelt fest, was die oeffentlichen Seiten statisch ausliefer­bar macht
-// (Planpunkt B-2).
-//
-// ─── Warum ein Guard und nicht bloss ein Kommentar ────────────────────────
-// Der teure Zustand war: `src/app/layout.tsx` las EINE Zeile `headers()`, um
-// next-themes' Anti-Flash-Nonce zu holen — und ein `headers()`-Aufruf im
-// Root-Layout macht den GESAMTEN Routenbaum dynamisch. Ergebnis: alle 38
-// Routen wurden pro Aufruf gerendert und mit `Cache-Control: no-store`
-// ausgeliefert, auch `/terms`, `/legal-notice` und die zehn `/docs`-Seiten. Live
-// gemessen 360–510 ms TTFB bei durchgehend `X-Vercel-Cache: MISS`.
-//
-// Genau diese Zeile kommt zurueck, sobald jemand im Root-Layout etwas
-// braucht, das nach Request aussieht — und der Rueckfall ist voellig
-// unsichtbar: nichts wird kaputt, die Seiten sind nur wieder langsam. Kein
-// Test schlaegt an, kein Nutzer beschwert sich, die Rechnung steigt leise.
-// Deshalb steht die Eigenschaft hier als Zusicherung.
-//
-// `cookies()` und `draftMode()` haetten dieselbe Wirkung und stehen deshalb
-// mit in der Liste.
+// Pins what makes the public pages deliverable statically.
+// ─── Why a guard and not just a comment ────────────────────────────────────
+// The expensive state was: `src/app/layout.tsx` read ONE line `headers()` to fetch next-themes' anti-flash nonce, and a
+// `headers()` call in the root layout makes the WHOLE route tree dynamic. Result: all 38 routes were rendered per call and
+// delivered with `Cache-Control: no-store`, also `/terms`, `/legal-notice` and the ten `/docs` pages. Measured live 360–510 ms
+// TTFB with `X-Vercel-Cache: MISS` throughout.
+// Exactly this line comes back as soon as someone needs something in the root layout that looks like a request, and the relapse is
+// completely invisible: nothing breaks, the pages are just slow again. No test trips, no user complains, the bill rises quietly.
+// So the property stands here as an assurance.
+// `cookies()` and `draftMode()` would have the same effect and therefore stand in the list too.
 
 const ROOT = process.cwd();
 
@@ -28,7 +19,7 @@ function source(...segments: string[]): string {
   return readFileSync(join(ROOT, ...segments), "utf8");
 }
 
-/** Kommentare raus: dieselbe Erklaerung, die hier steht, darf nicht ausloesen. */
+/** Comments out: the very explanation standing here mustn't trigger. */
 function withoutComments(code: string): string {
   return code
     .replace(/\/\*[\s\S]*?\*\//g, "")
@@ -52,8 +43,7 @@ describe("Statische oeffentliche Seiten", () => {
     }
   );
 
-  // Der Nonce muss dort ankommen, wo next-themes ihn braucht. Faellt das weg,
-  // blockiert die CSP das Anti-Flash-Script und die App flackert beim Laden.
+  // The nonce must arrive where next-themes needs it. If that goes, the CSP blocks the anti-flash script and the app flickers on load.
   it("liest den Nonce im eingeloggten Layout und reicht ihn an den ThemeProvider", () => {
     const appLayout = source("src", "app", "(app)", "layout.tsx");
     expect(appLayout).toContain('headers()).get("x-nonce")');
@@ -61,8 +51,7 @@ describe("Statische oeffentliche Seiten", () => {
     expect(appLayout).toContain("nonce={nonce}");
   });
 
-  // reduced-motion ist Barrierefreiheit, keine Vorliebe: es muss auch auf der
-  // Landing Page gelten, der bewegtesten Flaeche des Produkts.
+  // reduced-motion is accessibility, not a preference: it must also apply on the landing page, the product's most animated surface.
   it("haelt MotionShell im Root-Layout, damit reduced-motion oeffentlich gilt", () => {
     expect(rootLayout).toContain("<MotionShell>");
   });

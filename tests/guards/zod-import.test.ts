@@ -3,27 +3,25 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { moduleReferences, parse, resolveModule } from "./parse-source";
 
-// `z` kommt immer aus "@/shared/lib/zod", nie aus "zod" (Betriebs-Audit, Folgesitzung 2026-10-07, Teil F).
-//
-// Dieses Modul setzt beim Laden die Meldungsfunktion, die die Texte von zod 3 beibehält (siehe den Kopfkommentar
-// dort): die Routen geben sie in der 400-Antwort weiter, und tests/…/*.validation.test.ts halten sie fest. Eine
-// Datei, die `z` direkt aus "zod" holt, baut ihr Schema vielleicht vor dem Aufruf von `z.config()`, oder in einem
-// Bündel, das das Modul nie lädt, und bekäme dann den neuen Wortlaut: ohne Fehler, ohne Warnung, nur mit anderem Text.
-//
-// Die Importe liest der Parser (parse-source.ts): jede Schreibweise zählt, auch `import()`, `require` und ein
-// relativer Pfad zum Wrapper, ein Kommentar nicht.
+// `z` always comes from "@/shared/lib/zod", never from "zod".
+// This module sets on load the message function that keeps zod 3's texts (see the header comment there): the routes pass them on
+// in the 400 answer, and tests/…/*.validation.test.ts pin them. A file that takes `z` directly from "zod" may build its schema
+// before the call of `z.config()`, or in a bundle that never loads the module, and would then get the new wording: without error,
+// without warning, just with different text.
+// The imports are read by the parser (parse-source.ts): every spelling counts, also `import()`, `require` and a relative path to
+// the wrapper, a comment doesn't.
 const ROOT = process.cwd();
 const WRAPPER = "src/shared/lib/zod.ts";
 const WRAPPER_MODULE = "src/shared/lib/zod";
 
-/** Die Zeilen einer Datei, die das Paket "zod" selbst nennen, auch `zod/v4`. */
+/** The lines of a file that name the package "zod" itself, also `zod/v4`. */
 function directZodImports(file: string, text?: string): number[] {
   return moduleReferences(parse(file, text))
     .filter((ref) => ref.kind !== "vi" && ref.specifier !== null && /^zod(?:\/|$)/.test(ref.specifier))
     .map((ref) => ref.line);
 }
 
-/** Holt die Datei `z` als Wert aus dem Wrapper (`import { z }`, auch umbenannt oder neben anderen, `export { z } from`)? */
+/** Does the file fetch `z` as a value from the wrapper (`import { z }`, also renamed or next to others, `export { z } from`)? */
 function importsNamedZ(file: string, text?: string): boolean {
   return moduleReferences(parse(file, text)).some(
     (ref) =>
@@ -66,15 +64,14 @@ describe("zod nur über den Wrapper", () => {
     expect(exportAt).toBeGreaterThan(configAt);
   });
 
-  // #134: `import { z }` aus dem Wrapper macht z zu einem Wert, und Webpack nimmt dann jeden Export von zod ins
-  // Bündel (393 KB roh, 89 KB gzip auf /login, samt aller Sprachpakete). `import * as z` ist derselbe Quelltext
-  // (`z.object(...)`), aber ein Namensraum des Wrappers: nur was benutzt wird, kommt mit (24 KB gzip). Auf dem
-  // Server ist die Grösse egal. Der Guard erlaubt `import { z }` nur dort und nennt sonst die Datei.
+  // #134: `import { z }` from the wrapper makes z a value, and Webpack then takes every export of zod into the bundle (393 KB raw, 89
+  // KB gzip on /login, along with all language packs). `import * as z` is the same source text (`z.object(...)`), but a namespace of
+  // the wrapper: only what is used comes along (24 KB gzip). On the server the size doesn't matter. The guard allows `import { z }` only there and otherwise names the file.
   it("im Browser-Code ist es `import * as z`, `import { z }` nur auf dem Server", () => {
     const serverOnly = (file: string) =>
       file.startsWith("src/server/") ||
       file.startsWith("src/app/api/") ||
-      // Nur von den API-Routen geladen (Chat-Anfrage), nie von einer Komponente.
+      // Loaded only by the API routes (chat request), never by a component.
       file === "src/shared/lib/schemas.ts" ||
       /\.test\.tsx?$/.test(file);
 

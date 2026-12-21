@@ -4,13 +4,11 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { lineOf, parse, walk } from "./parse-source";
 
-// Ein Sicherheitsprotokoll, in dem eine Absage fehlt, sieht vollständig aus und ist es nicht. Der Guard liest die Routen,
-// die Konten, Keys und fremde Kennungen berühren: jede 401, 403 und 404 läuft durch denied() (server/security/security-log.ts).
-// Ausserdem: jedes Ereignis, das bleiben soll, hat eine Stelle, die es schreibt.
-//
-// Die Aufrufe liest der Parser (parse-source.ts): ein `problem(` über mehrere Zeilen zählt wie eines auf einer, ein
-// Status hinter einer Bedingung mit beiden Werten, ein Kommentar nicht. Ein Status, der sich nicht ablesen lässt,
-// zählt als Absage.
+// A security log in which a rejection is missing looks complete and isn't. The guard reads the routes that touch accounts, keys and
+// foreign identifiers: every 401, 403 and 404 runs through denied() (server/security/security-log.ts). Also: every event that is
+// meant to stay has a place that writes it.
+// The calls are read by the parser (parse-source.ts): a `problem(` over several lines counts like one on a single line, a status
+// behind a condition with both values, a comment doesn't. A status that can't be read counts as a rejection.
 
 const ROOT = process.cwd();
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
@@ -39,7 +37,7 @@ const DENIALS = new Set([401, 403, 404]);
 const calls = (node: ts.Node, name: string) =>
   ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === name;
 
-/** Die Werte, die ein Status annehmen kann; `null`, wenn er sich nicht ablesen lässt. */
+/** The values a status can take; `null` if it can't be read. */
 function statusesOf(expression: ts.Expression | undefined): number[] | null {
   if (!expression) return null;
   if (ts.isParenthesizedExpression(expression)) return statusesOf(expression.expression);
@@ -56,7 +54,7 @@ function insideDenied(node: ts.Node): boolean {
   return false;
 }
 
-/** Die Absagen einer Datei, die nicht durch denied() laufen, mit Zeile. */
+/** The rejections of a file that don't run through denied(), with line. */
 function bareDenials(file: string, text?: string): string[] {
   const found: string[] = [];
   walk(parse(file, text), (node) => {

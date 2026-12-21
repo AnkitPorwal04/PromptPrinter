@@ -1,12 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { advisoriesOf, evaluate, isUnpatched } from "../../scripts/audit-gate.mjs";
 
-// Das Audit-Gate (scripts/audit-gate.mjs) ist die Schranke, an der die CI
-// hängt. Eine Schranke, die man nicht prüft, ist eine Behauptung (dieselbe
-// Lehre wie bei Turnstile): getestet wird deshalb vor allem, dass sie NICHT
-// durchlässt, was sie nicht durchlassen darf. Seit 2026-10-20 trennt sie nach
-// Baum: im ausgelieferten Baum blockiert jeder Fund ab "high", in einem
-// Entwicklungswerkzeug nur einer, zu dem es eine gepatchte Version gibt.
+// The audit gate (scripts/audit-gate.mjs) is the barrier the CI hangs on. A barrier one doesn't test is an assertion (the same
+// lesson as with Turnstile): so what is tested above all is that it does NOT let through what it must not. It separates by tree:
+// in the shipped tree every finding from "high" blocks, in a development tool only one for which a patched version exists.
 
 const BRACES_URL = "https://github.com/advisories/GHSA-vfj7-8cjw-p6xm";
 const NEXT_URL = "https://github.com/advisories/GHSA-4jqv-mc3x-m676";
@@ -14,9 +11,8 @@ const NEXT_URL = "https://github.com/advisories/GHSA-4jqv-mc3x-m676";
 type Node = { range?: string; via: unknown[] };
 
 /**
- * Die Form, in der `npm audit --json` den braces-Fund am 20.10.2026 geliefert hat:
- * der Knoten `braces` trägt das Advisory (`range: "*"`, jede Version betroffen), die
- * übrigen Knoten binden ihn nur ein.
+ * The shape in which `npm audit --json` delivered the braces finding: the node `braces` carries the advisory (`range: "*"`, every
+ * version affected), the other nodes merely bind it in.
  */
 const bracesNodes: Record<string, Node> = {
   braces: {
@@ -37,7 +33,7 @@ const bracesNodes: Record<string, Node> = {
   "eslint-config-next": { range: ">=14.3.0-canary.0", via: ["fast-glob"] },
 };
 
-/** Ein Fund mit gepatchter Version: der Bereich des Knotens ist begrenzt. */
+/** A finding with a patched version: the node's range is bounded. */
 const nextNodes: Record<string, Node> = {
   next: {
     range: "15.0.0 - 15.5.26",
@@ -56,7 +52,7 @@ describe("advisoriesOf", () => {
   });
 
   it("trägt den Bereich des Knotens mit, nicht den des Advisorys", () => {
-    // `via[].range` ("<=3.0.3") sagt nicht, ob es eine 3.0.4 gibt, der Knoten ("*") sagt es.
+    // `via[].range` ("<=3.0.3") doesn't say whether a 3.0.4 exists, the node ("*") does.
     expect(advisoriesOf(report(bracesNodes))[0].range).toBe("*");
     expect(advisoriesOf(report(nextNodes))[0].range).toBe("15.0.0 - 15.5.26");
   });
@@ -91,7 +87,7 @@ describe("isUnpatched", () => {
 
 describe("evaluate: ausgelieferter Baum", () => {
   it("lässt einen Fund im ausgelieferten Baum NICHT durch, auch ohne gepatchte Version", () => {
-    // Derselbe braces-Fund, nur diesmal auch im Produktionsbericht: blockiert, keine Ausnahme.
+    // The same braces finding, only this time also in the production report: blocks, no exception.
     const { failing, reported } = evaluate(report(bracesNodes), report(bracesNodes));
     expect(failing.map((f) => f.id)).toEqual(["GHSA-vfj7-8cjw-p6xm"]);
     expect(failing[0].why).toMatch(/ausgelieferten Baum/);
@@ -109,7 +105,7 @@ describe("evaluate: ausgelieferter Baum", () => {
   });
 
   it("zählt einen Fund, der nur im Produktionsbericht steht, auch dann", () => {
-    // Der volle Bericht ist eine Obermenge. Fehlte der Fund dort, darf er trotzdem nicht verschwinden.
+    // The full report is a superset. If the finding were missing there, it must still not disappear.
     expect(evaluate(EMPTY, report(nextNodes)).failing.map((f) => f.id)).toEqual(["GHSA-4jqv-mc3x-m676"]);
   });
 });
@@ -154,7 +150,7 @@ describe("evaluate: Schwelle", () => {
   });
 
   it("kennt keine Ausnahmeliste mehr", async () => {
-    // Bis 2026-10-20 gab es ACCEPTED mit Ablaufdatum. Taucht sie wieder auf, ist die Regel "ohne Ausnahmen" weg.
+    // There used to be an ACCEPTED list with an expiry date. If it reappears, the rule "without exceptions" is gone.
     const gate = await import("../../scripts/audit-gate.mjs");
     expect(Object.keys(gate)).not.toContain("ACCEPTED");
   });

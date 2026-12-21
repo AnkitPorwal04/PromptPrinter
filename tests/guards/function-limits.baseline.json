@@ -29,7 +29,7 @@
     "ProjectWorkspaceLayout": {"lines":[128]}
   },
   "src/app/(app)/usage/page.tsx": {
-    "OperationsSection": {"lines":[103]}
+    "OperationsSection": {"lines":[102]}
   },
   "src/app/(marketing)/about/page.tsx": {
     "UeberPage": {"lines":[157]}
@@ -65,13 +65,13 @@
     "McpPage": {"lines":[140]}
   },
   "src/app/(marketing)/open-source/page.tsx": {
-    "OpenSourcePage": {"lines":[124]}
+    "OpenSourcePage": {"lines":[123]}
   },
   "src/app/(marketing)/skill/page.tsx": {
     "SkillPage": {"lines":[114]}
   },
   "src/app/(marketing)/terminal/page.tsx": {
-    "TerminalPage": {"lines":[150]}
+    "TerminalPage": {"lines":[149]}
   },
   "src/app/api/cli/me/route.ts": {
     "GET": {"complexity":[21]}
@@ -95,13 +95,13 @@
     "SignInExperience": {"lines":[134]}
   },
   "src/features/auth/components/sign-up-experience.tsx": {
-    "SignUpExperience": {"lines":[231]}
+    "SignUpExperience": {"lines":[230]}
   },
   "src/features/auth/components/update-password-experience.tsx": {
     "UpdatePasswordExperience": {"lines":[140]}
   },
   "src/features/chat/components/chat-composer.tsx": {
-    "ChatComposer": {"lines":[186],"complexity":[18]}
+    "ChatComposer": {"lines":[185],"complexity":[18]}
   },
   "src/features/chat/components/chat-list.tsx": {
     "ChatRow": {"lines":[174]}
@@ -110,7 +110,7 @@
     "ChatResultPanel": {"complexity":[21]}
   },
   "src/features/chat/components/chat-thread.tsx": {
-    "ChatThread": {"lines":[128]}
+    "ChatThread": {"lines":[126]}
   },
   "src/features/chat/components/chat.tsx": {
     "Chat": {"lines":[174],"complexity":[18]}
@@ -125,7 +125,7 @@
     "SavePromptButton": {"lines":[177],"complexity":[17]}
   },
   "src/features/chat/components/voice-bar.tsx": {
-    "VoiceBar": {"lines":[260],"complexity":[25]}
+    "VoiceBar": {"lines":[259],"complexity":[25]}
   },
   "src/features/chat/components/voice-waveform.tsx": {
     "VoiceWaveform": {"lines":[140]},
@@ -147,7 +147,7 @@
     "ContactForm": {"lines":[194]}
   },
   "src/features/marketing/components/docs-shell.tsx": {
-    "DocsShell": {"lines":[141]}
+    "DocsShell": {"lines":[140]}
   },
   "src/features/marketing/components/hero.tsx": {
     "HeroDemo": {"lines":[183]}
@@ -156,23 +156,23 @@
     "HowItWorksSpine": {"lines":[106]}
   },
   "src/features/marketing/components/how-it-works.tsx": {
-    "HowItWorks": {"lines":[129]}
+    "HowItWorks": {"lines":[128]}
   },
   "src/features/marketing/components/navbar.tsx": {
-    "Navbar": {"lines":[166]}
+    "Navbar": {"lines":[161]}
   },
   "src/features/projects/components/new-project.tsx": {
     "NewProjectButton": {"lines":[114]}
   },
   "src/features/projects/components/project-brain.tsx": {
-    "ProjectBrainCard": {"lines":[217],"complexity":[30]}
+    "ProjectBrainCard": {"lines":[215],"complexity":[30]}
   },
   "src/features/projects/components/project-files.tsx": {
-    "ProjectFiles": {"lines":[222]},
+    "ProjectFiles": {"lines":[221]},
     "ProjectFiles › handleFile": {"complexity":[23]}
   },
   "src/features/projects/components/project-rail.tsx": {
-    "ProjectRail": {"lines":[190]}
+    "ProjectRail": {"lines":[189]}
   },
   "src/features/projects/lib/project-context.ts": {
     "buildProjectContext": {"complexity":[16]}
@@ -187,7 +187,7 @@
     "PromptTextEditor": {"lines":[115]}
   },
   "src/features/prompts/components/saved-prompt-list.tsx": {
-    "SavedPromptCard": {"lines":[235]}
+    "SavedPromptCard": {"lines":[233]}
   },
   "src/features/prompts/components/share-prompt.tsx": {
     "SharePrompt": {"lines":[129]}
@@ -199,7 +199,7 @@
     "DeleteAccount": {"lines":[147]}
   },
   "src/features/settings/components/settings-workspace.tsx": {
-    "SettingsWorkspace": {"lines":[279],"complexity":[16]}
+    "SettingsWorkspace": {"lines":[276],"complexity":[16]}
   },
   "src/features/settings/components/two-factor.tsx": {
     "TwoFactor": {"lines":[215],"complexity":[16]}
@@ -224,16 +224,16 @@
     "PlaceholderForm": {"lines":[106]}
   },
   "src/shell/components/account-menu.tsx": {
-    "AccountMenu": {"lines":[238]}
+    "AccountMenu": {"lines":[234]}
   },
   "src/shell/components/account-submenu.tsx": {
     "AccountSubmenu": {"lines":[130]}
   },
   "src/shell/components/command-palette.tsx": {
-    "CommandPalette": {"lines":[219]}
+    "CommandPalette": {"lines":[218]}
   },
   "src/shell/components/mobile-nav.tsx": {
-    "MobileNav": {"lines":[272]}
+    "MobileNav": {"lines":[271]}
   },
   "src/shell/components/sidebar.tsx": {
     "Sidebar": {"lines":[132]}

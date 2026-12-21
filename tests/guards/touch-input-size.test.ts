@@ -1,16 +1,15 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-// Handy-Audit 2026-10-17: Eingabefelder mit 12,5 bis 14 px lassen iOS-Safari beim Fokus hineinzoomen.
-// Die Regel in globals.css muss (1) für Touch gelten, (2) 16 px setzen, (3) `!important` tragen und
-// (4) ausserhalb jeder `@layer` stehen. Tailwind 3 hat keine echten CSS-Ebenen: `.text-sm` (0,1,0) schlägt
-// ein blosses `textarea` oder `select` (0,0,1). Die erste Fassung ohne `!important` wirkte live nicht
-// (Textfeld blieb bei 14 px), der Test prüfte nur den Quelltext.
+// Input fields with 12.5 to 14 px make iOS Safari zoom in on focus. The rule in globals.css must (1) apply to touch, (2) set 16
+// px, (3) carry `!important` and (4) stand outside any `@layer`. Tailwind 3 has no real CSS layers: `.text-sm` (0,1,0) beats a
+// bare `textarea` or `select` (0,0,1). A version without `!important` had no effect live (the text field stayed at 14 px), the
+// test checked only the source text.
 
 const css = readFileSync("src/app/globals.css", "utf8").replace(/\r\n/g, "\n");
 const START = css.indexOf("@media (pointer: coarse)");
 
-/** Schachtelungstiefe der geschweiften Klammern an einer Stelle (Kommentare enthalten keine). */
+/** Nesting depth of the curly braces at a position (comments contain none). */
 function depthAt(text: string, index: number): number {
   let depth = 0;
   for (let i = 0; i < index; i++) {

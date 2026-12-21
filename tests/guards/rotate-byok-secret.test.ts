@@ -4,11 +4,10 @@ import { MIN_SECRET_LENGTH, classify, decryptWith, encryptWith, keyId, run } fro
 import { decrypt, encrypt } from "@/server/security/crypto";
 import { MIN_ENCRYPTION_SECRET_LENGTH } from "@/server/env";
 
-// scripts/rotate-byok-secret.mjs schreibt in die Produktions-Datenbank und trägt eine Kopie der Verschlüsselung aus
-// src/server/security/crypto.ts (ein TypeScript-Modul mit `server-only` ist kein Skript-Import). Eine Kopie, die vom
-// Original abweicht, schlüsselte Zeilen in etwas um, das die App nicht mehr öffnet: exakt der Schaden, den die
-// Rotation vermeiden soll. Dieser Test hält beide gegeneinander fest und prüft, dass das Skript nur schreibt, was es
-// darf. Secrets entstehen zur Laufzeit, im Quelltext steht keins.
+// scripts/rotate-byok-secret.mjs writes into the production database and carries a copy of the encryption from
+// src/server/security/crypto.ts (a TypeScript module with `server-only` isn't a script import). A copy that deviates from the
+// original would re-key rows into something the app can't open: exactly the damage the rotation should avoid. This test pins both
+// against each other and checks that the script writes only what it may. Secrets arise at runtime, none stands in the source text.
 
 const newSecret = () => randomBytes(32).toString("base64");
 const OLD = newSecret();
@@ -19,7 +18,7 @@ const USER_B = "22222222-2222-4222-8222-222222222222";
 const BINDING = { userId: USER_A, provider: "anthropic" };
 const ROW_A = { user_id: USER_A, provider: "anthropic" };
 
-/** Ein Wert ohne `pp2.`, von Hand gebaut (scrypt, festes Salz, ohne Bindung). Weder App noch Skript öffnen ihn. */
+/** A value without `pp2.`, built by hand (scrypt, fixed salt, without binding). Neither app nor script opens it. */
 function legacyBlob(secret: string, plaintext: string): string {
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", scryptSync(secret, "promptprinter-byok", 32), iv);
@@ -109,11 +108,11 @@ describe("classify", () => {
   });
 });
 
-// ─── Der Ablauf gegen eine Fake-Datenbank ──────────────────────────────────
+// ─── The flow against a fake database ──────────────────────────────────────
 
 type Row = { id: string; user_id: string; provider: string; encrypted_key: string };
 
-/** Ein PostgREST-förmiger Stand-in: GET liefert die Zeilen, PATCH mit Filter schreibt. */
+/** A PostgREST-shaped stand-in: GET delivers the rows, PATCH with a filter writes. */
 function fakeDatabase(initial: Row[], hooks: { beforePatch?: (rows: Row[]) => void } = {}) {
   const rows = initial.map((r) => ({ ...r }));
   const calls: { method: string; url: string }[] = [];
@@ -192,7 +191,7 @@ describe("run", () => {
     const before = db.rows.find((r) => r.id === "b")!.encrypted_key;
     expect(await run({ ...options(db).opts, apply: true })).toBe(0);
 
-    expect(db.rows.find((r) => r.id === "b")!.encrypted_key).toBe(before); // fertige Zeile unberührt
+    expect(db.rows.find((r) => r.id === "b")!.encrypted_key).toBe(before); // finished row untouched
     useSecrets(NEW);
     for (const [id, plain] of [["a", "key-a"], ["c", "key-c"]]) {
       const row = db.rows.find((r) => r.id === id)!;
@@ -287,7 +286,7 @@ describe("run", () => {
     expect(await run({ ...base, serviceKey: "" })).toBe(2);
     expect(await run({ ...base, previous: NEW })).toBe(2);
     expect(await run({ ...base, current: "x".repeat(MIN_SECRET_LENGTH - 1) })).toBe(2);
-    expect(db.calls).toEqual([]); // vor der Prüfung der Angaben kein einziger Aufruf
+    expect(db.calls).toEqual([]); // not a single call before the details are checked
   });
 
   it("meldet Exit 2 bei einem Datenbankfehler und gibt dessen Antworttext nicht aus", async () => {

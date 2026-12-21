@@ -3,50 +3,30 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { FILE_NAME_CAP } from "@/features/projects/lib/context-budgets";
 
-// Haelt die Konventionen fest, nach denen die Migrationen in diesem Projekt
-// geschrieben sind (Planpunkt A-5).
-//
-// ─── Warum es diesen Guard gibt ────────────────────────────────────────────
-// Der Anlass war ein Verdacht, der sich beim Nachmessen als FALSCH erwies, und
-// das ist der eigentliche Punkt. Die Produktion fuehrt drei Migrationen, zu
-// denen es keine gleichnamige Datei gibt:
+// Pins the conventions by which the migrations in this project are written.
+// ─── Why this guard exists ──────────────────────────────────────────────────
+// The occasion was a suspicion that proved FALSE when measured, and that is the real point. Production carries three migrations
+// for which there is no file of the same name:
 //   project_files_storage_limits_fix_scoping · byok_active_provider_select_grant
 //   · storage_rls_initplan_revert
-// Das sieht nach Drift aus. Es ist aber keine: 0029 traegt den Scoping-Fix
-// bereits im Dateitext, 0030 den Grant, 0036 den Revert — die Produktion hat
-// nur mehr Zwischenschritte gesehen als das Repo Dateien hat, und spaetere
-// Migrationen ueberschreiben ohnehin frueheres. Der Endzustand ist aus
-// 0001 → n reproduzierbar.
-//
-// Festgestellt wurde das von Hand, in einem halben Dutzend Abfragen. Genau
-// DAS ist die Luecke: es gab nichts, was diese Gleichwertigkeit haelt. Ein
-// Schema-Abzug waere die naheliegende Antwort und die falsche — er braucht
-// eine DB-Verbindung, die weder die CI noch ein frisch geklontes Repo hat,
-// und waere damit genau die Sorte Artefakt, die behauptet statt zu pruefen
-// (dieselbe Lehre wie beim Turnstile-Kommentar).
-//
-// Also stattdessen: die Eigenschaften pruefen, die eine Migration ueberhaupt
-// erst reproduzierbar machen — Idempotenz und die Sicherheitsvorkehrungen,
-// die dieses Projekt an jede neue Tabelle knuepft. Laeuft ohne Datenbank,
-// laeuft in der CI, faellt beim Schreiben der naechsten Migration auf.
-//
-// Eine Eigenheit, die dabei auffiel und hier festgehalten gehoert: 0001_init
-// steht NICHT in der Migrationshistorie der Produktion (die faengt bei 0002
-// an). Es wurde dort vor der Verfolgung eingespielt. Fuer den Endzustand
-// folgenlos, aber wer je die Supabase-CLI auf dieses Projekt ansetzt, sollte
-// wissen, dass sie 0001 fuer unangewendet haelt.
+// That looks like drift. It isn't: 0029 already carries the scoping fix in its file text, 0030 the grant, 0036 the revert;
+// production just saw more intermediate steps than the repo has files, and later migrations overwrite earlier ones anyway. The end
+// state is reproducible from 0001 → n.
+// That was established by hand, in half a dozen queries. Exactly THAT is the gap: nothing held this equivalence. A schema dump
+// would be the obvious answer and the wrong one: it needs a DB connection that neither the CI nor a freshly cloned repo has, and
+// would be exactly the sort of artefact that asserts instead of checking.
+// So instead: check the properties that make a migration reproducible at all, idempotence and the safety measures this project ties
+// to every new table. Runs without a database, runs in the CI, stands out when writing the next migration.
+// One peculiarity worth recording here: 0001_init is NOT in production's migration history (which starts at 0002). It was applied
+// there before tracking. Harmless for the end state, but whoever ever points the Supabase CLI at this project should know that it considers 0001 unapplied.
 
 const DIR = join(process.cwd(), "supabase", "migrations");
 
 /**
- * Bewusste Ausnahmen, je mit Begruendung.
- *
- * Beide betreffen dieselbe Datei aus demselben Grund: 0001 ist die Urfassung,
- * die die Konventionen noch nicht kannte, und die beiden direkt folgenden
- * Migrationen holen genau das nach — 0002 die Rechte, 0003 die Haertung. Die
- * Ausnahmen beschreiben also Historie, keinen offenen Mangel. Sie stehen hier
- * namentlich statt als "erste Datei ueberspringen", damit eine zweite Datei
- * mit demselben Problem auffaellt.
+ * Deliberate exceptions, each with a reason.
+ * Both concern the same file for the same reason: 0001 is the original version, which didn't yet know the conventions, and the two
+ * migrations directly after it make up for exactly that, 0002 the grants, 0003 the hardening. So the exceptions describe history,
+ * no open defect. They stand here by name instead of "skip the first file", so a second file with the same problem stands out.
  */
 const EXEMPT_SEARCH_PATH: Record<string, string> = {
   "0001_init.sql": "0003_harden_functions.sql haertet diese Funktionen nach",
@@ -66,7 +46,7 @@ function read(file: string): string {
   return readFileSync(join(DIR, file), "utf8");
 }
 
-/** Kommentare raus, damit ein erklaerender Text keine Regel ausloest. */
+/** Comments out, so an explanatory text triggers no rule. */
 function withoutComments(sql: string): string {
   return sql
     .split("\n")
@@ -74,7 +54,7 @@ function withoutComments(sql: string): string {
     .join("\n");
 }
 
-/** Je Funktion die letzte Fassung über alle Migrationen: der Endzustand, den die Datenbank hat. */
+/** Per function the latest version across all migrations: the end state the database has. */
 function latestFunctions(): Map<string, { file: string; body: string }> {
   const latest = new Map<string, { file: string; body: string }>();
   for (const file of migrationFiles()) {
@@ -86,7 +66,7 @@ function latestFunctions(): Map<string, { file: string; body: string }> {
   return latest;
 }
 
-/** Namen, unter denen Trigger ihre Transition-Tabellen zeigen (`referencing old table as …`). */
+/** Names under which triggers point to their transition tables (`referencing old table as …`). */
 function transitionTableNames(): string[] {
   const names = new Set<string>();
   for (const file of migrationFiles()) {
@@ -98,9 +78,8 @@ function transitionTableNames(): string[] {
 }
 
 /**
- * Abfragen einer plpgsql-Funktion, die Transition-Tabellen in einem Join lesen, ohne EXECUTE. Dynamisches SQL
- * (`execute $tag$ … $tag$`, Zeichenketten) zählt nicht, es wird bei jedem Aufruf neu geplant. Eine Abfrage endet an
- * `;` oder, als Kopf einer Schleife, an `loop`.
+ * Queries of a plpgsql function that read transition tables in a join, without EXECUTE. Dynamic SQL (`execute $tag$ … $tag$`,
+ * strings) doesn't count, it is planned anew on every call. A query ends at `;` or, as the head of a loop, at `loop`.
  */
 function fixedTransitionJoins(body: string, names: string[]): string[] {
   if (names.length === 0) return [];
@@ -121,9 +100,8 @@ describe("Migrations-Konventionen", () => {
     expect(numbers).toEqual(numbers.map((_, i) => i + 1));
   });
 
-  // Eine Migration muss ein zweites Mal laufen duerfen, ohne zu scheitern:
-  // genau das erlaubt es, einen in der Produktion schon vorhandenen Zustand
-  // aus den Dateien nachzuvollziehen, statt ihn zu umgehen.
+  // A migration must be allowed to run a second time without failing: exactly that makes it possible to reconstruct from the files a
+  // state already present in production instead of working around it.
   it("legt keine Policy an, ohne sie vorher wegzuraeumen", () => {
     const offenders = migrationFiles().filter((file) => {
       const sql = withoutComments(read(file));
@@ -151,9 +129,7 @@ describe("Migrations-Konventionen", () => {
     expect(offenders, `Nicht wiederholbar:\n  ${offenders.join("\n  ")}`).toEqual([]);
   });
 
-  // CLAUDE.mds eigene Regel: "neue Tabellen mit Policy + Grant versehen".
-  // Eine Tabelle ohne RLS ist im Supabase-Modell fuer jeden lesbar, der den
-  // anon-Key hat — und der steht im Client-Bundle.
+  // CLAUDE.md's own rule: "give new tables policy + grant". A table without RLS is readable in the Supabase model for anyone who has the anon key, and that stands in the client bundle.
   it("schaltet fuer jede neue Tabelle RLS ein und vergibt Rechte", () => {
     const offenders: string[] = [];
     for (const file of migrationFiles()) {
@@ -165,8 +141,7 @@ describe("Migrations-Konventionen", () => {
     expect(offenders, `\n  ${offenders.join("\n  ")}`).toEqual([]);
   });
 
-  // Security-Haertung aus 0003: ohne festes search_path kann eine Funktion
-  // ueber einen untergeschobenen Schema-Pfad fremden Code ausfuehren.
+  // Hardening from 0003: without a fixed search_path a function can execute foreign code through a planted schema path.
   it("bindet jede Funktion an ein festes search_path", () => {
     const offenders = migrationFiles().filter((file) => {
       if (EXEMPT_SEARCH_PATH[file]) return false;
@@ -180,12 +155,9 @@ describe("Migrations-Konventionen", () => {
     ).toEqual([]);
   });
 
-  // Postgres gibt CREATE FUNCTION das Recht EXECUTE an PUBLIC, und jede Rolle
-  // (anon eingeschlossen) gehoert implizit dazu. Ein blosses `grant execute ...
-  // to authenticated` macht die Funktion also trotzdem fuer anon aufrufbar.
-  // Zweimal erst beim Nachmessen bemerkt: project_summaries() (0032) und
-  // set_active_byok_provider() (0046). Hier fest: wer eine Funktion an
-  // authenticated vergibt, muss sie irgendwo von PUBLIC entziehen.
+  // Postgres gives CREATE FUNCTION the right EXECUTE to PUBLIC, and every role (anon included) implicitly belongs to it. A bare
+  // `grant execute ... to authenticated` therefore still makes the function callable for anon. Noticed only on measuring, twice:
+  // project_summaries() (0032) and set_active_byok_provider() (0046). Pinned here: whoever grants a function to authenticated must revoke it from PUBLIC somewhere.
   it("entzieht jeder an authenticated vergebenen Funktion das Recht von PUBLIC", () => {
     const granted = new Set<string>();
     const revokedFromPublic = new Set<string>();
@@ -213,8 +185,7 @@ describe("Migrations-Konventionen", () => {
     ).toEqual([]);
   });
 
-  // #158: der Profilbild-Upload ist entfernt, seine Rechte sollen es auch sein. Der Guard haelt den
-  // Endzustand fest, nicht nur diese Datei: keine spaetere Migration legt die Schreibrechte neu an.
+  // #158: the profile picture upload is removed, so should its rights be. The guard pins the end state, not just this file: no later migration recreates the write rights.
   it("raeumt die Rechte des entfernten Profilbild-Uploads ab und legt sie nie wieder an", () => {
     const sql = withoutComments(read("0048_drop_avatar_upload_remnants.sql"));
     expect(sql).toMatch(/drop policy if exists avatars_owner_insert on storage\.objects/i);
@@ -236,7 +207,7 @@ describe("Migrations-Konventionen", () => {
     ).toEqual([]);
   });
 
-  // #136: ein Fremdschluessel ohne Index macht jedes Loeschen des Kontos (set null) zum Vollscan.
+  // #136: a foreign key without an index makes every deletion of the account (set null) a full scan.
   it("indiziert billing_events.user_id, den Fremdschluessel auf auth.users", () => {
     const sql = withoutComments(read("0047_billing_events_user_index.sql"));
     expect(sql).toMatch(
@@ -244,8 +215,7 @@ describe("Migrations-Konventionen", () => {
     );
   });
 
-  // #140: `generations` ist `saved_prompts`, und die Reste der Generierungs-Pipeline sind weg. Der
-  // Guard haelt den Endzustand fest: keine spaetere Migration legt die alten Namen oder Spalten an.
+  // #140: `generations` is `saved_prompts`, and the remains of the generation pipeline are gone. The guard pins the end state: no later migration creates the old names or columns.
   it("benennt generations in saved_prompts um und raeumt die Pipeline-Reste ab", () => {
     const sql = withoutComments(read("0049_saved_prompts.sql"));
     expect(sql).toMatch(/alter table public\.generations rename to saved_prompts/i);
@@ -254,7 +224,7 @@ describe("Migrations-Konventionen", () => {
     }
     expect(sql).toMatch(/alter table public\.projects drop column if exists status/i);
     expect(sql).toMatch(/profiles_plan_check check \(plan in \('free', 'pro'\)\)/i);
-    // project_summaries() liest die neue Tabelle und behaelt ihre Rechte.
+    // project_summaries() reads the new table and keeps its rights.
     expect(sql).toMatch(/from public\.saved_prompts/i);
     expect(sql).not.toMatch(/from public\.generations/i);
     expect(sql).toMatch(/revoke execute on function public\.project_summaries\(\) from public/i);
@@ -268,49 +238,47 @@ describe("Migrations-Konventionen", () => {
     expect(revived, "Diese Migrationen holen Altes zurueck:\n  " + revived.join("\n  ")).toEqual([]);
   });
 
-  // Anmeldung der Kommandozeile per Geraete-Code: die Tabelle gehoert allein dem Server. Ein Recht fuer
-  // anon oder authenticated machte aus dem Geraete-Code (nur als Hash gespeichert) und der Freigabe etwas,
-  // das ein Nutzer aus der Browser-Konsole selbst setzen koennte.
+  // Command-line sign-in by device code: the table belongs to the server alone. A right for anon or authenticated would turn the
+  // device code (stored only as a hash) and the approval into something a user could set themselves from the browser console.
   it("haelt cli_device_requests fuer den Browser zu: RLS, keine Rechte, Hash, kurze Frist", () => {
     const sql = withoutComments(read("0050_cli_device_requests.sql"));
     expect(sql).toMatch(/alter table public\.cli_device_requests enable row level security/i);
     expect(sql).toMatch(/revoke all on public\.cli_device_requests from anon, authenticated/i);
     expect(sql).toMatch(/grant select, insert, update, delete on public\.cli_device_requests to service_role/i);
-    // Kein Grant an anon, authenticated oder public, in keiner Zeile.
+    // No grant to anon, authenticated or public, in any line.
     expect(sql).not.toMatch(/^grant[^;]*\bto\b[^;]*\b(anon|authenticated|public)\b/gim);
-    // Die Policy erlaubt dem Browser nichts.
+    // The policy allows the browser nothing.
     expect(sql).toMatch(/for all to anon, authenticated\s+using \(false\)\s+with check \(false\)/i);
-    // Der Geraete-Code liegt nur als SHA-256 vor, die Frist ist zehn Minuten.
+    // The device code exists only as SHA-256, the deadline is ten minutes.
     expect(sql).toMatch(/device_code_hash text not null unique/i);
     expect(sql).toMatch(/device_code_hash ~ '\^\[0-9a-f\]\{64\}\$'/i);
     expect(sql).toMatch(/expires_at timestamptz not null default now\(\) \+ interval '10 minutes'/i);
-    // pending hat keinen Nutzer, jede Entscheidung hat einen.
+    // pending has no user, every decision has one.
     expect(sql).toMatch(/\(status = 'pending'\) = \(user_id is null\)/i);
   });
 
-  // Versionen gespeicherter Prompts: nur die Datenbank schreibt sie. Ein Schreibrecht fuer authenticated oder den
-  // Server machte den Verlauf faelschbar, ein Trigger ohne Vergleich des Texts legte bei jedem Umbenennen eine an.
+  // Versions of saved prompts: only the database writes them. A write right for authenticated or the server would make the history
+  // forgeable, a trigger without a comparison of the text would create one on every rename.
   it("haelt saved_prompt_versions nur zum Anhaengen, geschrieben allein vom Trigger", () => {
     const sql = withoutComments(read("0061_saved_prompt_versions.sql"));
     expect(sql).toMatch(/alter table public\.saved_prompt_versions enable row level security/i);
     expect(sql).toMatch(/revoke all on public\.saved_prompt_versions from anon, authenticated, service_role;/i);
     expect(sql).toMatch(/^grant select on public\.saved_prompt_versions to authenticated, service_role;$/im);
-    // Genau eine Policy auf der Tabelle, nur zum Lesen, nur eigene Zeilen.
+    // Exactly one policy on the table, read only, own rows only.
     const policies = [...sql.matchAll(/create policy \w+ on public\.saved_prompt_versions\s+([^;]*);/gi)];
     expect(policies).toHaveLength(1);
     expect(policies[0][1]).toMatch(/^for select to authenticated\s+using \(\(select auth\.uid\(\)\) = user_id\)$/i);
-    // Die Funktion schreibt als Eigentuemer, festes search_path, fuer niemanden aufrufbar.
+    // The function writes as owner, fixed search_path, callable by nobody.
     const fn = sql.slice(sql.indexOf("create or replace function public.log_saved_prompt_versions()"));
     expect(fn).toMatch(/^create or replace function public\.log_saved_prompt_versions\(\)\s+returns trigger\s+language plpgsql\s+security definer\s+set search_path = ''/i);
     expect(sql).toMatch(/revoke execute on function public\.log_saved_prompt_versions\(\) from public, anon, authenticated;/i);
-    // Ein Update legt nur bei geaendertem Text eine Version an, Umbenennen nicht.
+    // An update creates a version only when the text changed, not on renaming.
     expect(fn).toMatch(/join old_rows o on o\.id = n\.id\s+where n\.outputs->>'prompt' is distinct from o\.outputs->>'prompt'\s+\$sql\$;/i);
-    // Beide Einfuegungen per EXECUTE: ein je Verbindung behaltener Plan aus einem Aufruf mit einer Zeile machte ein
-    // Update ueber viele Prompts um ein Vielfaches langsamer (Kommentar in der Migration).
+    // Both inserts through EXECUTE: a plan kept per connection from a call with one row would make an update over many prompts many times slower (comment in the migration).
     expect(fn.slice(0, fn.indexOf("end;\n$$;")).match(/execute \$sql\$\s+insert into public\.saved_prompt_versions/gi)).toHaveLength(2);
     expect(sql).toMatch(/create trigger saved_prompts_version_log_insert after insert on public\.saved_prompts\s+referencing new table as new_rows\s+for each statement execute function public\.log_saved_prompt_versions\(\);/i);
     expect(sql).toMatch(/create trigger saved_prompts_version_log_update after update on public\.saved_prompts\s+referencing old table as old_rows new table as new_rows\s+for each statement execute function public\.log_saved_prompt_versions\(\);/i);
-    // Bestand als Version 1, und eine Version geht mit ihrem Prompt.
+    // Existing rows as version 1, and a version goes with its prompt.
     expect(sql).toMatch(/select p\.id, p\.user_id, 1, coalesce\(p\.outputs->>'prompt', ''\), p\.created_at\s+from public\.saved_prompts p/i);
     expect(sql).toMatch(/foreign key \(prompt_id, user_id\)\s+references public\.saved_prompts \(id, user_id\) on delete cascade/i);
 
@@ -323,11 +291,10 @@ describe("Migrations-Konventionen", () => {
     expect(writable, "Diese Migrationen vergeben Schreibrechte am Verlauf:\n  " + writable.join("\n  ")).toEqual([]);
   });
 
-  // plpgsql behält den Plan einer festen Abfrage je Verbindung, geplant beim ersten Aufruf mit den Zeilenzahlen der
-  // Transition-Tabellen dieses Aufrufs. War das ein Befehl über eine Zeile, verbindet derselbe Plan später Tausende
-  // Zeilen Zeile für Zeile (gemessen für 0062: ein Update über 5 000 Prompts um ein Vielfaches langsamer). Ein Join
-  // über Transition-Tabellen läuft deshalb per EXECUTE, das jeden Aufruf neu plant. Geprüft wird die letzte Fassung
-  // jeder Funktion, ältere Migrationen bleiben, wie sie liefen.
+  // plpgsql keeps the plan of a fixed query per connection, planned at the first call with the row counts of that call's
+  // transition tables. If that was a statement over one row, the same plan later joins thousands of rows row by row (measured for
+  // 0062: an update over 5,000 prompts many times slower). A join over transition tables therefore runs through EXECUTE, which plans
+  // anew on every call. The latest version of each function is checked, older migrations stay as they ran.
   it("erkennt einen festen Join über Transition-Tabellen und lässt EXECUTE durch", () => {
     const names = ["new_rows", "old_rows"];
     const loopHead = "for a in select distinct n.user_id from new_rows n join old_rows o on o.id = n.id order by 1 loop";
@@ -339,8 +306,7 @@ describe("Migrations-Konventionen", () => {
     expect(fixedTransitionJoins("select count(*) from public.saved_prompts s join public.projects p on p.id = s.project_id;", names)).toEqual([]);
   });
 
-  // 0062 ändert an der Byte-Grenze beim Ändern nur, wie die Schleife ihre Konten findet. Sperre, Summe, Meldung,
-  // security invoker, search_path, Rechte und Trigger bleiben wie in 0058.
+  // 0062 changes in the byte limit on update only how the loop finds its accounts. Lock, sum, message, security invoker, search_path, rights and trigger stay as in 0058.
   it("plant die Byte-Grenze beim Ändern per EXECUTE und ändert sonst nichts an 0058", () => {
     const fn = (file: string): string => {
       const sql = withoutComments(read(file));
@@ -371,8 +337,8 @@ describe("Migrations-Konventionen", () => {
     ).toEqual([]);
   });
 
-  // #379: Welche Rechte anon und authenticated haben, steht ganz in den Migrationen. Ohne `revoke all` gälten die
-  // Standardrechte der Datenbank, die je nach Installation mehr geben, als die Policies sollen.
+  // #379: which rights anon and authenticated have stands entirely in the migrations. Without `revoke all` the database's default
+  // rights would apply, which depending on the installation give more than the policies should.
   it("entzieht jeder Tabelle in einer Migration alle Rechte von anon und authenticated", () => {
     const all = migrationFiles().map((file) => withoutComments(read(file))).join("\n");
     const tables = new Set([...all.matchAll(/^create table if not exists public\.(\w+)/gim)].map((m) => m[1]));
@@ -419,7 +385,7 @@ describe("Migrations-Konventionen", () => {
     }
   });
 
-  // #377: Chats darf der Browser löschen, ihre Dateien bleiben liegen. Zählte das Kontingent Zeilen, wäre es damit frei.
+  // #377: the browser may delete chats, their files stay. If the quota counted rows, it would be free with that.
   it("zählt das Anhang-Kontingent über die Objekte im eigenen Ordner", () => {
     const fn = latestFunctions().get("public.attachment_bytes_used");
     expect(fn?.body).toMatch(
@@ -431,7 +397,7 @@ describe("Migrations-Konventionen", () => {
     expect(sql).toMatch(/^revoke execute on function public\.attachment_bytes_used\(\) from public, anon;$/im);
   });
 
-  // #378: Name, Typ und Pfad einer Projektdatei schreibt der Browser.
+  // #378: name, type and path of a project file are written by the browser.
   it("begrenzt die Textspalten von project_files wie der Code den Namen im Kontext", () => {
     const sql = withoutComments(read("0064_project_file_text_limits.sql"));
     expect(sql).toContain(`check (char_length(name) between 1 and ${FILE_NAME_CAP})`);

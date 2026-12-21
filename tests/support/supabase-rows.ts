@@ -1,10 +1,9 @@
 /**
- * Ein Supabase-Client über festen Zeilen, ohne RLS: eine Abfrage liefert jede Zeile, die ihre eigenen Filter
- * durchlassen, wie eine Datenbank, deren Policy zu weit geht. So zeigt ein Test, ob eine Seite selbst nach dem Konto
- * eingrenzt (CLAUDE.md: RLS und zusätzlich `.eq("user_id", …)`), statt sich allein auf die Policy zu verlassen.
- *
- * Nachgebaut ist, was die Seiten damit lesen: `select`, `eq`, `is`, `order` (ohne Wirkung auf die Reihenfolge),
- * `limit`, `maybeSingle` und das `await` auf die Kette. `reads` hält je Abfrage die Tabelle und ihre Filter fest.
+ * A Supabase client over fixed rows, without RLS: a query delivers every row its own filters let through, like a database whose
+ * policy is too wide. So a test shows whether a page narrows to the account itself (CLAUDE.md: RLS and additionally
+ * `.eq("user_id", …)`) instead of relying on the policy alone.
+ * Reproduced is what the pages read with it: `select`, `eq`, `is`, `order` (without effect on the order), `limit`, `maybeSingle`
+ * and the `await` on the chain. `reads` records per query the table and its filters.
  */
 export type Row = Record<string, unknown>;
 export type Filter = [operator: "eq" | "is", column: string, value: unknown];

@@ -4,41 +4,29 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { moduleReferences, parse, resolveModule, walk } from "./parse-source";
 
-// Hält CLAUDE.mds Defense-in-depth-Regel fest:
-//
-//   "User-scoped Queries: RLS scope + zusätzlich explizit .eq("user_id", …)"
-//
-// RLS ist und bleibt die eigentliche Schranke — nichts hier ist ausnutzbar,
-// solange die Policies stimmen. Genau das ist der Punkt: das explizite Filter-
-// glied ist die zweite Linie für den Tag, an dem eine Policy beim Bearbeiten
-// zu weit gerät. Es war bis zum Vollaudit an 9 von 14 Schreibstellen
-// vergessen, jeweils unauffällig, weil RLS die Lücke zudeckte.
-//
-// Geprüft wird auf Dateiebene, nicht pro Query: eine Datei, die den Browser-Client
-// importiert (auch über einen relativen Pfad), mit `.update(`, `.delete(` oder
-// `.upsert(` schreibt und `user_id` nirgends im Code nennt, ist das Signal — der
-// Rest ist Review. Gelesen wird mit dem Parser (parse-source.ts), ein `user_id`
-// im Kommentar zählt also nicht.
+// Pins CLAUDE.md's defense-in-depth rule:
+//   "User-scoped queries: RLS scope + additionally explicit .eq("user_id", …)"
+// RLS is and stays the actual barrier: nothing here is exploitable as long as the policies are right. That is exactly the point:
+// the explicit filter term is the second line for the day a policy turns out too wide when editing. It had been forgotten at 9 of
+// 14 write places, each time unnoticed because RLS covered the gap.
+// Checked at file level, not per query: a file that imports the browser client (also through a relative path), writes with
+// `.update(`, `.delete(` or `.upsert(` and names `user_id` nowhere in the code is the signal; the rest is review. Read with the
+// parser (parse-source.ts), so a `user_id` in a comment doesn't count.
 
 const ROOT = process.cwd();
 const SRC = join(ROOT, "src");
 const BROWSER_CLIENT = "src/shared/supabase/client";
 const WRITES = new Set(["update", "delete", "upsert"]);
 
-/**
- * Schreibende Dateien, die kein `user_id` brauchen, mit Begründung.
- * Jeder Eintrag ist eine bewusste Entscheidung, kein Rückstand.
- */
+/** Writing files that need no `user_id`, with a reason. Every entry is a deliberate decision, no backlog. */
 const EXEMPT: Record<string, string> = {
-  // profiles.id IST die User-ID (FK auf auth.users). `.eq("id", userId)` ist
-  // damit bereits die Eigentümer-Eingrenzung, ein zusätzliches user_id-Feld
-  // existiert auf der Tabelle gar nicht.
+  // profiles.id IS the user ID (FK to auth.users). `.eq("id", userId)` is therefore already the owner narrowing, an additional user_id field doesn't exist on the table at all.
   "src/features/settings/components/settings-workspace.tsx": "profiles.id ist die User-ID",
   "src/features/settings/components/about-me.tsx": "profiles.id ist die User-ID",
   "src/shared/i18n/use-change-locale.ts": "profiles.id ist die User-ID",
 };
 
-/** Schreibt die Datei über den Browser-Client, und nennt sie `user_id` im Code (Name oder Zeichenkette)? */
+/** Does the file write through the browser client, and does it name `user_id` in the code (name or string)? */
 function clientWrites(file: string, text?: string): { writes: boolean; scoped: boolean } {
   const source = parse(file, text);
   const usesClient = moduleReferences(source).some(
@@ -66,8 +54,7 @@ function tsxFilesIn(dir: string): string[] {
 
 describe("Eigentümer-Eingrenzung bei Client-Schreibzugriffen", () => {
   it("jede Datei, die über den Browser-Client schreibt, grenzt auf user_id ein", () => {
-    // Nur der Browser-Client ist gemeint. Server-Code läuft ohnehin hinter
-    // eigenen Prüfungen und nutzt teils den Admin-Client absichtlich ohne RLS.
+    // Only the browser client is meant. Server code runs behind checks of its own anyway and partly uses the admin client deliberately without RLS.
     const offenders = tsxFilesIn(SRC)
       .map((absolute) => relative(ROOT, absolute).replace(/\\/g, "/"))
       .filter((file) => {
@@ -85,8 +72,7 @@ describe("Eigentümer-Eingrenzung bei Client-Schreibzugriffen", () => {
   });
 
   it("die Ausnahmeliste enthält keine Karteileichen", () => {
-    // Eine Ausnahme für eine Datei, die es nicht mehr gibt oder die gar nicht
-    // mehr schreibt, verschleiert nur, wie streng die Regel wirklich ist.
+    // An exception for a file that doesn't exist or doesn't write at all only obscures how strict the rule really is.
     const stale = Object.keys(EXEMPT).filter((file) => !existsSync(join(ROOT, file)) || !clientWrites(file).writes);
 
     expect(stale, `Überflüssige EXEMPT-Einträge: ${stale.join(", ")}`).toEqual([]);

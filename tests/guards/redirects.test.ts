@@ -5,9 +5,8 @@ import { COMPARISONS } from "@/features/marketing/lib/comparisons";
 import { TASK_GUIDES } from "@/features/marketing/lib/task-guides";
 import nextConfig, { GERMAN_PATHS } from "../../next.config";
 
-// Der dritte Vergleich hieß bis zum 11.10.2026 "direkt-im-bau-tool-prompten", danach "direkt-in-die-ki-tippen",
-// seit die Website englisch ist "type-straight-into-the-ai". Jede dieser Adressen war öffentlich und in der Sitemap:
-// ohne Umleitung wäre sie ein 404, und jeder Link darauf (Suchmaschinen, geteilte Links) liefe ins Leere.
+// The third comparison has been renamed twice, the last time when the website became English ("type-straight-into-the-ai"). Each
+// of these addresses was public and in the sitemap: without a redirect it would be a 404, and every link to it (search engines, shared links) would run into nothing.
 
 const COMPARISON_PREFIX = "/compare/";
 const TASK_PREFIX = "/tasks/";
@@ -16,7 +15,7 @@ async function redirects() {
   return (await nextConfig.redirects?.()) ?? [];
 }
 
-/** Der Ordner unter src/app, der eine Adresse bedient (ohne die Gruppen in Klammern, die Next nicht zeigt). */
+/** The folder under src/app that serves an address (without the groups in parentheses, which Next doesn't show). */
 const PAGE_DIRS: Record<string, string> = {
   "/shared/:token": "(marketing)/shared/[token]",
   "/contact": "(marketing)/contact",
@@ -65,9 +64,8 @@ describe("Umleitungen in next.config.ts", () => {
   });
 });
 
-// Die Website ist englisch. Die deutschen Adressen standen in Suchtreffern, Mails, geteilten Links und Lesezeichen:
-// jede leitet dauerhaft auf eine englische Seite, die es gibt, und keine steht noch als Ordner (sie wäre sonst hinter
-// der Umleitung unerreichbar und doppelt).
+// The website is English. The German addresses stood in search hits, mails, shared links and bookmarks: each redirects
+// permanently to an English page that exists, and none stands as a folder any more (it would otherwise be unreachable behind the redirect and doubled).
 describe("Umleitungen der deutschen Adressen", () => {
   it("leitet jede deutsche Adresse dauerhaft weiter", async () => {
     const all = await redirects();
@@ -110,8 +108,7 @@ describe("Umleitungen der deutschen Adressen", () => {
   });
 });
 
-// PromptPrinter kostet nichts: Preisseite, Pro-Seite, Rückerstattung und die Abrechnung der App gibt es nicht mehr.
-// Ihre Adressen waren öffentlich oder in Mails und Lesezeichen; ohne Umleitung wären sie ein 404.
+// PromptPrinter costs nothing: price page, Pro page, refund and the app's billing don't exist. Their addresses were public or in mails and bookmarks; without a redirect they would be a 404.
 describe("Umleitungen der Seiten ohne Bezahlung", () => {
   it.each([
     ["/pricing", "/open-source"],

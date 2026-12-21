@@ -3,18 +3,14 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * Zeilen langer Listen (Chats, Projekte) prefetchen nicht von selbst (#157).
- *
- * Ein `<Link>` im Sichtbereich löst in Produktion einen Prefetch aus, bei dynamischen Routen eine Anfrage
- * durch Proxy und Supabase-Auth. Bei hundert Chats in Liste und Seitenleiste sind das hundert Aufrufe
- * pro Seitenaufruf für Chats, die fast nie geöffnet werden. Diese Dateien rendern Zeilen solcher Listen
- * und nehmen deshalb `HoverPrefetchLink` (prefetcht erst bei Hover, Fokus oder Berührung).
- *
- * Die Listen von Sidebar und Mobile-Navigation stehen in `nav-lists.tsx`. Diese Datei rendert nur Zeilen und
- * darf `next/link` deshalb gar nicht kennen: so fällt auch eine Zeile auf, deren `href` aus einer Variablen
- * oder Prop kommt. Sidebar und Mobile-Navigation müssen beide Listen von dort nehmen, sonst könnte eine Ansicht
- * wieder eigene Zeilen schreiben. Sie haben auch andere Links (Logo, "Neuer Chat"), für sie bleibt zudem das
- * Verbot der bloßen Zeilen.
+ * Rows of long lists (chats, projects) don't prefetch by themselves (#157).
+ * A `<Link>` in the viewport triggers a prefetch in production, for dynamic routes a request through proxy and Supabase auth. With
+ * a hundred chats in list and sidebar that is a hundred calls per page view for chats that are almost never opened. These files
+ * render rows of such lists and therefore use `HoverPrefetchLink` (prefetches only on hover, focus or touch).
+ * The lists of sidebar and mobile navigation stand in `nav-lists.tsx`. This file renders only rows and may therefore not know
+ * `next/link` at all: so a row whose `href` comes from a variable or prop stands out too. Sidebar and mobile navigation must both
+ * take the lists from there, otherwise a view could write rows of its own again. They also have other links (logo, "New chat"),
+ * for which the ban on bare rows additionally holds.
  */
 const NAV_ROWS = "src/shell/components/nav-lists.tsx";
 
@@ -28,8 +24,7 @@ const NAV_VIEWS = ["src/shell/components/sidebar.tsx", "src/shell/components/mob
 
 const read = (file: string) => readFileSync(path.join(process.cwd(), file), "utf8");
 
-// Ein bloßes `<Link` (nicht `<LinkX`), dessen Attribute bis zum href auf eine Chat- oder Projektzeile
-// laufen. `[^<]` hält die Suche innerhalb des Tags: ein späteres `<` beendet sie.
+// A bare `<Link` (not `<LinkX`) whose attributes up to the href run to a chat or project row. `[^<]` keeps the search inside the tag: a later `<` ends it.
 const BARE_ROW_LINK =
   /<Link\b[^<]*?href=\{`(?:\/chats\/|\/projects\/|\$\{basePath\}\/)\$\{[^}]+\}`\}/;
 

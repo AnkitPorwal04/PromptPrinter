@@ -13,9 +13,9 @@ import {
   untestedReport,
 } from "../../scripts/coverage-summary.mjs";
 
-// Die Tabelle der Testabdeckung (scripts/coverage-summary.mjs, #221). Sie ist eine Messung und keine Schranke, aber
-// ein Basiswert, der falsch rechnet (eine Datei in der falschen Gruppe, ein Mittelwert von Prozenten statt
-// Treffer durch Gesamtzahl), wäre schlimmer als keiner: er sähe belastbar aus.
+// The table of test coverage (scripts/coverage-summary.mjs, #221). It is a measurement and no barrier, but a baseline that
+// calculates wrongly (a file in the wrong group, an average of percentages instead of hits divided by total) would be worse than
+// none: it would look reliable.
 
 type Cell = { total: number; covered: number; skipped: number; pct: number };
 const cell = (covered: number, total: number): Cell => ({ total, covered, skipped: 0, pct: 0 });
@@ -105,7 +105,7 @@ describe("Dateien bei 0 %", () => {
     "C:\\repo\\src\\server\\project.ts": file([0, 18]),
     "C:/repo/src/app/(app)/usage/page.tsx": file([0, 34]),
     "C:/repo/src/server/env.ts": file([5, 10]),
-    // Nur Typen: keine Anweisung, die ein Test ausführen könnte.
+    // Types only: no statement a test could execute.
     "C:/repo/src/shared/lib/byok-types.ts": file([0, 0]),
   };
 

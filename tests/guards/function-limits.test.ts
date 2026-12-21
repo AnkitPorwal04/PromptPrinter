@@ -3,11 +3,10 @@ import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { above, LIMITS, measuredFiles, measureText, type Findings, type Metric } from "../support/function-limits";
 
-// Funktionslänge, Komplexität und Verschachtelung. Die Grenze je Datei (file-size.test.ts) sagt nichts darüber, was
-// in ihr steht, und eine Funktion über 100 Zeilen (ohne Leer- und Kommentarzeilen), mit einer Komplexität über 15
-// oder mehr als 4 ineinander liegenden Blöcken ist schwer zu prüfen. Der Bestand steht je Datei und Funktion in
-// function-limits.baseline.json, deshalb wie in comment-history.test.ts eine Ratsche statt eines Verbots: neue
-// Funde und gewachsene Werte schlagen fehl. Wer eine Funktion verkleinert, senkt den Basiswert mit
+// Function length, complexity and nesting. The per-file limit (file-size.test.ts) says nothing about what stands in it, and a
+// function over 100 lines (without blank and comment lines), with a complexity over 15 or more than 4 nested blocks is hard to
+// review. The stock stands per file and function in function-limits.baseline.json, so as in comment-history.test.ts a ratchet
+// instead of a ban: new findings and grown values fail. Whoever shrinks a function lowers the baseline with
 // `FUNCTION_BASELINE_WRITE=1 npx vitest run tests/guards/function-limits.test.ts`.
 
 const ROOT = process.cwd();
@@ -24,7 +23,7 @@ function measure(): Findings {
   return out;
 }
 
-/** Eine Zeile je Funktion, damit der Diff des Basiswerts zeigt, was sich geändert hat. */
+/** One line per function, so the baseline's diff shows what changed. */
 function serialize(findings: Findings): string {
   const files = Object.entries(findings).map(([file, functions]) => {
     const rows = Object.entries(functions).map(([name, metrics]) => `    ${JSON.stringify(name)}: ${JSON.stringify(metrics)}`);
@@ -45,9 +44,9 @@ const outdated = (current: Findings, baseline: Findings) =>
     return `${file}, ${name}: ${LABELS[metric]} Basiswert ${value}, ${now}`;
   });
 
-/** Eine Funktion, die mit Kopf und Schlusszeile `lines` Zeilen lang ist. */
+/** A function that is `lines` lines long including head and closing line. */
 const long = (name: string, lines: number) => `function ${name}() {\n${"  work();\n".repeat(lines - 2)}}\n`;
-/** Eine Funktion mit `depth` ineinander liegenden Blöcken. */
+/** A function with `depth` nested blocks. */
 const deep = (name: string, depth: number) => `function ${name}(a) {\n${"if (a) {\n".repeat(depth)}${"}\n".repeat(depth)}}\n`;
 const branches = (name: string, count: number) => `function ${name}(a) {\n${"  if (a) work();\n".repeat(count)}}\n`;
 
@@ -70,7 +69,7 @@ describe("Messung von Funktionslänge, Komplexität und Verschachtelung", () => 
     const blocks = (depth: number) => `${"if (a) {\n".repeat(depth)}${"}\n".repeat(depth)}`;
     expect(measureText("a.ts", `function f(a) {\n${blocks(7)}${blocks(5)}}\n`)).toEqual({ f: { depth: [7] } });
     expect(measureText("a.ts", `function g(a) {\n${"if (a) {} else ".repeat(8)}{}\n}\n`)).toEqual({});
-    // Hinter einer Funktion gehört ein Block nicht mehr zu ihr.
+    // After a function a block no longer belongs to it.
     expect(measureText("a.ts", `function h() {}\n${blocks(5)}`)).toEqual({ "(Modulebene)": { depth: [5] } });
   });
 
@@ -200,7 +199,7 @@ describe("Funktionslänge, Komplexität und Verschachtelung im Quellbaum", () =>
     current = measure();
     if (process.env.FUNCTION_BASELINE_WRITE === "1") writeFileSync(BASELINE_PATH, serialize(current));
     baseline = JSON.parse(readFileSync(BASELINE_PATH, "utf8")) as Findings;
-    // Das Parsen aller Dateien dauert unter Last länger als die Standardfrist eines Schritts.
+    // Parsing all files takes longer under load than a step's default deadline.
   }, 60_000);
 
   it("misst src/ und die Terminal-App, ohne Tests, Wörterbücher, Rechtstexte und die geprüfte Kopie", () => {

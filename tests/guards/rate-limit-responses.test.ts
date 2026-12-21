@@ -4,12 +4,12 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { parse, walk } from "./parse-source";
 
-// Chat, Browser und Terminal-App lesen `kind`, `retryAfter` und den Kopf: eine ausgeschriebene 429 daneben wiche bald ab.
-// Zwei Absagen sind kein Ratenlimit und haben keine Wartezeit bis zu einem Zeitfenster.
+// Chat, browser and terminal app read `kind`, `retryAfter` and the header: a written-out 429 next to it would soon deviate. Two
+// rejections are no rate limit and have no wait until a time window.
 const OTHER_429 = [
-  // Die Terminal-App fragt schneller nach als `interval` (RFC 8628, "slow_down").
+  // The terminal app asks faster than `interval` (RFC 8628, "slow_down").
   "src/app/api/cli/token/route.ts",
-  // Die Anmelde-Bremse je Adresse sagt bewusst nicht, wie lange (server/security/sign-in-throttle.ts).
+  // The sign-in throttle per address deliberately doesn't say how long (server/security/sign-in-throttle.ts).
   "src/app/api/auth/route.ts",
 ];
 
@@ -22,7 +22,7 @@ describe("429 in den Routen", () => {
       return /\.ts$/.test(entry.name) && !/\.test\.ts$/.test(entry.name) ? [path] : [];
     });
 
-  /** Jede Stelle `problem(429, …)` ausserhalb des Helfers, je Aufruf der Dateipfad. */
+  /** Every place `problem(429, …)` outside the helper, per call the file path. */
   function written429(file: string, text?: string): string[] {
     const found: string[] = [];
     walk(parse(file, text), (node) => {

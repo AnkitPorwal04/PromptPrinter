@@ -4,26 +4,19 @@ import { describe, expect, it } from "vitest";
 import { requiresSession } from "@/server/supabase/middleware";
 import { APP_PREFIXES, isAppPath } from "@/shared/lib/app-routes";
 
-// Hält die Routenlisten des Proxys gegen den echten Routenbaum fest.
-//
-// ─── Warum ein Guard ───────────────────────────────────────────────────────
-// Der Proxy kennt drei Sorten Pfade: öffentlich (PUBLIC_*) und eingeloggte
-// App (APP_PREFIXES), beide in shared/lib/app-routes.ts, und alles andere, das
-// abgemeldet ein 404 bekommt.
-// Beide Listen sind von Hand gepflegt und schon einmal vom Routenbaum
-// abgewichen (/prompts fehlte, Security-Audit M-7). Ein vergessener Eintrag
-// ist in beiden Richtungen unauffällig:
-//
-//   - neue App-Seite ohne Eintrag: abgemeldet 404 statt Login, und nur noch
-//     das (app)-Layout bewacht sie, eine Schicht später als gedacht
-//   - neue öffentliche Seite ohne Eintrag: angemeldet sieht man sie, jeder
-//     Besucher und jede Suchmaschine bekommt 404
-//
-// Der Test liest deshalb die Ordner und verlangt für jeden die passende Liste.
+// Pins the proxy's route lists against the real route tree.
+// ─── Why a guard ───────────────────────────────────────────────────────────
+// The proxy knows three kinds of paths: public (PUBLIC_*) and signed-in app (APP_PREFIXES), both in shared/lib/app-routes.ts, and
+// everything else, which gets a 404 when signed out.
+// Both lists are maintained by hand and have deviated from the route tree before (/prompts was missing). A forgotten entry is
+// inconspicuous in both directions:
+//   - new app page without an entry: signed out a 404 instead of login, and only the (app) layout guards it, one layer later than intended
+//   - new public page without an entry: signed in you see it, every visitor and every search engine gets a 404
+// The test therefore reads the folders and demands the matching list for each.
 
 const APP_DIR = join(process.cwd(), "src", "app");
 
-/** Die URL-Segmente direkt unter einem Ordner, ohne Routengruppen "(…)". */
+/** The URL segments directly under a folder, without route groups "(…)". */
 function routeSegments(...segments: string[]): string[] {
   return readdirSync(join(APP_DIR, ...segments), { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && !entry.name.startsWith("("))
@@ -64,8 +57,7 @@ describe("Routenlisten des Proxys", () => {
     expect(APP_PREFIXES.filter((prefix) => !requiresSession(prefix))).toEqual([]);
   });
 
-  // #143: CLAUDE.md schickt neue Seiten in "APP_PREFIXES" und "PUBLIC_PREFIXES (Datei)". Stand der Pfad dort
-  // falsch, suchte die nächste Sitzung die Liste an einem Ort, an dem sie nie war.
+  // #143: CLAUDE.md sends new pages to "APP_PREFIXES" and "PUBLIC_PREFIXES (file)". If the path stood wrongly there, the next session would look for the list in a place where it never was.
   it("CLAUDE.md nennt die Datei, in der APP_PREFIXES und PUBLIC_PREFIXES wirklich stehen", () => {
     const claude = readFileSync(join(process.cwd(), "CLAUDE.md"), "utf8");
     const row = claude.split("\n").find((line) => line.includes("PUBLIC_PREFIXES"));
@@ -83,12 +75,10 @@ describe("Routenlisten des Proxys", () => {
   });
 });
 
-// ─── Unbekannte Adressen unter einem App-Präfix (#149) ─────────────────────
-// Die App-Pfade bekommen in src/proxy.ts die Nonce-Policy. Passt eine Adresse wie /settings/x zu keiner
-// Route, geht sie an die statische Root-404, deren Inline-Skripte keinen Nonce tragen: die Policy blockt sie,
-// die Seite hydriert nie, eingeloggt steht eine leere Seite da. Eine Auffangroute je Präfix schickt solche
-// Adressen durch notFound() in die 404 des App-Layouts. Bei Präfixen mit eigenem [id]-Segment (chats,
-// projects) sitzt sie darunter, sonst direkt im Präfix.
+// ─── Unknown addresses under an app prefix (#149) ──────────────────────────
+// The app paths get the nonce policy in src/proxy.ts. If an address like /settings/x matches no route, it goes to the static root
+// 404, whose inline scripts carry no nonce: the policy blocks them, the page never hydrates, signed in an empty page stands there.
+// A catch-all route per prefix sends such addresses through notFound() into the 404 of the app layout. For prefixes with a [id] segment of their own (chats, projects) it sits below it, otherwise directly in the prefix.
 describe("Auffangrouten der App", () => {
   const catchAll = (segment: string) =>
     ["[...rest]", join("[id]", "[...rest]")]

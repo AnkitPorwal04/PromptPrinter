@@ -4,15 +4,14 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { parse } from "./parse-source";
 
-// "Konto löschen" (src/app/api/account/route.ts) entfernt nur die Zeile in auth.users. Alles andere hängt an
-// ON DELETE CASCADE, und die Datenschutzerklärung sagt diese Vollständigkeit zu. Deshalb liest dieser Test die
-// Migrationen der Reihe nach und verlangt für jede Tabelle mit `user_id` einen Fremdschlüssel auf das Konto, der
-// kaskadiert. Ob er alle Tabellen sieht, prüft der Abgleich mit database.types.ts.
+// "Delete account" (src/app/api/account/route.ts) removes only the row in auth.users. Everything else hangs on ON DELETE CASCADE,
+// and the privacy policy promises this completeness. So this test reads the migrations in order and demands for every table with
+// `user_id` a foreign key to the account that cascades. Whether it sees all tables is checked by the comparison with database.types.ts.
 
 const DIR = join(process.cwd(), "supabase", "migrations");
 const ACCOUNT = /^(?:public\.)?profiles$|^auth\.users$/;
 
-/** Tabellen mit `user_id`, deren Zeilen das Konto mit Absicht überleben, je mit Grund. */
+/** Tables with `user_id` whose rows deliberately survive the account, each with a reason. */
 const SURVIVES_ACCOUNT: Record<string, string> = {
   billing_events:
     "Protokoll des Zahlungsanbieters (Migration 0039): beim Löschen wird user_id geleert, die Zeile mit dessen Kennungen bleibt.",
@@ -23,7 +22,7 @@ const SURVIVES_ACCOUNT: Record<string, string> = {
 type ForeignKey = { name: string; target: string; onDelete: string };
 type Table = { columns: Set<string>; keys: ForeignKey[] };
 
-/** Teilt an den Zeichen `separator`, die weder in Klammern noch in Anführungszeichen stehen. */
+/** Splits at the characters `separator` that stand neither in parentheses nor in quotes. */
 function topLevel(sql: string, separator: string): string[] {
   const parts: string[] = [];
   let depth = 0;
@@ -43,7 +42,7 @@ function topLevel(sql: string, separator: string): string[] {
   return parts.map((part) => part.trim()).filter(Boolean);
 }
 
-/** Der Inhalt der Klammer, die an `open` beginnt. */
+/** The content of the parenthesis that begins at `open`. */
 function inParentheses(sql: string, open: number): string {
   let depth = 0;
   let quoted = false;
@@ -56,7 +55,7 @@ function inParentheses(sql: string, open: number): string {
   throw new Error(`Klammer ohne Ende: ${sql.slice(open, open + 80)}`);
 }
 
-/** Ein Eintrag aus `create table (…)` oder eine Spalte, die `alter table … add` nachreicht. */
+/** An entry from `create table (…)` or a column that `alter table … add` supplies later. */
 function addDefinition(name: string, table: Table, definition: string): void {
   const reference = /\breferences\s+([\w.]+)/i.exec(definition);
   const onDelete = /\bon delete\s+(cascade|set null|set default|restrict|no action)/i.exec(definition)?.[1];
@@ -97,7 +96,7 @@ function alterTable(name: string, table: Table, action: string): void {
 const STATEMENT =
   /\b(create table|drop table|alter table)\s+(?:if (?:not )?exists\s+)?(?:only\s+)?(?:(\w+)\.)?(\w+)/gi;
 
-/** Die Tabellen in `public` nach allen Anweisungen, in der Reihenfolge der Texte. */
+/** The tables in `public` after all statements, in the order of the texts. */
 function schema(migrations: string[]): Map<string, Table> {
   const tables = new Map<string, Table>();
   for (const raw of migrations) {
@@ -116,7 +115,7 @@ function schema(migrations: string[]): Map<string, Table> {
       } else {
         const table = tables.get(name);
         if (!table) continue;
-        // Bis zum ersten Semikolon: in dynamischem SQL (`execute format('alter table …')`) stünden die Anführungszeichen schief.
+        // Up to the first semicolon: in dynamic SQL (`execute format('alter table …')`) the quotes would stand crooked.
         const body = rest.split(";")[0].trim();
         const renamed = /^rename to\s+(\w+)/i.exec(body);
         if (renamed) {
@@ -148,9 +147,9 @@ const migrationTexts = () =>
 
 const migrated = () => schema(migrationTexts());
 
-/** Die Tabellen aus Database["public"]["Tables"], deren Zeile eine Spalte `user_id` hat. */
+/** The tables from Database["public"]["Tables"] whose row has a column `user_id`. */
 function typedUserTables(): string[] {
-  // Die erzeugte Datei schreibt die Schlüssel mit und ohne Anführungszeichen, `text` ist in beiden Fällen der Name.
+  // The generated file writes the keys with and without quotes, `text` is the name in both cases.
   const nameOf = (name: ts.PropertyName) => (ts.isIdentifier(name) || ts.isStringLiteralLike(name) ? name.text : "");
   const members = (node: ts.Node | undefined) =>
     node && ts.isTypeLiteralNode(node) ? node.members.filter(ts.isPropertySignature) : [];
@@ -203,7 +202,7 @@ describe("Konto löschen: jede Tabelle mit user_id kaskadiert", () => {
     expect(withUserId(migrated())).toEqual(typedUserTables());
   });
 
-  // Die meisten Tabellen kaskadieren über profiles: ohne dieses erste Glied wäre jede Kaskade darauf wirkungslos.
+  // Most tables cascade through profiles: without this first link every cascade on it would be ineffective.
   it("hängt das Profil selbst an das Konto", () => {
     const sql = migrationTexts().join("\n");
     expect(sql).toMatch(/create table if not exists public\.profiles \(\s*id uuid primary key references auth\.users\(id\) on delete cascade/);

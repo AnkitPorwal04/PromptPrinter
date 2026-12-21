@@ -2,9 +2,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// CLAUDE.md wird zu Beginn jeder Sitzung geladen und gilt als Stand der Technik. Was sich aus dem
-// Repo nachzählen lässt, darf dort nicht veralten. Ob eine Migration auf Produktion liegt, sieht
-// dieser Test nicht, das braucht die Datenbank.
+// CLAUDE.md is loaded at the start of every session and counts as the state of the art. What can be recounted from the repo must
+// not go stale there. Whether a migration is in production this test doesn't see, that needs the database.
 const root = process.cwd();
 
 describe("CLAUDE.md, IST-Zustand", () => {

@@ -2,23 +2,17 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// Die deutschen Auth-Mail-Vorlagen (supabase/templates/*.html, Betriebs-Audit M9).
-//
-// Sie liegen im Repository, weil sie ein Teil des Vertrags mit der App sind und im
-// Dashboard sonst ungeprüft stehen: ein Link, der nicht über /auth/callback läuft,
-// bricht den Passwort-Reset und die Bestätigung STUMM, erst in Produktion (lokal
-// ist Mail aus). Dieser Test hält fest, was die Route erwartet
-// (src/app/auth/callback/route.ts): `token_hash` + `type`, ein `next`, das ein
-// App-Pfad ist, und keinen Weg an der Route vorbei.
-//
-// Dashboard und Repository können trotzdem auseinanderlaufen: der Test sieht nur
-// die Dateien. Wer eine Vorlage ändert, fügt sie im Dashboard neu ein
-// (docs/SETUP.md, "Auth emails").
+// The auth mail templates (supabase/templates/*.html). They lie in the repository because they are part of the contract with the
+// app and would otherwise stand unchecked in the dashboard: a link that doesn't run through /auth/callback breaks password reset
+// and confirmation SILENTLY, only in production (locally mail is off). This test pins what the route expects
+// (src/app/auth/callback/route.ts): `token_hash` + `type`, a `next` that is an app path, and no way around the route.
+// Dashboard and repository can still drift apart: the test sees only the files. Whoever changes a template pastes it again into
+// the dashboard (docs/SETUP.md, "Auth emails").
 
 const ROOT = join(__dirname, "..", "..");
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8").replaceAll("\r\n", "\n");
 
-/** Vorlage → `type` der Route (EmailOtpType) und das feste `next` im Link. */
+/** Template → `type` of the route (EmailOtpType) and the fixed `next` in the link. */
 const TEMPLATES = {
   confirmation: { type: "signup", next: "/chats/new" },
   recovery: { type: "recovery", next: "/reset-password/update" },
@@ -41,24 +35,22 @@ describe("Auth-Mail-Vorlagen", () => {
     const links = [...html.matchAll(/href="([^"]*token_hash[^"]*)"/g)].map((m) => m[1]);
 
     it("verlinkt über /auth/callback mit token_hash, type und next, fest aus der Site-URL", () => {
-      // Knopf UND sichtbarer Link zum Kopieren: zwei Stellen, dieselbe Adresse.
+      // Button AND visible link for copying: two places, the same address.
       expect(links.length).toBeGreaterThanOrEqual(2);
       expect(new Set(links).size, "Knopf und Kopier-Link müssen gleich sein").toBe(1);
       expect(links[0]).toBe(`{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=${type}&next=${next}`);
     });
 
     it("hat keinen Weg an der Route vorbei und keine fremde Adresse", () => {
-      // ConfirmationURL führt über Supabases /verify und braucht den PKCE-Cookie
-      // desselben Browsers: der Link bräche in einem anderen Browser.
+      // ConfirmationURL runs through Supabase's /verify and needs the PKCE cookie of the same browser: the link would break in another browser.
       expect(html).not.toContain(".ConfirmationURL");
       expect(html).not.toContain(".Token }}");
-      // RedirectTo bestimmt, wer die Mail anfordert, auch ein Fremder über Supabase direkt: ein darin
-      // mitgegebenes token_hash stünde vor dem echten (Anmelde-CSRF, #376).
+      // RedirectTo is determined by whoever requests the mail, also a stranger through Supabase directly: a token_hash passed along in
+      // it would stand before the real one (sign-in CSRF, #376).
       expect(html).not.toContain(".RedirectTo");
-      // Jede Adresse kommt aus einer Vorlagenvariable, nie fest eingetragen.
+      // Every address comes from a template variable, never hard-coded.
       expect(html).not.toMatch(/https?:\/\//);
-      // Kein Bild, kein Skript, kein Tracking-Pixel: eine Mail mit externer
-      // Ressource wäre ein Empfänger mehr in der Datenschutzerklärung.
+      // No image, no script, no tracking pixel: a mail with an external resource would be one more recipient in the privacy policy.
       expect(html).not.toMatch(/<(img|script|iframe|link|style)\b/i);
     });
 
@@ -89,7 +81,7 @@ describe("Auth-Mail-Vorlagen", () => {
     const list = route.match(/const MAIL_TYPES = \[([^\]]*)\] as const;/);
     expect(list, "MAIL_TYPES fehlt in der Route").not.toBeNull();
     const accepted = [...list![1].matchAll(/"(\w+)"/g)].map((m) => m[1]);
-    // Die App bietet keinen E-Mail-Wechsel an, seine Vorlage bleibt deshalb ohne Gegenstück in der Route.
+    // The app offers no email change, so its template stays without a counterpart in the route.
     const redeemed = Object.values(TEMPLATES)
       .map(({ type }) => type as string)
       .filter((type) => type !== "email_change");

@@ -5,10 +5,9 @@ import { buildLlmsTxt } from "@/app/llms.txt/build-llms-txt";
 import { REPO_URL, SELF_HOSTING_DOC_PATH } from "@/features/marketing/lib/open-source";
 import { docBySlug, docHref } from "@/shared/lib/docs-nav";
 
-// PromptPrinter ist Open Source und läuft auch ohne Konto (Terminal mit --local) oder selbst betrieben. Dieser Guard
-// hält die öffentlichen Stellen fest, an denen das sichtbar ist: die Landing (Karte unter den drei Schritten und der
-// Abschluss), die Über-Seite, /terminal, der Hilfe-Artikel und llms.txt. Alle verweisen auf dasselbe Repo
-// (features/marketing/lib/open-source.ts), keine nennt Pro oder einen Preis.
+// PromptPrinter is open source and also runs without an account (terminal with --local) or self-hosted. This guard pins the
+// public places where that is visible: the landing page (card under the three steps and the closing), the about page, /terminal,
+// the help article and llms.txt. All point to the same repo (features/marketing/lib/open-source.ts), none mentions Pro or a price.
 
 const ROOT = join(__dirname, "..", "..");
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
@@ -70,7 +69,7 @@ describe("Open Source auf den öffentlichen Seiten", () => {
   });
 
   it("keine dieser Stellen nennt Pro, einen Preis oder ein Bau-Tool", () => {
-    // Kein Pro und kein Preis: es gibt nichts zu kaufen. Keine Bau-Tools: Regel für neue Texte in CLAUDE.md.
+    // No Pro and no price: there is nothing to buy. No build tools: rule for new texts in CLAUDE.md.
     for (const path of [HOW_IT_WORKS, FINAL_CTA, ABOUT, TERMINAL, ARTICLE]) {
       const source = read(path);
       expect(source, path).not.toMatch(/\bPro\b|€|\bEUR\b|Kreditkarte|[Cc]redit card/);

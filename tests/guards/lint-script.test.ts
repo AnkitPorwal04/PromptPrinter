@@ -1,10 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-// #138: `next lint` ist veraltet und fällt mit Next 16 weg, ein Gate-Schritt, der dann verschwindet, bricht
-// die CI. `npm run lint` ruft deshalb die ESLint-CLI auf, und mit `--max-warnings 0`, damit eine neue Warnung
-// das Gate stoppt statt unter alten zu verschwinden. Beides bricht still: jemand stellt den Aufruf zurück, oder
-// nimmt die Grenze heraus, und niemand sieht es, bis die nächste Warnung durchrutscht.
+// #138: `next lint` is deprecated and goes away with Next 16, a gate step that then disappears breaks the CI. So `npm run lint`
+// calls the ESLint CLI, and with `--max-warnings 0`, so a new warning stops the gate instead of vanishing among old ones. Both
+// break silently: someone reverts the call, or removes the limit, and nobody sees it until the next warning slips through.
 
 const scripts = (JSON.parse(readFileSync("package.json", "utf8")) as { scripts: Record<string, string> }).scripts;
 const config = readFileSync("eslint.config.mjs", "utf8");

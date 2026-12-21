@@ -2,26 +2,25 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// #139: Kommentare verwiesen auf Dateien, die es nicht mehr gibt (`lib/llm.ts` liegt seit dem 06.10.2026 in
-// `src/server/llm/`, `src/lib/` gibt es nicht). Ein Verweis auf eine fehlende Datei schickt Leser und KI-Sitzungen
-// in die falsche Richtung, und er veraltet still, sobald jemand eine Datei verschiebt.
-//
-// Geprüft werden Pfade in Kommentarzeilen unter `src/` und in den Konfigurations- und Betriebsdateien
-// (CHECKED_ROOT, CHECKED_DIRS; #218): ein Pfad mit mindestens einem Schrägstrich und einer Endung wie .ts, .tsx,
-// .mjs, .sql, .md, .json oder .yml. Er gilt als vorhanden, wenn irgendeine Datei im Repository (src, tests, e2e,
-// scripts, docs, supabase, .github, cli, skill) so heißt oder auf ihn endet: `lib/plans.ts` trifft `src/shared/lib/plans.ts`,
-// `server/consent.ts` trifft `src/server/consent.ts`. Gemeint ist der Weg "Pfad relativ zu `src/`" aus CLAUDE.md.
-// Ein Dateiname ohne Verzeichnis (.ts, .tsx, .mjs) in den Konfigurations- und Betriebsdateien gilt als vorhanden, wenn
-// irgendeine Datei so heißt; unter `src/` bleibt er ungeprüft (dort stehen viele Kurznamen wie `llm.ts` für ein Modul).
+// #139: comments referred to files that don't exist (`lib/llm.ts` lies in `src/server/llm/`, `src/lib/` doesn't exist). A
+// reference to a missing file sends readers and AI sessions in the wrong direction, and it goes stale silently as soon as someone
+// moves a file.
+// Checked are paths in comment lines under `src/` and in the configuration and operations files (CHECKED_ROOT, CHECKED_DIRS; #218):
+// a path with at least one slash and an extension like .ts, .tsx, .mjs, .sql, .md, .json or .yml. It counts as present if any file
+// in the repository (src, tests, e2e, scripts, docs, supabase, .github, cli, skill) has that name or ends in it: `lib/plans.ts`
+// matches `src/shared/lib/plans.ts`, `server/consent.ts` matches `src/server/consent.ts`. What is meant is the way "path relative
+// to `src/`" from CLAUDE.md.
+// A file name without a directory (.ts, .tsx, .mjs) in the configuration and operations files counts as present if any file has
+// that name; under `src/` it stays unchecked (there many short names stand like `llm.ts` for a module).
 
 const ROOT = process.cwd();
 const SCANNED = ["src", "tests", "e2e", "scripts", "docs", "supabase", ".github", "cli", "skill"];
 
-// Dateien im Wurzelverzeichnis und Verzeichnisse außerhalb von `src/`, deren Kommentare mitgeprüft werden.
+// Files in the root directory and directories outside `src/` whose comments are checked too.
 const CHECKED_ROOT = /^[\w-]+(?:\.[\w-]+)*\.config\.(?:ts|mjs)$|^Dockerfile$|^docker-compose[\w.-]*\.yml$/;
 const CHECKED_DIRS = ["scripts/", ".github/", "e2e/"];
 
-// Beispiele, die bewusst keine Dateien des Repos sind (ein Monorepo-Pfad als Beispiel, Testdaten).
+// Examples that deliberately are no files of the repo (a monorepo path as an example, test data).
 const ILLUSTRATIVE = new Set(["apps/web/package.json", "src/a.ts"]);
 
 function walk(dir: string): string[] {
@@ -49,13 +48,13 @@ const known = new Set(everything);
 const exists = (token: string) => known.has(token) || files.some((file) => file.endsWith(`/${token}`));
 const basenames = new Set(everything.map((file) => file.slice(file.lastIndexOf("/") + 1)));
 
-// `(?<![\w@/.(-])` hält Teile von URLs und Paketnamen (`@scope/pkg`) heraus, die Zeichenklasse erlaubt
-// Routengruppen wie `(app)` und dynamische Segmente wie `[id]` im Pfad.
+// `(?<![\w@/.(-])` keeps parts of URLs and package names (`@scope/pkg`) out, the character class allows route groups like `(app)`
+// and dynamic segments like `[id]` in the path.
 const TOKEN = /(?<![\w@/.-])((?:[\w.[\]()-]+\/)+[\w.[\]-]+\.(?:tsx?|mjs|sql|md|json|ya?ml))(?![\w/])/g;
-// Ein Dateiname ohne Verzeichnis, nur mit Code-Endungen: `.json` und `.md` nennen im Fließtext oft Werkzeugdateien.
+// A file name without a directory, only with code extensions: `.json` and `.md` often name tool files in running text.
 const BARE = /(?<![\w@/.-])([\w-]+\.(?:tsx?|mjs))(?![\w/.-])/g;
 const COMMENT_LINE = /^\s*(\/\/|\/\*|\*|\{\/\*)/;
-// YAML und Dockerfile kommentieren mit `#`, die Shebang-Zeile ist kein Kommentar.
+// YAML and Dockerfile comment with `#`, the shebang line is no comment.
 const HASH_COMMENT_LINE = /^\s*#(?!!)/;
 
 function checkedFiles(): string[] {
@@ -78,10 +77,10 @@ function stale(): string[] {
         }
         for (const match of line.matchAll(TOKEN)) {
           let token = match[1];
-          // Eine Klammer vorn gehört zum Satz ("(server/consent.ts)"), nicht zu einer Routengruppe.
+          // A parenthesis in front belongs to the sentence ("(server/consent.ts)"), not to a route group.
           const first = token.split("/")[0];
           if (first.startsWith("(") && !first.includes(")")) token = token.slice(1);
-          // Relative Angaben wie "../(workspace)/layout.tsx" zählen ab dem ersten Verzeichnisnamen.
+          // Relative references like "../(workspace)/layout.tsx" count from the first directory name.
           token = token.replace(/^(\.\.?\/)+/, "");
           if (ILLUSTRATIVE.has(token) || exists(token)) continue;
           out.push(`${file}:${index + 1}: ${token}`);

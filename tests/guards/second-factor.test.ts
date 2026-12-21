@@ -4,9 +4,9 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { parse, walk } from "./parse-source";
 
-// Die Aktionen, die bei eingerichtetem Faktor AAL2 verlangen, stehen in drei Dateien. Fällt die Prüfung aus einer heraus, sieht
-// alles normal aus, solange man nicht gerade auf AAL1 arbeitet. Die Tests der Routen prüfen das Verhalten, dieser Guard hält
-// fest, dass die Prüfung vor der Arbeit steht und die Tabelle der Codes dem Server gehört.
+// The actions that require AAL2 when a factor is set up stand in three files. If the check falls out of one, everything looks
+// normal as long as one isn't working on AAL1. The routes' tests check the behaviour, this guard pins that the check stands before
+// the work and that the table of codes belongs to the server.
 
 const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
 
@@ -37,22 +37,22 @@ describe("AAL2 vor den heiklen Aktionen", () => {
     const deleteUser = source.indexOf("admin.auth.admin.deleteUser(");
     const removeObjects = source.indexOf("await removeAccountObjects(");
     expect(check).toBeGreaterThan(-1);
-    // Jeder Schritt steht genau einmal da, sonst sagt seine Stelle nichts.
+    // Every step stands exactly once, otherwise its place says nothing.
     expect(source.split("admin.auth.admin.deleteUser(")).toHaveLength(2);
     expect(source.split("await removeAccountObjects(")).toHaveLength(2);
-    // Der erste unumkehrbare Schritt ist das Löschen des Kontos; die Dateien gehen erst, wenn es gelungen ist (#380).
+    // The first irreversible step is deleting the account; the files go only once it has succeeded (#380).
     expect(deleteUser).toBeGreaterThan(check);
     expect(removeObjects).toBeGreaterThan(deleteUser);
   });
 });
 
-// Die Schlüssel-Route prüft an einer Stelle, requireKeyOwner. Das trägt nur, wenn jede ihrer Methoden dort anfängt,
-// die Absage sofort zurückgibt und vorher weder den Rumpf liest noch Datenbank oder Admin-Client anfasst. Gelesen wird
-// mit dem Parser: die Stellung der Aufrufe im Text der Datei sagt bei einer Hilfsfunktion nichts.
+// The key route checks in one place, requireKeyOwner. That holds only if each of its methods starts there, returns the rejection
+// at once and before it neither reads the body nor touches database or admin client. Read with the parser: the position of the
+// calls in the file's text says nothing for a helper function.
 const KEY_ROUTE = "src/app/api/settings/api-key/route.ts";
 const HTTP_METHODS = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]);
 
-/** Mehr ruft eine Methode vor der Prüfung nicht auf: Sprache, Anbieter aus der Adresse und dessen Absage. */
+/** A method calls no more than this before the check: language, provider from the address and its rejection. */
 const CALLS_BEFORE_OWNER = new Set(["requestT", "URL", "new URL(req.url).searchParams.get", "PROVIDERS.includes", "problem"]);
 
 type Handler = { name: string; body: ts.Block | null };
@@ -60,7 +60,7 @@ type Handler = { name: string; body: ts.Block | null };
 const isExported = (node: ts.Node) =>
   ts.canHaveModifiers(node) && Boolean(ts.getModifiers(node)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword));
 
-/** Jede exportierte HTTP-Methode. `body` ist null, wo kein Rumpf zu lesen ist (Wrapper, Re-Export). */
+/** Every exported HTTP method. `body` is null where there is no body to read (wrapper, re-export). */
 function handlers(source: ts.SourceFile): Handler[] {
   const found: Handler[] = [];
   for (const statement of source.statements) {
@@ -90,7 +90,7 @@ function handlers(source: ts.SourceFile): Handler[] {
 const isCallOf = (node: ts.Node, name: string): node is ts.CallExpression =>
   ts.isCallExpression(node) && node.expression.getText() === name;
 
-/** Der Name aus `const name = await requireKeyOwner(…)`, sonst null. */
+/** The name from `const name = await requireKeyOwner(…)`, otherwise null. */
 function ownerBinding(statement: ts.Statement): string | null {
   if (!ts.isVariableStatement(statement) || statement.declarationList.declarations.length !== 1) return null;
   const [{ name, initializer }] = statement.declarationList.declarations;
@@ -98,7 +98,7 @@ function ownerBinding(statement: ts.Statement): string | null {
   return isCallOf(initializer.expression, "requireKeyOwner") && ts.isIdentifier(name) ? name.text : null;
 }
 
-/** Die Anweisung, die nur zurückgibt, auch in geschweiften Klammern. */
+/** The statement that only returns, also in curly braces. */
 function onlyReturn(statement: ts.Statement): ts.ReturnStatement | null {
   const inner = ts.isBlock(statement) && statement.statements.length === 1 ? statement.statements[0] : statement;
   return ts.isReturnStatement(inner) ? inner : null;
@@ -111,7 +111,7 @@ const returnsRefusal = (statement: ts.Statement | undefined, owner: string) =>
   statement.expression.getText() === `${owner} instanceof Response` &&
   onlyReturn(statement.thenStatement)?.expression?.getText() === owner;
 
-/** Was eine Anweisung vor der Prüfung nicht darf: warten, anderes aufrufen, mehr von der Anfrage lesen als die Adresse. */
+/** What a statement may not do before the check: wait, call anything else, read more of the request than the address. */
 function forbiddenBeforeOwner(statement: ts.Statement): string[] {
   const found: string[] = [];
   walk(statement, (node) => {
@@ -129,7 +129,7 @@ function forbiddenBeforeOwner(statement: ts.Statement): string[] {
   return found;
 }
 
-/** Je Methode, die nicht mit der Prüfung beginnt, der Grund. */
+/** Per method that doesn't begin with the check, the reason. */
 function ownerCheckFaults(text?: string): string[] {
   return handlers(parse(KEY_ROUTE, text)).flatMap(({ name, body }) => {
     if (!body) return [`${name}: kein Funktionsrumpf zum Prüfen`];
@@ -144,7 +144,7 @@ function ownerCheckFaults(text?: string): string[] {
   });
 }
 
-/** Ob die Anweisung mit `problem(status, …)` zurückgibt, bei `code` auch mit diesem Feld. */
+/** Whether the statement returns with `problem(status, …)`, with `code` also with this field. */
 function refusesWith(statement: ts.Statement, status: string, code?: string): boolean {
   let found = false;
   const returned = onlyReturn(statement);
@@ -157,7 +157,7 @@ function refusesWith(statement: ts.Statement, status: string, code?: string): bo
   return found;
 }
 
-/** Was requireKeyOwner schuldig bleibt: erst die Sitzung (401), dann genau eine AAL2-Prüfung mit 403. */
+/** What requireKeyOwner owes: first the session (401), then exactly one AAL2 check with 403. */
 function aal2Faults(text?: string): string[] {
   const source = parse(KEY_ROUTE, text);
   const helper = source.statements
@@ -186,7 +186,7 @@ function aal2Faults(text?: string): string[] {
   if (session < 0) faults.push("keine Absage 401 ohne Sitzung");
   if (factor < 0) faults.push("keine Absage 403 aal2_required auf await lacksSecondFactor()");
   else if (factor < session) faults.push("der zweite Faktor wird vor der Sitzung geprüft");
-  // Vor der AAL2-Prüfung verlässt nur die Absage ohne Sitzung die Funktion.
+  // Before the AAL2 check only the rejection without a session leaves the function.
   statements.slice(0, Math.max(factor, 0)).forEach((statement, index) => {
     if (index === session) return;
     walk(statement, (node) => {

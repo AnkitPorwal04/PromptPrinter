@@ -3,8 +3,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { evaluateCssChunks } from "../../scripts/check-css-chunks.mjs";
 
-// Ein zweites Stylesheet blockiert das erste Bild (scripts/check-css-chunks.mjs). Die Prüfung läuft in der CI
-// nach dem Build; hier wird festgehalten, dass sie anschlägt und dass sie dort auch aufgerufen wird.
+// A second stylesheet blocks the first frame (scripts/check-css-chunks.mjs). The check runs in the CI after the build; here it is
+// pinned that it trips and that it is called there.
 
 describe("Ein Stylesheet je Build", () => {
   it("lässt genau eine Datei durch", () => {

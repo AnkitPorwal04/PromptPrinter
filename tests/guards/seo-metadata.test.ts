@@ -5,22 +5,14 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import sitemap from "@/app/sitemap";
 import { socialCardFor } from "@/features/marketing/lib/social-card";
 
-// Hält fest, was jede öffentliche Seite für Suchmaschinen mitbringen muss.
-//
-// ─── Warum ein Guard ───────────────────────────────────────────────────────
-// Next merged `alternates`, `openGraph` und `twitter` nicht pro Feld: was eine
-// Seite nicht selbst setzt, erbt sie als Ganzes aus dem Root-Layout. Eine
-// Seite ohne eigenes Canonical behauptet damit still, die Startseite zu sein.
-// Genau das ist zweimal passiert, ohne dass etwas kaputt aussah: zuerst auf
-// jeder Unterseite (behoben am 28.09.2026), dann blieben /login, /signup und
-// die Passwort-Seiten übrig (gefunden am 01.10.2026 per curl gegen die
-// Live-Seite). Mit `openGraph` war es dasselbe: jede geteilte Unterseite trug
-// Titel und `og:url` der Startseite.
-//
-// Der Fehler ist im Browser unsichtbar, deshalb steht die Regel hier. Die
-// Marketing-Seiten werden dafür wirklich importiert und ihr `metadata`-Export
-// gelesen, nicht nur der Quelltext durchsucht: ein Titel aus docs-nav.ts oder
-// eine Beschreibung mit eingesetztem Preis steht in keinem Regex.
+// Pins what every public page must bring for search engines.
+// ─── Why a guard ───────────────────────────────────────────────────────────
+// Next doesn't merge `alternates`, `openGraph` and `twitter` per field: what a page doesn't set itself it inherits as a whole from
+// the root layout. A page without its own canonical thus silently claims to be the start page. That happened twice without
+// anything looking broken: first on every subpage, then /login, /signup and the password pages remained (found with curl against
+// the live site). With `openGraph` it was the same: every shared subpage carried the title and `og:url` of the start page.
+// The error is invisible in the browser, so the rule stands here. The marketing pages are really imported and their `metadata`
+// export read, not just the source text searched: a title from docs-nav.ts or a description with an inserted price stands in no regex.
 
 const APP_DIR = join(process.cwd(), "src", "app");
 const MARKETING_DIR = join(APP_DIR, "(marketing)");
@@ -34,7 +26,7 @@ function pagesIn(dir: string): string[] {
   });
 }
 
-/** `src/app/(marketing)/(legal)/terms/page.tsx` wird zu `/terms`. */
+/** `src/app/(marketing)/(legal)/terms/page.tsx` becomes `/terms`. */
 function routeOf(file: string): string {
   const segments = relative(APP_DIR, file)
     .replace(/\\/g, "/")
@@ -55,8 +47,8 @@ type PageModule = {
 };
 
 const pages: PublicPage[] = [];
-// Dynamische Seiten mit noindex (ein per Link geteilter Prompt) stehen bewusst nicht in der Suche und brauchen weder Canonical
-// noch Vorschau. Sie sind hier namentlich festgehalten, damit nicht still eine echte Seite herausfällt.
+// Dynamic pages with noindex (a prompt shared by link) deliberately stand outside the search and need neither canonical nor
+// preview. They are recorded here by name so a real page doesn't silently drop out.
 const noindexRoutes: string[] = [];
 
 beforeAll(async () => {
@@ -71,8 +63,7 @@ beforeAll(async () => {
       continue;
     }
 
-    // Eine dynamische Route (/compare/[slug]) steht für so viele Seiten,
-    // wie generateStaticParams nennt. Jede davon wird einzeln geprüft.
+    // A dynamic route (/compare/[slug]) stands for as many pages as generateStaticParams names. Each of them is checked individually.
     if (mod.generateStaticParams && mod.generateMetadata) {
       for (const params of await mod.generateStaticParams()) {
         pages.push({
@@ -91,12 +82,12 @@ afterAll(() => {
   vi.unstubAllEnvs();
 });
 
-/** Alle Seiten ausser der Startseite: für sie stimmt das geerbte "/". */
+/** All pages except the start page: for them the inherited "/" is right. */
 function subpages(): PublicPage[] {
   return pages.filter((page) => page.route !== "/");
 }
 
-/** Der Titel als Text, egal ob als String oder als `{ absolute }` gesetzt. */
+/** The title as text, whether set as a string or as `{ absolute }`. */
 function titleOf(metadata: Metadata | undefined): string {
   const title = metadata?.title;
   if (typeof title === "string") return title;
@@ -143,20 +134,19 @@ describe("SEO-Metadaten der öffentlichen Seiten", () => {
     ).toEqual([]);
   });
 
-  // #250: ein Wort als Titel passt nur auf Suchen nach dem Seitennamen. /skill ist die einzige Seite für
-  // Leute, die nach dem Claude-Code-Skill suchen, und muss das in Titel und Beschreibung sagen.
+  // #250: a single word as a title fits only searches for the page name. /skill is the only page for people searching for the Claude Code skill and must say so in title and description.
   it("nennt auf /skill Claude Code in Titel und Beschreibung", () => {
     const skill = pages.find((page) => page.route === "/skill");
     expect(titleOf(skill?.metadata)).toContain("Claude Code");
     expect(skill?.metadata?.description).toContain("Claude Code");
   });
 
-  // #253: Hilfe-Artikel, Vergleiche, Aufgabenseiten und Kapitel der Prompting-Anleitung werden als Antwort auf eine Frage
-  // geteilt. Die Vorschau muss ihr Thema zeigen und sie als Artikel ausweisen, mit denselben Daten wie die Autorenzeile.
+  // #253: help articles, comparisons, task pages and chapters of the prompting guide are shared as an answer to a question. The
+  // preview must show their topic and mark them as an article, with the same data as the author line.
   describe("Hilfe-Artikel, Vergleiche, Aufgabenseiten und Anleitung", () => {
     const articles = () =>
       pages.filter((page) => /^\/(docs|compare|tasks|prompt-engineering)\/[^/]+$/.test(page.route));
-    // Die Karten der Anleitung heissen kürzer als ihr Pfad.
+    // The guide's cards are named shorter than their path.
     const cardKind = (segment: string) => (segment === "prompt-engineering" ? "guide" : segment);
 
     it("findet alle Sorten", () => {
@@ -203,8 +193,7 @@ describe("SEO-Metadaten der öffentlichen Seiten", () => {
     expect(duplicates(titles)).toEqual([]);
   });
 
-  // Ab rund 60 Zeichen schneidet Google den Titel in der Trefferliste ab.
-  // Kurze Titel bekommen " · PromptPrinter" angehängt, das zählt mit.
+  // From about 60 characters Google cuts the title off in the result list. Short titles get " · PromptPrinter" appended, which counts too.
   it("hält jeden Titel so kurz, dass er in der Suche ganz zu lesen ist", () => {
     const tooLong = subpages()
       .map((page) => {
@@ -228,10 +217,8 @@ describe("SEO-Metadaten der öffentlichen Seiten", () => {
     expect(duplicates(descriptions)).toEqual([]);
   });
 
-  // Eine neue Seite ohne Sitemap-Eintrag findet Google nur über Links, ein
-  // Eintrag ohne Seite ist ein Crawl-Fehler. Beides fällt sonst niemandem auf.
-  // Ausgenommen sind Seiten, die sich selbst auf `noindex` stellen: ein Sitemap-Eintrag
-  // für eine Seite, die nicht in den Index soll, widerspräche sich selbst.
+  // A new page without a sitemap entry is found by Google only through links, an entry without a page is a crawl error. Nobody
+  // notices either otherwise. Excepted are pages that set themselves to `noindex`: a sitemap entry for a page that shouldn't be in the index would contradict itself.
   it("führt genau die öffentlichen Seiten in der Sitemap", () => {
     const listed = sitemap()
       .map((entry) => entry.url.replace(ORIGIN, "") || "/")

@@ -2,9 +2,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// Tailwind 4 (Umstellung 2026-10-20, docs/UPGRADES-2026-10.md): Dinge, die beim Umbau still verloren gingen oder
-// hätten verloren gehen können, und die kein anderer Test sieht, weil sie nur im ausgelieferten CSS auffallen.
-// Vorher-nachher gemessen wurden die berechneten Stile von 19 öffentlichen Seiten (hell, dunkel, Desktop, Handy).
+// Tailwind 4 (docs/UPGRADES-2026-10.md): things that were silently lost in the migration or could have been, and that no other
+// test sees because they stand out only in the shipped CSS. The computed styles of 19 public pages (light, dark, desktop, phone) were measured before and after.
 
 const ROOT = join(__dirname, "..", "..");
 const css = readFileSync(join(ROOT, "src", "app", "globals.css"), "utf8").replace(/\r\n/g, "\n");
@@ -21,15 +20,14 @@ describe("Tailwind 4", () => {
     expect(css).toMatch(/@custom-variant dark/);
   });
 
-  // Lightning CSS (der Übersetzer in Tailwind 4) ergänzt das -webkit-Präfix selbst. Steht es handgeschrieben NEBEN der
-  // Zeile ohne Präfix, gab er nur die präfixierte aus: in Chrome und Firefox verschwand der Weichzeichner von
-  // .glass-strong (das Hero-Fenster der Startseite), ohne Fehler, nur im gebauten CSS zu sehen.
+  // Lightning CSS (the translator in Tailwind 4) adds the -webkit prefix itself. If it stands handwritten NEXT TO the line without
+  // prefix, it emitted only the prefixed one: in Chrome and Firefox the blur of .glass-strong (the start page's hero window) vanished, without error, visible only in the built CSS.
   it("schreibt backdrop-filter ohne handgeschriebenes -webkit-Paar", () => {
     expect(css).not.toMatch(/-webkit-backdrop-filter/);
     expect(css).toMatch(/\.glass-strong\s*\{[^}]*\bbackdrop-filter:/);
   });
 
-  // Tailwind 3 setzte Knöpfe auf cursor: pointer, Tailwind 4 auf default.
+  // Tailwind 3 set buttons to cursor: pointer, Tailwind 4 to default.
   it("stellt den Zeiger auf Knöpfen wieder her", () => {
     expect(css).toMatch(/button,\s*\[role="button"\]\s*\{\s*cursor:\s*pointer;/);
     expect(css).toMatch(/:disabled\s*\{\s*cursor:\s*default;/);

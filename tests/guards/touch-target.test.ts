@@ -2,11 +2,10 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// Handy-Audit 2026-10-17: Menü-, Anhang-, Mikrofon-, Senden-Knopf (36 px), "Prompt kopieren" (20 px hoch),
-// "Neu erzeugen" (27 px hoch) und viele Symbolknöpfe lagen unter 44 px. `touch-hit` / `touch-hit-y`
-// (globals.css) erweitern auf Touch die Trefferfläche per ::after, ohne das Bild zu ändern. Zwei Dinge
-// brechen das still: die Regel verschwindet oder rutscht in eine @layer, oder der Knopf ist nicht
-// positioniert (das ::after sässe dann am falschen Vorfahren).
+// Menu, attachment, microphone and send button (36 px), "Copy prompt" (20 px high), "Regenerate" (27 px high) and many icon
+// buttons lay below 44 px. `touch-hit` / `touch-hit-y` (globals.css) extend the hit area on touch through ::after without
+// changing the look. Two things break that silently: the rule disappears or slips into a @layer, or the button isn't positioned
+// (the ::after would then sit on the wrong ancestor).
 
 const css = readFileSync("src/app/globals.css", "utf8").replace(/\r\n/g, "\n");
 
@@ -58,10 +57,9 @@ describe("Trefferfläche von 44 px auf Touch", () => {
   });
 });
 
-// #152: sechs kleine Bedienelemente (14 x 14 bis 256 x 18 px) trugen die Klasse nicht, darunter das Auge
-// "Key anzeigen" im Key-Feld, das kleinste Ziel im wichtigsten Schritt der Einrichtung. Der Test oben
-// prueft nur, dass ein Knopf MIT Klasse positioniert ist, nicht, dass ein kleiner Knopf sie ueberhaupt
-// bekommt. Jede Zeile hier nennt die Datei und ein Stück der className des Elements.
+// #152: six small controls (14 x 14 to 256 x 18 px) didn't carry the class, among them the eye "Show key" in the key field, the
+// smallest target in the most important step of setup. The test above checks only that a button WITH the class is positioned, not
+// that a small button gets it at all. Each line here names the file and a piece of the element's className.
 describe("Kleine Bedienelemente tragen touch-hit (#152)", () => {
   const SMALL_TARGETS: [file: string, label: string, classFragment: string][] = [
     ["src/shared/ui/api-key-field.tsx", "Key anzeigen im Key-Feld", "text-tertiary transition-colors hover:text-foreground/70"],

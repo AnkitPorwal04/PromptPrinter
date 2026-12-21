@@ -4,19 +4,13 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { parse } from "./parse-source";
 
-// Hält die Server/Client-Grenze aus RESTRUCTURE-2026-08-02.md §3.1 fest.
-//
-// Der Ordnername src/server/ ist eine Absichtserklärung, `import "server-only"` ist die Durchsetzung: erst der Marker
-// macht einen Fehlgriff zum Build-Fehler, und zwar transitiv über die ganze Import-Kette. Eine neue Datei, die im
-// Ordner liegt, aber den Marker vergisst, sieht im Review korrekt aus und ist trotzdem ungeschützt; genau dafür ist
-// dieser Test da.
-//
-// Gezählt wird nur die Anweisung selbst, gelesen mit dem Parser (parse-source.ts): `import "server-only";` ohne Namen.
-// Ein auskommentierter Import oder einer in einer Zeichenkette schützt nichts, und einen Import mit Namen, den niemand
-// benutzt, nimmt der Compiler heraus.
-//
-// Bewusst NICHT geprüft: dass Code, den der Browser erreicht, den Marker meidet. Das erledigt der Build selbst, laut
-// und sofort.
+// Pins the server/client boundary from RESTRUCTURE-2026-08-02.md §3.1.
+// The folder name src/server/ is a declaration of intent, `import "server-only"` is the enforcement: only the marker turns a
+// mistake into a build error, transitively across the whole import chain. A new file that lies in the folder but forgets the
+// marker looks correct in review and is unprotected anyway; exactly for that this test exists.
+// Counted is only the statement itself, read with the parser (parse-source.ts): `import "server-only";` without a name. A
+// commented-out import or one in a string protects nothing, and an import with a name that nobody uses is removed by the compiler.
+// Deliberately NOT checked: that code the browser reaches avoids the marker. The build itself does that, loudly and at once.
 const ROOT = process.cwd();
 const SERVER_ROOT = join(ROOT, "src/server");
 
@@ -28,7 +22,7 @@ function tsFilesIn(dir: string): string[] {
   });
 }
 
-/** Steht `import "server-only";` als Anweisung in der Datei (Pfad relativ zum Repo)? */
+/** Does `import "server-only";` stand as a statement in the file (path relative to the repo)? */
 function hasMarker(file: string, text?: string): boolean {
   return parse(file, text).statements.some(
     (statement) =>

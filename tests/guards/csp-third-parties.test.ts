@@ -3,21 +3,14 @@ import { dirname, join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { thirdPartiesFor, type ThirdParties } from "@/server/security/csp";
 
-// Bindet die Pfadlisten in src/server/security/csp.ts (thirdPartiesFor) an den
-// Quelltext, den sie beschreiben.
-//
-// ─── Warum es diesen Guard gibt ────────────────────────────────────────────
-// Die CSP gibt Cloudflare Turnstile nur den Routen frei, die es einbinden.
-// Das ist eine handgepflegte Liste, und sie scheitert auf die leiseste Art:
-// bindet jemand das Captcha auf einer weiteren Seite ein und vergisst die
-// Liste, lädt das Skript dort nicht, und der Browser meldet es nur in der
-// Konsole. Das Formular wäre tot, ohne dass ein Test oder der Build es merkt. Dieser Guard folgt deshalb den Importen von
-// jeder page.tsx aus und prüft, dass die Liste genau die Seiten nennt, die das
-// Modul tatsächlich erreichen.
-//
-// Beide Richtungen: eine Seite, die ein Modul erreicht und in der Liste fehlt
-// (kaputt), und ein Pfad in der Liste, den keine Seite mehr erreicht (toter
-// Eintrag, der einen Drittanbieter ohne Grund freigibt).
+// Ties the path lists in src/server/security/csp.ts (thirdPartiesFor) to the source text they describe.
+// ─── Why this guard exists ──────────────────────────────────────────────────
+// The CSP allows Cloudflare Turnstile only to the routes that embed it. That is a hand-maintained list, and it fails in the quietest
+// way: if someone embeds the captcha on another page and forgets the list, the script doesn't load there, and the browser reports it
+// only in the console. The form would be dead without a test or the build noticing. So this guard follows the imports from every
+// page.tsx and checks that the list names exactly the pages that actually reach the module.
+// Both directions: a page that reaches a module and is missing from the list (broken), and a path in the list that no page reaches
+// any more (dead entry that allows a third party for no reason).
 
 const SRC = join(process.cwd(), "src");
 
@@ -35,7 +28,7 @@ function resolveImport(from: string, specifier: string): string | null {
   let base: string;
   if (specifier.startsWith("@/")) base = join(SRC, specifier.slice(2));
   else if (specifier.startsWith(".")) base = resolve(dirname(from), specifier);
-  else return null; // Paket, kein eigener Code
+  else return null; // package, no code of our own
   for (const candidate of [
     base,
     `${base}.ts`,
@@ -117,8 +110,7 @@ describe.each(CASES)("CSP-Freigabe: $label", ({ party, modules }) => {
   });
 
   it("gibt keine Seite frei, die es nicht mehr einbindet", () => {
-    // Die Pfade, für die thirdPartiesFor() freigibt, bestimmt allein die Liste
-    // in csp.ts: gefragt wird mit den Routen aller Seiten der App.
+    // The paths for which thirdPartiesFor() allows are determined by the list in csp.ts alone: the question is asked with the routes of all pages of the app.
     const allRoutes = FILES.filter((f) => f.startsWith(join(SRC, "app")) && f.endsWith("page.tsx")).map(routeOf);
     const granted = allRoutes.filter((route) => thirdPartiesFor(route)[party]);
     const stale = granted.filter((route) => !pages.includes(route));

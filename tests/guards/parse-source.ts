@@ -2,13 +2,13 @@ import { readFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import ts from "typescript";
 
-// Der gemeinsame Teil der Schranken, die Quelltext lesen: der Parser von TypeScript statt regulärer Ausdrücke. Er sieht
-// jede Schreibweise eines Imports (statisch, Re-Export, `import()`, `require`, `typeof import(…)` und die Modul-Aufrufe
-// von Vitest), löst relative Pfade auf und zählt nichts, was in einem Kommentar oder einer Zeichenkette steht.
+// The common part of the barriers that read source text: TypeScript's parser instead of regular expressions. It sees every
+// spelling of an import (static, re-export, `import()`, `require`, `typeof import(…)` and Vitest's module calls), resolves
+// relative paths and counts nothing that stands in a comment or a string.
 
 const ROOT = process.cwd();
 
-/** Liest eine Datei (Pfad relativ zum Repo, mit "/") oder nimmt den übergebenen Text, und parst sie. */
+/** Reads a file (path relative to the repo, with "/") or takes the passed text, and parses it. */
 export function parse(file: string, text = readFileSync(join(ROOT, file), "utf8")): ts.SourceFile {
   const kind = file.endsWith(".tsx")
     ? ts.ScriptKind.TSX
@@ -20,7 +20,7 @@ export function parse(file: string, text = readFileSync(join(ROOT, file), "utf8"
   return ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, kind);
 }
 
-/** Jeder Knoten des Baums, in Reihenfolge des Quelltexts. */
+/** Every node of the tree, in source order. */
 export function walk(node: ts.Node, visit: (node: ts.Node) => void): void {
   visit(node);
   ts.forEachChild(node, (child) => walk(child, visit));
@@ -31,24 +31,24 @@ export function lineOf(node: ts.Node): number {
   return source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
 }
 
-/** Die Namen, die eine Deklaration bindet, auch aus `{ a, b: [c] }`. */
+/** The names a declaration binds, also from `{ a, b: [c] }`. */
 export function bindingNames(name: ts.BindingName): string[] {
   if (ts.isIdentifier(name)) return [name.text];
   return name.elements.flatMap((element) => (ts.isBindingElement(element) ? bindingNames(element.name) : []));
 }
 
 export type ModuleReference = {
-  /** Der Pfad, wie er dasteht; `null`, wenn er berechnet wird (`import(name)`, ein Template mit Platzhalter). */
+  /** The path as it stands; `null` if it is computed (`import(name)`, a template with a placeholder). */
   specifier: string | null;
   kind: "import" | "export" | "import()" | "require" | "type" | "vi";
-  /** Fällt beim Übersetzen weg: `import type`, `export type`, `typeof import(…)`. */
+  /** Dropped when compiling: `import type`, `export type`, `typeof import(…)`. */
   typeOnly: boolean;
-  /** Was der Import als Wert holt: der Name in der Quelle (`a` bei `{ a as b }`), "default" oder "*". */
+  /** What the import fetches as a value: the name in the source (`a` for `{ a as b }`), "default" or "*". */
   values: string[];
   line: number;
 };
 
-/** Die Aufrufe von Vitest, die ein Modul beim Pfad nennen. */
+/** Vitest's calls that name a module by path. */
 const VITEST_MODULE_CALLS = new Set(["mock", "doMock", "unmock", "doUnmock", "importActual", "importMock"]);
 
 const pathOf = (node: ts.Node | undefined) => (node && ts.isStringLiteralLike(node) ? node.text : null);
@@ -71,7 +71,7 @@ function exportValues(node: ts.ExportDeclaration): string[] {
   return clause.elements.filter((e) => !e.isTypeOnly).map(nameOf);
 }
 
-/** Alle Stellen einer Datei, die ein Modul beim Pfad nennen. */
+/** All places of a file that name a module by path. */
 export function moduleReferences(source: ts.SourceFile): ModuleReference[] {
   const refs: ModuleReference[] = [];
   const add = (node: ts.Node, path: ts.Node | undefined, kind: ModuleReference["kind"], typeOnly: boolean, values: string[]) =>
@@ -98,7 +98,7 @@ export function moduleReferences(source: ts.SourceFile): ModuleReference[] {
         callee.expression.text === "vi" &&
         VITEST_MODULE_CALLS.has(callee.name.text) &&
         first &&
-        // `vi.mock(import("…"))`: der innere Aufruf zählt schon als `import()`.
+        // `vi.mock(import("…"))`: the inner call already counts as `import()`.
         !isImportCall(first)
       ) {
         add(node, first, "vi", false, []);
@@ -109,8 +109,8 @@ export function moduleReferences(source: ts.SourceFile): ModuleReference[] {
 }
 
 /**
- * Wohin ein Pfad zeigt: relativ zum Repo, mit "/", ohne Endung und ohne `/index`. Die Aliase sind die aus
- * tsconfig.json (`@/` und `@tests/`); `null` heißt ein Paket.
+ * Where a path points: relative to the repo, with "/", without extension and without `/index`. The aliases are those from
+ * tsconfig.json (`@/` and `@tests/`); `null` means a package.
  */
 export function resolveModule(fromFile: string, specifier: string): string | null {
   let target: string;

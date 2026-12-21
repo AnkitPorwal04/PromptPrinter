@@ -2,18 +2,12 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// Hält fest, dass die Überschrift einer öffentlichen Seite ohne JavaScript
-// sichtbar ist.
-//
-// ─── Warum ein Guard ───────────────────────────────────────────────────────
-// framer-motion liefert für `initial={{ opacity: 0 }}` (direkt oder über
-// `FadeIn`) ein `style="opacity:0"` im HTML aus. Die h1 jeder öffentlichen
-// Seite stand so bis 2026-10-01 unsichtbar im ersten Bild und erschien erst
-// nach dem Hydrieren. Lighthouse mass dafür mobil LCP 3,0 bis 3,4 s bei
-// FCP 1,0 s, davon rund 1,7 s reine "element render delay".
-//
-// Der Fehler sieht auf einem schnellen Rechner aus wie eine hübsche
-// Einblendung. Niemand bemerkt, wenn er zurückkommt.
+// Pins that the heading of a public page is visible without JavaScript.
+// ─── Why a guard ───────────────────────────────────────────────────────────
+// framer-motion delivers a `style="opacity:0"` in the HTML for `initial={{ opacity: 0 }}` (directly or through `FadeIn`). The h1
+// of every public page thus stood invisible in the first frame and appeared only after hydration. Lighthouse measured LCP 3.0 to
+// 3.4 s on mobile at FCP 1.0 s for that, about 1.7 s of it pure "element render delay".
+// The error looks like a pretty fade-in on a fast machine. Nobody notices if it comes back.
 
 const ROOTS = [
   join(process.cwd(), "src", "app", "(marketing)"),
@@ -39,7 +33,7 @@ describe("Sichtbare Überschriften", () => {
   });
 
   it("animiert keine h1 über framer-motion", () => {
-    // `m.h1` ist die Kurzform unter LazyMotion (lazy-motion.test.ts), `motion.h1` die alte.
+    // `m.h1` is the short form under LazyMotion (lazy-motion.test.ts), `motion.h1` the long one.
     const offenders = files.filter((f) => /<(?:m|motion)\.h1\b/.test(f.source)).map((f) => f.name);
     expect(
       offenders,
@@ -48,8 +42,7 @@ describe("Sichtbare Überschriften", () => {
   });
 
   it("stellt keine h1 in ein FadeIn", () => {
-    // Vom öffnenden <FadeIn …> bis zur ersten h1, ohne dass dazwischen ein
-    // </FadeIn> schliesst.
+    // From the opening <FadeIn …> to the first h1, without a </FadeIn> closing in between.
     const wrapped = /<FadeIn\b[^>]*>(?:(?!<\/FadeIn>)[\s\S])*?<h1\b/;
     const offenders = files.filter((f) => wrapped.test(f.source)).map((f) => f.name);
     expect(

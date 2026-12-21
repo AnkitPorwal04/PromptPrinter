@@ -2,27 +2,26 @@ import type { ReactElement } from "react";
 import { renderToString } from "react-dom/server";
 import { act, render } from "@testing-library/react";
 
-// Stellt nach, was eine statisch vorgerenderte Seite im Browser erlebt: Next rendert das HTML einmal beim Build, ohne
-// Query (`/login`), der Browser ruft sie mit Query auf (`/login?next=…`), und bis React hydriert, kann schon etwas in
-// den Feldern stehen (getippt, vom Browser oder Passwort-Manager eingefüllt). Gilt für die Anmeldeseiten
-// (features/auth/lib/location-search.ts, features/auth/lib/prefilled-input.ts).
+// Reproduces what a statically prerendered page experiences in the browser: Next renders the HTML once at build, without a query
+// (`/login`), the browser calls it with a query (`/login?next=…`), and until React hydrates, something can already stand in the
+// fields (typed, filled in by the browser or a password manager). Applies to the sign-in pages (features/auth/lib/location-search.ts, features/auth/lib/prefilled-input.ts).
 
 type StaticPageOptions = {
-  /** Die Adresse im Browser, mit Query. Das HTML entsteht unter demselben Pfad ohne Query. */
+  /** The address in the browser, with query. The HTML arises under the same path without query. */
   url: string;
-  /** Läuft auf dem Server-HTML, bevor React hydriert (Felder füllen, Häkchen setzen). */
+  /** Runs on the server HTML before React hydrates (fill fields, set ticks). */
   beforeHydration?: (container: HTMLElement) => void;
 };
 
-/** Das HTML, das der Server für `ui` ausliefert, gerendert ohne Query. */
+/** The HTML the server delivers for `ui`, rendered without a query. */
 export function serverHtml(ui: ReactElement, path = "/"): string {
   window.history.replaceState(null, "", path);
   return renderToString(ui);
 }
 
 /**
- * Server-HTML in den DOM, Adresse mit Query setzen, `beforeHydration` laufen lassen, dann hydrieren. `hydrationErrors`
- * sammelt, was React beim Hydrieren nicht zusammenbrachte (ein Unterschied zwischen Server und Browser).
+ * Server HTML into the DOM, set the address with query, run `beforeHydration`, then hydrate. `hydrationErrors` collects what React
+ * couldn't reconcile on hydrating (a difference between server and browser).
  */
 export async function renderStaticPage(ui: ReactElement, { url, beforeHydration }: StaticPageOptions) {
   const path = new URL(url, "http://localhost").pathname;
@@ -44,7 +43,7 @@ export async function renderStaticPage(ui: ReactElement, { url, beforeHydration 
   return { ...result, hydrationErrors };
 }
 
-/** Setzt einen Wert in ein Feld des Server-HTML, wie es Tippen oder Einfüllen vor dem Hydrieren tut. */
+/** Puts a value into a field of the server HTML, as typing or filling in does before hydration. */
 export function fillBeforeHydration(container: HTMLElement, selector: string, value: string) {
   const input = container.querySelector<HTMLInputElement>(selector);
   if (!input) throw new Error(`Kein Feld ${selector} im Server-HTML`);

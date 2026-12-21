@@ -22,7 +22,7 @@ const SOURCE_ROOT = join(process.cwd(), "src");
 const FORBIDDEN = /text-foreground\/([0-6]?\d)\b/g;
 const MIN_SAFE_ALPHA = 70;
 
-// M-15 (Audit 06.09.2026): the same trap, one token quieter. `muted-foreground`
+// M-15: the same trap, one token quieter. `muted-foreground`
 // is already the app's dimmest general-purpose text token — at full opacity
 // it's only 5.4:1 on background / 4.9:1 on the least favorable surface in
 // light mode (barely over AA's 4.5:1 floor, exactly on par with the calibrated
@@ -61,10 +61,8 @@ describe("text contrast tokens (QA finding U-1)", () => {
     ).toEqual([]);
   });
 
-  // M-15 (Audit 06.09.2026): dieser Guard prüfte nur `text-foreground/NN`, ein
-  // baugleiches Alpha-Muster auf `muted-foreground` (14 Fundstellen, u.a.
-  // sidebar.tsx) fiel durch, obwohl es dort noch schlechter aussieht — siehe
-  // FORBIDDEN_MUTED's eigener Kommentar.
+  // This guard checked only `text-foreground/NN`, a structurally identical alpha pattern on `muted-foreground` (14 hits, among them
+  // sidebar.tsx) slipped through, although it looks even worse there: see FORBIDDEN_MUTED's own comment.
   it("no component dilutes muted-foreground with an alpha modifier", () => {
     const offenders: string[] = [];
 

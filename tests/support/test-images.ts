@@ -3,25 +3,22 @@ import { join } from "node:path";
 import { crc32 } from "node:zlib";
 
 /**
- * Echte kleine Bilder für die Tests der Metadaten (src/features/chat/lib/image-metadata.ts), in
- * tests/support/images/. Erzeugt mit dem sharp, das Next mitbringt (libvips mit libexif, libpng und libwebp), also
- * nicht mit dem Code, den sie prüfen. Die Metadaten nennen ein Gerät (TestCam T-1000) und einen Aufnahmeort
- * (47° 22' 12.34" N, 8° 32' 56.78" E), als Exif und, wo angegeben, noch einmal als XMP:
- *
- *   plain.jpg, plain.png, plain.webp   16 × 12 Pixel, Farbverlauf, ohne Metadaten
- *   gps.jpg, gps.png, gps.webp         dieselben Pixel mit Exif und XMP (PNG: Exif als eXIf, XMP als zTXt)
- *   gps-rotated.jpg                    Exif mit Ort und Drehung 6 (um 90° im Uhrzeigersinn), dazu ein Farbprofil
- *   plain-progressive.jpg              40 × 30 Pixel Rauschen, progressiv (zehn Scans, maskierte 0xFF-Bytes)
- *   gps-progressive.jpg                dieselben Pixel mit Exif und XMP
- *   gps-animated.webp                  zwei Bilder als Animation, Exif mit Ort
- *
- * plain.jpg und gps.jpg (ebenso PNG und die beiden progressiven) unterscheiden sich nur in den Metadaten-Segmenten.
+ * Real small images for the metadata tests (src/features/chat/lib/image-metadata.ts), in tests/support/images/. Generated with the
+ * sharp that Next brings (libvips with libexif, libpng and libwebp), so not with the code they test. The metadata name a device
+ * (TestCam T-1000) and a shooting location (47° 22' 12.34" N, 8° 32' 56.78" E), as Exif and, where given, once more as XMP:
+ *   plain.jpg, plain.png, plain.webp   16 × 12 pixels, gradient, without metadata
+ *   gps.jpg, gps.png, gps.webp         the same pixels with Exif and XMP (PNG: Exif as eXIf, XMP as zTXt)
+ *   gps-rotated.jpg                    Exif with location and rotation 6 (90° clockwise), plus a colour profile
+ *   plain-progressive.jpg              40 × 30 pixels of noise, progressive (ten scans, masked 0xFF bytes)
+ *   gps-progressive.jpg                the same pixels with Exif and XMP
+ *   gps-animated.webp                  two frames as an animation, Exif with location
+ * plain.jpg and gps.jpg (likewise PNG and the two progressive ones) differ only in the metadata segments.
  */
 export function testImage(name: string): Buffer<ArrayBuffer> {
   return readFileSync(join(process.cwd(), "tests/support/images", name));
 }
 
-/** Die Zeichenfolge, an der man Gerät und Ort in den Testbildern erkennt, als Text oder in Exif. */
+/** The string by which device and location are recognised in the test images, as text or in Exif. */
 export const METADATA_MARKERS = ["TestCam", "T-1000", "GPSLatitude"] as const;
 
 export const ascii = (text: string) => Buffer.from(text, "latin1");
@@ -30,7 +27,7 @@ export const ascii = (text: string) => Buffer.from(text, "latin1");
 
 export type JpegSegment = { marker: number; payload: Buffer };
 
-/** Die Segmente vor dem ersten Scan (ohne SOI), so wie sie in der Datei stehen. */
+/** The segments before the first scan (without SOI), as they stand in the file. */
 export function jpegSegments(bytes: Buffer): JpegSegment[] {
   const out: JpegSegment[] = [];
   for (let p = 2; p + 4 <= bytes.length && bytes[p] === 0xff; ) {
@@ -43,26 +40,26 @@ export function jpegSegments(bytes: Buffer): JpegSegment[] {
   return out;
 }
 
-/** Alles ab dem ersten Scan: die kodierten Bilddaten samt allem, was zwischen weiteren Scans steht, bis zum Ende. */
+/** Everything from the first scan: the encoded image data with all that stands between further scans, up to the end. */
 export function fromFirstScan(bytes: Buffer): Buffer {
   let p = 2;
   while (bytes[p + 1] !== 0xda) p += 2 + bytes.readUInt16BE(p + 2);
   return bytes.subarray(p);
 }
 
-/** Ein Segment, wie es in der Datei steht: 0xFF, Marker, Länge, Inhalt. */
+/** A segment as it stands in the file: 0xFF, marker, length, content. */
 export function jpegSegment(marker: number, payload: Buffer): Buffer {
   const head = Buffer.from([0xff, marker, 0, 0]);
   head.writeUInt16BE(payload.length + 2, 2);
   return Buffer.concat([head, payload]);
 }
 
-/** Dieselbe Datei mit weiteren Segmenten direkt nach SOI. */
+/** The same file with further segments directly after SOI. */
 export function withJpegSegments(jpeg: Buffer, ...segments: Buffer[]): Buffer {
   return Buffer.concat([jpeg.subarray(0, 2), ...segments, jpeg.subarray(2)]);
 }
 
-/** Ein Exif-Segment mit genau einem Eintrag im ersten IFD: der Drehung, in der angegebenen Byte-Reihenfolge. */
+/** An Exif segment with exactly one entry in the first IFD: the rotation, in the given byte order. */
 export function exifWithOrientation(value: number, order: "II" | "MM", type = 3): Buffer {
   const tiff = Buffer.alloc(8 + 2 + 12 + 4);
   const little = order === "II";
@@ -79,7 +76,7 @@ export function exifWithOrientation(value: number, order: "II" | "MM", type = 3)
   return jpegSegment(0xe1, Buffer.concat([ascii("Exif\0\0"), tiff]));
 }
 
-/** Die Drehung, die ein Exif-Segment trägt, so gelesen, wie ein Betrachter sie liest; `null` ohne Eintrag. */
+/** The rotation an Exif segment carries, read as a viewer reads it; `null` without an entry. */
 export function orientationOf(payload: Buffer): number | null {
   const tiff = payload.subarray(6);
   const little = tiff.toString("latin1", 0, 2) === "II";
@@ -94,7 +91,7 @@ export function orientationOf(payload: Buffer): number | null {
 
 // ─── PNG ──────────────────────────────────────────────────────────────────
 
-/** Ein Chunk mit richtiger Prüfsumme. */
+/** A chunk with a correct checksum. */
 export function pngChunk(type: string, data: Buffer = Buffer.alloc(0)): Buffer {
   const head = Buffer.alloc(8);
   head.writeUInt32BE(data.length, 0);
@@ -104,7 +101,7 @@ export function pngChunk(type: string, data: Buffer = Buffer.alloc(0)): Buffer {
   return Buffer.concat([head, data, crc]);
 }
 
-/** Die Typen der Chunks, in Reihenfolge. */
+/** The types of the chunks, in order. */
 export function pngChunkTypes(bytes: Buffer): string[] {
   const out: string[] = [];
   for (let p = 8; p + 12 <= bytes.length; ) {
@@ -116,13 +113,13 @@ export function pngChunkTypes(bytes: Buffer): string[] {
   return out;
 }
 
-/** Dieselbe Datei mit weiteren Chunks direkt nach IHDR. */
+/** The same file with further chunks directly after IHDR. */
 export function withPngChunks(png: Buffer, ...chunks: Buffer[]): Buffer {
   const afterIhdr = 8 + 12 + png.readUInt32BE(8);
   return Buffer.concat([png.subarray(0, afterIhdr), ...chunks, png.subarray(afterIhdr)]);
 }
 
-/** Ein gültiges PNG von genau `size` Bytes: plain.png mit einem privaten Füll-Chunk, den das Entfernen wegnimmt. */
+/** A valid PNG of exactly `size` bytes: plain.png with a private filler chunk that removal takes away. */
 export function pngOfSize(size: number): Buffer {
   const plain = testImage("plain.png");
   const filler = size - plain.length - 12;
@@ -134,7 +131,7 @@ export function pngOfSize(size: number): Buffer {
 
 export type RiffChunk = { type: string; data: Buffer };
 
-/** Die Chunks im RIFF-Container, ohne Auffüllbytes. */
+/** The chunks in the RIFF container, without padding bytes. */
 export function webpChunks(bytes: Buffer): RiffChunk[] {
   const out: RiffChunk[] = [];
   const end = 8 + bytes.readUInt32LE(4);
@@ -146,7 +143,7 @@ export function webpChunks(bytes: Buffer): RiffChunk[] {
   return out;
 }
 
-/** Ein Chunk samt Auffüllbyte bei ungerader Länge. */
+/** A chunk including the padding byte for odd length. */
 export function riffChunk(type: string, data: Buffer): Buffer {
   const head = Buffer.alloc(8);
   head.write(type, 0, "latin1");
@@ -154,7 +151,7 @@ export function riffChunk(type: string, data: Buffer): Buffer {
   return Buffer.concat([head, data, Buffer.alloc(data.length % 2)]);
 }
 
-/** Ein WebP-Container aus diesen Chunks, mit richtiger RIFF-Größe. */
+/** A WebP container from these chunks, with the correct RIFF size. */
 export function webpOf(...chunks: Buffer[]): Buffer {
   const body = Buffer.concat(chunks);
   const head = Buffer.alloc(12);

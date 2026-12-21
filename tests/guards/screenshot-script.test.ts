@@ -1,8 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-// scripts/take-screenshots.mjs meldet sich über das echte Anmeldeformular an. Es läuft nur von Hand gegen einen
-// laufenden Server, ein umbenanntes Feld fiele also erst dort auf: dieser Test hält die Selektoren am Formular fest.
+// scripts/take-screenshots.mjs signs in through the real login form. It runs only by hand against a running server, so a renamed field would stand out only there: this test pins the selectors to the form.
 
 const script = readFileSync("scripts/take-screenshots.mjs", "utf8");
 const form = readFileSync("src/features/auth/components/sign-in-experience.tsx", "utf8");

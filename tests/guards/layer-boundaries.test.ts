@@ -3,31 +3,26 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { moduleReferences, parse, resolveModule } from "./parse-source";
 
-// Erzwingt die Schichtgrenzen aus RESTRUCTURE-2026-08-02.md §4.4:
-//
+// Enforces the layer boundaries from RESTRUCTURE-2026-08-02.md §4.4:
 //   app/  ──►  features/  ──►  shared/
 //     │           │              ▲
 //     │        shell/ ───────────┘
 //     └──────►  server/ ─────────┘
-//
-// Warum ein Test und nicht ESLint: `no-restricted-imports` mit `patterns` läuft über minimatch, und in diesem Repo
-// ist das kaputt. eslint@9 bringt minimatch@3 mit, das brace-expansion als Funktion erwartet; der Security-Override in
-// package.json (Audit-Befund H-2) erzwingt aber brace-expansion@5, das stattdessen ein Objekt exportiert. Die Regel
-// stirbt mit "expand is not a function". Den Override zu lockern, um eine Lint-Regel zu retten, wäre der falsche
-// Tausch, also trägt der Test die Grenze. Das passt ohnehin zum Haus: text-contrast.test.ts ist aus demselben Grund
-// ein Test und keine Notiz im Styleguide.
-//
-// Gezählt wird jede Stelle, die ein Modul beim Pfad nennt (parse-source.ts): Importe und Re-Exporte, `import()`,
-// `require`, `typeof import(…)` und die Modul-Aufrufe von Vitest, über `@/…` wie über einen relativen Pfad. Ein
-// berechneter Pfad lässt sich nicht prüfen und schlägt deshalb selbst an. Innerhalb von app/ importieren die Dateien
-// einander relativ; `@/app/…` bleibt überall gesperrt.
+// Why a test and not ESLint: `no-restricted-imports` with `patterns` runs over minimatch, and in this repo that is broken. eslint@9
+// brings minimatch@3, which expects brace-expansion as a function; the security override in package.json forces brace-expansion@5,
+// which exports an object instead. The rule dies with "expand is not a function". Loosening the override to save a lint rule would
+// be the wrong trade, so the test carries the boundary. That fits the house anyway: text-contrast.test.ts is a test for the same
+// reason and not a note in the style guide.
+// Counted is every place that names a module by path (parse-source.ts): imports and re-exports, `import()`, `require`,
+// `typeof import(…)` and Vitest's module calls, through `@/…` as through a relative path. A computed path can't be checked and
+// therefore trips itself. Inside app/ the files import each other relatively; `@/app/…` stays forbidden everywhere.
 
 const ROOT = process.cwd();
 const SRC = join(ROOT, "src");
 
 const FEATURES = ["auth", "chat", "marketing", "projects", "prompts", "settings"];
 
-/** Welcher Schicht gehört ein Pfad an? Pfade sind relativ zum Repo, mit "/". */
+/** Which layer does a path belong to? Paths are relative to the repo, with "/". */
 function layerOf(file: string): string {
   if (file.startsWith("src/app/")) return "app";
   if (file.startsWith("src/features/")) return `features/${file.split("/")[2]}`;
@@ -37,7 +32,7 @@ function layerOf(file: string): string {
   return "root";
 }
 
-/** Verbotene Kanten. Gibt den Grund zurück, oder null, wenn erlaubt. */
+/** Forbidden edges. Returns the reason, or null if allowed. */
 function violation(from: string, to: string, viaAlias: boolean): string | null {
   if (to === "app" && from !== "app") return "niemand importiert aus app/ — Routen sind die Spitze, nicht die Basis";
   if (to === "app" && viaAlias) return "innerhalb von app/ relativ importieren, nie über @/app/…";
@@ -52,7 +47,7 @@ function violation(from: string, to: string, viaAlias: boolean): string | null {
   return null;
 }
 
-/** Die Verstöße einer Datei (Pfad relativ zum Repo, mit "/"); ohne `text` wird sie gelesen. */
+/** A file's violations (path relative to the repo, with "/"); without `text` it is read. */
 function layerProblems(file: string, text?: string): string[] {
   const from = layerOf(file);
   return moduleReferences(parse(file, text)).flatMap((ref) => {
@@ -83,8 +78,7 @@ describe("Schichtgrenzen", () => {
   });
 
   it("kennt jedes tatsächlich vorhandene Feature", () => {
-    // Fällt auf, wenn ein neues Feature dazukommt und niemand die Liste oben nachzieht: sonst prüfte der Test es
-    // stillschweigend nicht mit.
+    // Stands out when a new feature is added and nobody updates the list above: otherwise the test would silently not check it.
     const onDisk = readdirSync(join(SRC, "features"), { withFileTypes: true })
       .filter((entry) => entry.isDirectory())
       .map((entry) => entry.name)

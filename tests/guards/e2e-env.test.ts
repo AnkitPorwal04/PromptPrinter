@@ -13,10 +13,9 @@ import {
 } from "../../e2e/support/env";
 import { RESEND_KEY } from "../../e2e/support/fakes.cjs";
 
-// Die Umgebung der Browser-Tests (e2e/support/env.ts) ist vollständig und ausdrücklich: Next lädt zusätzlich
-// `.env.local`, und nur ein gesetzter Wert, auch ein leerer, schlägt die Datei. Jede Variable aus .env.example steht
-// deshalb in der Umgebung, leer bis auf die wenigen, die hier genannt sind. Eine neue Variable ist damit von selbst
-// aus; eine, die der Code liest und die niemand in die Vorlage schreibt, meldet der letzte Test.
+// The environment of the browser tests (e2e/support/env.ts) is complete and explicit: Next additionally loads `.env.local`, and
+// only a set value, also an empty one, beats the file. Every variable from .env.example therefore stands in the environment, empty
+// except for the few named here. A new variable is thus off by itself; one that the code reads and nobody writes into the template is reported by the last test.
 
 const ROOT = process.cwd();
 const template = readFileSync(join(ROOT, ".env.example"), "utf8");
@@ -30,7 +29,7 @@ beforeAll(() => {
 });
 afterAll(() => vi.unstubAllEnvs());
 
-/** Die Variablen aus Vorlage und Zusatzliste, die einen Wert tragen. */
+/** The variables from template and additional list that carry a value. */
 function setValues(env: Record<string, string>) {
   return Object.fromEntries([...declared, ...NOT_IN_TEMPLATE].filter((name) => env[name] !== "").map((name) => [name, env[name]]));
 }
@@ -69,13 +68,12 @@ describe("Umgebung des Dev-Servers der Tests", () => {
       NEXT_PUBLIC_APP_URL: E2E_ORIGIN,
       TRUSTED_PROXY_HOPS: "1",
       API_KEY_ENCRYPTION_SECRET: expect.stringMatching(/^.{32,}$/),
-      // Der Wert, den nur der Stellvertreter von Resend annimmt (support/fakes.cjs).
+      // The value that only Resend's stand-in accepts (support/fakes.cjs).
       RESEND_API_KEY: RESEND_KEY,
     });
   });
 
-  // Diese liest das OpenAI-SDK selbst: stünden sie in der Shell oder in .env.local, ginge der Key-Test an einen
-  // anderen Host als den Stellvertreter, oder mit anderem Key.
+  // The OpenAI SDK reads these itself: if they stood in the shell or in .env.local, the key test would go to a different host than the stand-in, or with a different key.
   it.each(["OPENAI_BASE_URL", "OPENAI_CUSTOM_HEADERS"])("leert %s, auch wenn die Shell einen Wert trägt", (name) => {
     vi.stubEnv(name, "http://fremd.example/v1");
     expect(serverEnv()[name]).toBe("");
@@ -107,14 +105,13 @@ describe("Umgebung des Produktions-Servers der Tests", () => {
   });
 });
 
-/** Die Funktionen, die eine Variable beim Namen aus der Umgebung lesen. */
+/** The functions that read a variable by name from the environment. */
 const ENV_HELPERS = new Set(["optionalEnv", "msFromEnv"]);
 const ENV_NAME = /^[A-Z][A-Z0-9_]*$/;
 
 /**
- * Die Namen, die eine Datei aus der Umgebung liest: `process.env.X`, `process.env["X"]`, `const { X } = process.env`,
- * `env.X` an einer übergebenen Umgebung (etwa `isSelfHosted(env)`) und die Helfer oben. Der Parser sieht keine
- * Kommentare und Zeichenketten.
+ * The names a file reads from the environment: `process.env.X`, `process.env["X"]`, `const { X } = process.env`, `env.X` on a
+ * passed environment (such as `isSelfHosted(env)`) and the helpers above. The parser sees no comments and strings.
  */
 function envReads(file: string, text?: string): string[] {
   const names: string[] = [];
@@ -128,7 +125,7 @@ function envReads(file: string, text?: string): string[] {
     }
     if (ts.isVariableDeclaration(node) && ts.isObjectBindingPattern(node.name) && node.initializer && isEnvObject(node.initializer)) {
       for (const element of node.name.elements) {
-        // Der Rest (`...rest`) nennt keine Variable.
+        // The rest (`...rest`) names no variable.
         const key = element.dotDotDotToken ? null : (element.propertyName ?? element.name);
         if (key && (ts.isIdentifier(key) || ts.isStringLiteralLike(key))) names.push(key.text);
       }
@@ -142,7 +139,7 @@ function envReads(file: string, text?: string): string[] {
 }
 
 describe("Variablen, die der Code liest", () => {
-  /** Von Node, Next oder dem Testlauf selbst gesetzt: kein Wert aus einer .env.local ändert damit einen Test. */
+  /** Set by Node, Next or the test run itself: no value from a .env.local changes a test with it. */
   const PLATFORM = ["NODE_ENV", "NEXT_RUNTIME", "PP_E2E", "WATCHPACK_POLLING"];
 
   function sources(dir: string): string[] {

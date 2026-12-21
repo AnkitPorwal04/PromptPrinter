@@ -2,8 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// scripts/backup/workflow.yml läuft in einem privaten Repository mit den Schlüsseln der Datenbank. workflows.test.ts
-// sieht sie nicht, weil sie nicht unter .github/workflows liegt.
+// scripts/backup/workflow.yml runs in a private repository with the database's keys. workflows.test.ts doesn't see it, because it doesn't lie under .github/workflows.
 
 const template = readFileSync(join(__dirname, "..", "..", "scripts", "backup", "workflow.yml"), "utf8");
 const code = template

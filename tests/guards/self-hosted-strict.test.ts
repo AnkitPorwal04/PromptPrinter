@@ -1,9 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-// Ohne Einzelbetrieb ist alles so streng wie vor SELF_HOSTED. Eine Datei, die jede Stelle prüft, an der der Schalter
-// etwas lockert, für Umgebungen wie promptprinter.app (Vercel, Produktion) und für falsch gesetzte Werte. Die
-// Gegenprobe (SELF_HOSTED=1 auf einem eigenen Rechner) steht am Ende: sie zeigt, dass die Prüfungen den Unterschied
-// überhaupt sehen können.
+// Without single operation everything is as strict as before SELF_HOSTED. One file that checks every place where the switch
+// loosens something, for environments like promptprinter.app (Vercel, production) and for wrongly set values. The counter-test
+// (SELF_HOSTED=1 on one's own machine) stands at the end: it shows that the checks can see the difference at all.
 
 vi.mock("node:dns", () => ({ promises: { lookup: async () => [{ address: "10.0.0.7", family: 4 }] } }));
 

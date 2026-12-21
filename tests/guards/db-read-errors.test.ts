@@ -4,27 +4,23 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { bindingNames, parse, walk } from "./parse-source";
 
-// #202: supabase-js wirft bei einem Fehler nicht, es liefert `{ data: null, error }`. Wer nur `data` (oder `count`)
-// aus einer Abfrage nimmt, liest einen Datenbankaussetzer als "es gibt nichts": falscher Plan, kein eigener Key, eine
-// neue Konversation, ein Projekt ohne Kontext, ein Abo, das nach dem Löschen des Kontos weiter läuft. Dieser Guard
-// meldet jede Abfrage `await supabase…`, deren Ergebnis `data` oder `count` hergibt, ohne dass `error` gelesen wird:
-// zerlegt (`const { data } = await supabase…`, auch mit `let` und als Zuweisung ohne Deklaration), direkt
-// (`(await supabase…).data`) oder unter einem Namen (`const x = await supabase…`, auch `const [x, y] = await
-// Promise.all(…)`), wenn danach in derselben Funktion `x.data` oder `x.count` gelesen oder `x` zerlegt wird, ohne
-// `x.error` oder `orThrow(x`. Den Quelltext liest der Parser (parse-source.ts): ein Kommentar zählt nicht, und eine
-// Prüfung in einer anderen Funktion gilt nicht für diese.
-//
-// Wer eine neue Abfrage schreibt, liest den Fehler mit (`const { data, error }`) oder nimmt `orThrow` aus
-// server/supabase/query.ts. Eine Ausnahme braucht einen Eintrag unten, mit Grund. Die Liste "NOCH OFFEN" ist der
-// Rest von #202: sie darf nur kürzer werden (der Test verlangt, einen Eintrag zu löschen, sobald seine Stelle
-// gelesen wird).
+// #202: supabase-js doesn't throw on an error, it delivers `{ data: null, error }`. Whoever takes only `data` (or `count`) from a
+// query reads a database outage as "there is nothing": wrong plan, no own key, a new conversation, a project without context, a
+// subscription that keeps running after the account is deleted. This guard reports every query `await supabase…` whose result
+// yields `data` or `count` without `error` being read: destructured (`const { data } = await supabase…`, also with `let` and as an
+// assignment without declaration), directly (`(await supabase…).data`) or under a name (`const x = await supabase…`, also
+// `const [x, y] = await Promise.all(…)`), if afterwards in the same function `x.data` or `x.count` is read or `x` is destructured,
+// without `x.error` or `orThrow(x`. The parser reads the source text (parse-source.ts): a comment doesn't count, and a check in
+// another function doesn't apply to this one.
+// Whoever writes a new query reads the error along (`const { data, error }`) or uses `orThrow` from server/supabase/query.ts. An
+// exception needs an entry below, with a reason. The list "STILL_OPEN" is the remainder of #202: it may only get shorter (the test
+// demands deleting an entry as soon as its place reads the error).
 
 const ROOT = process.cwd();
 
 /**
- * Absichtlich best effort: ein Fehler gilt dort als "nichts", und das ist hier die richtige Entscheidung. Der Schlüssel
- * ist Datei und lokaler Name; jede Stelle hat einen eigenen Namen, damit eine Ausnahme nicht für jede `data`-Abfrage
- * derselben Datei gilt.
+ * Deliberately best effort: an error counts there as "nothing", and that is the right decision here. The key is file and local
+ * name; every place has a name of its own, so an exception doesn't apply to every `data` query of the same file.
  */
 const BEST_EFFORT: Record<string, string> = {
   "src/features/chat/lib/attachment-store.ts:signed": "Signierte Bildadressen: ohne sie fehlt nur die Vorschau, die Chat-Seite bleibt",
@@ -32,11 +28,11 @@ const BEST_EFFORT: Record<string, string> = {
   "src/shared/i18n/use-change-locale.ts:profile": "Browser: das Speichern der Sprache ist ein Nebeneffekt, der Cookie gilt so oder so",
 };
 
-/** Noch nicht umgestellt (Rest von #202). Eintrag löschen, sobald die Stelle den Fehler liest. */
+/** Not converted yet (remainder of #202). Delete the entry as soon as the place reads the error. */
 const STILL_OPEN: Record<string, string> = {
 };
 
-// auth.getUser() und getClaims() sind absichtlich nicht dabei: ein Fehler heißt dort "nicht angemeldet", die sichere Seite.
+// auth.getUser() and getClaims() are deliberately not included: an error means "not signed in" there, the safe side.
 const QUERY = /\.from\(|\.rpc\(|\.storage/;
 const READS = new Set(["data", "count"]);
 
@@ -53,7 +49,7 @@ type Key = { key: string; local: string };
 const propertyText = (name: ts.PropertyName) =>
   ts.isIdentifier(name) || ts.isStringLiteralLike(name) || ts.isNumericLiteral(name) ? name.text : name.getText();
 
-/** Die Schlüssel eines Musters `{ a, b: c, ...d }` (Deklaration oder Zuweisung) und ihr lokaler Name. */
+/** The keys of a pattern `{ a, b: c, ...d }` (declaration or assignment) and their local name. */
 function patternKeys(pattern: ts.Node): Key[] {
   if (ts.isObjectBindingPattern(pattern)) {
     return pattern.elements.map((element) => {
@@ -83,7 +79,7 @@ const isPattern = (node: ts.Node) =>
 const isAssignment = (node: ts.Node): node is ts.BinaryExpression =>
   ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken;
 
-/** Der Ausdruck samt Klammern, `as`, `satisfies` und `!` um ihn herum. */
+/** The expression with the parentheses, `as`, `satisfies` and `!` around it. */
 function outermost(expression: ts.Expression): ts.Expression {
   let current = expression;
   while (
@@ -98,7 +94,7 @@ function outermost(expression: ts.Expression): ts.Expression {
   return current;
 }
 
-/** Die Funktion, in der ein Knoten steht, oder die Datei. */
+/** The function a node stands in, or the file. */
 function scopeOf(node: ts.Node): ts.Node {
   for (let parent = node.parent; parent; parent = parent.parent) {
     if (ts.isFunctionLike(parent) || ts.isSourceFile(parent)) return parent;
@@ -106,7 +102,7 @@ function scopeOf(node: ts.Node): ts.Node {
   return node.getSourceFile();
 }
 
-/** Bindet eine innere Funktion den Namen selbst (Parameter oder eigene Deklaration)? Dann meint sie einen anderen. */
+/** Does an inner function bind the name itself (parameter or own declaration)? Then it means another. */
 function rebinds(fn: ts.SignatureDeclaration, name: string): boolean {
   if (fn.parameters.some((parameter) => bindingNames(parameter.name).includes(name))) return true;
   let found = false;
@@ -119,7 +115,7 @@ function rebinds(fn: ts.SignatureDeclaration, name: string): boolean {
   return found;
 }
 
-/** Wie ein Ergebnis unter `name` nach `after` in seiner Funktion benutzt wird: liest es `data`/`count`, prüft es `error`? */
+/** How a result under `name` is used after `after` in its function: does it read `data`/`count`, does it check `error`? */
 function usesOf(scope: ts.Node, name: string, after: number): { reads: boolean; checks: boolean } {
   let reads = false;
   let checks = false;
@@ -137,7 +133,7 @@ function usesOf(scope: ts.Node, name: string, after: number): { reads: boolean; 
       } else if (ts.isCallExpression(parent) && ts.isIdentifier(parent.expression) && parent.expression.text === "orThrow") {
         if (parent.arguments[0] === node) checks = true;
       } else if ((ts.isVariableDeclaration(parent) && parent.initializer === node) || (isAssignment(parent) && parent.right === node)) {
-        // Zerlegt (`const { data } = x`) oder weitergereicht (`const y = x`): ohne `error` im Muster ein Lesen.
+        // Destructured (`const { data } = x`) or passed on (`const y = x`): without `error` in the pattern a read.
         const target = ts.isVariableDeclaration(parent) ? parent.name : parent.left;
         const keys = isPattern(target) ? patternKeys(target) : [];
         if (keys.some((k) => k.key === "error")) checks = true;
@@ -150,7 +146,7 @@ function usesOf(scope: ts.Node, name: string, after: number): { reads: boolean; 
   return { reads, checks };
 }
 
-/** Jede Abfrage der Datei, deren Ergebnis `data` oder `count` hergibt, aber `error` nicht: ihre lokalen Namen. */
+/** Every query of the file whose result yields `data` or `count` but not `error`: their local names. */
 function unreadErrors(text: string, file = "snippet.ts"): string[] {
   const found: string[] = [];
   const source = parse(file, text);
@@ -222,7 +218,7 @@ describe("Datenbankfehler werden nicht als 'kein Treffer' gelesen", () => {
     expect(unreadErrors("const { data: { user } } = await supabase.auth.getUser();")).toEqual([]);
     expect(unreadErrors("const { data: { x } } = await supabase.from('a').select();")).toEqual(["data"]);
     expect(unreadErrors("const { data } = await somethingElse();")).toEqual([]);
-    // Ergebnis unter einem Namen (Ö5 im Review vom 12.11.2026).
+    // Result under a name.
     expect(unreadErrors("const res = await supabase.from('x').select();\nreturn res.data;")).toEqual(["res"]);
     expect(unreadErrors("const res = await supabase.from('x').select();\nconst { data } = res;")).toEqual(["res"]);
     expect(unreadErrors("const res = await supabase.from('x').select();\nif (res.error) throw 1;\nreturn res.data;")).toEqual([]);
@@ -258,7 +254,7 @@ describe("Datenbankfehler werden nicht als 'kein Treffer' gelesen", () => {
       "}",
     ].join("\n");
     expect(unreadErrors(twoFunctions)).toEqual(["res"]);
-    // Ein Rückruf in derselben Funktion meint dasselbe Ergebnis, einer mit eigenem `res` ein anderes.
+    // A callback in the same function means the same result, one with its own `res` another.
     const callback = "async function a() {\n  const res = await supabase.from('x').select();\n  if (res.error) throw 1;\n  return list.map(() => res.data);\n}";
     expect(unreadErrors(callback)).toEqual([]);
     const shadowed = "async function a() {\n  const res = await supabase.from('x').select();\n  list.forEach((res) => res.error);\n  return res.data;\n}";

@@ -3,11 +3,9 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ACCOUNT_CEILINGS, PLAN_LIMITS } from "@/shared/lib/plans";
 
-// Die Grenzen je Konto stehen zweimal: in der Migration, die sie durchsetzt, und in plans.ts, von wo sie Doku und
-// Browser-Tests lesen. SQL kann TypeScript nicht importieren, deshalb hält dieser Test beide zusammen. Eine spätere
-// Migration, die eine Zahl ändert, muss auch hier genannt werden.
-//
-// Ob die Datenbank die Zahlen wirklich durchsetzt, prüft e2e/account-limits.spec.ts gegen den lokalen Stack.
+// The per-account limits stand twice: in the migration that enforces them, and in plans.ts, from where docs and browser tests read
+// them. SQL can't import TypeScript, so this test keeps both together. A later migration that changes a number must be named here too.
+// Whether the database really enforces the numbers is checked by e2e/account-limits.spec.ts against the local stack.
 
 const DIR = join(process.cwd(), "supabase", "migrations");
 
@@ -21,13 +19,13 @@ function migrationSql(suffix = "_account_ceilings.sql"): string {
 }
 
 const sql = migrationSql();
-// Dieselbe Byte-Grenze nach einem UPDATE: outputs darf authenticated ändern (0026).
+// The same byte limit after an UPDATE: authenticated may change outputs (0026).
 const onUpdate = migrationSql("_saved_prompts_ceiling_on_update.sql");
-// Die Versionen gespeicherter Prompts zählen mit derselben Funktion, in eigener Migration.
+// The versions of saved prompts count with the same function, in a migration of its own.
 const versions = migrationSql("_saved_prompt_versions.sql");
 const ACCOUNT_LOCK = "pg_advisory_xact_lock(hashtextextended(tg_table_name || ':' || account::text, 0))";
 
-/** Die Argumente, mit denen der Trigger der Tabelle enforce_account_ceiling aufruft. */
+/** The arguments with which the table's trigger calls enforce_account_ceiling. */
 function triggerArgs(table: string, source = sql): string[] {
   const match = source.match(
     new RegExp(
@@ -106,7 +104,7 @@ describe("Grenzen je Konto", () => {
     expect(sql).toMatch(/p\.id = project_files\.project_id and p\.user_id = \(select auth\.uid\(\)\)/);
   });
 
-  // 0061 legt conversations_owner und die Policies von saved_prompts neu an: die Projekt-Prüfung muss mitkommen.
+  // 0061 recreates conversations_owner and saved_prompts' policies: the project check must come along.
   it("prüft auch Chat am Prompt und Ursprung am Chat, ohne die Projekt-Prüfung zu verlieren", () => {
     const policy = (name: string): string => {
       const start = versions.indexOf(`create policy ${name} `);

@@ -2,9 +2,9 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// Die Tabelle der Terminal-Sitzungen gehört allein dem Server, und die beiden Funktionen löschen Zeilen in auth.sessions:
-// aufrufbar für einen Nutzer wären sie ein Weg, fremde Terminals abzumelden. end_cli_session darf nur eingetragene
-// Sitzungen des genannten Kontos treffen, sonst könnte sie auch einen Browser abmelden.
+// The table of terminal sessions belongs to the server alone, and the two functions delete rows in auth.sessions: callable for a
+// user they would be a way to sign out foreign terminals. end_cli_session may hit only registered sessions of the named account,
+// otherwise it could also sign out a browser.
 
 const DIR = join(process.cwd(), "supabase", "migrations");
 const file = readdirSync(DIR).find((name) => name.endsWith("_cli_sessions.sql"));

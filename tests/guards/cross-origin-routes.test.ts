@@ -7,20 +7,18 @@ import { proxy } from "@/proxy";
 import { CROSS_ORIGIN_API_ROUTES } from "@/server/security/request-origin";
 import { bindingNames, parse } from "./parse-source";
 
-// Jede ändernde API-Route steht unter der Herkunftsprüfung des Proxys (src/proxy.ts), ohne selbst etwas dafür zu tun.
-// Der Guard liest die Routen aus dem Quellbaum und schickt jede Methode als fremde Anfrage durch den echten
-// Proxy: eine neue Route ist von selbst geschützt, und eine Lücke (Pfadprüfung, Ausnahmeliste) schlägt
-// hier an. Eine Ausnahme ist eine Entscheidung: der letzte Test nennt die Liste wörtlich.
-//
-// Welche Methoden eine Route ausgibt, liest der Parser (parse-source.ts): jede Schreibweise eines Exports zählt,
-// ein Kommentar nicht. Bei `export * from` sieht der Guard nicht hinein und prüft alle vier.
+// Every changing API route stands under the proxy's origin check (src/proxy.ts), without doing anything for it itself. The guard
+// reads the routes from the source tree and sends every method as a foreign request through the real proxy: a new route is
+// protected by itself, and a gap (path check, exception list) trips here. An exception is a decision: the last test names the list verbatim.
+// Which methods a route exports is read by the parser (parse-source.ts): every spelling of an export counts, a comment doesn't. With
+// `export * from` the guard doesn't look inside and checks all four.
 
 const UNSAFE = ["POST", "PUT", "PATCH", "DELETE"];
 
 const exported = (node: ts.Node) =>
   ts.canHaveModifiers(node) && (ts.getModifiers(node) ?? []).some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
 
-/** Die ändernden Methoden, die eine Route ausgibt: als Funktion, Konstante (auch zerlegt), Liste oder Re-Export. */
+/** The changing methods a route exports: as a function, constant (also destructured), list or re-export. */
 function unsafeMethods(text: string): string[] {
   const names = new Set<string>();
   for (const statement of parse("route.ts", text).statements) {

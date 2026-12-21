@@ -4,16 +4,15 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { lineOf, parse, walk } from "./parse-source";
 
-// Die Seiten der eingeloggten App fragen den Auth-Server nicht selbst nach dem Nutzer. getSessionUser()
-// (server/session.ts) tut das höchstens einmal je Anfrage, und Layout und Seite teilen sich die Antwort: ein eigener
-// Aufruf von auth.getUser() wäre bei jedem Seitenaufbau ein Netzaufruf mehr. Gemeldet wird jeder Zugriff auf eine
-// Eigenschaft getUser, auch über einen Alias, mit eckigen Klammern oder per Zerlegung. Den Quelltext liest der Parser
-// (parse-source.ts): ein getUser im Kommentar oder in einer Zeichenkette zählt nicht.
+// The pages of the signed-in app don't ask the auth server for the user themselves. getSessionUser() (server/session.ts) does that
+// at most once per request, and layout and page share the answer: an own call of auth.getUser() would be one more network call on
+// every page load. Every access to a property getUser is reported, also through an alias, with square brackets or by destructuring.
+// The parser reads the source text (parse-source.ts): a getUser in a comment or in a string doesn't count.
 
 const ROOT = process.cwd();
 const APP = "src/app/(app)";
 
-/** Der Name der Eigenschaft, auf die ein Knoten zugreift: `a.name`, `a["name"]` oder `const { name } = a`. */
+/** The name of the property a node accesses: `a.name`, `a["name"]` or `const { name } = a`. */
 function accessedProperty(node: ts.Node): string | null {
   if (ts.isPropertyAccessExpression(node)) return node.name.text;
   if (ts.isElementAccessExpression(node)) {
@@ -46,7 +45,7 @@ describe("Nutzer der eingeloggten Seiten", () => {
   const files = sourceFiles(APP);
 
   it("liest die Seiten und das Layout", () => {
-    // Ein Guard, der nichts findet, sähe grün aus, egal was die Seiten tun.
+    // A guard that finds nothing would look green no matter what the pages do.
     expect(files.length).toBeGreaterThan(10);
     expect(files).toEqual(expect.arrayContaining([`${APP}/layout.tsx`, `${APP}/settings/page.tsx`, `${APP}/usage/page.tsx`]));
   });

@@ -7,21 +7,19 @@ import { CHAT_SYSTEM_PROMPT } from "@/server/system-prompt";
 import { FINN_SYSTEM_PROMPT } from "../../cli/src/finn-prompt.mjs";
 import { parse, walk } from "./parse-source";
 
-// Das Programm in cli/ geht ohne den Web-Teil auf npm und importiert ihn deshalb nie. Es hält eine wörtliche Kopie
-// von Finns Regeln und Prüfsummen der Dateien, auf denen es aufbaut (cli/contract/pins.json, dazu die Quelle seiner
-// Kopie von skill/pp/scripts/context.mjs). Beides prüft jeder Lauf von npm run test: wer eine dieser Dateien ändert,
-// liest im selben Pull Request nach, ob cli/ nachziehen muss, und erneuert dann die Prüfsummen
-// (node cli/scripts/check-contract.mjs --update).
-//
-// Die Absagen des Servers unterscheidet das Programm an ihrer Art (`kind`). Jede Art, die es nennt, muss der Server
-// in den Routen senden, mit denen es spricht: eine umbenannte oder entfernte Art zeigt sonst nur noch den Rohtext.
+// The program in cli/ goes to npm without the web part and therefore never imports it. It holds a verbatim copy of Finn's rules and
+// checksums of the files it builds on (cli/contract/pins.json, plus the source of its copy of skill/pp/scripts/context.mjs). Both
+// are checked by every run of npm run test: whoever changes one of these files reads in the same pull request whether cli/ has to
+// follow, and then renews the checksums (node cli/scripts/check-contract.mjs --update).
+// The program tells the server's rejections apart by their kind (`kind`). Every kind it names must be sent by the server in the
+// routes it talks to: a renamed or removed kind would otherwise show only the raw text.
 
 const ROOT = join(__dirname, "..", "..");
 
-/** Wo die Absagen entstehen, die beim Programm ankommen: der Chat, seine eigenen Routen und die Kostenkette. */
+/** Where the rejections that arrive at the program come from: the chat, its own routes and the cost chain. */
 const SERVER_SOURCES = ["src/app/api/chat", "src/app/api/cli", "src/server/model-call.ts"];
 
-/** Hier stehen Helfer, die selbst eine Art setzen. Sie zählt nur, wenn eine der Quellen oben den Helfer ruft. */
+/** Here stand helpers that set a kind themselves. It counts only if one of the sources above calls the helper. */
 const HELPERS = "src/server/http/api-problem.ts";
 
 function sources(path: string, pattern: RegExp): string[] {
@@ -33,7 +31,7 @@ function sources(path: string, pattern: RegExp): string[] {
   });
 }
 
-/** Die Arten, nach denen das Programm fragt: jeder Vergleich `err.kind === "…"` oder `!==` in cli/src. */
+/** The kinds the program asks for: every comparison `err.kind === "…"` or `!==` in cli/src. */
 function kindsOfProgram(): string[] {
   const found: string[] = [];
   for (const file of sources("cli/src", /\.mjs$/)) {
@@ -47,7 +45,7 @@ function kindsOfProgram(): string[] {
   return [...new Set(found)].sort();
 }
 
-/** `kind` im dritten Argument jedes `problem(…)` unterhalb von `root`. */
+/** `kind` in the third argument of every `problem(…)` below `root`. */
 function kindsWritten(root: ts.Node): string[] {
   const found: string[] = [];
   walk(root, (node) => {
@@ -63,7 +61,7 @@ function kindsWritten(root: ts.Node): string[] {
   return found;
 }
 
-/** Je Funktion in HELPERS die Arten, die sie selbst sendet, gelesen aus ihrem Quelltext. */
+/** Per function in HELPERS the kinds it sends itself, read from its source text. */
 function kindsOfHelpers(): Map<string, string[]> {
   const found = new Map<string, string[]>();
   walk(parse(HELPERS), (node) => {
@@ -74,7 +72,7 @@ function kindsOfHelpers(): Map<string, string[]> {
   return found;
 }
 
-/** Die Arten, die der Server in diesen Dateien sendet: selbst geschrieben oder durch den Aufruf eines Helfers. */
+/** The kinds the server sends in these files: written itself or through the call of a helper. */
 function kindsOfServer(files = SERVER_SOURCES.flatMap((path) => sources(path, /\.ts$/))): Set<string> {
   const helpers = kindsOfHelpers();
   const found = new Set<string>();
@@ -92,7 +90,7 @@ function kindsOfServer(files = SERVER_SOURCES.flatMap((path) => sources(path, /\
 describe("Vertrag mit cli/", () => {
   it("jede Fehlerart, die das Programm unterscheidet, sendet der Server", () => {
     const program = kindsOfProgram();
-    // Die Suche selbst: sähe sie nichts mehr, wäre die Schranke still grün.
+    // The search itself: if it saw nothing any more, the barrier would be silently green.
     expect(program).toEqual(expect.arrayContaining(["byokRequired", "consentRequired", "slow_down"]));
     const server = kindsOfServer();
     expect(

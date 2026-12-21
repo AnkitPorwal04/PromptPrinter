@@ -2,14 +2,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// Die Content-Security-Policy gibt Cloudflare Turnstile nur den Pfaden frei, die es laden, und sie kommt mit
-// dem Dokument. Ein Seitenwechsel im Browser behält die Policy der ersten Seite; ohne die Komponente unten
-// scheitert das Captcha nach "Startseite → Login" und nach dem Abmelden (shared/lib/third-party-paths.ts
-// erklärt es).
-//
-// Die Komponente tut ihren Dienst nur, wenn sie IM ROOT-LAYOUT steht: ein Layout darunter hängt nicht
-// über jeden Wechsel hinweg. Fällt sie bei einem Umbau des Layouts heraus, merkt es niemand, bis jemand
-// sich abmeldet und nicht mehr einloggen kann. Deshalb der Guard.
+// The content security policy allows Cloudflare Turnstile only to the paths that load it, and it comes with the document. A page
+// change in the browser keeps the first page's policy; without the component below the captcha fails after "start page → login"
+// and after signing out (shared/lib/third-party-paths.ts explains it).
+// The component does its job only if it stands IN THE ROOT LAYOUT: a layout below doesn't hang across every change. If it falls
+// out when the layout is rebuilt, nobody notices until someone signs out and can't sign in again. Hence the guard.
 
 const ROOT = process.cwd();
 const layout = readFileSync(join(ROOT, "src", "app", "layout.tsx"), "utf8");

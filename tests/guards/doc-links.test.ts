@@ -2,17 +2,12 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// Kein Verweis in den Doku-Dateien läuft ins Leere (Betriebs-Audit M7).
-//
-// CLAUDE.md wurde am 2026-10-06 von 1739 auf rund 420 Zeilen gekürzt, der Verlauf
-// zog nach docs/CHANGELOG-2026.md. Andere Dateien verweisen auf Abschnitte
-// ("Begründung steht in CLAUDE.md"): ein verschobener Abschnitt bricht diese
-// Verweise STUMM, und niemand merkt es, bis jemand die Begründung sucht. Dieser
-// Test folgt jedem relativen Markdown-Link in CLAUDE.md, README.md, CONTRIBUTING.md
-// und docs/*.md (nicht docs/audits/, das sind Momentaufnahmen) und prüft Datei UND Anker.
-//
-// Was er nicht sieht: ein Verweis im Fließtext ohne Link ("siehe CLAUDE.md").
-// Das fängt die Suche, die beim Verschieben eines Abschnitts dazugehört.
+// No reference in the doc files runs into nothing.
+// CLAUDE.md was cut from 1739 to about 420 lines, the history moved to docs/CHANGELOG-2026.md. Other files refer to sections
+// ("the reasoning stands in CLAUDE.md"): a moved section breaks these references SILENTLY, and nobody notices until someone looks
+// for the reasoning. This test follows every relative Markdown link in CLAUDE.md, README.md, CONTRIBUTING.md and docs/*.md (not
+// docs/audits/, those are snapshots) and checks file AND anchor.
+// What it doesn't see: a reference in running text without a link ("see CLAUDE.md"). The search that belongs to moving a section catches that.
 
 const ROOT = join(__dirname, "..", "..");
 
@@ -25,10 +20,8 @@ function docFiles(): string[] {
 const read = (rel: string) => readFileSync(join(ROOT, rel), "utf8").replaceAll("\r\n", "\n");
 
 /**
- * Der Text ohne Codeblöcke und ohne Inline-Code: Beispiele dort sind keine Links.
- * Zäune werden zeilenweise gezählt, nicht per Muster über die ganze Datei: der
- * Changelog trägt Zitate mit eingerückten Zäunen, und ein einzelner ungerader Zaun
- * würde mit einem Muster alles danach verschlucken.
+ * The text without code blocks and without inline code: examples there are no links. Fences are counted line by line, not by a
+ * pattern over the whole file: the changelog carries quotes with indented fences, and a single odd fence would swallow everything after it with a pattern.
  */
 function withoutCode(text: string): string {
   let inFence = false;
@@ -43,7 +36,7 @@ function withoutCode(text: string): string {
   return kept.join("\n");
 }
 
-/** Die Anker, die GitHub für die Überschriften einer Markdown-Datei erzeugt. */
+/** The anchors GitHub generates for the headings of a Markdown file. */
 function anchorsOf(text: string): Set<string> {
   const seen = new Map<string, number>();
   const anchors = new Set<string>();
@@ -90,8 +83,7 @@ describe("Doku-Links", () => {
   });
 
   it("der Anhang des Changelogs, auf den CLAUDE.md verweist, existiert", () => {
-    // Der Verweis steht in den Arbeitsregeln; hier eigens, weil er die Messungen
-    // trägt, die aus CLAUDE.md gekürzt wurden.
+    // The reference stands in the working rules; here specifically because it carries the measurements that were cut from CLAUDE.md.
     expect(anchorsFor("docs/CHANGELOG-2026.md")).toContain("anhang-aus-claudemd-ausgelagert-am-2026-10-06");
     expect(read("CLAUDE.md")).toContain("docs/CHANGELOG-2026.md#anhang-aus-claudemd-ausgelagert-am-2026-10-06");
   });

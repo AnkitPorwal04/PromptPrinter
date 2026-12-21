@@ -1,25 +1,17 @@
 import { vi } from "vitest";
 
 /**
- * Nachbau eines Supabase-Query-Builders für Tests.
- *
- * Der echte Builder ist zugleich *chainbar* und *thenable*: jedes `.eq()` gibt
- * den Builder zurück, und erst das `await` führt die Query aus. Ein Mock, der
- * `.eq()` direkt auf ein Ergebnis auflöst, hält deshalb nur so lange, wie der
- * Produktivcode genau ein `.eq()` anhängt — das zweite wirft dann
- * "eq is not a function".
- *
- * Genau das passierte, als die Mutationen neben `.eq("id", …)` zusätzlich
- * `.eq("user_id", …)` bekamen (CLAUDE.mds Defense-in-depth-Standard). Der
- * Helfer bildet die Kette beliebig tief ab, damit ein weiteres Filterglied
- * kein Mock-Update in fünf Dateien mehr erzwingt.
- *
- * `calls` sammelt die Filter, sodass ein Test prüfen kann, dass tatsächlich
- * nach Besitzer eingegrenzt wurde — nicht nur, dass der Aufruf nicht crasht.
+ * Reproduction of a Supabase query builder for tests.
+ * The real builder is both *chainable* and *thenable*: every `.eq()` returns the builder, and only the `await` executes the query.
+ * A mock that resolves `.eq()` directly to a result holds therefore only as long as the production code appends exactly one
+ * `.eq()`: the second then throws "eq is not a function".
+ * Exactly that happened when the mutations got `.eq("user_id", …)` next to `.eq("id", …)` (CLAUDE.md's defense-in-depth standard).
+ * The helper reproduces the chain to any depth, so another filter term forces no mock update in five files.
+ * `calls` collects the filters, so a test can check that it really narrowed by owner, not only that the call doesn't crash.
  */
 export type QueryChain<T> = {
   eq: ReturnType<typeof vi.fn>;
-  /** Alle `.eq()`-Aufrufe dieser Kette, in Reihenfolge: `[spalte, wert]`. */
+  /** All `.eq()` calls of this chain, in order: `[column, value]`. */
   calls: [string, unknown][];
   then: (resolve: (value: T) => unknown) => Promise<unknown>;
 };
@@ -37,8 +29,8 @@ export function queryChain<T>(result: T): QueryChain<T> {
   return chain;
 }
 
-/** Kurzform für die häufigste Erwartung: Schreiben ging durch. */
+/** Shorthand for the most frequent expectation: the write went through. */
 export const okWrite = () => queryChain({ error: null });
 
-/** Kurzform für den Fehlerpfad. */
+/** Shorthand for the error path. */
 export const failedWrite = (message = "fail") => queryChain({ error: { message } });

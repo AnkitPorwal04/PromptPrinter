@@ -4,22 +4,19 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { lineOf, moduleReferences, parse, resolveModule, walk } from "./parse-source";
 
-// Testcode gehört nicht in den Produktivbaum: Test-Helfer liegen unter tests/ (Alias @tests, vitest.config.ts), und
-// keine Datei unter src/ holt etwas von dort. Testdateien unter src/ dürfen das, aber nur aus tests/support/: der
-// TypeScript-Schritt von `next build` liest sie mit, und ins Docker-Image kommt aus tests/ nur dieser Ordner
-// (.dockerignore). Ein anderer Import bricht allein den Image-Build, den nicht jeder PR fährt.
-//
-// Wo ein Modul einen Test seinen Zustand zurücksetzen, schreiben oder lesen lässt, heißt der Export `__…ForTests`.
-// Dahinter hängen Kostenbremsen (Gratis-Rahmen, Leistungsschalter des Failovers). Der Name allein hindert niemanden am
-// Aufruf, deshalb darf er außerhalb von Testdateien nur an seiner Deklaration stehen: kein Import, kein Re-Export,
-// kein Zugriff über ein Modulobjekt, auch nicht im Modul selbst.
-//
-// Gelesen wird mit dem Parser (parse-source.ts): Kommentare zählen nicht.
+// Test code doesn't belong in the production tree: test helpers lie under tests/ (alias @tests, vitest.config.ts), and no file
+// under src/ fetches anything from there. Test files under src/ may, but only from tests/support/: the TypeScript step of `next
+// build` reads them too, and into the Docker image only this folder comes from tests/ (.dockerignore). Any other import breaks
+// only the image build, which not every PR runs.
+// Where a module lets a test reset, write or read its state, the export is called `__…ForTests`. Cost brakes hang behind it (free
+// allowance, the failover's circuit breaker). The name alone stops nobody from calling it, so outside test files it may stand
+// only at its declaration: no import, no re-export, no access through a module object, not even in the module itself.
+// Read with the parser (parse-source.ts): comments don't count.
 const ROOT = process.cwd();
 const TEST_ONLY_NAME = /^__\w+ForTests$/;
 const TEST_FILE = /\.test\.tsx?$/;
 
-/** Die Zeilen, an denen die Datei einen `__…ForTests`-Namen benutzt, statt ihn zu deklarieren. */
+/** The lines where the file uses a `__…ForTests` name instead of declaring it. */
 function testOnlyUses(file: string, text?: string): number[] {
   const lines: number[] = [];
   walk(parse(file, text), (node) => {
@@ -31,14 +28,14 @@ function testOnlyUses(file: string, text?: string): number[] {
   return lines;
 }
 
-/** Die Zeilen, an denen die Datei ein Modul unter tests/ nennt. */
+/** The lines where the file names a module under tests/. */
 function testTreeImports(file: string, text?: string): number[] {
   return moduleReferences(parse(file, text))
     .filter((ref) => ref.specifier !== null && /^tests(?:\/|$)/.test(resolveModule(file, ref.specifier) ?? ""))
     .map((ref) => ref.line);
 }
 
-/** Die Zeilen, an denen die Datei ein Modul unter tests/ nennt, das nicht unter tests/support/ liegt. */
+/** The lines where the file names a module under tests/ that doesn't lie under tests/support/. */
 function testImportsOutsideSupport(file: string, text?: string): number[] {
   return moduleReferences(parse(file, text))
     .filter((ref) => {

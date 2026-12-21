@@ -2,18 +2,15 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// Welche Routen eine Anfrage mit `Authorization: Bearer` annehmen dürfen (Anmeldung der Kommandozeile).
-//
-// Der Bearer-Weg ist eine zweite Tür neben dem Cookie: wer ihn benutzt, hat kein Sitzungs-Cookie, keinen
-// SameSite-Schutz und keine Origin-Prüfung. Er gehört deshalb nur dorthin, wo eine Kommandozeile etwas
-// tun muss, und jede weitere Route ist eine Entscheidung, keine Gewohnheit. Der Guard liest den Quellbaum
-// nach den beiden Wegen, den Kopf zu lesen (createClientForRequest, bearerToken), und verlangt für jede
-// Fundstelle einen Eintrag mit Begründung. Der Chat ist die erste, die Abmeldung die zweite (sie braucht
-// das Token selbst, um genau diese Sitzung zu beenden); sie kommt mit den Routen unter api/cli.
+// Which routes may accept a request with `Authorization: Bearer` (the command line's sign-in). The bearer way is a second door
+// next to the cookie: whoever uses it has no session cookie, no SameSite protection and no origin check. So it belongs only where a
+// command line has to do something, and every further route is a decision, not a habit. The guard reads the source tree for the
+// two ways of reading the header (createClientForRequest, bearerToken) and demands an entry with a reason for every hit. The chat
+// is the first, the sign-out the second (it needs the token itself to end exactly this session); it comes with the routes under api/cli.
 
 const ROOT = process.cwd();
 
-/** Dateien, die den Bearer-Weg nutzen dürfen, je mit Grund. */
+/** Files that may use the bearer way, each with a reason. */
 const ALLOWED: Record<string, string> = {
   "src/app/api/chat/gate.ts": "der Chat ist das Ziel der Kommandozeile (createClientForRequest)",
   "src/app/api/cli/logout/route.ts": "beendet genau die Sitzung, deren Token mitkommt (bearerToken)",
@@ -23,7 +20,7 @@ const ALLOWED: Record<string, string> = {
   "src/server/security/request-origin.ts": "nimmt Bearer von der Herkunftsprüfung aus, liest das Token nicht",
 };
 
-/** Hier sind die beiden Wege definiert. */
+/** Here the two ways are defined. */
 const DEFINITIONS = new Set(["src/server/supabase/server.ts", "src/server/supabase/bearer.ts"]);
 
 function sourceFiles(dir: string): string[] {

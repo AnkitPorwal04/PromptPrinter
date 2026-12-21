@@ -2,11 +2,10 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// #147: Upstash bildet den Redis-Schlüssel aus Präfix, Kennung und Zeitfenster, die Obergrenze gehört
-// nicht dazu. Zwei Routen mit demselben Schlüssel zählen in denselben Zähler und vergleichen ihn nur
-// mit ihrer eigenen Grenze: fünf Chat-Antworten sperrten so Datenexport und Konto löschen (Grenze 5).
-// Dieser Guard hält fest, dass jede Aktion ihren eigenen Bereich hat und keiner zweimal vorkommt.
-// rateLimitKeyPerAddress zählt wie rateLimitKey, nur zusätzlich je Anschluss, und gilt hier genauso.
+// #147: Upstash builds the Redis key from prefix, identifier and time window, the upper limit isn't part of it. Two routes with
+// the same key count into the same counter and compare it only with their own limit: five chat answers would thus lock data export
+// and account deletion (limit 5). This guard pins that every action has its own scope and none occurs twice. rateLimitKeyPerAddress
+// counts like rateLimitKey, only additionally per connection, and applies the same here.
 
 const ROOT = process.cwd();
 

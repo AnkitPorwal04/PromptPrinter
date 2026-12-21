@@ -2,34 +2,29 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// Dateigrößen (Betriebs-Audit M7, 06.10.2026).
-//
-// chat.tsx war am 16.07.2026 von 667 auf 260 Zeilen gebracht worden und stand am 05.10. wieder bei 865: ohne
-// eine Grenze, an der etwas scheitert, wächst jede Datei zurück. Vereinbart: Code-Dateien höchstens 400
-// Zeilen, CLAUDE.md höchstens 450 (Anleitung, kein Tagebuch).
-//
-// Die Dateien, die heute darüber liegen, sind NICHT Teil von M7 und stehen mit einer Obergrenze in der Liste
-// unten: sie dürfen nicht weiter wachsen, und sobald eine unter 400 fällt, verlangt der Test, ihren Eintrag
-// zu löschen. Der Weg nach unten ist der Weg, die Liste leer zu bekommen. Wörterbücher sind Daten, keine
-// Logik, und haben eine eigene, großzügigere Grenze.
+// File sizes.
+// Without a limit that something fails on, every file grows back. Agreed: code files at most 400 lines, CLAUDE.md at most 450
+// (a guide, no diary).
+// The files that lie above it today stand with an upper limit in the list below: they may not grow further, and as soon as one
+// falls below 400, the test demands deleting its entry. The way down is the way to get the list empty. Dictionaries are data, not
+// logic, and have a limit of their own, more generous.
 
 const ROOT = process.cwd();
 const MAX_CODE_LINES = 400;
 const MAX_CLAUDE_MD_LINES = 450;
 
-/** Heute über 400 Zeilen, mit Obergrenze (etwas über dem heutigen Stand). Eintrag löschen, sobald die Datei kleiner wird. */
+/** Over 400 lines today, with an upper limit (a little above the current state). Delete the entry as soon as the file gets smaller. */
 const OVER_LIMIT: Record<string, number> = {
   "src/features/marketing/components/hero.tsx": 610,
 };
 
-/** Erzeugt (`supabase gen types`): wächst mit dem Schema und lässt sich nicht zerlegen. */
+/** Generated (`supabase gen types`): grows with the schema and can't be split. */
 const GENERATED = new Set(["src/shared/supabase/database.types.ts"]);
 
-/** Wörterbücher: Daten, nicht Logik. */
+/** Dictionaries: data, not logic. */
 const DICTIONARY_DIR = "src/shared/i18n/messages/";
-// 800 -> 900 am 2026-10-17: die Texte der Einwilligungen (Sprachmodus, Z.ai) kamen in fuenf Sprachen dazu.
-// 900 -> 1000 am 2026-11-01: Prompt-Prüfung, Platzhalter, Qualitätszeile, Verfeinern und Vorschläge kamen in fünf Sprachen dazu.
-// Dazu kommen "Über mich", das Teilen gespeicherter Prompts und die Gratis-Prompts, je in fünf Sprachen. Dazu "In ChatGPT/Claude öffnen" und der Probelauf.
+// The limit grew with the consent texts (voice mode, Z.ai), the prompt check, placeholders, the quality line, refining and
+// suggestions, "About me", sharing saved prompts, the free prompts, "Open in ChatGPT/Claude" and the trial run, each in five languages.
 const MAX_DICTIONARY_LINES = 1100;
 
 function sourceFiles(dir: string): string[] {
@@ -41,7 +36,7 @@ function sourceFiles(dir: string): string[] {
 }
 
 const lines = (path: string) => {
-  // Wie `wc -l`: nach dem letzten Zeilenumbruch beginnt keine weitere Zeile.
+  // Like `wc -l`: after the last line break no further line begins.
   const text = readFileSync(path, "utf8");
   return text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
 };

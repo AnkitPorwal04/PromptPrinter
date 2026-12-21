@@ -3,16 +3,11 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { FIRST_PARTY_STORAGE } from "../../src/features/marketing/lib/cookie-inventory";
 
-// Die Cookie-Richtlinie (/cookies) muss jedes Cookie und jeden
-// localStorage-Schlüssel nennen, den die App selbst schreibt. Art. 45c FMG
-// verlangt die Information, und eine Liste, die ein neues Cookie verschweigt,
-// sieht genauso vollständig aus wie eine richtige. Deshalb ein Guard und kein
-// Merkzettel (Rechts-Audit 28.09.2026).
-//
-// Geprüft wird, was sich aus dem Quelltext lesen lässt: `document.cookie =`
-// mit einem festen Namen oder einer String-Konstante, und `localStorage`/
-// `sessionStorage.setItem` mit festem Schlüssel. Die Supabase-Cookies setzt
-// die Bibliothek selbst, für sie reicht es, dass ein `sb-`-Eintrag existiert.
+// The cookie policy (/cookies) must name every cookie and every localStorage key the app writes itself. The law requires the
+// information, and a list that conceals a new cookie looks just as complete as a correct one. So a guard and not a reminder note.
+// What is checked is what can be read from the source text: `document.cookie =` with a fixed name or a string constant, and
+// `localStorage`/`sessionStorage.setItem` with a fixed key. The Supabase cookies are set by the library itself, for them it
+// suffices that an `sb-` entry exists.
 
 const SRC = join(process.cwd(), "src");
 
@@ -26,7 +21,7 @@ function sourceFiles(dir: string): string[] {
 
 const files = sourceFiles(SRC).map((path) => ({ path, text: readFileSync(path, "utf8") }));
 
-/** `export const NAME = "value"` aus dem ganzen Baum, um `${NAME}=` aufzulösen. */
+/** `export const NAME = "value"` from the whole tree, to resolve `${NAME}=`. */
 const constants = new Map<string, string>();
 for (const { text } of files) {
   for (const m of text.matchAll(/const\s+([A-Z][A-Z0-9_]*)\s*=\s*"([^"]+)"/g)) {
@@ -79,8 +74,7 @@ describe("Cookie-Richtlinie", () => {
     expect(missing, `Nicht dokumentierte Browser-Speicher-Schlüssel: ${missing.join(", ")}`).toEqual([]);
   });
 
-  // next-themes schreibt unter "theme", solange niemand einen eigenen
-  // storageKey setzt. Wer das ändert, muss den Eintrag mitziehen.
+  // next-themes writes under "theme" as long as nobody sets a storageKey of their own. Whoever changes that must carry the entry along.
   it("hält den Theme-Schlüssel beim dokumentierten Standard", () => {
     const appLayout = readFileSync(join(SRC, "app", "(app)", "layout.tsx"), "utf8");
     expect(appLayout).not.toMatch(/storageKey\s*=/);

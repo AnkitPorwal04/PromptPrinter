@@ -3,18 +3,15 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { LABEL, MAX_LOG_CHARS, TITLE, bodyFor, excerpt, plan, run } from "../../scripts/audit-issue.mjs";
 
-// Der tägliche Audit (.github/workflows/audit.yml) meldet über
-// scripts/audit-issue.mjs. Der Meldeweg läuft nachts um 4:37 und sieht niemand,
-// ein Fehler darin bliebe also genau so lange unbemerkt, bis das Advisory, vor
-// dem er warnen sollte, jemanden getroffen hat. Getestet wird deshalb der ganze
-// Ablauf mit einem ersetzten `gh`, vor allem die Fälle, in denen er still
-// falsch liegen könnte: ein zweites Issue statt einer Ergänzung, ein Issue, das
-// nie schließt, ein Lauf, der "nichts geprüft" als sauber meldet.
+// The daily audit (.github/workflows/audit.yml) reports through scripts/audit-issue.mjs. The reporting path runs at night at 4:37
+// and nobody sees it, so an error in it would stay unnoticed exactly until the advisory it should warn about has hit someone. So
+// the whole flow is tested with a replaced `gh`, above all the cases in which it could be silently wrong: a second issue instead of
+// an addition, an issue that never closes, a run that reports "nothing checked" as clean.
 
 const ROOT = join(__dirname, "..", "..");
 const RUN_URL = "https://github.com/BajKasum/PromptPrinter/actions/runs/1";
 
-/** Ersetztes `gh`: merkt sich jeden Aufruf, antwortet auf `issue list` mit `open`. */
+/** Replaced `gh`: remembers every call, answers `issue list` with `open`. */
 function fakeGh(open: { number: number; title: string }[] = []) {
   const calls: { args: string[]; stdin?: string }[] = [];
   const gh = (args: string[], stdin?: string) => {
@@ -118,7 +115,7 @@ describe("excerpt und bodyFor", () => {
   it("lässt drei Backticks aus fremdem Text nie den Codeblock beenden", () => {
     expect(excerpt("titel ``` ende")).not.toContain("```");
     const body = bodyFor({ log: "x ``` y", runUrl: RUN_URL, today: TODAY, simulated: false });
-    // Genau ein öffnender und ein schließender Zaun.
+    // Exactly one opening and one closing fence.
     expect(body.match(/```/g)).toHaveLength(2);
   });
 
@@ -130,7 +127,7 @@ describe("excerpt und bodyFor", () => {
 });
 
 describe("audit.yml", () => {
-  // Auf Windows liefert git die Datei mit CRLF aus, die Muster unten rechnen mit LF.
+  // On Windows git delivers the file with CRLF, the patterns below expect LF.
   const workflow = readFileSync(join(ROOT, ".github", "workflows", "audit.yml"), "utf8").replaceAll("\r\n", "\n");
   const code = workflow
     .split("\n")
@@ -140,14 +137,13 @@ describe("audit.yml", () => {
   it("läuft täglich und von Hand, nie bei einem Push oder Pull Request", () => {
     expect(code).toMatch(/schedule:\s*\n\s*- cron:/);
     expect(code).toMatch(/workflow_dispatch:/);
-    // Ein PR aus einem Fork bekäme sonst Issue-Schreibrechte in die Nähe von
-    // Fremdcode, und ein Push würde jeden Branch zusätzlich prüfen (ci.yml tut es).
+    // A PR from a fork would otherwise get issue write rights close to foreign code, and a push would additionally check every branch (ci.yml does).
     expect(code).not.toMatch(/^\s*push:/m);
     expect(code).not.toMatch(/^\s*pull_request/m);
   });
 
   it("hat nur die Rechte, die es braucht: Quelltext lesen, Issues schreiben", () => {
-    // Der Block auf oberster Ebene: Zeilen, die um zwei Leerzeichen eingerückt sind.
+    // The top-level block: lines indented by two spaces.
     const block = code.match(/^permissions:\n((?: {2}\S.*\n)+)/m);
     expect(block, "kein permissions-Block auf oberster Ebene").not.toBeNull();
     const entries = block![1]
@@ -159,7 +155,7 @@ describe("audit.yml", () => {
 
   it("prüft mit dem Gate der CI (audit-gate.mjs), nicht mit einer eigenen Schwelle", () => {
     expect(code).toContain("node scripts/audit-gate.mjs");
-    // Nur ausgeführte Befehle zählen (der Jobname darf "npm audit" nennen).
+    // Only executed commands count (the job name may mention "npm audit").
     expect(code).not.toMatch(/^\s*(?:-\s*)?run:.*npm audit|^\s+npm audit/m);
   });
 
