@@ -34,7 +34,7 @@ export default async function SavedPromptsPage() {
 
   // Explicit user_id on top of RLS (defense in depth, same as every other
   // user-scoped query here), not project-scoped at all — that's the point.
-  // M-17 (Audit 06.09.2026): over-fetched by one (.range, not .limit) so
+  // M-17: over-fetched by one (.range, not .limit) so
   // splitAtLimit below can tell "exactly at the cap" from "there are more" —
   // this used to silently drop anything past SAVED_PROMPTS_LOAD_LIMIT and
   // show the truncated count as if it were the true total.
@@ -51,7 +51,7 @@ export default async function SavedPromptsPage() {
     SAVED_PROMPTS_LOAD_LIMIT
   );
   const [t, locale] = await Promise.all([getT(), getLocale()]);
-  // Das Projekt je Prompt: "Als Ausgangspunkt nutzen" öffnet den neuen Chat dort, wo der Prompt gespeichert wurde.
+  // The project per prompt: "Use as starting point" opens the new chat where the prompt was saved.
   const projectOf = new Map(rows.map((row) => [row.id, row.project_id]));
   const prompts = mapSavedPromptRows(rows, t.prompts.fallbackTitle).map((p) => ({
     ...p,
@@ -95,10 +95,7 @@ export default async function SavedPromptsPage() {
           <h1 className="text-[32px] md:text-[40px] leading-[1.05] tracking-[-0.03em] font-semibold text-foreground">
             {t.pages.savedPrompts.title}
           </h1>
-          {/* M-17 (Audit 06.09.2026): stand vorher immer als exakte
-              Gesamtzahl da, auch wenn der Cap griff — "die neuesten N"
-              macht den Unterschied ehrlich, statt eine Zahl zu behaupten,
-              die es so nicht gibt. */}
+          {/* Labelled as the "newest N" when the cap applies, instead of claiming a total that doesn't exist like that. */}
           <p className="mt-1.5 text-[14px] text-secondary">
             {hasMore
               ? fmt(t.pages.results.newest, { count: SAVED_PROMPTS_LOAD_LIMIT })

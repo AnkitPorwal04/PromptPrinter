@@ -45,7 +45,7 @@ describe("POST /api/cli/device", () => {
       expiresIn: 600,
       interval: 5,
     });
-    // Die Adresse trägt keinen Code: ein vorausgefüllter Link würde Unterschiebungen erleichtern.
+    // The address carries no code: a prefilled link would make slipping something in easier.
     expect(json.verificationUri).not.toMatch(/[?#=]|BCDF/);
     expect(createDeviceRequest).toHaveBeenCalledWith("pp auf Laptop", { ip: "203.0.113.7", location: null, userAgent: null });
   });

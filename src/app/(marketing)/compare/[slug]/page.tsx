@@ -10,8 +10,7 @@ import {
 import { FadeIn } from "@/shared/motion/fade-in";
 import { comparisonMetadata } from "@/features/marketing/lib/article-metadata";
 
-// Eine Vergleichsseite pro Eintrag in comparisons.ts. Statisch vorgerendert:
-// die Slugs stehen zur Build-Zeit fest, alles andere ist ein 404.
+// One comparison page per entry in comparisons.ts. Statically prerendered: the slugs are fixed at build time, everything else is a 404.
 export const dynamicParams = false;
 
 export function generateStaticParams() {
@@ -39,7 +38,7 @@ export default async function ComparisonPage({ params }: Props) {
       path={comparisonHref(comparison.slug)}
       updated={COMPARISONS_UPDATED}
       overview={{ href: "/compare", crumb: "Comparisons", back: "All comparisons" }}
-      // Dieselben Fragen und Antworten, die unten als h2 und Absätze stehen.
+      // The same questions and answers that stand below as h2 and paragraphs.
       faq={comparison.sections.map((section) => ({
         question: section.question,
         answer: section.paragraphs.join(" "),
@@ -56,8 +55,7 @@ export default async function ComparisonPage({ params }: Props) {
         <h2 className="mt-12 mb-4 text-[20px] font-semibold tracking-[-0.01em] text-foreground">
           The difference at a glance
         </h2>
-        {/* Drei Spalten brauchen auf dem Handy mehr Breite, als da ist:
-            die Tabelle scrollt in ihrem eigenen Rahmen, nicht die Seite. */}
+        {/* Three columns need more width on the phone than there is: the table scrolls in its own frame, not the page. */}
         <div className="overflow-x-auto rounded-xl border border-border">
           <table className="w-full min-w-[640px] text-left">
             <thead>

@@ -11,11 +11,9 @@ import { secondFactorRefusal } from "@/server/supabase/second-factor-refusal";
 export const runtime = "nodejs";
 
 /**
- * Die Zustimmung zur Übermittlung an Z.ai erteilen (POST) oder widerrufen
- * (DELETE). Siehe server/consent.ts für Grund und Grenzen.
- *
- * Nur mit Sitzung, die Kennung kommt aus der Sitzung und nie aus dem Körper:
- * niemand kann für ein anderes Konto zustimmen. Es gibt keinen Körper.
+ * Give (POST) or revoke (DELETE) the consent to the transfer to Z.ai. See server/consent.ts for reason and limits.
+ * Only with a session, the identifier comes from the session and never from the body: nobody can consent for another account.
+ * There is no body.
  */
 const LIMIT = { limit: 20, windowMs: 60 * 60 * 1000 };
 

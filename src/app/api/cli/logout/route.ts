@@ -11,12 +11,11 @@ import { recordSecurityEvent } from "@/server/security/security-events";
 
 export const runtime = "nodejs";
 
-// Das Terminal meldet sich ab: beendet genau die Sitzung, deren Access-Token im Kopf steht (scope local).
-// Die Browser-Sitzung und andere Geräte bleiben. Zuerst prüft der Auth-Server das Token, erst danach liest
-// der Server cli_sessions (revokeCliSession): ein selbst gebautes JWT erreicht die Tabelle nie. Ohne Body:
-// das Token im Kopf ist die ganze Anfrage. Das Ratenlimit je Adresse bremst nur Missbrauch. Nur eine
-// Terminal-Sitzung meldet sich hier ab, auch eine über dem Höchstalter: das Token einer Browser-Sitzung bekommt
-// 401 wie in me, prompts und refresh, und das Protokoll nennt kein Terminal, das es nie gab.
+// The terminal signs out: ends exactly the session whose access token stands in the header (scope local). The browser session and
+// other devices stay. First the auth server checks the token, only then the server reads cli_sessions (revokeCliSession): a
+// self-built JWT never reaches the table. Without body: the token in the header is the whole request. The rate limit per address
+// only slows abuse. Only a terminal session signs out here, also one above the maximum age: the token of a browser session gets
+// 401 as in me, prompts and refresh, and the log names no terminal that never existed.
 const RATE_LIMIT = { limit: 30, windowMs: 10 * 60 * 1000 };
 
 export async function POST(req: Request) {

@@ -36,8 +36,7 @@ describe("GET /auth/callback", () => {
     expect(verifyOtp).toHaveBeenCalledWith({ type, token_hash: "abc" });
   });
 
-  // #376: Der Reset-Link führt immer auf "Neues Passwort", wo steht, für welches Konto: ein untergeschobener Link
-  // wählt seine Landeseite nicht selbst.
+  // #376: the reset link always leads to "New password", where it says for which account: a slipped-in link doesn't choose its landing page itself.
   it.each(["", "&next=/chats/new", "&next=/projects/42"])(
     "führt einen Reset-Link immer auf das neue Passwort (%s)",
     async (query) => {
@@ -47,7 +46,7 @@ describe("GET /auth/callback", () => {
     }
   );
 
-  // #376: Ein zweites Token vor dem echten (aus redirect_to in die Mail gebracht) darf nie eingelöst werden.
+  // #376: a second token before the real one (smuggled into the mail through redirect_to) must never be redeemed.
   it.each([
     "?token_hash=fremd&type=recovery&next=/chats/new&token_hash=echt&type=recovery",
     "?token_hash=fremd&type=recovery&token_hash=echt",
@@ -60,7 +59,7 @@ describe("GET /auth/callback", () => {
     expect(exchangeCodeForSession).not.toHaveBeenCalled();
   });
 
-  // `email_change` gehört dazu, weil die App keinen E-Mail-Wechsel anbietet.
+  // `email_change` belongs to it because the app offers no email change.
   it.each(["magiclink", "email", "sms", "RECOVERY", "email_change"])("löst die Art %s nicht ein", async (type) => {
     const res = await GET(req(`?token_hash=abc&type=${type}`));
     expect(res.headers.get("location")).toBe("https://promptprinter.app/login?error=auth_callback_failed");
@@ -91,8 +90,7 @@ describe("GET /auth/callback", () => {
     const res = await GET(req("?token_hash=abc&type=signup&next=//evil.example"));
     const location = res.headers.get("location")!;
     expect(new URL(location).host).toBe("promptprinter.app");
-    // Dieselbe Pruefung wie im Login-Formular (safeNextPath, #142): ein "//host" wird abgelehnt,
-    // nicht bloss durch siteUrl() auf der eigenen Domain gehalten.
+    // The same check as in the login form (safeNextPath, #142): a "//host" is rejected, not merely held on the own domain by siteUrl().
     expect(location).toBe("https://promptprinter.app/chats/new");
   });
 
@@ -121,10 +119,8 @@ describe("GET /auth/callback", () => {
     expect(exchangeCodeForSession).not.toHaveBeenCalled();
   });
 
-  // M-8 (Audit 06.09.2026): ein OAuth-Fehlschlag (Google/GitHub) traegt
-  // `error`/`error_description` statt eines `code` — vorher fiel das in
-  // denselben Zweig wie ein abgelaufener Mail-Link, mit einer Meldung, die
-  // mit einem abgebrochenen Google-Login nichts zu tun hat.
+  // An OAuth failure (Google/GitHub) carries `error`/`error_description` instead of a `code`: it must not fall into the same branch
+  // as an expired mail link, with a message that has nothing to do with an aborted Google login.
   describe("OAuth-Fehlschlag (M-8)", () => {
     it("erkennt einen selbst abgebrochenen Login als eigenen Fall", async () => {
       const res = await GET(
@@ -145,8 +141,7 @@ describe("GET /auth/callback", () => {
     });
 
     it("prueft den OAuth-Fehler, bevor ein code ueberhaupt versucht wird", async () => {
-      // Ein `code` koennte theoretisch trotzdem mitkommen — der Fehler-
-      // Parameter hat Vorrang, ein zusaetzlicher Versuch waere sinnlos.
+      // A `code` could theoretically still come along: the error parameter takes precedence, an additional attempt would be pointless.
       const res = await GET(req("?error=access_denied&code=xyz"));
       expect(res.headers.get("location")).toBe(
         "https://promptprinter.app/login?error=oauth_cancelled"

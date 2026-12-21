@@ -94,7 +94,7 @@ const requestSchema = z.discriminatedUnion("action", [
  */
 const RATE_LIMIT = { limit: 30, windowMs: 10 * 60 * 1000 };
 
-// Länger als ein gewöhnlicher Mailversand über SMTP. Nicht gegen den echten Versand gemessen.
+// Longer than an ordinary mail send over SMTP. Not measured against the real send.
 const MAIL_ACTION_MIN_MS = 1500;
 
 type AuthRequest = z.infer<typeof requestSchema>;
@@ -108,8 +108,8 @@ export async function POST(req: Request) {
   const input = await readAuthRequest(req);
   if (input instanceof Response) return input;
 
-  // ── The gate. Everything below this line is reached only by a redeemed token. Mit AUTH_CAPTCHA_VIA_SUPABASE löst
-  // Supabase Auth das Token ein (server/security/auth-captcha.ts), jede Aktion unten gibt es dann mit.
+  // ── The gate. Everything below this line is reached only by a redeemed token. With AUTH_CAPTCHA_VIA_SUPABASE Supabase Auth redeems
+  // the token (server/security/auth-captcha.ts), every action below is then there with it.
   const viaSupabase = captchaViaSupabase();
   if (!viaSupabase) {
     const verdict = await verifyTurnstileToken(input.turnstileToken, clientIp(req));
@@ -127,7 +127,7 @@ export async function POST(req: Request) {
   return runAuthAction(input, supabase, viaSupabase ? input.turnstileToken : undefined);
 }
 
-/** Supabase hat das weitergereichte Token abgelehnt: dieselbe Antwort wie bei der eigenen Prüfung. */
+/** Supabase rejected the passed-on token: the same answer as with the own check. */
 function rejectedBySupabase(error: { message?: string; code?: string } | null, action: AuthRequest["action"]): boolean {
   if (!captchaViaSupabase() || !isSupabaseCaptchaError(error)) return false;
   logWarning("turnstile.rejected", { action, reason: "supabase" });
@@ -138,7 +138,7 @@ async function readAuthRequest(req: Request): Promise<AuthRequest | Response> {
   const rl = await rateLimit(rateLimitKey(req, "auth"), RATE_LIMIT);
   if (!rl.allowed) return rateLimitedProblem("Too many attempts, please wait a moment and try again.", rl);
 
-  // Die Anmeldeseiten sind englisch, ohne Sprachwahl, also auch ihre Fehler.
+  // The sign-in pages are English, without language choice, so their errors are too.
   const input = await readValidatedBody(req, requestSchema, messagesFor("en").api);
   return input instanceof Response ? input : input.data;
 }
@@ -146,21 +146,21 @@ async function readAuthRequest(req: Request): Promise<AuthRequest | Response> {
 type AuthClient = Awaited<ReturnType<typeof createClient>>;
 
 // Supabase's own message, translated here rather than passed through raw
-// (Security-Audit finding M-1). These are 400s across the board on purpose:
+//. These are 400s across the board on purpose:
 // the client only ever renders `detail`, and mapping GoTrue's mix of
 // credential, validation and throttling failures onto distinct statuses would
 // invent a contract nothing reads.
 const authFailure = (message: string, action: AuthRequest["action"]) => {
   const detail = translateAuthError(message);
-  // Der Wortlaut bleibt im Log, der Besucher sieht ihn nicht. Unbekannt heisst: hier fehlt vielleicht eine Übersetzung.
-  // GoTrue nennt in manchen Meldungen die Adresse, und die gehört nicht ins Log.
+  // The wording stays in the log, the visitor doesn't see it. Unknown means: a translation may be missing here. GoTrue names the
+  // address in some messages, and it doesn't belong in the log.
   if (detail === UNKNOWN_AUTH_ERROR) {
     logWarning("auth.unknown_error", { action, message: message.replace(/\S+@\S+/g, "[adresse]") });
   }
   return problem(400, detail, { kind: "auth" });
 };
 
-/** `captchaToken` nur, wenn Supabase Auth das CAPTCHA prüft; sonst ist das Token hier schon eingelöst. */
+/** `captchaToken` only if Supabase Auth checks the CAPTCHA; otherwise the token is already redeemed here. */
 function runAuthAction(input: AuthRequest, supabase: AuthClient, captchaToken: string | undefined): Promise<Response> {
   switch (input.action) {
     case "sign-in":
@@ -179,8 +179,8 @@ async function signIn(
   supabase: AuthClient,
   captchaToken: string | undefined
 ): Promise<Response> {
-  // Auch das richtige Passwort prallt ab, sonst wäre die Sperre ein Orakel. Der Text sagt nichts über das
-  // Konto: unbekannte Adressen zählen genauso (server/security/sign-in-throttle.ts).
+  // Even the right password bounces off, otherwise the lock would be an oracle. The text says nothing about the account: unknown
+  // addresses count just the same (server/security/sign-in-throttle.ts).
   const attempt = await reserveSignInAttempt(input.email);
   if (attempt.throttled) {
     logSecurityEvent("auth.sign_in_failed", { reason: "throttled" });
@@ -202,14 +202,13 @@ async function signIn(
   await attempt.settle(invalid);
   if (rejectedBySupabase(error, input.action)) return captchaRejected();
   if (error) {
-    // Ohne Adresse: ein Fehlversuch nennt kein Konto, auch nicht im Log.
+    // Without address: a failed attempt names no account, not even in the log.
     logSecurityEvent("auth.sign_in_failed", { reason: invalid ? "invalid_credentials" : "other" });
     return authFailure(error.message, input.action);
   }
   logSecurityEvent("auth.sign_in_succeeded", { userId: data?.user?.id ?? null });
-  // The session cookies were written by the server client on the way
-  // through (server/supabase/server.ts), so they ride out on this response.
-  // Mit zweitem Faktor geht das Formular gleich zum nächsten Schritt; die Schranke selbst ist der Proxy.
+  // The session cookies were written by the server client on the way through (server/supabase/server.ts), so they ride out on this
+  // response. With a second factor the form goes straight to the next step; the barrier itself is the proxy.
   return NextResponse.json(data?.user && hasVerifiedFactor(data.user) ? { ok: true, mfaRequired: true } : { ok: true });
 }
 
@@ -218,16 +217,12 @@ async function signUp(
   supabase: AuthClient,
   captchaToken: string | undefined
 ): Promise<Response> {
-  // Bewusst offen: mit "Confirm email" aus (Entscheid, docs/SETUP.md, "Auth emails") antwortet GoTrue für eine
-  // vergebene Adresse mit "User already registered", und die Seite sagt es. Das zeigt, ob eine Adresse ein Konto
-  // hat. Verbergen ginge hier nicht: eine neue Adresse bekommt sofort eine Sitzung, eine vergebene nie.
-  // Bekannte und naheliegende Passwörter (password.ts, Betriebs-Audit
-  // 04.10.2026): Supabases Prüfung gegen geleakte Passwörter ist auf dem
-  // Free-Tarif aus, die Länge allein hält "password123" nicht auf. Hier, nicht
-  // nur im Formular, weil das Formular ein Rat ist und diese Route die
-  // Schranke: wer sie direkt aufruft, kommt an der Prüfung nicht vorbei. Der
-  // Fehler trägt `kind`, damit die Oberfläche ihn von einem Supabase-Fehler
-  // unterscheiden kann.
+  // Deliberately open: with "Confirm email" off (decision, docs/SETUP.md, "Auth emails") GoTrue answers an address already taken
+  // with "User already registered", and the page says so. That shows whether an address has an account. Hiding it wouldn't work
+  // here: a new address gets a session at once, a taken one never.
+  // Known and obvious passwords (password.ts): Supabase's check against leaked passwords is off on the Free tier, length alone
+  // doesn't stop "password123". Here, not only in the form, because the form is advice and this route is the barrier: whoever calls
+  // it directly doesn't get past the check. The error carries `kind` so the interface can tell it from a Supabase error.
   const weak = weakPasswordReason(input.password, input.email);
   if (weak) {
     logSecurityEvent("auth.sign_up_failed", { reason: "weak_password" });
@@ -263,9 +258,9 @@ async function resendConfirmation(
       options: { emailRedirectTo: callbackUrl(input.next), captchaToken },
     })
   );
-  // Das CAPTCHA prüft Supabase vor jedem Blick auf das Konto, die Absage verrät also keins.
+  // Supabase checks the CAPTCHA before any look at the account, so the rejection reveals none.
   if (rejectedBySupabase(error, input.action)) return captchaRejected();
-  // Der Mail-Cooldown gilt nur für bestehende Konten, seine Meldung verriete also das Konto (siehe unten).
+  // The mail cooldown applies only to existing accounts, so its message would reveal the account (see below).
   if (error && !isMailCooldownError(error.message)) return authFailure(error.message, input.action);
   logSecurityEvent("auth.confirmation_resent");
   return NextResponse.json({ ok: true });
@@ -276,12 +271,11 @@ async function resetPassword(
   supabase: AuthClient,
   captchaToken: string | undefined
 ): Promise<Response> {
-  // Immer dieselbe Antwort, jeder Fehler eingeschlossen: sie darf nie verraten, ob die Adresse ein Konto hat.
-  // Auch der Mail-Cooldown nicht, denn GoTrue drosselt nur bestehende Konten, zwei Anfragen in Folge zeigten
-  // den Unterschied sonst. Der Preis: eine zweite Anforderung innerhalb einer Minute sieht aus wie Erfolg,
-  // die Mail der ersten ist aber unterwegs, und die Seite nennt die Wartezeit. Die Mindestdauer deckt den
-  // Unterschied in der Laufzeit, denn nur für ein bestehendes Konto wartet GoTrue auf den Mailversand.
-  // Einzige Ausnahme: ein abgelehntes CAPTCHA. Supabase prüft es vor dem Konto, die Absage verrät also keins.
+  // Always the same answer, every error included: it must never reveal whether the address has an account. Not even the mail
+  // cooldown, because GoTrue throttles only existing accounts, two requests in a row would otherwise show the difference. The price:
+  // a second request within a minute looks like success, but the first one's mail is on its way, and the page names the waiting
+  // time. The minimum duration covers the difference in runtime, because only for an existing account GoTrue waits for the mail send.
+  // The only exception: a rejected CAPTCHA. Supabase checks it before the account, so the rejection reveals none.
   const { error } = await atLeast(
     MAIL_ACTION_MIN_MS,
     supabase.auth.resetPasswordForEmail(input.email, {
@@ -294,16 +288,15 @@ async function resetPassword(
   return NextResponse.json({ ok: true });
 }
 
-/** Wartet auf `work`, aber mindestens `ms`, damit die Dauer nichts über das Ergebnis sagt. */
+/** Waits for `work`, but at least `ms`, so the duration says nothing about the result. */
 async function atLeast<T>(ms: number, work: Promise<T>): Promise<T> {
   const [result] = await Promise.all([work, new Promise((resolve) => setTimeout(resolve, ms))]);
   return result;
 }
 
 /**
- * `redirectTo` für Supabase. Die Vorlagen in supabase/templates/ bauen ihren Link aus der Site-URL und übergehen es;
- * eine Vorlage im Dashboard, die `.RedirectTo` nutzt, braucht es. `next` kommt vom Browser und wird deshalb hier noch
- * einmal geprüft.
+ * `redirectTo` for Supabase. The templates in supabase/templates/ build their link from the site URL and ignore it; a template in
+ * the dashboard that uses `.RedirectTo` needs it. `next` comes from the browser and is therefore checked once more here.
  */
 function callbackUrl(next: string | undefined): string {
   const safe = safeNextPath(next ?? null);

@@ -1,6 +1,6 @@
 import { buildSecurityTxt } from "./build-security-txt";
 
-// Statisch: `Expires` steht beim Build fest, jeder Deploy schiebt es weiter.
+// Static: `Expires` is fixed at build, every deploy pushes it further.
 export const dynamic = "force-static";
 
 export function GET() {

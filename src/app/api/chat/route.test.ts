@@ -3,9 +3,8 @@ import { POST } from "./route";
 import { MAX_CHAT_BODY_BYTES } from "@/server/http/request-body";
 import { ZAI_CONSENT_VERSION } from "@/server/consent";
 
-// Ein Konto, das der Übermittlung an Z.ai zugestimmt hat (server/consent.ts): ohne sie antwortet der
-// Server-Key-Pfad mit 403 consentRequired. Das Verhalten ohne Zustimmung steht in consent.test.ts und im Abschnitt
-// "Zustimmung zur Übermittlung an Z.ai" der Route.
+// An account that consented to the transfer to Z.ai (server/consent.ts): without it the server-key path answers 403
+// consentRequired. The behaviour without consent stands in consent.test.ts and in the route's "Consent to the transfer to Z.ai" section.
 const consented = { zai_consent: { version: ZAI_CONSENT_VERSION, at: "2026-10-17T00:00:00.000Z" } };
 
 // Guards the fix for QA finding S-1: /api/chat used to serve anonymous callers,
@@ -35,11 +34,10 @@ const tableResults: Record<string, { data?: unknown; error?: unknown; count?: nu
 // content into (QA finding F-8's own regression target: what project_id
 // ends up in the conversations insert).
 const insertCalls: Record<string, unknown[]> = {};
-// Ebenso fuer Loeschungen: C-1 nimmt eine Frage bei einem Anbieter-Fehler
-// wieder zurueck, und ohne diesen Zaehler wuerde ein fehlendes delete im
-// Stub stillschweigend durch rollbackTurns try/catch fallen.
+// Likewise for deletions: a question is taken back again on a provider error, and without this counter a missing delete in the
+// stub would silently fall through rollbackTurn's try/catch.
 const deleteCalls: Record<string, number> = {};
-// Die eq-Filter je Tabelle: die canned results kennen keine Filter, also hält dies fest, wonach gefragt wurde.
+// The eq filters per table: the canned results know no filters, so this pins what was asked for.
 const eqCalls: Record<string, [string, unknown][]> = {};
 
 function builder(table: string) {
@@ -87,8 +85,8 @@ vi.mock("@/server/security/rate-limit", async (importOriginal) => {
   };
 });
 vi.mock("@/server/byok", () => ({ getUserOverride: (...a: unknown[]) => getUserOverride(...a) }));
-// Der Gratis-Rahmen (server/free-trial.ts): Standard ist ein Konto mit zwei übrigen Gratis-Prompts, dessen Zug den
-// Platz `trialSlot` bekommt. Die Tests eines aufgebrauchten Rahmens setzen beides selbst.
+// The free allowance (server/free-trial.ts): default is an account with two free prompts left, whose turn gets the place
+// `trialSlot`. The tests of a used-up allowance set both themselves.
 const freePromptsLeft = vi.fn();
 const reserveFreeTrialTurn = vi.fn();
 const freeTrialSlot = (promptsLeft = 2) => ({
@@ -115,8 +113,8 @@ vi.mock("@/server/llm", async (importOriginal) => {
   };
 });
 
-// Die Texte in diesen Tests sind die deutschen: der Cookie wählt das deutsche Wörterbuch, ohne ihn antwortet die Route
-// englisch (DEFAULT_LOCALE).
+// The texts in these tests are the German ones: the cookie selects the German dictionary, without it the route answers in English
+// (DEFAULT_LOCALE).
 function req(
   body: unknown = { messages: [{ role: "user", content: "Hi" }] },
   signal?: AbortSignal
@@ -152,9 +150,9 @@ describe("POST /api/chat", () => {
     chatCompleteStream.mockImplementation(async function* () {
       yield "Hallo";
     });
-    // Ein Konto ohne eigenen Key im Gratis-Rahmen: der übliche Weg auf den Server-Key, mit Einwilligung,
-    // Stundengrenze und Tagesbudget. Fast keiner dieser Tests handelt vom Zugang selbst, sie brauchen nur ein Konto,
-    // das bis zum Modell kommt; der Zugang steht ausdrücklich in describe("limits") unten.
+    // An account without its own key in the free allowance: the usual way onto the server key, with consent, hourly limit and daily
+    // budget. Almost none of these tests is about access itself, they only need an account that gets to the model; access stands
+    // expressly in describe("limits") below.
     tableResults.profiles = { data: { plan: "free", is_admin: false } };
     tableResults.messages = { data: { id: "msg-1" }, error: null, count: 3 };
     tableResults.conversations = { data: { id: "conv-1" }, error: null };
@@ -414,8 +412,8 @@ describe("POST /api/chat", () => {
       expect(chatCompleteStream).toHaveBeenCalled();
     });
 
-    // Eine Zeile mit plan = 'pro' bleibt in der Datenbank stehen, der Code liest den Wert nicht mehr
-    // (shared/lib/plans.ts): sie ist Free, öffnet den Server-Key also nicht ohne Gratis-Rahmen und stürzt nicht ab.
+    // A row with plan = 'pro' stays in the database, the code no longer reads the value (shared/lib/plans.ts): it is Free, so it
+    // doesn't open the server key without free allowance and doesn't crash.
     describe("altes Konto mit plan = 'pro' ohne eigenen Key", () => {
       beforeEach(() => {
         tableResults.profiles = { data: { plan: "pro", is_admin: false } };
@@ -745,7 +743,7 @@ describe("POST /api/chat", () => {
       expect(sent.messages.at(-1)?.content).toBe("Nachricht 80");
     });
 
-    // K-3 (Audit 06.09.2026): CHAT_HISTORY_LIMIT (12) is even, and the newest
+    // K-3: CHAT_HISTORY_LIMIT (12) is even, and the newest
     // turn is always role "user" — counting back 12 from there lands on
     // "assistant" for EVERY transcript past the limit, not just some of them.
     // Anthropic's Messages API rejects any request that doesn't start with a
@@ -869,8 +867,8 @@ describe("POST /api/chat", () => {
     });
   });
 
-  // Der Ursprung eines Chats aus "Als Ausgangspunkt nutzen": nur ein eigener gespeicherter Prompt wird
-  // conversations.source_prompt_id, sonst startet der Chat still ohne Ursprung (die Policy lehnte sonst den Zug ab).
+  // The origin of a chat from "Use as starting point": only an own saved prompt becomes conversations.source_prompt_id, otherwise
+  // the chat starts silently without origin (the policy would otherwise reject the turn).
   describe("fromPromptId, der Ursprung eines neuen Chats", () => {
     const PROMPT_ID = "22222222-2222-4222-8222-222222222222";
 
@@ -883,7 +881,7 @@ describe("POST /api/chat", () => {
       tableResults.saved_prompts = { data: { id: PROMPT_ID }, error: null };
       await readSse(await POST(req({ fromPromptId: PROMPT_ID, messages: [{ role: "user", content: "Hi" }] })));
       expect(insertCalls.conversations?.[0]).toMatchObject({ source_prompt_id: PROMPT_ID });
-      // Gelesen nur als eigener Prompt: RLS plus user_id.
+      // Read only as own prompt: RLS plus user_id.
       expect(eqCalls.saved_prompts).toEqual(expect.arrayContaining([["id", PROMPT_ID], ["user_id", "user-1"]]));
     });
 
@@ -933,7 +931,7 @@ describe("POST /api/chat", () => {
       expect(sent.system).not.toContain("--- PROJECT CONTEXT (the user is working inside");
     });
 
-    // "Über mich" (Migration 0056): ein eigener, gekennzeichneter Block vor dem Projektkontext.
+    // "About me" (migration 0056): a block of its own, marked, before the project context.
     it("gibt die Angaben aus 'Über mich' als gekennzeichneten Block mit", async () => {
       tableResults.profiles = { data: { plan: "free", is_admin: false, about_me: "Lehrerin, mag einen lockeren Ton" } };
       tableResults.projects = {
@@ -1039,11 +1037,9 @@ describe("POST /api/chat", () => {
     });
   });
 
-  // ─── Planpunkt C-1: der Zug ueberlebt einen geschlossenen Tab ────────────
-  //
-  // Vorher wurde der ganze Zug erst NACH dem vollstaendigen Stream
-  // geschrieben. Wer den Tab schloss, waehrend Finn antwortete, verlor auch
-  // die eigene Frage — sie war nie in der Datenbank.
+  // ─── The turn survives a closed tab ──────────────────────────────────────
+  // The whole turn used to be written only AFTER the complete stream. Whoever closed the tab while Finn was answering also lost
+  // their own question: it was never in the database.
   describe("Zug sofort persistieren (C-1)", () => {
     function userRows(): unknown[] {
       return (insertCalls.messages ?? []).filter(
@@ -1059,7 +1055,7 @@ describe("POST /api/chat", () => {
     it("schreibt die Frage, BEVOR das Modell ueberhaupt gefragt wird", async () => {
       let userRowsAtCallTime = -1;
       chatCompleteStream.mockImplementation(async function* () {
-        // Zum Zeitpunkt des Modellaufrufs muss die Frage schon stehen.
+        // At the time of the model call the question must already stand.
         userRowsAtCallTime = userRows().length;
         yield "Antwort";
       });
@@ -1079,10 +1075,8 @@ describe("POST /api/chat", () => {
       expect(metaAt).toBeLessThan(deltaAt);
     });
 
-    // K-2 (Audit 06.09.2026): ohne die echte Zeilen-ID der eben geschriebenen
-    // Frage haelt der Client seine eigene, erfundene ID fuer den Rest der
-    // Sitzung — bearbeitet der Nutzer diese Frage spaeter, trifft das
-    // Aufraeumen auf dem Server keine echte Zeile.
+    // Without the real row ID of the question just written the client holds its own invented ID for the rest of the session: if the
+    // user later edits this question, the cleanup on the server hits no real row.
     it("nennt im selben Ereignis auch die echte Zeilen-ID der Frage", async () => {
       const body = await readSse(await POST(req()));
 
@@ -1096,7 +1090,7 @@ describe("POST /api/chat", () => {
       expect(assistantRows()).toHaveLength(1);
     });
 
-    // Das ist der eigentliche Punkt des Planpunkts.
+    // This is the actual point.
     it("laesst die Frage stehen, wenn der Tab mitten im Stream zugeht", async () => {
       const controller = new AbortController();
       chatCompleteStream.mockImplementation(async function* () {
@@ -1107,7 +1101,7 @@ describe("POST /api/chat", () => {
       await readSse(await POST(req(undefined, controller.signal)));
 
       expect(userRows()).toHaveLength(1);
-      // Nichts zurueckgenommen: genau das war vorher der Verlust.
+      // Nothing taken back: that was exactly the loss before.
       expect(deleteCalls.messages ?? 0).toBe(0);
       expect(deleteCalls.conversations ?? 0).toBe(0);
     });
@@ -1126,10 +1120,8 @@ describe("POST /api/chat", () => {
       expect((assistantRows()[0] as { content: string }).content).toContain("halbe");
     });
 
-    // Anbieter-Fehler ist NICHT Tab-Schluss: dort rollt die Oberflaeche die
-    // Frage zurueck (F-4/U-6), also muss die Datenbank mitziehen — sonst
-    // haengt nach einem Reload ein Chat in der Seitenleiste, der nur aus der
-    // unbeantworteten Frage besteht.
+    // A provider error is NOT a tab close: there the interface rolls the question back, so the database must follow, otherwise after a
+    // reload a chat consisting only of the unanswered question hangs in the sidebar.
     it("nimmt die Frage zurueck, wenn der Anbieter scheitert", async () => {
       chatCompleteStream.mockImplementation(async function* () {
         throw new Error("Z.ai 500: upstream down");
@@ -1137,7 +1129,7 @@ describe("POST /api/chat", () => {
 
       await readSse(await POST(req()));
 
-      // Frisch angelegte Konversation: die geht mitsamt Nachricht (CASCADE).
+      // A freshly created conversation: it goes along with its message (CASCADE).
       expect(deleteCalls.conversations ?? 0).toBe(1);
     });
 
@@ -1160,10 +1152,8 @@ describe("POST /api/chat", () => {
     });
   });
 
-  // ─── Planpunkt C-2: dieselbe Antwort noch einmal erzeugen ────────────────
-  //
-  // Beim Neu-Erzeugen steht die Frage schon in der Datenbank (seit C-1). Zwei
-  // Dinge folgen daraus, und beide werden hier festgehalten.
+  // ─── Regenerating the same reply ─────────────────────────────────────────
+  // When regenerating, the question already stands in the database. Two things follow, and both are pinned here.
   describe("Antwort neu erzeugen (C-2)", () => {
     const REPLACE_ID = "22222222-2222-4222-8222-222222222222";
 
@@ -1185,15 +1175,13 @@ describe("POST /api/chat", () => {
       await readSse(await POST(regenerateReq()));
 
       expect(userRows()).toHaveLength(0);
-      // Die neue Antwort kommt trotzdem dazu.
+      // The new answer is added regardless.
       expect(
         (insertCalls.messages ?? []).filter((r) => (r as { role?: string }).role === "assistant")
       ).toHaveLength(1);
     });
 
-    // Reihenfolge ist der ganze Punkt: waere die alte Antwort schon zu Beginn
-    // geloescht, stuende der Nutzer nach einem gescheiterten Anbieter-Aufruf
-    // ohne beides da.
+    // The order is the whole point: had the old reply been deleted at the start, the user would stand there with neither after a failed provider call.
     it("loescht die alte Antwort erst, nachdem die neue gespeichert ist", async () => {
       await readSse(await POST(regenerateReq()));
 
@@ -1217,12 +1205,12 @@ describe("POST /api/chat", () => {
 
       await readSse(await POST(regenerateReq()));
 
-      // Weder die Konversation (die bestand schon) noch eine Nachricht.
+      // Neither the conversation (it existed already) nor a message.
       expect(deleteCalls.conversations ?? 0).toBe(0);
     });
 
-    // #129: der Nutzer drueckt Stopp. Der Bildschirm zeigt dann schon den neuen Stand, also muss die
-    // Datenbank ihn auch halten, sonst stehen nach einem Reload alte und neue Antwort untereinander.
+    // #129: the user presses stop. The screen then already shows the new state, so the database must hold it too, otherwise after a
+    // reload old and new reply stand one below the other.
     it("Stopp MIT Teiltext: der Teiltext ersetzt die alte Antwort, auch nach einem Reload", async () => {
       const controller = new AbortController();
       chatCompleteStream.mockImplementation(async function* () {
@@ -1286,11 +1274,9 @@ describe("POST /api/chat", () => {
       expect(chatCompleteStream).not.toHaveBeenCalled();
     });
 
-    // K-2 (Audit 06.09.2026): der Client kannte die echte Zeilen-ID der neuen
-    // Antwort nie und schickte beim naechsten "Neu erzeugen" eine selbst
-    // erfundene UUID als replaceMessageId. dropReplacedReply traf damit nie
-    // eine echte Zeile — live nachgezaehlt: aus 4 Nachrichten wurden 5, beide
-    // Antworten standen nach einem Reload untereinander.
+    // The client never knew the real row ID of the new reply and sent a self-invented UUID as replaceMessageId on the next
+    // "regenerate". dropReplacedReply thus never hit a real row: counted live, 4 messages became 5, both replies stood below each
+    // other after a reload.
     it("gibt die echte Zeilen-ID der neuen Antwort im done-Ereignis zurueck", async () => {
       const body = await readSse(await POST(regenerateReq()));
 
@@ -1307,10 +1293,9 @@ describe("POST /api/chat", () => {
     });
   });
 
-  // ─── Planpunkt C-2: eine Frage bearbeiten ────────────────────────────────
-  //
-  // Bearbeiten heisst im Chat immer "ab hier neu": alles nach der geaenderten
-  // Frage bezog sich auf eine Frage, die es so nicht mehr gibt.
+  // ─── Editing a question ──────────────────────────────────────────────────
+  // Editing in the chat always means "from here anew": everything after the changed question referred to a question that no longer
+  // exists in this form.
   describe("Frage bearbeiten (C-2)", () => {
     const OLD_IDS = [
       "33333333-3333-4333-8333-333333333333",
@@ -1341,8 +1326,8 @@ describe("POST /api/chat", () => {
       expect(deleteCalls.messages ?? 0).toBe(1);
     });
 
-    // #129: wie beim Neu-Erzeugen. Die neue Frage steht seit C-1 in jedem Fall in der Datenbank, die alte
-    // Fassung muss deshalb auch nach einem Stopp weg, mit und ohne Teiltext.
+    // #129: as when regenerating. The new question stands in every case in the database, so the old version must go also after a
+    // stop, with and without partial text.
     it("Stopp MIT Teiltext: raeumt die ueberholten Zeilen weg", async () => {
       const controller = new AbortController();
       chatCompleteStream.mockImplementation(async function* () {
@@ -1389,8 +1374,7 @@ describe("POST /api/chat", () => {
 
       await readSse(await POST(editReq()));
 
-      // Nur das Zuruecknehmen der eben geschriebenen Frage, kein Aufraeumen
-      // des alten Verlaufs: sonst waere die Bearbeitung ein Datenverlust.
+      // Only taking back the question just written, no cleanup of the old history: otherwise the edit would be a data loss.
       expect(deleteCalls.conversations ?? 0).toBe(0);
       expect(deleteCalls.messages ?? 0).toBe(1);
     });

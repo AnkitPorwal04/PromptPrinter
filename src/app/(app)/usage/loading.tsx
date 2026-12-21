@@ -1,8 +1,8 @@
 import { Skeleton } from "@/shared/ui/skeleton";
 
-// Dieselbe Form wie page.tsx: Kopf, dann zwei Balken in zwei Spalten (Projekte, Gratis-Prompts) und die Zeile
-// zum eigenen Key. Das Admin-Abzeichen und der Admin-Abschnitt darunter laden nicht vor: sie erscheinen nur für
-// Admin-Konten, und ein Skelett dafür wäre für alle anderen eine Form, die nie kommt.
+// The same shape as page.tsx: header, then two bars in two columns (projects, free prompts) and the line for the own key. The
+// admin badge and the admin section below don't preload: they appear only for admin accounts, and a skeleton for them would be a
+// shape that never comes for everyone else.
 export default function UsageLoading() {
   return (
     <div>

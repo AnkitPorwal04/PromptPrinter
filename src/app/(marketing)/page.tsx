@@ -6,19 +6,13 @@ import { FinalCTA } from "@/features/marketing/components/final-cta";
 import { JsonLd } from "@/shared/ui/json-ld";
 import { softwareApplicationJsonLd } from "@/features/marketing/lib/site-schema";
 import { intro as howItWorksIntro, steps, title as howItWorksTitle } from "@/features/marketing/lib/how-it-works-data";
-//
-// Die Startseite erklärt das Produkt in einem Zug, "Funktionen" in der Navbar ist ein Anker darauf (#funktionen an
-// HowItWorks), keine eigene Seite: eine Erklärung, an einer Stelle. Was es kostet (nichts) und wie man es selbst
-// betreibt, steht auf /open-source, nicht hier.
-//
-// Die Reihenfolge ist das Argument, in der Reihenfolge, in der die Fragen kommen: Finn zeigt den Ablauf (Hero),
-// wie er geht (HowItWorks), wo man arbeitet (ProductShowcase), dann die Einladung (FinalCTA). Kein Feature-Grid,
-// keine Preis- oder Fragen-Sektion: sie wiederholten, was die Abschnitte schon sagen (CLAUDE.md, Brand-Prinzipien).
-//
-// HowTo-Markup: dieselben drei Schritte, die HowItWorks tatsächlich rendert
-// (steps aus how-it-works.tsx), für Answer Engines, die eine "wie
-// funktioniert X"-Frage direkt als Schrittliste beantworten wollen, statt
-// erst die ganze Seite zusammenzufassen.
+// The start page explains the product in one go, "Features" in the navbar is an anchor on it (#features on HowItWorks), not a page
+// of its own: one explanation, in one place. What it costs (nothing) and how to run it yourself stands on /open-source, not here.
+// The order is the argument, in the order in which the questions come: Finn shows the flow (hero), how it goes (HowItWorks), where
+// one works (ProductShowcase), then the invitation (FinalCTA). No feature grid, no price or questions section: they would repeat
+// what the sections already say (CLAUDE.md, brand principles).
+// HowTo markup: the same three steps that HowItWorks actually renders (steps from how-it-works.tsx), for answer engines that want
+// to answer a "how does X work" question directly as a step list instead of first summarising the whole page.
 const howToJsonLd = {
   "@context": "https://schema.org",
   "@type": "HowTo",

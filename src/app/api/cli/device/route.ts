@@ -14,17 +14,15 @@ import { captureError, logEvent } from "@/shared/lib/observability";
 
 export const runtime = "nodejs";
 
-// Schritt 1 der Anmeldung per Geräte-Code: das Terminal bittet um einen Code. Anonym, denn es hat noch
-// nichts; deshalb das Ratenlimit je Adresse vor allem anderen, auch vor dem Lesen des Bodys. 20 in zehn
-// Minuten sind weit mehr, als ein Mensch Anmeldungen startet, und halten die Tabelle klein.
-//
-// Adresse, ungefährer Ort und Programm bleiben bei der Anfrage: die Bestätigungsseite zeigt sie, damit der Nutzer eine
-// fremde Anfrage erkennt. Der Geräte-Code geht nur an das Terminal zurück (und wird nur als Hash gespeichert), der
-// Nutzer-Code ist für den Menschen. Die Adresse der Bestätigungsseite trägt KEINEN Code: ein vorausgefüllter Link
-// würde jedem helfen, dem Nutzer den Code eines fremden Geräts unterzuschieben.
+// Step 1 of signing in by device code: the terminal asks for a code. Anonymous, because it has nothing yet; hence the rate limit
+// per address before everything else, also before reading the body. 20 in ten minutes is far more than a human starts sign-ins and
+// keeps the table small.
+// Address, approximate place and program stay with the request: the confirmation page shows them so the user recognises a foreign
+// request. The device code goes back only to the terminal (and is stored only as a hash), the user code is for the human. The
+// confirmation page's address carries NO code: a prefilled link would help anyone who wants to slip the user the code of a foreign device.
 const RATE_LIMIT = { limit: 20, windowMs: 10 * 60 * 1000 };
 
-// Der Name ist ein Vorschlag des Terminals; gekürzt und bereinigt wird danach (cleanClientName).
+// The name is a suggestion of the terminal; it is shortened and cleaned afterwards (cleanClientName).
 const requestSchema = z.object({ clientName: z.string().max(200).optional() });
 
 export async function POST(req: Request) {

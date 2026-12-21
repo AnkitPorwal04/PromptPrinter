@@ -14,26 +14,22 @@ import { useLocale, useT } from "@/shared/i18n/provider";
 import { LOCALES, LOCALE_NAMES } from "@/shared/i18n/locales";
 import { useChangeLocale } from "@/shared/i18n/use-change-locale";
 
-// ─── Account menu: identity + Konto-Ziele + Sprache + Mehr erfahren + Abmelden ───
-// Sitzt in beiden Zuständen unten in der Seitenleiste. Ausgeklappt öffnet es nach oben (darunter ist kein
-// Platz), eingeklappt rechts neben der Symbolleiste. Eine eigene Datei, weil Kürzel und seitliche Untermenüs
-// sonst den grössten Teil von sidebar.tsx ausmachten.
+// ─── Account menu: identity + account destinations + language + learn more + sign out ───
+// Sits at the bottom of the sidebar in both states. Expanded it opens upward (there is no room below), collapsed to the right
+// beside the icon bar. A file of its own, because shortcuts and side submenus would otherwise make up most of sidebar.tsx.
 
 export type AccountProps = {
   email: string;
-  /** Eine Rolle (profiles.is_admin), kein Plan: nur sie bekommt ein Abzeichen. */
+  /** A role (profiles.is_admin), not a plan: only it gets a badge. */
   isAdmin: boolean;
   displayName?: string | null;
 };
 
-// The panel's natural width. It is anchored to the viewport rather than to the
-// sidebar because the sidebar clips its own overflow (it has to: the collapse
-// animates `width`, and without clipping the full-width content would spill
-// out of the rail mid-transition). An absolutely-positioned panel inside that
-// box gets cut off in both states, off the right edge of a narrow expanded
-// sidebar, and completely when collapsed, where it opens beside the rail.
-// 288 statt 256 seit den Kürzel-Hinweisen (29.09.2026): "Gespeicherte
-// Prompts" plus "Strg+Shift+S" passt in 256 nicht mehr ohne Abschneiden.
+// The panel's natural width. It is anchored to the viewport rather than to the sidebar because the sidebar clips its own overflow
+// (it has to: the collapse animates `width`, and without clipping the full-width content would spill out of the rail
+// mid-transition). An absolutely-positioned panel inside that box gets cut off in both states, off the right edge of a narrow
+// expanded sidebar, and completely when collapsed, where it opens beside the rail.
+// 288 rather than 256, since the shortcut hints: "Saved prompts" plus "Ctrl+Shift+S" no longer fits in 256 without truncation.
 const ACCOUNT_MENU_WIDTH = 288;
 const VIEWPORT_GUTTER = 8;
 
@@ -106,7 +102,7 @@ export function AccountMenu({
     if (!open) return;
     function onKey(e: KeyboardEvent) {
       if (e.key !== "Escape") return;
-      // Ein offenes Untermenü zuerst, das ganze Menü erst beim zweiten Mal.
+      // An open submenu first, the whole menu only on the second press.
       if (submenu) setSubmenu(null);
       else setOpen(false);
     }
@@ -126,8 +122,7 @@ export function AccountMenu({
     }
   }
 
-  // Fährt die Maus über einen gewöhnlichen Eintrag, schliesst ein offenes
-  // Untermenü, wie in jedem Desktop-Menü.
+  // If the mouse moves over an ordinary entry, an open submenu closes, as in every desktop menu.
   const closeSubmenuOnHover = {
     onPointerEnter: (e: React.PointerEvent) => {
       if (e.pointerType === "mouse") setSubmenu(null);
@@ -136,9 +131,7 @@ export function AccountMenu({
 
   return (
     <div className="relative w-full">
-      {/* Kein aria-haspopup (#151): das hiesse "Menue" und liesse Pfeiltasten durch Eintraege
-          erwarten. Das Panel ist eine Liste gewoehnlicher Links, wie der Kommentar in
-          account-submenu.tsx es festhaelt: Disclosure (aria-expanded), kein ARIA-Menue. */}
+      {/* No aria-haspopup (#151): that would announce "menu" and make arrow keys through the entries expected. The panel is a list of ordinary links, as the comment in account-submenu.tsx records: disclosure (aria-expanded), no ARIA menu. */}
       <button
         ref={triggerRef}
         type="button"
@@ -210,11 +203,7 @@ export function AccountMenu({
                 >
                   <Icon className="h-4 w-4 shrink-0" strokeWidth={1.8} />
                   <span className="min-w-0 flex-1 truncate">{t.nav[labelKey]}</span>
-                  {/* Nur ein Hinweis fürs Auge, Screenreader bekommen das
-                      Kürzel über aria-keyshortcuts am Link selbst. Das Menü
-                      rendert erst nach einem Klick, also immer im Browser:
-                      isMacPlatform() kann hier keinen Hydration-Unterschied
-                      erzeugen. */}
+                  {/* Only a hint for the eye, screen readers get the shortcut through aria-keyshortcuts on the link itself. The menu renders only after a click, so always in the browser: isMacPlatform() can't produce a hydration difference here. */}
                   {shortcut && (
                     <kbd
                       aria-hidden
@@ -227,10 +216,7 @@ export function AccountMenu({
               ))}
             </div>
             <div className="border-t border-border p-1.5">
-              {/* Sprache (29.09.2026). Jede Sprache steht in ihrem eigenen
-                  Namen, damit man seine findet, auch wenn man die aktuelle
-                  nicht lesen kann. Die Wahl bleibt im Menü sichtbar
-                  (Häkchen), das Menü schliesst sich deshalb nicht. */}
+              {/* Language. Each language stands in its own name, so one finds theirs even if one can't read the current one. The choice stays visible in the menu (tick), so the menu doesn't close. */}
               <AccountSubmenu
                 id="account-language"
                 label={t.nav.language}
@@ -264,10 +250,7 @@ export function AccountMenu({
                 open={submenu === "learn-more"}
                 onOpenChange={(next) => setSubmenu(next ? "learn-more" : null)}
               >
-                {/* Neuer Tab: die Rechtstexte und die Hilfe sind Marketing-
-                    Seiten mit eigener Navigation. Im selben Tab verliesse man
-                    die App mitten in einem Chat, samt nicht abgeschicktem
-                    Entwurf im Eingabefeld. */}
+                {/* New tab: the legal texts and the help are marketing pages with their own navigation. In the same tab one would leave the app in the middle of a chat, along with an unsent draft in the input. */}
                 {learnMoreLinks.map((l) => (
                   <a
                     key={l.href}

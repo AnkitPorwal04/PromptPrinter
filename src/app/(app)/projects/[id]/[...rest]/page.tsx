@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 
-// Unbekannte Adresse unter /projects/<id>/...: ohne diese Auffangroute ginge sie an die statische Root-404, und die
-// hydriert unter der Nonce-Policy der App (proxy.ts) nicht, eingeloggt bliebe die Seite leer (#149).
-// So rendert die 404 des App-Layouts, mit Seitenleiste und Weg zurueck.
+// Unknown address under /projects/<id>/...: without this catch-all route it would go to the static root 404, which doesn't hydrate
+// under the app's nonce policy (proxy.ts), so the page would stay empty when signed in (#149). This way the app layout's 404
+// renders, with sidebar and a way back.
 export default function UnknownProjectsPath(): never {
   notFound();
 }

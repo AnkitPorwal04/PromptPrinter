@@ -3,9 +3,9 @@ import { join, relative } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { siteUrl } from "@/shared/lib/site-url";
 
-// Jede Route unter api/ steht hier: entweder verlangt jede ihrer Methoden bei eingerichtetem Faktor AAL2, oder sie hat
-// einen Grund, warum nicht. Eine neue Route ohne Eintrag lässt den Test scheitern. Geprüft wird das Verhalten: eine
-// Sitzung mit bestätigtem Faktor auf AAL1 bekommt 403, bevor die Route Datenbank oder Admin-Client anfasst.
+// Every route under api/ stands here: either each of its methods requires AAL2 when a factor is set up, or it has a reason why
+// not. A new route without an entry makes the test fail. What is checked is the behaviour: a session with a confirmed factor on
+// AAL1 gets 403 before the route touches the database or admin client.
 
 const state = vi.hoisted(() => ({ aal: "aal1", tables: [] as string[] }));
 
@@ -44,7 +44,7 @@ vi.mock("@/server/cli-login/sessions", async (original) => ({
 const API = join(process.cwd(), "src", "app", "api");
 const UUID = "11111111-1111-4111-8111-111111111111";
 
-/** Route (Ordner unter api/) → Methode → eine Anfrage, die bis zur Sitzungsprüfung kommt. */
+/** Route (folder under api/) → method → a request that gets as far as the session check. */
 const REQUIRED: Record<string, Record<string, { query?: string; body?: unknown }>> = {
   account: { DELETE: { body: {} } },
   "account/export": { GET: {} },
@@ -84,7 +84,7 @@ function routes(dir = API): string[] {
 const HTTP_METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"];
 type Handler = (req: Request, ctx: { params: Promise<{ id: string }> }) => Promise<Response>;
 
-// Ausgeschrieben, weil Vite einen Pfad aus einer Variable nur eine Ebene tief auflöst.
+// Spelled out, because Vite resolves a path from a variable only one level deep.
 const MODULES: Record<string, () => Promise<object>> = {
   "account": () => import("./account/route"),
   "account/export": () => import("./account/export/route"),

@@ -23,14 +23,13 @@ export async function generateMetadata() {
   return { title: (await getT()).meta.usage };
 }
 
-// Immer der aktuelle Stand, nie ein zwischengespeicherter.
+// Always the current state, never a cached one.
 export const dynamic = "force-dynamic";
 
-// "Nutzung" im Kontomenü: was ein Konto hat und was ihm bleibt. Es gibt keinen Plan und kein Monatskontingent,
-// also stehen hier genau die Grenzen, die wirklich zählen: die Projekte (Grenze auch im Trigger der Datenbank),
-// die Gratis-Prompts auf dem Server-Key (server/free-trial.ts) und ob ein eigener Key hinterlegt ist, der sie
-// ablöst. Für Admins hängen die Betriebszahlen darunter. /admin, /billing und /plans leiten hierher um
-// (next.config.ts).
+// "Usage" in the account menu: what an account has and what remains to it. There is no plan and no monthly quota, so exactly the
+// limits that really count stand here: the projects (limit also in the database trigger), the free prompts on the server key
+// (server/free-trial.ts) and whether an own key is stored that replaces them. For admins the operations figures hang below.
+// /admin, /billing and /plans redirect here (next.config.ts).
 export default async function UsagePage() {
   const user = await getSessionUser();
   if (!user) redirect("/login");
@@ -38,7 +37,7 @@ export default async function UsagePage() {
 
   const [profileResult, projectsCountResult, configuredProviders] = await Promise.all([
     supabase.from("profiles").select("plan, is_admin").eq("id", user.id).maybeSingle(),
-    // Eigentümer zusätzlich zur RLS (Defense in depth).
+    // Owner in addition to RLS (defense in depth).
     supabase
       .from("projects")
       .select("id", { count: "exact", head: true })
@@ -50,11 +49,11 @@ export default async function UsagePage() {
   const { plan, isAdmin, limits } = resolvePlan(profile);
   const hasOwnKey = configuredProviders.length > 0;
 
-  // Dieselbe Bedingung wie im Chat (server/session.ts, api/cli/me): im Einzelbetrieb läuft jedes Konto auf dem
-  // Endpunkt des Betreibers ohne Gratis-Rahmen, sonst gilt er nur ohne eigenen Key und ohne Adminrechte.
+  // The same condition as in the chat (server/session.ts, api/cli/me): in single operation every account runs on the operator's
+  // endpoint without free allowance, otherwise it applies only without an own key and without admin rights.
   const selfHosted = selfHostedEndpointActive();
   const onFreeTrial = !selfHosted && requiresOwnKey(plan, isAdmin, hasOwnKey);
-  // null heisst "gerade nicht zählbar" (kein Redis), nicht "aufgebraucht": das sagt die Seite auch so.
+  // null means "not countable right now" (no Redis), not "used up": the page says so too.
   const promptsLeft = onFreeTrial ? await freePromptsLeft(user.id) : null;
 
   const [t, locale] = await Promise.all([getT(), getLocale()]);
@@ -64,7 +63,7 @@ export default async function UsagePage() {
     : selfHosted
       ? fmt(m.noteSelfHosted, { projects: limits.projects })
       : fmt(m.note, { prompts: FREE_TRIAL.prompts, projects: limits.projects });
-  // Ohne zählbaren Gratis-Rahmen steht statt eines Balkens der Grund (UsageMeter mit limit 0).
+  // Without a countable free allowance the reason stands instead of a bar (UsageMeter with limit 0).
   const noFreePromptsReason = selfHosted
     ? m.freePromptsSelfHosted
     : isAdmin
@@ -134,17 +133,12 @@ export default async function UsagePage() {
   );
 }
 
-// The visible half of QA finding C-7, bis 29.09.2026 die eigene Seite
-// /admin ("Betrieb"). Structured logs answer "what happened" after the fact;
-// this section answers "is something draining my key right now", which is the
-// question the anonymous-chat hole (S-1) went unanswered on for as long as it
-// was open. Deliberately small: four numbers that would each have moved
-// during that incident, not a dashboard product.
-//
-// Cross-user counts need the service-role client — RLS scopes the normal one
-// to the caller, which is the whole point everywhere else. Safe here because
-// this component only renders behind the page's is_admin check, and it is a
-// server component: nothing of it reaches a non-admin's browser.
+// The visible half of operations monitoring. Structured logs answer "what happened" after the fact; this section answers "is
+// something draining my key right now", the question that went unanswered while the anonymous-chat hole was open. Deliberately
+// small: four numbers that would each have moved during that incident, not a dashboard product.
+// Cross-user counts need the service-role client: RLS scopes the normal one to the caller, which is the whole point everywhere
+// else. Safe here because this component only renders behind the page's is_admin check, and it is a server component: nothing of
+// it reaches a non-admin's browser.
 async function OperationsSection() {
   const usageMessages = (await getT()).pages.usage;
   const ops = usageMessages.ops;
@@ -239,8 +233,7 @@ async function OperationsSection() {
           />
         </div>
 
-        {/* Aktivierung nach Anmeldewoche (#128): Zähler über die gespeicherten Daten des
-            Dienstes, ohne Inhalte. Gehört zu "Betrieb" und damit hinter dieselbe Admin-Prüfung. */}
+        {/* Activation by sign-up week (#128): counters over the service's stored data, without contents. Belongs to "Operations" and so behind the same admin check. */}
         <ActivationFunnelCard funnel={funnel} locale={locale} labels={usageMessages.funnel} />
 
         {/* Whether anyone would actually hear about an incident. This section

@@ -22,14 +22,11 @@ import { fmt, plural } from "@/shared/i18n/format";
 import { LOCALE_TAGS } from "@/shared/i18n/locales";
 import { orThrow } from "@/server/supabase/query";
 
-// The workspace shell (REDESIGN.md, Phase 3): header + context rail persist
-// across the project's "Arbeitsraum" subroutes, Übersicht and Ergebnisse are
-// states of the same room, swapped in the main column. Deliberately scoped to
-// this (workspace) route group only: ./chats/* lives one level up, outside
-// it, so a project chat renders as a plain chat room with no rail and no
-// project header (Chat-vs-Workspace-Trennung), same URLs as before, route
-// groups don't affect the path. getProject() is request-cached, so the child
-// pages re-using it cost no extra query.
+// The workspace shell (REDESIGN.md, phase 3): header + context rail persist across the project's workspace subroutes, overview
+// and results are states of the same room, swapped in the main column. Deliberately scoped to this (workspace) route group only:
+// ./chats/* lives one level up, outside it, so a project chat renders as a plain chat room with no rail and no project header
+// (chat-vs-workspace separation), same URLs as before, route groups don't affect the path. getProject() is request-cached, so the
+// child pages reusing it cost no extra query.
 
 type Params = Promise<{ id: string }>;
 
@@ -54,13 +51,9 @@ type BrainRow = {
 };
 
 /**
- * Die Brain-Zeile in die Form, die die Rail erwartet — oder ein leeres
- * Gedaechtnis, wenn es noch keine gibt.
- *
- * Alles wird geprueft statt uebernommen: `facts` laeuft durch dasselbe
- * Zod-Schema wie beim Speichern, und `status` muss einer der bekannten sein.
- * Das kostet fast nichts und haelt die Anzeige auch dann heil, wenn eine
- * Zeile aus einer aelteren oder kaputten Schreiboperation stammt.
+ * The brain row in the shape the rail expects, or an empty memory if there is none yet.
+ * Everything is checked instead of taken over: `facts` runs through the same Zod schema as on saving, and `status` must be one of
+ * the known ones. That costs almost nothing and keeps the display intact even if a row comes from an older or broken write operation.
  */
 function toBrain(row: BrainRow | null): ProjectBrain {
   const empty: ProjectBrain = {
@@ -123,9 +116,7 @@ export default async function ProjectWorkspaceLayout({
         .select("id", { count: "exact", head: true })
         .eq("project_id", id)
         .eq("user_id", project.userId),
-      // Nur noch die Zahl fuers Header-Stat (Rail-Karte, die die einzelne
-      // neueste Zeile brauchte, ist auf Zuruf entfernt, siehe project-rail.tsx),
-      // deshalb head: true statt einer tatsaechlichen Zeile wie vorher.
+      // Only the number for the header stat, hence head: true instead of an actual row.
       supabase
         .from("saved_prompts")
         .select("id", { count: "exact", head: true })
@@ -137,9 +128,8 @@ export default async function ProjectWorkspaceLayout({
         .eq("project_id", id)
         .eq("user_id", project.userId)
         .order("created_at", { ascending: true }),
-      // Nur lesbar fuer den Client (0037 vergibt bewusst nur select) — die
-      // Rail zeigt den Stand an, geschrieben wird ausschliesslich ueber
-      // /api/projects/[id]/brain.
+      // Readable only for the client (0037 deliberately grants only select): the rail shows the state, writing happens exclusively
+      // through /api/projects/[id]/brain.
       supabase
         .from("project_brains")
         .select("status, facts, repo_url, sources, source_digest, model, error_code, analyzed_at, updated_at")
@@ -164,10 +154,8 @@ export default async function ProjectWorkspaceLayout({
   }));
 
   const brain = toBrain(brainRaw);
-  // Rein aus Datei-IDs und -Groessen plus der Repo-URL gerechnet, ohne einen
-  // einzigen Download oder GitHub-Aufruf: dieser Wert wird bei JEDEM Aufruf
-  // der Seite gebraucht, nur um "hat sich seit der Analyse etwas geaendert?"
-  // zu beantworten (siehe digestOfSources).
+  // Computed purely from file IDs and sizes plus the repo URL, without a single download or GitHub call: this value is needed on EVERY
+  // call of the page, only to answer "has anything changed since the analysis?" (see digestOfSources).
   const brainDigest = digestOfSources(
     files.map((f) => ({ id: f.id, sizeBytes: f.sizeBytes })),
     brain.repoUrl

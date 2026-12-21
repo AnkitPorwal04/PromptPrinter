@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "./route";
 
-// Die erwarteten Texte sind die deutschen: jede Anfrage trägt den Cookie pp-locale=de, ohne ihn antwortet die API englisch.
+// The expected texts are the German ones: every request carries the cookie pp-locale=de, without it the API answers in English.
 
 // QA finding C-6. This route enforces the plan's project cap and the admin
 // exemption — both things that quietly stop working if nobody checks them.
@@ -79,7 +79,7 @@ describe("POST /api/projects", () => {
       expect((await res.json()).kind).toBe("projects");
     });
 
-    // Eine Zeile mit plan = 'pro' bleibt in der Datenbank stehen und ist Free (shared/lib/plans.ts).
+    // A row with plan = 'pro' stays in the database and is Free (shared/lib/plans.ts).
     it("holds an old account with plan = 'pro' to the same cap", async () => {
       tableResults.profiles = { data: { plan: "pro", is_admin: false } };
       tableResults.projects = { data: null, error: null, count: 3 };
@@ -99,7 +99,7 @@ describe("POST /api/projects", () => {
       expect(rateLimit).not.toHaveBeenCalled();
     });
 
-    // #202: ein Lesefehler lockert das Limit nicht (Zählung 0 hieße "unter der Grenze").
+    // #202: a read error doesn't loosen the limit (a count of 0 would mean "under the limit").
     it("antwortet 503 und legt nichts an, wenn die Zählung nicht gelesen werden kann", async () => {
       tableResults.projects = { data: null, error: { message: "connection reset" }, count: 0 };
       const res = await POST(req());

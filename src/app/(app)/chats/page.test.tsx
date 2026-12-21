@@ -7,8 +7,8 @@ import { fmt } from "@/shared/i18n/format";
 import { de } from "@/shared/i18n/messages/de";
 import ChatsPage from "./page";
 
-// "Deine Chats": nur die eigenen Chats ohne Projekt, neueste zuerst, höchstens LIST_LOAD_LIMIT, und ein Hinweis, wenn
-// etwas fehlt. Ein Lesefehler ist keine leere Liste.
+// "Your chats": only the own chats without a project, newest first, at most LIST_LOAD_LIMIT, and a hint when something is missing.
+// A read error isn't an empty list.
 let client = tablesClient();
 const chatList = vi.fn();
 
@@ -39,7 +39,7 @@ vi.mock("@/features/chat/components/chat-list", () => ({
   },
 }));
 
-/** Eine höhere Nummer ist neuer. */
+/** A higher number is newer. */
 function conversation(number: number, overrides: Row = {}): Row {
   return {
     id: `c-${number}`,
@@ -111,7 +111,7 @@ describe("ChatsPage", () => {
     expect(shown().chats).toHaveLength(listed);
     expect(shown().chats[0].id).toBe(`c-${total - 1}`);
     expect(screen.queryByText(truncated) !== null).toBe(hint);
-    // Gelesen wird eine Zeile mehr als gezeigt, nie alles.
+    // One row more than shown is read, never everything.
     expect(client.reads[0].range).toEqual([0, LIST_LOAD_LIMIT]);
   });
 

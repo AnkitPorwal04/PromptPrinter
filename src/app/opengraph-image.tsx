@@ -1,14 +1,13 @@
 import { renderSocialCard, SOCIAL_CARD_SIZE } from "@/features/marketing/lib/social-card-image";
 
-// Die Karte läuft auf der Edge-Runtime: der Node-Build von @vercel/og sucht seine Schrift und sein WASM über
-// path.join(import.meta.url, …), das unter Windows aus der file://-Adresse eine ungültige macht, und
-// `next build` bricht beim Vorrendern mit "Invalid URL" ab.
+// The card runs on the edge runtime: the Node build of @vercel/og looks for its font and its WASM through
+// path.join(import.meta.url, …), which on Windows turns the file:// address into an invalid one, and `next build` aborts at
+// prerendering with "Invalid URL".
 export const runtime = "edge";
 
-// Die Karte der Startseite beim Teilen. Next trägt sie selbst in die OpenGraph- und Twitter-Angaben des
-// Root-Layouts ein, mit einer Prüfsumme in der Adresse. Die richtet sich nur nach dieser Datei: ändert sich allein
-// das Aussehen in social-card-image.tsx, bleibt die Adresse, und wer Bilder nach Adresse zwischenspeichert, zeigt
-// länger das alte.
+// The start page's card when sharing. Next itself enters it into the root layout's OpenGraph and Twitter data, with a checksum in
+// the address. That depends only on this file: if only the look in social-card-image.tsx changes, the address stays, and whoever
+// caches images by address shows the old one longer.
 export const alt = "PromptPrinter, from your idea to the finished prompt";
 export const size = SOCIAL_CARD_SIZE;
 export const contentType = "image/png";

@@ -14,16 +14,15 @@ import { captureError } from "@/shared/lib/observability";
 
 export const runtime = "nodejs";
 
-// Schritt 3: das Terminal fragt mit seinem Geräte-Code nach. Anonym, der Geräte-Code (32 Byte Zufall)
-// ist das Geheimnis. Antworten:
-//   200 { status: "pending", interval }   noch nicht entschieden, nach `interval` Sekunden wieder fragen
-//   200 { status: "approved", session }   freigegeben, ZUM EINZIGEN MAL: danach ist der Code verbraucht
-//   400 invalid   Code unbekannt, falsch geformt oder schon abgeholt (nicht zu unterscheiden)
-//   403 denied    im Browser abgelehnt
-//   410 expired   die zehn Minuten sind um
-//   429 slow_down das Terminal fragt schneller als `interval`
-// Das Ratenlimit je Adresse (240 in zehn Minuten, bei fünf Sekunden Abstand reichen 120 für eine
-// Anmeldung) bremst nur Missbrauch; die Abfragepause je Code steht in der Tabelle (last_polled_at).
+// Step 3: the terminal polls with its device code. Anonymous, the device code (32 bytes of randomness) is the secret. Answers:
+//   200 { status: "pending", interval }   not decided yet, ask again after `interval` seconds
+//   200 { status: "approved", session }   approved, ONLY ONCE: afterwards the code is used up
+//   400 invalid   code unknown, wrongly shaped or already collected (indistinguishable)
+//   403 denied    rejected in the browser
+//   410 expired   the ten minutes are up
+//   429 slow_down the terminal asks faster than `interval`
+// The rate limit per address (240 in ten minutes, at five seconds' spacing 120 suffice for one sign-in) only slows abuse; the
+// polling pause per code stands in the table (last_polled_at).
 const RATE_LIMIT = { limit: 240, windowMs: 10 * 60 * 1000 };
 
 const requestSchema = z.object({ deviceCode: z.string().regex(DEVICE_CODE_PATTERN) });
@@ -61,18 +60,18 @@ export async function POST(req: Request) {
       );
     }
 
-    // approved: genau ein Aufruf holt ab (ein Update, das nur approved trifft), jeder andere ist invalid.
+    // approved: exactly one call collects (an update that hits only approved), every other one is invalid.
     const claimed = await claimApprovedRequest(request.id);
     if (!claimed) return invalid();
     const { userId, clientName } = claimed;
 
     const session = await issueCliSession(userId);
     if (!session) {
-      // Der Code ist verbraucht, die Anmeldung muss von vorn beginnen: lieber das als zweimal ausliefern.
+      // The code is used up, the sign-in must start over: better that than delivering twice.
       captureError("cli.session_issue_failed", new Error("issueCliSession returned null"), { userId });
       return problem(503, CLI_PROBLEMS.sessionFailed, { kind: "session_failed" });
     }
-    // Ohne Eintrag liesse sich die Sitzung weder anzeigen noch widerrufen, und der Chat wiese sie ab: dann lieber keine.
+    // Without an entry the session could be neither shown nor revoked, and the chat would reject it: better none then.
     if (!(await registerCliSession(session.access_token, clientName))) {
       await revokeCliSession(session.access_token).catch(() => null);
       captureError("cli.session_register_failed", new Error("registerCliSession returned false"), { userId });

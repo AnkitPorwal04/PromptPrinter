@@ -1,13 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// Die Route ist die Stelle, an der Eigentümerschaft, Zugang zum Server-Key,
-// Tagesbudget und Ratelimit über einem Modellaufruf sitzen — genau die
-// Schranken, die stillschweigend aufhören zu wirken, wenn niemand sie prüft
-// (derselbe Grund wie bei /api/chat und /api/projects).
-//
-// Auf den Server-Key darf eine Analyse nur als Admin (shared/lib/plans.ts), einen Gratis-Rahmen bietet sie nicht
-// an. Das Konto der Tests ist deshalb ein Admin; was für ein Konto mit eigenem Key gilt (Stundenlimit), setzen
-// die Tests mit onOwnKey() selbst.
+// The route is the place where ownership, access to the server key, daily budget and rate limit sit above a model call: exactly
+// the barriers that silently stop working if nobody checks them (same reason as with /api/chat and /api/projects).
+// An analysis may use the server key only as admin (shared/lib/plans.ts), it offers no free allowance. The tests' account is
+// therefore an admin; what applies to an account with its own key (hourly limit) the tests set themselves with onOwnKey().
 
 const getUser = vi.fn();
 const rateLimit = vi.fn();
@@ -16,21 +12,21 @@ const getUserOverride = vi.fn();
 const llmConfig = vi.fn();
 const collectBrainSources = vi.fn();
 const analyzeProjectBrain = vi.fn();
-/** Das Fehlerprotokoll und die Ereignisse der Route. */
+/** The error log and the route's events. */
 const captureError = vi.fn();
 const logEvent = vi.fn();
 
 /** Eine Kennung, wie Postgres sie annimmt. */
 const PROJECT_ID = "6b0c3c58-2f0e-4d43-9d8a-2a6f2f1d7e10";
 
-/** Was die Tabellen des RLS-gebundenen Clients zurückgeben. */
+/** What the RLS-bound client's tables return. */
 const tableResults: Record<string, { data?: unknown; error?: unknown; count?: number }> = {};
-/** Was der Service-Role-Client geschrieben hat. */
+/** What the service-role client wrote. */
 const adminWrites: { table: string; op: string; values: Record<string, unknown> }[] = [];
 const adminReads: Record<string, { data?: unknown; error?: unknown }> = {};
-/** Schreibfehler des Service-Role-Clients je Vorgang ("upsert", "update"). */
+/** Write errors of the service-role client per operation ("upsert", "update"). */
 const adminWriteErrors: Record<string, unknown> = {};
-/** Zeilen, die ein Schreibzugriff mit select() zurückgibt, je Vorgang; ohne Eintrag trifft er die Zeile des Projekts. */
+/** Rows a write returns with select(), per operation; without an entry it hits the project's row. */
 const adminReturnedRows: Record<string, unknown[]> = {};
 
 function builder(table: string) {
@@ -46,7 +42,7 @@ function builder(table: string) {
 
 function adminBuilder(table: string) {
   let lastOp = "";
-  // Wie supabase-js: ein Schreibzugriff liefert seine Zeilen nur mit select(), sonst data: null.
+  // Like supabase-js: a write delivers its rows only with select(), otherwise data: null.
   let returning = false;
   const written = () => {
     const error = adminWriteErrors[lastOp] ?? null;
@@ -117,11 +113,10 @@ vi.mock("@/server/brain/analyze", async () => {
 import { DELETE, POST } from "./route";
 import { ZAI_CONSENT_VERSION } from "@/server/consent";
 
-// Die erwarteten Texte sind die deutschen: jede Anfrage trägt den Cookie pp-locale=de, ohne ihn antwortet die API englisch.
+// The expected texts are the German ones: every request carries the cookie pp-locale=de, without it the API answers in English.
 
-// Ein Konto, das der Übermittlung an Z.ai zugestimmt hat (server/consent.ts): ohne sie antwortet der
-// Server-Key-Pfad mit 403 consentRequired. Das Verhalten ohne Zustimmung steht in consent.test.ts und im Abschnitt
-// "Zustimmung zur Übermittlung an Z.ai" der Route.
+// An account that consented to the transfer to Z.ai (server/consent.ts): without it the server-key path answers 403
+// consentRequired. The behaviour without consent stands in consent.test.ts and in the route's "Consent to the transfer to Z.ai" section.
 const consented = { zai_consent: { version: ZAI_CONSENT_VERSION, at: "2026-10-17T00:00:00.000Z" } };
 
 const FACTS = {
@@ -155,11 +150,11 @@ function req(body: unknown = {}) {
 
 const params = { params: Promise.resolve({ id: PROJECT_ID }) };
 
-/** Eine Kennung, die keine UUID ist, und was Postgres auf sie antwortet, wenn die Route sie weiterreicht. */
+/** An identifier that is no UUID, and what Postgres answers to it if the route passes it on. */
 const malformed = { params: Promise.resolve({ id: "abc" }) };
 const UUID_REJECTED = { code: "22P02", message: 'invalid input syntax for type uuid: "abc"' };
 
-/** Ein Konto ohne Adminrechte mit eigenem Key: läuft auf seinem Konto, mit Stundenlimit, ohne Tagesbudget. */
+/** An account without admin rights with its own key: runs on its own account, with hourly limit, without daily budget. */
 function onOwnKey() {
   tableResults.profiles = { data: { plan: "free", is_admin: false }, error: null };
   getUserOverride.mockResolvedValue({ provider: "anthropic", apiKey: "sk-x" });
@@ -199,8 +194,7 @@ describe("POST /api/projects/[id]/brain", () => {
     expect(stored?.values.model).toBe("glm-4.5-air");
   });
 
-  // Damit ein Reload während des Laufs den Spinner zeigt statt eines
-  // scheinbar unveränderten Leerzustands.
+  // So that a reload during the run shows the spinner instead of a seemingly unchanged empty state.
   it("marks the brain as analysing before it starts", async () => {
     await POST(req(), params);
     expect(adminWrites[0]).toMatchObject({ op: "upsert", values: { status: "analyzing" } });
@@ -211,9 +205,7 @@ describe("POST /api/projects/[id]/brain", () => {
     expect((await POST(req(), params)).status).toBe(401);
   });
 
-  // Die Schreibzugriffe laufen über den Service-Role-Client, für den RLS
-  // nicht greift — diese Prüfung ist die einzige, die "gehört dir"
-  // feststellt.
+  // The writes run through the service-role client, for which RLS doesn't apply: this check is the only one that establishes "belongs to you".
   it("404s a project the caller does not own, and writes nothing", async () => {
     tableResults.projects = { data: null, error: null };
     const res = await POST(req(), params);
@@ -222,7 +214,7 @@ describe("POST /api/projects/[id]/brain", () => {
     expect(analyzeProjectBrain).not.toHaveBeenCalled();
   });
 
-  // Weitergereicht wäre die Kennung ein Lesefehler: 503 und ein Eintrag im Fehlerprotokoll je Aufruf.
+  // Passed on, the identifier would be a read error: 503 and a log entry per call.
   it("antwortet auf eine Kennung, die keine UUID ist, mit 404, vor Anmeldung und Datenbank, ohne Eintrag im Fehlerprotokoll", async () => {
     tableResults.projects = { data: null, error: UUID_REJECTED };
     const res = await POST(req(), malformed);
@@ -313,8 +305,8 @@ describe("POST /api/projects/[id]/brain", () => {
   });
 
   describe("Kosten-Schranken", () => {
-    // Die Analyse bietet keinen Gratis-Rahmen an: ohne eigenen Key bleibt einem Konto ohne Adminrechte nur der Key-Weg,
-    // vor jeder Reservierung.
+    // The analysis offers no free allowance: without its own key an account without admin rights is left only with the key way,
+    // before any reservation.
     it("refuses an account without its own key", async () => {
       tableResults.profiles = { data: { plan: "free", is_admin: false }, error: null };
       const res = await POST(req(), params);
@@ -325,7 +317,7 @@ describe("POST /api/projects/[id]/brain", () => {
       expect(analyzeProjectBrain).not.toHaveBeenCalled();
     });
 
-    // Eine Zeile mit plan = 'pro' bleibt in der Datenbank stehen und ist Free (shared/lib/plans.ts).
+    // A row with plan = 'pro' stays in the database and is Free (shared/lib/plans.ts).
     it("refuses an old account with plan = 'pro' and without its own key like any other", async () => {
       tableResults.profiles = { data: { plan: "pro", is_admin: false }, error: null };
       const res = await POST(req(), params);
@@ -347,11 +339,11 @@ describe("POST /api/projects/[id]/brain", () => {
       onOwnKey();
       const res = await POST(req(), params);
       expect(res.status).toBe(200);
-      // Und belastet dabei das Tagesbudget des Server-Keys nicht.
+      // And doesn't charge the server key's daily budget in the process.
       expect(reserveServerKeyCall).not.toHaveBeenCalled();
     });
 
-    // #202: ein Lesefehler ist weder "nicht gefunden" noch "kein Treffer".
+    // #202: a read error is neither "not found" nor "no hit".
     it("antwortet 503 statt 404, wenn das Projekt nicht gelesen werden kann", async () => {
       tableResults.projects = { data: null, error: { message: "connection reset" } };
       const res = await POST(req(), params);
@@ -386,12 +378,12 @@ describe("POST /api/projects/[id]/brain", () => {
       const res = await POST(req(), params);
       expect(res.status).toBeGreaterThanOrEqual(500);
       expect((await res.json()).status).not.toBe("ready");
-      // Das Modell hat gearbeitet: die Reservierung bleibt, wie im Chat bei persist_failed.
+      // The model has worked: the reservation stays, as in the chat on persist_failed.
       expect(release).not.toHaveBeenCalled();
       expect(adminWrites.some((w) => w.op === "update" && w.values.status === "failed")).toBe(true);
     });
 
-    // "Gedächtnis löschen" in einem zweiten Tab oder das Löschen des Projekts (Kaskade), während das Modell arbeitet.
+    // "Delete memory" in a second tab or deleting the project (cascade) while the model works.
     it("meldet kein fertiges Gedächtnis, wenn die Zeile während der Analyse gelöscht wurde", async () => {
       const release = vi.fn();
       reserveServerKeyCall.mockResolvedValue({ allowed: true, release });
@@ -402,12 +394,12 @@ describe("POST /api/projects/[id]/brain", () => {
 
       const res = await POST(req(), params);
 
-      // Dieselbe Antwort wie für ein Projekt, das es nicht gibt, und kein "ready".
+      // The same answer as for a project that doesn't exist, and no "ready".
       expect(res.status).toBe(404);
       expect(await res.json()).toMatchObject({ status: 404, detail: "Projekt nicht gefunden." });
-      // Das Modell hat gearbeitet: die Reservierung bleibt verbraucht, wie bei einem gescheiterten Speichern.
+      // The model has worked: the reservation stays used up, as with a failed save.
       expect(release).not.toHaveBeenCalled();
-      // Kein Fehler der App: kein Eintrag im Fehlerprotokoll, kein Status "failed" für eine Zeile, die es nicht gibt.
+      // No error of the app: no entry in the error log, no status "failed" for a row that doesn't exist.
       expect(captureError).not.toHaveBeenCalled();
       expect(adminWrites.some((w) => w.values.status === "failed")).toBe(false);
       expect(logEvent).toHaveBeenCalledWith(
@@ -417,8 +409,7 @@ describe("POST /api/projects/[id]/brain", () => {
       expect(logEvent).not.toHaveBeenCalledWith("brain.analyzed", expect.anything());
     });
 
-    // Eine Analyse liest ein ganzes Repo — die teuerste Einzelaktion der App,
-    // deshalb ein deutlich knapperes Stundenlimit als der Chat.
+    // An analysis reads a whole repo, the most expensive single action of the app, so a markedly tighter hourly limit than the chat.
     it("has its own, much tighter hourly limit", async () => {
       onOwnKey();
       await POST(req(), params);
@@ -448,9 +439,8 @@ describe("POST /api/projects/[id]/brain", () => {
       expect(analyzeProjectBrain).not.toHaveBeenCalled();
     });
 
-    // Anders als der Chat gibt es hier bewusst KEINEN Stub-Modus: eine
-    // erfundene Faktenliste wäre schlimmer als gar keine, weil sie danach in
-    // jeden Prompt dieses Projekts wandert.
+    // Unlike the chat there is deliberately NO stub mode here: an invented fact list would be worse than none, because it then
+    // travels into every prompt of this project.
     it("refuses rather than inventing facts when no provider is configured", async () => {
       llmConfig.mockReturnValue(null);
       expect((await POST(req(), params)).status).toBe(503);
@@ -474,8 +464,7 @@ describe("POST /api/projects/[id]/brain", () => {
       expect(failed?.values.error_code).toBe("analysis_failed");
     });
 
-    // Der Wortlaut eines Anbieter- oder Postgres-Fehlers darf weder in der
-    // Antwort noch in der Datenbank landen.
+    // The wording of a provider or Postgres error must land neither in the answer nor in the database.
     it("never leaks the underlying message", async () => {
       analyzeProjectBrain.mockImplementation(() =>
         Promise.reject(new Error("Z.ai 429: rate limit for glm-4.5-air"))

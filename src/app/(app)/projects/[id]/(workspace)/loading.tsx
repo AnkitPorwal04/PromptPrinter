@@ -1,8 +1,7 @@
 import { Skeleton } from "@/shared/ui/skeleton";
 
-// Fallback für die Hauptspalte des Workspace, Header + Rail kommen aus dem
-// Layout und stehen bereits, hier lädt nur der jeweilige Raum-Zustand
-// (Übersicht, Chat oder Ergebnisse).
+// Fallback for the workspace's main column; header + rail come from the layout and already stand, only the respective room state
+// (overview, chat or results) loads here.
 export default function ProjectWorkspaceLoading() {
   return (
     <div>

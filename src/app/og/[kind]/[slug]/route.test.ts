@@ -2,8 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import OpengraphImage, * as home from "../../../opengraph-image";
 import { GET, runtime } from "./route";
 
-// Beide Vorschaukarten, die der Startseite und die einer Unterseite, kommen aus derselben Funktion. Das Zeichnen
-// selbst prüft features/marketing/lib/social-card-image.test.tsx.
+// Both preview cards, the start page's and a subpage's, come from the same function. The drawing itself is checked by features/marketing/lib/social-card-image.test.tsx.
 
 const { renderSocialCard } = vi.hoisted(() => ({
   renderSocialCard: vi.fn((_: unknown) => new Response("png", { status: 200 })),

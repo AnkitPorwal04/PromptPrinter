@@ -22,16 +22,15 @@ import { captureError } from "@/shared/lib/observability";
 
 export const runtime = "nodejs";
 
-// Der zweite Faktor (TOTP über Supabase Auth): einrichten, nachweisen, ausschalten, und der Rückweg ohne Gerät. Alles auf dem Server
-// statt im Browser, damit das Ratenlimit und das Protokoll nicht umgangen werden und die Wiederherstellungscodes nie im Browser
-// entstehen. Die Sitzung schreibt der Server-Client in die Cookies, sie reisen mit dieser Antwort. Nur mit dem Cookie, nie mit Bearer:
-// ein Terminal verwaltet keinen zweiten Faktor. Hinter der Herkunftsprüfung des Proxys.
-//
-// Zehn Versuche in zehn Minuten je Konto und Anschluss, für die sechsstelligen Codes und getrennt davon für die
-// Wiederherstellungscodes. Bewusst keine Grenze je Konto über alle Anschlüsse: Wer das Passwort kennt, leerte sie von ein paar
-// Adressen aus und sperrte den Besitzer aus der App, bis ihm nur der Rückweg bliebe, der den Faktor abschaltet. Gegen
-// Durchprobieren brächte sie wenig, denn Supabase Auth nimmt Codes auch direkt an und begrenzt dort nur je IP (15 je Minute,
-// docs/SETUP.md, "Second factor"); die Grenze hier ist enger.
+// The second factor (TOTP via Supabase Auth): set up, prove, switch off, and the way back without a device. All on the server
+// instead of in the browser, so the rate limit and the log aren't bypassed and the recovery codes never come into being in the
+// browser. The server client writes the session into the cookies, they ride along with this answer. Only with the cookie, never
+// with bearer: a terminal doesn't manage a second factor. Behind the proxy's origin check.
+// Ten attempts in ten minutes per account and connection, for the six-digit codes and separately for the recovery codes.
+// Deliberately no limit per account across all connections: whoever knows the password would drain it from a few addresses and lock
+// the owner out of the app until only the way back remained, which switches the factor off. It would bring little against trying
+// out, because Supabase Auth also accepts codes directly and limits only per IP there (15 per minute, docs/SETUP.md, "Second
+// factor"); the limit here is tighter.
 const CODE_LIMIT = { limit: 10, windowMs: 10 * 60 * 1000 };
 const RECOVER_LIMIT = { limit: 10, windowMs: 10 * 60 * 1000 };
 const ENROLL_LIMIT = { limit: 20, windowMs: 60 * 60 * 1000 };
@@ -54,18 +53,18 @@ type Context = { supabase: Client; user: User; m: Messages["api"] };
 
 const NO_STORE = { headers: { "cache-control": "no-store" } };
 
-/** Der bestätigte TOTP-Faktor dieses Kontos. Mehr als einen legt die App nicht an. */
+/** This account's confirmed TOTP factor. The app creates no more than one. */
 const totpFactorId = (user: User) =>
   user.factors?.find((factor) => factor.status === "verified" && factor.factor_type === "totp")?.id ?? null;
 
-/** Die Grenze der Aktion: Einrichten je Konto, alles mit einem Code je Konto und Anschluss. */
+/** The action's limit: setting up per account, everything with a code per account and connection. */
 function limitFor(req: Request, action: MfaRequest["action"], userId: string) {
   if (action === "enroll") return rateLimit(rateLimitKey(req, "mfa-enroll", userId), ENROLL_LIMIT);
   if (action === "recover") return rateLimit(rateLimitKeyPerAddress(req, "mfa-recover", userId), RECOVER_LIMIT);
   return rateLimit(rateLimitKeyPerAddress(req, "mfa-code", userId), CODE_LIMIT);
 }
 
-/** Prüft den Code: `"ok"` hebt die Sitzung auf AAL2, `"rejected"` ist ein falscher Code, `"failed"` ein Ausfall. */
+/** Checks the code: `"ok"` lifts the session to AAL2, `"rejected"` is a wrong code, `"failed"` an outage. */
 async function checkCode(supabase: Client, factorId: string, code: string): Promise<"ok" | "rejected" | "failed"> {
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
   if (!error) return "ok";
@@ -73,7 +72,7 @@ async function checkCode(supabase: Client, factorId: string, code: string): Prom
   return status >= 400 && status < 500 && status !== 429 ? "rejected" : "failed";
 }
 
-/** Prüft den Code eines bestätigten Faktors, oder gibt die Absage als Antwort zurück. */
+/** Checks the code of a confirmed factor, or returns the rejection as an answer. */
 async function requireCode({ supabase, user, m }: Context, code: string): Promise<{ factorId: string } | Response> {
   const factorId = totpFactorId(user);
   if (!factorId) return problem(400, m.mfaNotEnabled, { kind: "not_enabled" });
@@ -154,14 +153,14 @@ function run(request: MfaRequest, context: Context): Promise<Response> {
 async function enroll({ supabase, user, m }: Context): Promise<Response> {
   if (hasVerifiedFactor(user)) return problem(400, m.mfaAlreadyEnabled, { kind: "already_enabled" });
 
-  // Nur nach einer frischen Anmeldung: wer ein Sitzungs-Cookie stiehlt, soll dem Besitzer keinen eigenen Faktor unterschieben und ihn
-  // damit aussperren. Bestätigen kann ein Fremder den Code seiner eigenen App ja jederzeit.
+  // Only after a fresh sign-in: whoever steals a session cookie shouldn't be able to slip the owner a factor of their own and thereby
+  // lock them out. A stranger can confirm the code of their own app at any time, after all.
   const { data: claims } = await supabase.auth.getClaims();
   if (!signedInRecently(claims?.claims.amr)) {
     return denied("mfa", problem(403, m.mfaReauthRequired, { code: "reauth_required" }), { userId: user.id });
   }
 
-  // Ein abgebrochener Versuch hinterlässt einen unbestätigten Faktor, und zwei mit demselben Namen lehnt Supabase Auth ab.
+  // An abandoned attempt leaves an unconfirmed factor, and Supabase Auth rejects two with the same name.
   for (const factor of user.factors ?? []) {
     if (factor.status !== "verified") await supabase.auth.mfa.unenroll({ factorId: factor.id });
   }
@@ -179,8 +178,8 @@ async function enroll({ supabase, user, m }: Context): Promise<Response> {
 }
 
 async function activate({ supabase, user, m }: Context, factorId: string, code: string): Promise<Response> {
-  // Nur ein noch unbestätigter Faktor wird aktiviert: sonst tauschte ein Code des aktiven Faktors still alle
-  // Wiederherstellungscodes aus, ohne den Weg über renew-codes und sein Protokoll.
+  // Only a still unconfirmed factor is activated: otherwise a code of the active factor would silently replace all recovery codes,
+  // without the way through renew-codes and its log.
   if (hasVerifiedFactor(user)) return problem(400, m.mfaAlreadyEnabled, { kind: "already_enabled" });
   const result = await checkCode(supabase, factorId, code);
   if (result === "rejected") {
@@ -193,7 +192,7 @@ async function activate({ supabase, user, m }: Context, factorId: string, code: 
   }
   await recordSecurityEvent("mfa.enabled", user.id);
 
-  // Der Faktor ist jetzt aktiv. Scheitern nur die Codes, lassen sie sich in den Einstellungen neu erzeugen: der Nutzer erfährt es.
+  // The factor is active now. If only the codes fail, they can be generated again in the settings: the user is told.
   try {
     return NextResponse.json({ recoveryCodes: await replaceRecoveryCodes(user.id) }, NO_STORE);
   } catch (err) {
@@ -210,9 +209,9 @@ async function verify(context: Context, code: string): Promise<Response> {
 }
 
 /**
- * Der Rückweg ohne Gerät: ein Wiederherstellungscode schaltet den zweiten Faktor aus, danach richtet ihn der Nutzer neu ein. Verlangt
- * eine Sitzung, also das Passwort oder den OAuth-Anbieter: der Code ersetzt das Gerät, nicht die Anmeldung. Scheitert das Entfernen
- * nach dem Einlösen, ist dieser eine Code verbraucht, die übrigen gelten weiter.
+ * The way back without a device: a recovery code switches the second factor off, after which the user sets it up anew. Requires a
+ * session, so the password or the OAuth provider: the code replaces the device, not the sign-in. If removal fails after redeeming,
+ * this one code is used up, the others stay valid.
  */
 async function recover({ user, m }: Context, recoveryCode: string): Promise<Response> {
   if (!hasVerifiedFactor(user)) return problem(400, m.mfaNotEnabled, { kind: "not_enabled" });
@@ -232,8 +231,8 @@ async function recover({ user, m }: Context, recoveryCode: string): Promise<Resp
 }
 
 /**
- * Der Faktor ist da schon entfernt: scheitert nur das Löschen der übrigen Codes, gilt die Aktion trotzdem. Die Codes
- * eines Kontos ohne Faktor schalten nichts mehr ab, und beim nächsten Einrichten ersetzt replaceRecoveryCodes sie.
+ * The factor is already removed by then: if only deleting the remaining codes fails, the action counts anyway. The codes of an
+ * account without a factor switch nothing off any more, and on the next setup replaceRecoveryCodes replaces them.
  */
 async function dropRecoveryCodes(userId: string): Promise<void> {
   try {
@@ -251,8 +250,8 @@ async function renewCodes(context: Context, code: string): Promise<Response> {
   return NextResponse.json({ recoveryCodes }, NO_STORE);
 }
 
-// Ausschalten verlangt den Code, nicht nur eine AAL2-Sitzung: das Sitzungs-Cookie ist für Skripte lesbar, und wer es stiehlt, soll den
-// Schutz nicht abschalten können. Wer das Gerät nicht mehr hat, nimmt den Rückweg oben.
+// Switching off requires the code, not just an AAL2 session: the session cookie is readable for scripts, and whoever steals it
+// shouldn't be able to switch the protection off. Whoever no longer has the device takes the way back above.
 async function disable(context: Context, code: string): Promise<Response> {
   const { supabase, user, m } = context;
   const checked = await requireCode(context, code);

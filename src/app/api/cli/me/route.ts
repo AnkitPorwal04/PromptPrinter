@@ -17,12 +17,11 @@ import { captureError } from "@/shared/lib/observability";
 
 export const runtime = "nodejs";
 
-// Das Terminal fragt beim Start, wer angemeldet ist und ob der nächste Zug überhaupt laufen kann. So
-// steht der Hinweis auf den fehlenden Key oder die Zustimmung im Startbild und nicht erst als Fehler
-// nach der ersten Idee, wie bei den Chat-Seiten (getNeedsOwnKey). Nur lesen, und nur per Bearer: im
-// Browser kennt die Seite das alles schon. `getUser()` beim Auth-Server entscheidet, ein gelöschtes
-// Konto ist also sofort draußen. Der Key selbst bleibt unangetastet, gelesen wird nur `provider`.
-// Das Ratenlimit je Adresse steht vor dem Auth-Server und bremst nur Missbrauch.
+// The terminal asks on start who is signed in and whether the next turn can run at all. So the hint about the missing key or the
+// consent stands in the start screen and not only as an error after the first idea, as with the chat pages (getNeedsOwnKey). Only
+// read, and only by bearer: in the browser the page already knows all of that. `getUser()` at the auth server decides, a deleted
+// account is thus out at once. The key itself stays untouched, only `provider` is read. The rate limit per address stands before
+// the auth server and only slows abuse.
 const RATE_LIMIT = { limit: 60, windowMs: 10 * 60 * 1000 };
 
 export async function GET(req: Request) {
@@ -39,7 +38,7 @@ export async function GET(req: Request) {
     const { data } = await supabase.auth.getUser();
     const user = data.user;
     if (!user) return denied("cli-me", problem(401, CLI_PROBLEMS.unauthorized, { kind: "unauthorized" }));
-    // Wie im Chat: Bearer gilt nur für ein eingetragenes Terminal bis zu seinem Höchstalter, das weiss der Auth-Server nicht.
+    // As in the chat: bearer applies only to a registered terminal up to its maximum age, the auth server doesn't know that.
     if ((await checkCliSession(token)) !== "ok") return denied("cli-me", problem(401, CLI_PROBLEMS.unauthorized, { kind: "unauthorized" }));
 
     const [profile, keys] = await Promise.all([
@@ -48,15 +47,15 @@ export async function GET(req: Request) {
     ]);
     const { plan, isAdmin } = resolvePlan(orThrow(profile, "profiles").data);
     const hasOwnKey = (orThrow(keys, "user_api_keys").data?.length ?? 0) > 0;
-    // Free ohne Key chattet im Gratis-Rahmen, solange er reicht (server/free-trial.ts).
-    // Im Einzelbetrieb gilt für den Endpunkt des Betreibers keine Plan-Grenze (server/model-call.ts).
+    // Free without key chats in the free allowance as long as it lasts (server/free-trial.ts). In single operation no plan limit
+    // applies to the operator's endpoint (server/model-call.ts).
     const onFreeTrial = !selfHostedEndpointActive() && requiresOwnKey(plan, isAdmin, hasOwnKey);
     const freePromptsLeft = onFreeTrial ? ((await freePromptsLeftOf(user.id)) ?? 0) : null;
     const needsOwnKey = onFreeTrial && freePromptsLeft === 0;
     const provider = llmConfig()?.provider;
-    // Der Empfänger eines Zugs auf dem Server-Key, vor `/pp --kontext` im Terminal genannt: eine Kennung, nie Adresse,
-    // Modell oder Key. Benannt wird nur Z.ai, und nur ohne Ausweich-Anbieter, an den derselbe Text gehen könnte. Fehlt
-    // das Feld, nennt das Terminal den Empfänger neutral.
+    // The recipient of a turn on the server key, named in the terminal before `/pp --kontext`: an identifier, never address, model or
+    // key. Only Z.ai is named, and only without a fallback provider to which the same text could go. If the field is missing, the
+    // terminal names the recipient neutrally.
     const serverModel = provider === "zai" && !failoverEnabled() ? "zai" : null;
 
     return NextResponse.json(
@@ -66,7 +65,7 @@ export async function GET(req: Request) {
         hasOwnKey,
         needsOwnKey,
         ...(freePromptsLeft === null ? {} : { freePromptsLeft }),
-        // Dieselbe Bedingung wie im Chat (model-call.ts): nur wer wirklich auf Z.ai läuft, muss zustimmen.
+        // The same condition as in the chat (model-call.ts): only whoever really runs on Z.ai must consent.
         needsConsent: !hasOwnKey && !needsOwnKey && provider === "zai" && !hasZaiConsent(user.app_metadata),
         ...(serverModel ? { serverModel } : {}),
       },

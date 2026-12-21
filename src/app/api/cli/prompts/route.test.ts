@@ -20,7 +20,7 @@ import { GET } from "./route";
 
 type Row = { id: string; created_at: string; outputs: unknown };
 
-// Jede Abfrage schreibt ihre Filter mit; `answer` entscheidet je Abfrage, was sie liefert.
+// Every query writes its filters along; `answer` decides per query what it delivers.
 let queries: { table: string; calls: [string, ...unknown[]][] }[] = [];
 let answer: (calls: [string, ...unknown[]][]) => { data: Row[] | null; error: unknown };
 

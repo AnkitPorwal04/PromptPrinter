@@ -3,11 +3,10 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import ComparisonPage, { generateStaticParams } from "./page";
 import { COMPARISONS, comparisonHref } from "@/features/marketing/lib/comparisons";
 
-// Eine Vergleichsseite, wie sie auf dem Bildschirm und für Suchmaschinen steht: Zurück-Link, Frage als h1,
-// strukturierte Daten und "Read on".
+// A comparison page as it stands on screen and for search engines: back link, question as h1, structured data and "Read on".
 
 describe("Seiten unter /compare/[slug]", () => {
-  // FadeIn wartet mit whileInView auf einen IntersectionObserver, den jsdom nicht kennt.
+  // FadeIn waits with whileInView for an IntersectionObserver that jsdom doesn't know.
   beforeAll(() => {
     vi.stubGlobal(
       "IntersectionObserver",
@@ -84,7 +83,7 @@ describe("Seiten unter /compare/[slug]", () => {
 
       it("bietet vor dem Weiterlesen Anmelden und Open Source an", async () => {
         await renderPage();
-        // Die Hilfe-Liste darf dieselbe Seite nennen: gemeint sind die beiden Knöpfe ausserhalb der Navigation.
+        // The help list may name the same page: what's meant are the two buttons outside the navigation.
         const button = (name: string) => screen.getAllByRole("link", { name }).filter((a) => !a.closest("nav"));
         expect(button("Try it").map((a) => a.getAttribute("href"))).toEqual(["/signup"]);
         expect(button("Free and open source").map((a) => a.getAttribute("href"))).toEqual(["/open-source"]);

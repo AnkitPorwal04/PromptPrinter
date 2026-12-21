@@ -22,9 +22,8 @@ export function useSidebarCollapse(initialCollapsed: boolean) {
     });
   }, []);
 
-  // Ctrl/⌘+B toggles the sidebar from anywhere, mirroring the ⌘K palette.
-  // Exakt, ohne Shift/Alt: die Kontomenü-Kürzel liegen auf Strg+Shift
-  // (shell/lib/shortcuts.ts), und Strg+Alt+B ist unter Windows AltGr+B.
+  // Ctrl/⌘+B toggles the sidebar from anywhere, mirroring the ⌘K palette. Exact, without Shift/Alt: the account menu shortcuts lie
+  // on Ctrl+Shift (shell/lib/shortcuts.ts), and Ctrl+Alt+B is AltGr+B on Windows.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (matchesShortcut(e, { key: "b", shift: false })) {

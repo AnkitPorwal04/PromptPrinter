@@ -1,20 +1,11 @@
-// Tastenkürzel für die Ziele im Kontomenü (Wunsch 29.09.2026: "wie Strg+Komma
-// bei Claude Code"). Eine Stelle definiert sie, drei lesen sie: der globale
-// Listener (use-nav-shortcuts.ts), die Hinweise im Kontomenü und die
-// Befehlspalette. So kann ein Hinweis nie ein Kürzel versprechen, das niemand
-// abfängt, und umgekehrt.
-//
-// Die Wahl der Tasten:
-// - Einstellungen auf Strg/⌘ + Komma, die verbreitete Konvention (Claude,
-//   VS Code, Slack, macOS-Apps). Im Browser ist sie frei, Chrome gibt der
-//   Seite den Vortritt.
-// - Die anderen beiden auf Strg/⌘ + Shift + Buchstabe. Nur mit Shift, weil
-//   Strg + Buchstabe fast vollständig vom Browser belegt ist und einige davon
-//   (Strg+N, Strg+T, Strg+W) eine Seite gar nicht abfangen darf.
-//   U = Usage/Nutzung, S = Saved/gespeichert.
-// - Alt ist ausgeschlossen: Strg+Alt ist unter Windows AltGr, auf einer
-//   Schweizer oder deutschen Tastatur also "@", "€" oder "#". Ein Kürzel
-//   darauf würde Tippen verhindern.
+// Keyboard shortcuts for the account menu destinations. One place defines them, three read them: the global listener
+// (use-nav-shortcuts.ts), the hints in the account menu and the command palette. So a hint can never promise a shortcut that
+// nobody intercepts, and vice versa.
+// The choice of keys:
+// - Settings on Ctrl/⌘ + comma, the common convention (Claude, VS Code, Slack, macOS apps). In the browser it is free, Chrome gives the page precedence.
+// - The other two on Ctrl/⌘ + Shift + letter. Only with Shift, because Ctrl + letter is almost entirely taken by the browser and
+//   some of them (Ctrl+N, Ctrl+T, Ctrl+W) a page may not intercept at all. U = Usage, S = Saved.
+// - Alt is excluded: Ctrl+Alt is AltGr on Windows, so on a Swiss or German keyboard "@", "€" or "#". A shortcut on it would prevent typing.
 
 export type Shortcut = {
   /** `KeyboardEvent.key` in Kleinbuchstaben. */
@@ -24,17 +15,14 @@ export type Shortcut = {
 
 type KeyLike = Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "shiftKey" | "altKey">;
 
-/**
- * Trifft das Ereignis genau dieses Kürzel? Shift muss exakt stimmen, sonst
- * löst Strg+Shift+B auch das Strg+B der Seitenleiste aus (und umgekehrt).
- */
+/** Does the event hit exactly this shortcut? Shift must match exactly, otherwise Ctrl+Shift+B also triggers the sidebar's Ctrl+B (and vice versa). */
 export function matchesShortcut(e: KeyLike, s: Shortcut): boolean {
   if (!(e.ctrlKey || e.metaKey) || e.altKey) return false;
   if (e.shiftKey !== s.shift) return false;
   return e.key.toLowerCase() === s.key;
 }
 
-/** macOS zeigt Symbole (⇧⌘U), alle anderen die ausgeschriebene Taste. */
+/** macOS shows symbols (⇧⌘U), all others the spelled-out key. */
 export function isMacPlatform(): boolean {
   if (typeof navigator === "undefined") return false;
   return /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);
@@ -46,7 +34,7 @@ export function formatShortcut(s: Shortcut, mac: boolean, ctrlLabel = "Strg"): s
   return [ctrlLabel, s.shift ? "Shift" : null, key].filter(Boolean).join("+");
 }
 
-/** Für `aria-keyshortcuts`: beide Modifier, weil beide funktionieren. */
+/** For `aria-keyshortcuts`: both modifiers, because both work. */
 export function ariaShortcut(s: Shortcut): string {
   const key = s.key === "," ? "," : s.key.toUpperCase();
   const shift = s.shift ? "Shift+" : "";

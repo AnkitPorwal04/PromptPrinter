@@ -14,19 +14,18 @@ import { secondFactorRefusal } from "@/server/supabase/second-factor-refusal";
 
 export const runtime = "nodejs";
 
-// Direct workspace creation (REDESIGN.md, Phase 3): ein Projekt entsteht ab
-// jetzt am Anfang der Arbeit, Name reicht, alles andere wächst im Workspace.
-// Server-seitig, damit die Projekt-Grenze (plans.ts, dazu der Trigger
-// enforce_project_cap der Datenbank) hier durchgesetzt wird, nicht nur im Client.
+// Direct workspace creation (REDESIGN.md, phase 3): a project comes into being at the start of the work, a name suffices,
+// everything else grows in the workspace. Server-side, so the project limit (plans.ts, plus the database trigger
+// enforce_project_cap) is enforced here, not only in the client.
 
 const createProjectSchema = z.object({
   name: z.string().trim().min(2, "Name muss mindestens 2 Zeichen haben").max(80),
 });
 
 export async function POST(req: Request) {
-  // Die Sprache der Fehlermeldungen: die der App (Cookie pp-locale).
+  // The language of the error messages: that of the app (cookie pp-locale).
   const m = requestT(req).t.api;
-  // Session first, body second (Security-Audit finding H-3): parsing before
+  // Session first, body second: parsing before
   // authenticating let an unauthenticated caller make the server read and parse
   // an unbounded payload just to be told 401. readValidatedBody caps the read too.
   const supabase = await createClient();
@@ -43,8 +42,7 @@ export async function POST(req: Request) {
   const refused = await enforceProjectLimits(req, supabase, user.id, m);
   if (refused) return refused;
 
-  // Ein leerer Workspace: nur Name + Owner. `type` startet als general; das
-  // Häkchen "Softwareprojekt" im Workspace stellt es auf software um.
+  // An empty workspace: only name + owner. `type` starts as general; the "Software project" tick in the workspace switches it to software.
   const { data: project, error } = await supabase
     .from("projects")
     .insert({ user_id: user.id, name: input.data.name, type: "general" })
@@ -64,17 +62,15 @@ export async function POST(req: Request) {
   return NextResponse.json({ projectId: project.id as string });
 }
 
-/** Projekt-Grenze und Stundenlimit: die Absage als Antwort, sonst null. */
+/** Project limit and hourly limit: the rejection as an answer, otherwise null. */
 async function enforceProjectLimits(
   req: Request,
   supabase: Awaited<ReturnType<typeof createClient>>,
   userId: string,
   m: Messages["api"]
 ): Promise<Response | null> {
-  // Die Projekt-Grenze gilt für jedes Konto ausser Admins. Die Zählung filtert
-  // ausdrücklich auf den Eigentümer, obwohl RLS sie schon eingrenzt (zweite
-  // Linie, die Zählung setzt eine Grenze durch). Sie läuft vor dem Stundenlimit,
-  // damit is_admin das Konto auch davon ausnehmen kann.
+  // The project limit applies to every account except admins. The count expressly filters on the owner although RLS already narrows
+  // it (second line, the count enforces a limit). It runs before the hourly limit so is_admin can exempt the account from that too.
   const [profileResult, countResult] = await Promise.all([
     supabase.from("profiles").select("plan, is_admin").eq("id", userId).maybeSingle(),
     supabase
@@ -82,7 +78,7 @@ async function enforceProjectLimits(
       .select("id", { count: "exact", head: true })
       .eq("user_id", userId),
   ]);
-  // Ein Lesefehler ist keine Antwort: Zählung 0 hieße "unter der Grenze", Profil null nähme einem Admin die Ausnahme.
+  // A read error is no answer: a count of 0 would mean "under the limit", a null profile would take an admin's exception away.
   if (profileResult.error || countResult.error) {
     captureError("projects.limit_read_failed", profileResult.error ?? countResult.error, { userId });
     return problem(503, m.projectCreateFailed);

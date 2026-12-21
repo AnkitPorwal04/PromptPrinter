@@ -13,18 +13,12 @@ import { logWarning } from "@/shared/lib/observability";
 export const runtime = "nodejs";
 
 /**
- * Das Kontaktformular auf /contact: eine Nachricht, per Mail an den Betreiber.
- *
- * Anonym, deshalb wie /api/auth gebaut: erst das Ratenlimit (billig, vor dem
- * Lesen des Körpers), dann Körper und Schema, dann die Mensch-Prüfung, dann der
- * Versand. Nichts wird gespeichert, die Nachricht liegt danach nur im Postfach
- * des Betreibers (und 30 Tage im Versandprotokoll von Resend).
- *
- * Zwei Grenzen, weil der Versand an den Resend-Zugang der Auth-Mails gekoppelt
- * ist (siehe server/mail/resend.ts): fünf Nachrichten pro Stunde und Adresse,
- * und zwanzig am Tag insgesamt. Ohne die zweite könnte ein Schwarm das
- * Tageslimit von Resend aufbrauchen und damit den Reset-Link echter Nutzer
- * verdrängen.
+ * The contact form on /contact: one message, by mail to the operator. Anonymous, so built like /api/auth: first the rate limit
+ * (cheap, before reading the body), then body and schema, then the human check, then the send. Nothing is stored, the message
+ * afterwards lies only in the operator's mailbox (and for 30 days in Resend's send log).
+ * Two limits, because the send is coupled to the auth mails' Resend access (see server/mail/resend.ts): five messages per hour
+ * and address, and twenty per day in total. Without the second a swarm could use up Resend's daily limit and thereby crowd out
+ * real users' reset links.
  */
 const PER_IP = { limit: 5, windowMs: 60 * 60 * 1000 };
 const PER_DAY = { limit: 20, windowMs: 24 * 60 * 60 * 1000 };
@@ -39,7 +33,7 @@ export async function POST(req: Request) {
     return rateLimitedProblem("You've just sent several messages. Please wait a while and try again later.", rl);
   }
 
-  // Das Kontaktformular ist englisch, also auch seine Fehler.
+  // The contact form is English, so are its errors.
   const read = await readBody(req, { tooLarge: "Your message is too large.", unreadable: messagesFor("en").api.unreadable });
   if (read instanceof Response) return read;
 
@@ -51,7 +45,7 @@ export async function POST(req: Request) {
   }
   const input = parsed.data;
 
-  // Köderfeld gefüllt: ein Bot. Wie ein Erfolg antworten, nichts senden.
+  // Decoy field filled: a bot. Answer like a success, send nothing.
   if (input.website) return NextResponse.json({ ok: true });
 
   const verdict = await verifyTurnstileToken(input.turnstileToken, clientIp(req));
@@ -85,10 +79,9 @@ export async function POST(req: Request) {
     return problem(502, `Your message couldn't be sent. Please write to me directly at ${LEGAL.email}.`);
   }
 
-  // Eine Meldung rechtswidriger Inhalte (Digital Services Act, Art. 16 Abs. 4) wird dem Absender
-  // bestätigt. Nur dann: eine Bestätigung an eine Adresse, die jemand ins Formular tippt, wäre sonst
-  // ein Weg, einem Dritten Mails zuzustellen. Der Text gibt die Nachricht nicht wieder. Scheitert die
-  // Bestätigung, ist die Meldung trotzdem angekommen: kein Fehler für den Absender, nur ein Logeintrag.
+  // A report of illegal content (Digital Services Act, Art. 16(4)) is confirmed to the sender. Only then: a confirmation to an
+  // address someone types into the form would otherwise be a way to deliver mails to a third party. The text doesn't repeat the
+  // message. If the confirmation fails, the report has arrived anyway: no error for the sender, only a log entry.
   if (input.topic === "report") {
     const ack = await sendMail({
       to: input.email,

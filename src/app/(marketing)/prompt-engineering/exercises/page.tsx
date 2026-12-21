@@ -11,7 +11,7 @@ const chapter = guideChapter("exercises");
 
 export const metadata: Metadata = guideMetadata(chapter);
 
-/** Eine Übung mit eigenem Abschnitt: Aufgabe, darunter hinter einem Klick eine mögliche Lösung. */
+/** An exercise with a section of its own: task, below it behind a click a possible solution. */
 function Task({ id, title, task, answer }: { id: string; title: string; task: ReactNode; answer: ReactNode }) {
   return (
     <Section chapter={chapter} id={id}>

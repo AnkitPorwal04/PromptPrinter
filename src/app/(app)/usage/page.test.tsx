@@ -7,10 +7,10 @@ import { fmt, plural } from "@/shared/i18n/format";
 import { de } from "@/shared/i18n/messages/de";
 import UsagePage from "./page";
 
-// "Nutzung": die eigenen Projekte und Gratis-Prompts, und nur für Admins die Zahlen quer über alle Konten. Letztere
-// kommen über den Service-Role-Client, der RLS umgeht: er darf für niemanden sonst entstehen.
+// "Usage": the own projects and free prompts, and only for admins the numbers across all accounts. The latter come through the
+// service-role client, which bypasses RLS: it must not come into being for anyone else.
 const m = de.pages.usage;
-// Die Uhr steht mitten in einem Monat: "heute" und "diesen Monat" hängen sonst am Zeitpunkt des Laufs.
+// The clock stands in the middle of a month: "today" and "this month" would otherwise depend on when the run happens.
 const NOW = new Date("2026-11-15T12:00:00.000Z");
 
 let client = tablesClient();
@@ -47,8 +47,8 @@ vi.mock("@/features/settings/components/activation-funnel", () => ({
 }));
 
 /**
- * Die Seite enthält mit "Betrieb" eine zweite Server-Komponente (`async`), die der Browser-Renderer der Tests nicht
- * ausführt. Das hier wertet solche Komponenten im Baum vorher aus.
+ * With "Operations" the page contains a second server component (`async`) that the tests' browser renderer doesn't run. This
+ * evaluates such components in the tree beforehand.
  */
 async function resolveServerTree(node: ReactNode): Promise<ReactNode> {
   if (Array.isArray(node)) return Promise.all(node.map(resolveServerTree));
@@ -75,17 +75,17 @@ function withTables(options: TablesClientOptions = {}) {
   });
 }
 
-/** Der Block eines Zählers, an seiner Beschriftung. */
+/** A counter's block, by its label. */
 const meter = (label: string) => screen.getByText(label, { selector: "span" }).closest("div")!.parentElement!;
 
-/** Die Kachel einer Kennzahl im Betrieb, an ihrer Beschriftung. */
+/** A key figure's tile in operations, by its label. */
 const card = (label: string) => screen.getByText(label).parentElement!;
-/** Nur die grosse Zahl der Kachel, zwischen Beschriftung und Hinweis. */
+/** Only the tile's big number, between label and hint. */
 const tileValue = (label: string) => card(label).children[1].textContent;
 
 afterEach(() => vi.useRealTimers());
 beforeEach(() => {
-  // Nur das Datum steht still, Zeitgeber laufen weiter.
+  // Only the date stands still, timers keep running.
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(NOW);
   withTables();
@@ -196,7 +196,7 @@ describe("UsagePage: Betrieb", () => {
 
   it("zeigt einem Admin Konten und Antworten über alle Nutzer: heute ab 00:00 UTC, den Monat ab dem Ersten", async () => {
     asAdmin();
-    // Je eine Antwort an beiden Seiten jeder Grenze; die drei Kacheln bekommen verschiedene Zahlen.
+    // One answer on each side of every limit; the three tiles get different numbers.
     admin = tablesClient({
       tables: {
         profiles: Array.from({ length: 7 }, (_, i) => profile({ id: `user-${i + 1}` })),
@@ -208,7 +208,7 @@ describe("UsagePage: Betrieb", () => {
           reply(5, "2026-11-01T00:00:00.000Z"),
           reply(6, "2026-10-31T23:59:59.999Z"),
           reply(7, "2026-10-15T12:00:00.000Z"),
-          // Fragen der Nutzer sind keine Antworten.
+          // Users' questions are not answers.
           reply(8, "2026-11-15T10:00:00.000Z", "user"),
           reply(9, "2026-11-05T10:00:00.000Z", "user"),
         ],
@@ -223,9 +223,9 @@ describe("UsagePage: Betrieb", () => {
     expect(tileValue(m.ops.accounts)).toBe("7");
     expect(tileValue(m.ops.repliesToday)).toBe("2");
     expect(tileValue(m.ops.repliesMonth)).toBe("5");
-    // Je Antwort des Monats 0,012 $ im schlechtesten gemessenen Fall.
+    // Per answer of the month 0.012 $ in the worst measured case.
     expect(card(m.ops.repliesMonth)).toHaveTextContent(fmt(m.ops.repliesMonthHint, { cost: "0.06" }));
-    // Gezählt wird ohne die Zeilen zu holen: kein Inhalt verlässt die Datenbank.
+    // Counted without fetching the rows: no content leaves the database.
     expect(admin.reads.length).toBeGreaterThan(0);
     expect(admin.reads.every((read) => read.head)).toBe(true);
     expect(loadActivationFunnel).toHaveBeenCalledWith(admin, NOW);

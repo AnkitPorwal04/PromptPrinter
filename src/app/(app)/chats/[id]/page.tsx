@@ -33,8 +33,7 @@ export default async function ChatDetailPage({ params }: { params: Params }) {
   const user = await getSessionUser();
   if (!user) redirect("/login");
 
-  // Nur der eigene Chat: RLS und zusätzlich user_id aus der geprüften Sitzung. Eine fremde Kennung ergibt keine Zeile,
-  // auch wenn eine Policy zu weit ginge.
+  // Only the own chat: RLS and additionally user_id from the verified session. A foreign identifier yields no row, even if a policy went too far.
   const { data: convo } = orThrow(
     await supabase
     .from("conversations")
@@ -50,12 +49,10 @@ export default async function ChatDetailPage({ params }: { params: Params }) {
   if (convo.project_id) redirect(`/projects/${convo.project_id}/chats/${convo.id}`);
 
   const [initialMessages, profile, savedPromptRowsResult, needsKey, freePromptsLeft, versionTarget] = await Promise.all([
-    // Nachrichten samt Anhängen und Vorschau-Adressen. Die Abfrage (neueste
-    // zuerst, mit Limit, dann umgedreht) steht in load-messages.ts.
+    // Messages with attachments and preview addresses. The query (newest first, with a limit, then reversed) lives in load-messages.ts.
     loadConversationMessages(supabase, user.id, id),
     getSessionProfile(),
-    // Speichern hängt an keinem Projekt: ob ein Prompt schon gespeichert ist,
-    // prüft ein Chat ohne Projekt gegen alle gespeicherten Prompts des Kontos.
+    // Saving hangs on no project: whether a prompt is already saved is checked by a chat without a project against all of the account's saved prompts.
     supabase
       .from("saved_prompts")
       .select("outputs")

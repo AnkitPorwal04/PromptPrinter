@@ -12,11 +12,10 @@ import { captureError } from "@/shared/lib/observability";
 
 export const runtime = "nodejs";
 
-// Das Terminal tauscht sein Refresh-Token gegen ein frisches Access-Token (die Sitzung gilt eine Stunde,
-// die Erneuerung läuft über diese Route statt direkt gegen Supabase: das Terminal kennt dessen Adresse
-// und Schlüssel nicht). Das Refresh-Token IST der Nachweis, deshalb kein Cookie und kein Bearer; das
-// Ratenlimit je Adresse bremst nur das Durchprobieren. Supabase dreht das Refresh-Token bei jeder
-// Erneuerung: die Antwort enthält das neue, und das Terminal muss es speichern, bevor es weitermacht.
+// The terminal swaps its refresh token for a fresh access token (the session is valid for an hour, renewal runs through this route
+// instead of directly against Supabase: the terminal doesn't know its address and key). The refresh token IS the proof, so no
+// cookie and no bearer; the rate limit per address only slows trying out. Supabase rotates the refresh token on every renewal: the
+// answer contains the new one, and the terminal must store it before it carries on.
 const RATE_LIMIT = { limit: 30, windowMs: 10 * 60 * 1000 };
 
 const requestSchema = z.object({ refreshToken: z.string().min(1).max(512) });
@@ -34,7 +33,7 @@ export async function POST(req: Request) {
     const session = await refreshCliSession(input.data.refreshToken);
     if (session === "invalid") return denied("cli-refresh", problem(401, CLI_PROBLEMS.invalidToken, { kind: "invalid_token" }));
     if (!session) return problem(503, CLI_PROBLEMS.unavailable, { kind: "unavailable" });
-    // Nur eingetragene Terminals, nur bis zum Höchstalter: das Refresh-Token einer Browser-Sitzung bekommt hier nichts.
+    // Only registered terminals, only up to the maximum age: the refresh token of a browser session gets nothing here.
     if ((await checkCliSession(session.access_token)) !== "ok") {
       return denied("cli-refresh", problem(401, CLI_PROBLEMS.invalidToken, { kind: "invalid_token" }));
     }

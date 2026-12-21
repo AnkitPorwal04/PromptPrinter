@@ -11,7 +11,7 @@ const chapter = guideChapter("templates");
 
 export const metadata: Metadata = guideMetadata(chapter);
 
-/** Ein Abschnitt mit einer Vorlage: ein Satz, wann sie passt, dann der Text zum Kopieren. */
+/** A section with a template: one sentence on when it fits, then the text to copy. */
 function Template({ id, label, text, children }: { id: string; label: string; text: string; children: ReactNode }) {
   return (
     <Section chapter={chapter} id={id}>

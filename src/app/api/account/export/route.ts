@@ -14,23 +14,16 @@ import { captureError, logEvent } from "@/shared/lib/observability";
 import { secondFactorRefusal } from "@/server/supabase/second-factor-refusal";
 
 export const runtime = "nodejs";
-// Ein gestreamter Export grosser Konten darf länger laufen als eine
-// gewöhnliche Antwort; am Ende ist es eine Folge von Seitenabfragen.
+// A streamed export of large accounts may run longer than an ordinary answer; in the end it is a sequence of page queries.
 export const maxDuration = 120;
 
 /**
- * Alle Daten des angemeldeten Kontos als JSON-Download. Was drin ist und warum
- * nicht mehr, steht in server/account-export.ts.
- *
- * GET statt POST, mit Absicht: der Knopf in den Einstellungen ist ein
- * gewöhnlicher Link mit `download`, den der Browser selbst als Datei ablegt
- * (Fortschritt, Abbruch, Fehleranzeige inklusive), ohne dass die Datei erst
- * durch den Speicher einer Seite laufen müsste. Dass ein GET hier trotzdem
- * keine Nebenwirkung hat, sichern zwei Dinge: er liest nur, und eine
- * seitenübergreifende Anfrage (Sec-Fetch-Site: cross-site) lehnt die Route ab.
- * Eine fremde Seite könnte sonst den Browser eines Nutzers eine Datei mit
- * dessen Daten laden lassen; lesen könnte sie sie nicht, aber es ist ein
- * Download, den niemand ausgelöst hat.
+ * All data of the signed-in account as a JSON download. What is in it and why not more stands in server/account-export.ts.
+ * GET instead of POST, on purpose: the button in the settings is an ordinary link with `download`, which the browser itself saves
+ * as a file (progress, abort, error display included), without the file first having to run through a page's memory. That a GET
+ * nevertheless has no side effect here is ensured by two things: it only reads, and the route rejects a cross-site request
+ * (Sec-Fetch-Site: cross-site). A foreign page could otherwise let a user's browser load a file with their data; it couldn't read
+ * it, but it is a download nobody triggered.
  */
 export async function GET(req: Request) {
   const { t } = requestT(req);
@@ -44,7 +37,7 @@ export async function GET(req: Request) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  // Die Kennung kommt aus der geprüften Sitzung, nie aus der Anfrage.
+  // The identifier comes from the verified session, never from the request.
   if (!user) return denied("account-export", problem(401, m.accountNotSignedIn));
   const unproven = await secondFactorRefusal("account-export", supabase, user, m.secondFactorRequired);
   if (unproven) return unproven;
@@ -59,19 +52,17 @@ export async function GET(req: Request) {
     return problem(503, m.accountExportFailed);
   }
 
-  // Ein Export liest viel. Wenige pro Stunde reichen jedem, der ihn wirklich
-  // braucht, und halten die Route als Lastquelle klein. Wie überall: der
-  // Betreiber ist ausgenommen.
+  // An export reads a lot. A few per hour suffice for anyone who really needs it and keep the route small as a load source. As
+  // everywhere: the operator is exempt.
   const isAdmin = profile?.is_admin ?? false;
   if (!isAdmin) {
     const rl = await rateLimit(rateLimitKey(req, "account-export", user.id), { limit: 5, windowMs: 60 * 60 * 1000 });
     if (!rl.allowed) return rateLimitedProblem(m.tooManyRequests, rl);
   }
 
-  // Die Terminals liest nur der Server (cli_sessions hat kein Recht für den
-  // Nutzer-Client). Dieselbe Funktion wie in den Einstellungen, mit der Kennung
-  // aus der geprüften Sitzung: der Export sieht nicht mehr, als die Person dort
-  // sieht. Wenige Zeilen, deshalb vorab, und scheitert es, gibt es keine Datei.
+  // Only the server reads the terminals (cli_sessions has no right for the user client). The same function as in the settings, with
+  // the identifier from the verified session: the export sees no more than the person sees there. Few rows, so up front, and if it
+  // fails there is no file.
   let terminalSessions: CliSessionRow[];
   try {
     terminalSessions = await listCliSessions(user.id);
@@ -96,8 +87,7 @@ export async function GET(req: Request) {
     headers: {
       "content-type": "application/json; charset=utf-8",
       "content-disposition": `attachment; filename="${exportFilename(now)}"`,
-      // Persönliche Daten: nirgends zwischenspeichern, und der Browser soll den
-      // Typ nicht umdeuten.
+      // Personal data: cache nowhere, and the browser shouldn't reinterpret the type.
       "cache-control": "no-store",
       "x-content-type-options": "nosniff",
     },

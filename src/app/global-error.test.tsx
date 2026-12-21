@@ -2,9 +2,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import GlobalError from "./global-error";
 
-// #401: Der Text der letzten Fehlergrenze erscheint genau dann, wenn etwas schiefging, und soll dann ein ganzer Satz
-// sein. Die Seite bringt `<html>` und `<body>` selbst mit, deshalb wird sie als Markup gerendert statt in ein <div>
-// gemountet. Verglichen wird der Text so, wie ihn der Browser zeigt: Umbrüche im Quelltext zählen als ein Leerzeichen.
+// #401: the text of the last error boundary appears exactly when something went wrong, and should then be a whole sentence. The
+// page brings `<html>` and `<body>` itself, so it is rendered as markup instead of mounted in a <div>. The text is compared as
+// the browser shows it: line breaks in the source count as one space.
 function paragraphs(): string[] {
   const markup = renderToStaticMarkup(<GlobalError error={new Error("kaputt")} reset={vi.fn()} />);
   const doc = new DOMParser().parseFromString(markup, "text/html");

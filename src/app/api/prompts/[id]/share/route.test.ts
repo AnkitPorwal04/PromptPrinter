@@ -61,7 +61,7 @@ describe("/api/prompts/[id]/share", () => {
     ownerRow = { data: null, error: null };
     expect((await POST(req("POST"), ctx())).status).toBe(404);
     expect(createShare).not.toHaveBeenCalled();
-    // Der Eigentümer wird über die Sitzung UND user_id geprüft.
+    // The owner is checked through the session AND user_id.
     expect(ownerCalls).toContainEqual(["user_id", "u1"]);
   });
 

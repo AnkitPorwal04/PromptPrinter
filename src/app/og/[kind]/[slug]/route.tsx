@@ -1,8 +1,8 @@
 import { slugFromSegment, socialCardFor } from "@/features/marketing/lib/social-card";
 import { renderSocialCard } from "@/features/marketing/lib/social-card-image";
 
-// Die Vorschaukarte einer Hilfe-, Vergleichs- oder Aufgabenseite: die Karte der Startseite mit dem Titel der Seite
-// statt des Slogans. Edge aus demselben Grund wie in app/opengraph-image.tsx.
+// The preview card of a help, comparison or task page: the start page's card with the page's title instead of the slogan. Edge for
+// the same reason as in app/opengraph-image.tsx.
 export const runtime = "edge";
 
 export async function GET(
@@ -16,8 +16,8 @@ export async function GET(
   return renderSocialCard({
     label: card.label,
     title: card.title,
-    // Beim Standard von next/og (max-age=0) fragt jeder Aufruf neu an. Ein Titel kann sich ändern, die Karte
-    // soll ihm folgen, aber nicht jedes Mal neu gezeichnet werden: eine Stunde im Browser, ein Tag im CDN.
+    // With next/og's default (max-age=0) every call asks anew. A title can change, the card should follow it, but not be redrawn every
+    // time: an hour in the browser, a day in the CDN.
     headers: { "cache-control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800" },
   });
 }

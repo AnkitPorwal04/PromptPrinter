@@ -3,13 +3,12 @@ import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "./route";
 
-// Die erwarteten Texte sind die deutschen: jede Anfrage trägt den Cookie pp-locale=de, ohne ihn antwortet die API englisch.
+// The expected texts are the German ones: every request carries the cookie pp-locale=de, without it the API answers in English.
 
-// Vertrag der Eingabeprüfung (Betriebs-Audit, Folgesitzung 2026-10-07, Teil F, zod 4): was ein Aufrufer von
-// POST /api/projects für jede Eingabe zurückbekommt, Statuscode und die GANZE Antwort (Fehlertext, Feldpfade,
-// Meldungen von zod). Die Fälle stehen in route.validation.cases.json. Sie wurden gegen zod 3.25.76 aufgenommen
-// (`RECORD_VALIDATION=1 npx vitest run <diese Datei>`), die Prüfung läuft gegen jede Version: ein Update von zod
-// darf an keinem dieser Texte etwas ändern.
+// Contract of the input check (zod 4): what a caller of POST /api/projects gets back for every input, status code and the WHOLE
+// answer (error text, field paths, messages from zod). The cases stand in route.validation.cases.json. They were recorded against
+// zod 3.25.76 (`RECORD_VALIDATION=1 npx vitest run <this file>`), the check runs against every version: an update of zod must
+// change nothing in any of these texts.
 
 const CASES_FILE = fileURLToPath(new URL("./route.validation.cases.json", import.meta.url));
 type Case = { name: string; body: unknown; raw?: string; status?: number; response?: unknown };

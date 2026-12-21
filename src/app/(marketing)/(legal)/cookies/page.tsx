@@ -12,9 +12,8 @@ export const metadata: Metadata = pageMetadata({
   path: "/cookies",
 });
 
-// Die einzelnen Einträge kommen aus cookie-inventory.ts, nicht aus dieser
-// Datei: ein Guard (tests/guards/cookie-inventory.test.ts) prüft dort, dass
-// jedes Cookie, das der Code schreibt, auch hier erscheint.
+// The single entries come from cookie-inventory.ts, not from this file: a guard (tests/guards/cookie-inventory.test.ts) checks
+// there that every cookie the code writes also appears here.
 export default function CookiesPage() {
   return (
     <LegalShell

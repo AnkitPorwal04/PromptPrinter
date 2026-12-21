@@ -7,16 +7,16 @@ import LoginPage from "./login/page";
 import SignupPage from "./signup/page";
 import SecondFactorPage from "./login/second-factor/page";
 
-// Anmelden, Registrieren und der zweite Faktor sind statische Seiten vom CDN (`X-Nextjs-Prerender: 1`). Ihr HTML muss
-// das Formular schon enthalten: mit `useSearchParams` in einem Suspense ohne Fallback stünde dort nur der Titel, und auf
-// langsamem 4G käme das Formular erst nach rund 5 s. Next fällt beim Vorrendern auf den Browser zurück, sobald
-// eine Komponente `useSearchParams` liest; ein Test ausserhalb von Next sieht das nicht, deshalb prüft er auch den
-// Quelltext. Ob das gebaute HTML stimmt, prüft e2e/prod/produktion.spec.ts.
+// Sign-in, sign-up and the second factor are static pages from the CDN (`X-Nextjs-Prerender: 1`). Their HTML must already contain
+// the form: with `useSearchParams` in a Suspense without a fallback only the title would stand there, and on slow 4G the form
+// would come only after about 5 s. Next falls back to the browser at prerender time as soon as a component reads
+// `useSearchParams`; a test outside Next doesn't see that, so it also checks the source. Whether the built HTML is right is
+// checked by e2e/prod/produktion.spec.ts.
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }) }));
 
 const SRC = join(process.cwd(), "src");
-// Der Code ohne Kommentare: die Seiten erklären in einem Kommentar, warum sie ohne Suspense auskommen.
+// The code without comments: the pages explain in a comment why they get by without Suspense.
 const code = (path: string) =>
   readFileSync(join(SRC, path), "utf8")
     .replace(/\/\*[\s\S]*?\*\//g, "")

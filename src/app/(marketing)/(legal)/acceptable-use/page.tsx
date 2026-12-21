@@ -10,14 +10,10 @@ export const metadata: Metadata = pageMetadata({
   path: "/acceptable-use",
 });
 
-// Ergänzt Ziffer 7 der AGB ("Pflichten der Nutzer"), die nur eine kurze Liste
-// trägt. Die AGB verweisen auf diese Seite und machen sie zu ihrem Bestandteil,
-// die Einwilligung bei der Registrierung deckt sie also mit ab.
-//
-// Wie bei den anderen Rechtstexten gilt: beschrieben wird nur, was der Dienst
-// tatsächlich tut. Es gibt keine automatische Inhaltsprüfung, also verspricht
-// diese Seite auch keine; die Schutzfilter der Modellanbieter gibt es
-// dagegen wirklich (sie lehnen Anfragen selbst ab).
+// Supplements clause 7 of the terms ("Users' obligations"), which carries only a short list. The terms refer to this page and make
+// it part of themselves, so the consent at registration covers it as well. As with the other legal texts: only what the service
+// actually does is described. There is no automatic content check, so this page promises none; the model providers' protection
+// filters, on the other hand, really exist (they reject requests themselves).
 export default function NutzungsrichtliniePage() {
   return (
     <LegalShell

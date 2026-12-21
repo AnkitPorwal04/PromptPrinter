@@ -49,14 +49,14 @@ describe("sitemap", () => {
     expect(sitemap().some((e) => e.url.endsWith("/features"))).toBe(false);
   });
 
-  // Preisseite, Pro-Seite und Rückerstattung leiten um (next.config.ts): ein Redirect in der Sitemap ist ein Crawl-Fehler.
+  // Pricing page, Pro page and refund redirect (next.config.ts): a redirect in the sitemap is a crawl error.
   it("führt keine der umgeleiteten Seiten ohne Bezahlung", () => {
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://staging.example.com");
     const paths = sitemap().map((e) => new URL(e.url).pathname);
     for (const path of ["/pricing", "/pro-bald", "/rueckerstattung"]) expect(paths, path).not.toContain(path);
   });
 
-  // #251: lastmod zählt nur, wenn es stimmt. Die Buildzeit ist keine Änderung.
+  // #251: lastmod counts only if it is true. The build time is no change.
   describe("lastModified", () => {
     const byPath = () =>
       new Map(sitemap().map((e) => [new URL(e.url).pathname, e.lastModified]));

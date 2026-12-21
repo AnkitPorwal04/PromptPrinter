@@ -22,20 +22,18 @@ export default async function UpdatePasswordPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // M-7: nur eine Sitzung aus einem Reset-Link darf das Passwort ohne das alte
-  // ändern. Welche Sitzungen das sind, steht in recovery-session.ts.
+  // Only a session from a reset link may change the password without the old one. Which sessions those are is in recovery-session.ts.
   const fromResetLink =
     Boolean(user) && isRecoverySession((await supabase.auth.getClaims())?.data?.claims.amr);
 
-  // Mit eingerichtetem zweitem Faktor verlangt Supabase Auth für ein neues Passwort AAL2. Sonst sähe der Nutzer das Formular und
-  // scheiterte erst beim Speichern. Der Rückweg ohne Gerät liegt auf derselben Seite.
+  // With a second factor set up, Supabase Auth requires AAL2 for a new password. Otherwise the user would see the form and fail only
+  // on saving. The way back without a device lies on the same page.
   if (user && fromResetLink && (await lacksSecondFactor(supabase, user))) {
     redirect(`/login/second-factor?next=${encodeURIComponent("/reset-password/update")}`);
   }
 
-  // Reached without a valid recovery session (link expired, opened directly,
-  // already used, or — seit M-7 — eine Sitzung, die nicht aus einem
-  // Reset-Link stammt). Guide the user back to request a fresh link.
+  // Reached without a valid recovery session (link expired, opened directly, already used, or a session that doesn't come from a
+  // reset link). Guide the user back to request a fresh link.
   if (!user || !fromResetLink) {
     return (
       <AuthExperienceShell>

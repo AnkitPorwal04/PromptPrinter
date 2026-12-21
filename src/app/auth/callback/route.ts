@@ -1,15 +1,13 @@
-// NICHT nach (auth) verschieben: (auth) ist eine Route-Group und verschwindet aus dem Pfad, `auth/` hier ist ein
-// echtes URL-Segment. Die volle Adresse /auth/callback steht in den Redirect-URLs im Supabase-Dashboard und in den
-// Mail-Vorlagen; sie zu ändern bricht die Anmeldung über Google und GitHub und die Links der Mails, und zwar erst in
-// Produktion, weil lokal andere Adressen gelten.
+// Do NOT move to (auth): (auth) is a route group and disappears from the path, `auth/` here is a real URL segment. The full
+// address /auth/callback stands in the redirect URLs in the Supabase dashboard and in the mail templates; changing it breaks
+// signing in with Google and GitHub and the mails' links, and only in production, because locally other addresses apply.
 import { NextResponse } from "next/server";
 import { createClient } from "@/server/supabase/server";
 import { safeNextPath, siteUrl } from "@/shared/lib/site-url";
 
 /**
- * Die Arten der Mail-Vorlagen (supabase/templates/), deren Links hier eingelöst werden. Der E-Mail-Wechsel
- * (`email_change`) fehlt bewusst: die App bietet keinen an, und was niemand anfordert, wird auch nicht eingelöst. Wer
- * einen Wechsel einbaut, nimmt die Art hier auf.
+ * The kinds of mail templates (supabase/templates/) whose links are redeemed here. The email change (`email_change`) is missing
+ * deliberately: the app offers none, and what nobody requests isn't redeemed either. Whoever builds in a change adds the kind here.
  */
 const MAIL_TYPES = ["recovery", "signup", "invite"] as const;
 const isMailType = (type: string): type is (typeof MAIL_TYPES)[number] =>
@@ -23,36 +21,35 @@ export async function GET(request: Request) {
   const tokenHashes = url.searchParams.getAll("token_hash");
   const types = url.searchParams.getAll("type");
 
-  // Nur ein Pfad der App, nie eine fremde Adresse; dieselbe Prüfung wie im Anmeldeformular (safeNextPath).
+  // Only a path of the app, never a foreign address; the same check as in the sign-in form (safeNextPath).
   const next = safeNextPath(url.searchParams.get("next"));
 
-  // Scheitert die Anmeldung bei Google oder GitHub, hängt Supabase `error` an diese Adresse statt eines `code`. Das
-  // bekommt eine eigene Meldung: `access_denied` ist der Standard, wenn man selbst abbricht (RFC 6749 §4.1.2.1),
-  // alles andere ein Fehler beim Anbieter. Eine Meldung über einen abgelaufenen Mail-Link passte dazu nicht.
+  // If signing in at Google or GitHub fails, Supabase appends `error` to this address instead of a `code`. That gets a message of
+  // its own: `access_denied` is the default when one aborts oneself (RFC 6749 §4.1.2.1), everything else an error at the provider. A
+  // message about an expired mail link wouldn't fit.
   const oauthError = url.searchParams.get("error");
   if (oauthError) {
     const reason = oauthError === "access_denied" ? "oauth_cancelled" : "oauth_failed";
     return NextResponse.redirect(siteUrl(`/login?error=${reason}`));
   }
 
-  // Unsere Vorlagen setzen token_hash und type je einmal. Ein Link, der eines mehrfach trägt, stellt ein fremdes
-  // Token vor das echte und meldete in einem anderen Konto an (Anmelde-CSRF): nichts davon wird eingelöst.
+  // Our templates set token_hash and type once each. A link that carries one several times puts a foreign token before the real one
+  // and would sign into another account (sign-in CSRF): none of it is redeemed.
   if (tokenHashes.length > 1 || types.length > 1) return failed();
   const [tokenHash] = tokenHashes;
   const [type] = types;
 
   const supabase = await createClient();
 
-  // Der Weg der Mail-Links: Die Vorlage übergibt token_hash und type, der Server löst sie ein. Das braucht keinen
-  // PKCE-Cookie, der Link geht also auch in einem anderen Browser, und token_hash steht in der Query, wo der Server ihn
-  // lesen kann (anders als ein #access_token im Fragment).
+  // The way of the mail links: the template passes token_hash and type, the server redeems them. That needs no PKCE cookie, so the
+  // link also works in another browser, and token_hash stands in the query where the server can read it (unlike an #access_token in the fragment).
   if (tokenHash && type) {
     if (!isMailType(type)) return failed();
     const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
-    // Ein Reset-Link führt immer auf "Neues Passwort", gleich was `next` sagt: dort steht, für welches Konto.
+    // A reset link always leads to "New password", whatever `next` says: it says there for which account.
     if (!error) return NextResponse.redirect(siteUrl(type === "recovery" ? "/reset-password/update" : next));
   } else if (code) {
-    // Der PKCE-Weg: Anmeldung über Google und GitHub und Links mit `code`.
+    // The PKCE way: signing in with Google and GitHub and links with `code`.
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) return NextResponse.redirect(siteUrl(next));
   }

@@ -25,10 +25,8 @@ type ProjectQueryRow = {
   is_favorite: boolean;
 };
 
-// Eine Zeile je Projekt aus project_summaries() (supabase/migrations/0016, 0023,
-// zuletzt 0049). Chat- und Prompt-Zähler kommen aus dieser einen indizierten
-// Abfrage statt aus allen Zeilen von `saved_prompts`, die sonst im Browser
-// gezählt würden.
+// One row per project from project_summaries() (supabase/migrations/0016, 0023, last 0049). Chat and prompt counters come from
+// this one indexed query instead of from all rows of `saved_prompts`, which would otherwise be counted in the browser.
 type ProjectSummaryRow = {
   project_id: string;
   chat_count: number;
@@ -97,9 +95,7 @@ export default async function ProjectsPage() {
             <p className="text-[15px] font-semibold text-foreground">
               {t.pages.projects.emptyTitle}
             </p>
-            {/* Ein Chat erzeugt kein Projekt. Ein bestehender Chat lässt sich
-                nachträglich mit move-to-project.tsx in ein vorhandenes Projekt
-                verschieben. */}
+            {/* A chat creates no project. An existing chat can afterwards be moved into an existing project with move-to-project.tsx. */}
             <p className="mx-auto mt-1.5 mb-6 max-w-sm text-[13px] leading-relaxed text-muted-foreground">
               {t.pages.projects.emptyBody}
             </p>

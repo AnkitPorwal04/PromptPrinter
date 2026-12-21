@@ -29,17 +29,16 @@ import { LOCALE_TAGS, type Locale } from "@/shared/i18n/locales";
 import { responseIssues } from "@/shared/lib/zod";
 import { secondFactorRefusal } from "@/server/supabase/second-factor-refusal";
 
-// Die Schritte 1 bis 2b von POST /api/chat: Sitzung, Body, Anhaenge. Jeder Schritt gibt ENTWEDER eine
-// Response zurueck (die Route antwortet damit sofort, Statuszeile und Text unveraendert gegenueber vor
-// dem Schnitt) ODER seinen Wert. Bis hierher ist noch nichts reserviert.
+// Steps 1 to 2b of POST /api/chat: session, body, attachments. Each step returns EITHER a response (the route answers with it at
+// once, status line and text unchanged compared with before the split) OR its value. Nothing is reserved up to here.
 
 export type SupabaseClient = NonNullable<Awaited<ReturnType<typeof createClient>>>;
 type ApiMessages = Messages["api"];
 
 /**
- * Schritt 1: eine Sitzung, bevor der Body angefasst wird. Das Cookie des Browsers oder, von der
- * Kommandozeile, `Authorization: Bearer` (createClientForRequest): in beiden Fällen entscheidet
- * `getUser()` beim Auth-Server, und alles danach (Gratis-Rahmen, Einwilligung, eigener Key) ist dasselbe.
+ * Step 1: a session before the body is touched. The browser's cookie or, from the command line, `Authorization: Bearer`
+ * (createClientForRequest): in both cases `getUser()` decides at the auth server, and everything after (free allowance, consent,
+ * own key) is the same.
  */
 export async function authenticate(
   req: Request,
@@ -72,8 +71,7 @@ export async function authenticate(
   }
 
   let sessionUserId: string | null = null;
-  // Aus derselben Abfrage: die Einwilligung in die Übermittlung an Z.ai liegt in app_metadata
-  // (server/consent.ts), ein zweiter Auth-Aufruf pro Zug wäre vermeidbar.
+  // From the same query: the consent to the transfer to Z.ai lies in app_metadata (server/consent.ts), a second auth call per turn would be avoidable.
   let appMetadata: unknown = null;
   let sessionUser: Parameters<typeof secondFactorRefusal>[2] | null = null;
   try {
@@ -88,8 +86,8 @@ export async function authenticate(
     return denied("chat", problem(401, m.signInToChat));
   }
 
-  // Bearer gilt nur für ein eingetragenes Terminal, und nur bis zu seinem Höchstalter. Der Auth-Server kennt beides nicht:
-  // das Token einer Browser-Sitzung und eine zu alte Sitzung wären für ihn gültig.
+  // Bearer applies only to a registered terminal, and only up to its maximum age. The auth server knows neither: the token of a
+  // browser session and a session that is too old would be valid for it.
   const token = bearerToken(req);
   if (token !== null) {
     try {
@@ -101,7 +99,7 @@ export async function authenticate(
     }
   }
 
-  // Die Sitzung des Browsers braucht den zweiten Faktor, wenn das Konto einen hat. Ein Terminal ist oben geprüft.
+  // The browser's session needs the second factor if the account has one. A terminal is checked above.
   if (token === null && sessionUser) {
     const unproven = await secondFactorRefusal("chat", supabase, sessionUser, m.secondFactorRequired);
     if (unproven) return unproven;
@@ -114,7 +112,7 @@ export async function authenticate(
   return { supabase, userId, appMetadata };
 }
 
-/** Schritt 2: den Verlauf lesen und pruefen, begrenzt. */
+/** Step 2: read and check the history, bounded. */
 export async function readTranscript(
   req: Request,
   m: ApiMessages,
@@ -145,7 +143,7 @@ export async function readTranscript(
   // as `role: newUser.role`. The client always appends a user message before
   // posting, so this never fires in the real UI, but a crafted direct POST
   // ending in an assistant-role entry would otherwise get persisted as two
-  // consecutive assistant rows (Security-Audit finding L-5). Reject here
+  // consecutive assistant rows. Reject here
   // instead, the same principle F-4 already applies elsewhere in this route:
   // a request that doesn't fit the shape a turn requires is refused, never
   // silently stored mislabeled.
@@ -158,7 +156,7 @@ export async function readTranscript(
   return input;
 }
 
-/** Schritt 2b: die Anhaenge der neuen Nachricht pruefen, bevor irgendetwas reserviert wird. */
+/** Step 2b: check the new message's attachments before anything is reserved. */
 export async function checkAttachments(args: {
   supabase: SupabaseClient;
   userId: string;
@@ -167,11 +165,9 @@ export async function checkAttachments(args: {
   locale: Locale;
 }): Promise<ValidatedAttachment[] | Response> {
   const { supabase, userId, input, m, locale } = args;
-  // 2b. Die Anhaenge der neuen Nachricht pruefen, BEVOR irgendetwas reserviert
-  //     oder geschrieben wird: ein kaputter Anhang kostet weder Gratis-Rahmen noch
-  //     Ratelimit, und es entsteht keine halbe Frage in der Datenbank.
-  //     Beim Neu-Erzeugen gibt es keine neue Nachricht, also auch keine neuen
-  //     Anhaenge (die der bestehenden Frage hat openTurn damals abgelegt).
+  // 2b. Check the new message's attachments BEFORE anything is reserved or written: a broken attachment costs neither free allowance
+  // nor rate limit, and no half question arises in the database. When regenerating there is no new message, so no new attachments
+  // (openTurn stored those of the existing question back then).
   const newest = input.messages[input.messages.length - 1];
   const rawUploads =
     newest.role === "user" && !input.replaceMessageId ? (newest.attachments ?? []) : [];
@@ -190,9 +186,8 @@ export async function checkAttachments(args: {
       throw err;
     }
 
-    // Speicherplatz des Kontos. Der Bucket gehoert dem Betreiber, ohne diese
-    // Grenze waere er pro Konto unbegrenzt. Wie die Pruefung oben VOR den
-    // Reservierungen: eine abgelehnte Nachricht kostet nichts.
+    // The account's storage space. The bucket belongs to the operator, without this limit it would be unlimited per account. Like the
+    // check above BEFORE the reservations: a rejected message costs nothing.
     const incoming = uploads.reduce((sum, u) => sum + u.bytes.length, 0);
     try {
       const used = await attachmentBytesUsed(supabase);

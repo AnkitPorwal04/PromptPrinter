@@ -2,13 +2,11 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// Vertrag der Eingabeprüfung: was ein Aufrufer von POST /api/projects/[id]/brain für jede Eingabe zurückbekommt,
-// Statuscode und die GANZE Antwort, damit ein Wechsel der zod-Version keine Antwort still verändert. Die Fälle
-// stehen in route.validation.cases.json (neu aufnehmen: `RECORD_VALIDATION=1 npx vitest run <diese Datei>`, danach
-// den Diff lesen). Eine gültige Eingabe kommt bis zur Eigentümerprüfung
-// und endet dort mit 404 (das Projekt gehört niemandem): so bleibt der Vertrag auf die Grenze der Prüfung
-// beschränkt, ohne Modellaufruf, Reservierung oder Speicher. Ein Fall mit `id` setzt die Kennung aus der Adresse,
-// sonst ist sie eine gültige UUID.
+// Contract of the input check: what a caller of POST /api/projects/[id]/brain gets back for every input, status code and the WHOLE
+// answer, so a change of the zod version changes no answer silently. The cases stand in route.validation.cases.json (record anew:
+// `RECORD_VALIDATION=1 npx vitest run <this file>`, then read the diff). A valid input gets as far as the ownership check and
+// ends there with 404 (the project belongs to nobody): so the contract stays limited to the check's boundary, without model call,
+// reservation or storage. A case with `id` sets the identifier from the address, otherwise it is a valid UUID.
 
 const CASES_FILE = fileURLToPath(new URL("./route.validation.cases.json", import.meta.url));
 type Case = { name: string; id?: string; body: unknown; raw?: string; status?: number; response?: unknown };
@@ -18,7 +16,7 @@ const PROJECT_ID = "6b0c3c58-2f0e-4d43-9d8a-2a6f2f1d7e10";
 const getUser = vi.fn();
 const tableResults: Record<string, { data?: unknown; error?: unknown }> = {};
 
-// Wie Postgres: die Spalte id ist eine uuid und lehnt jeden anderen Text mit einem Fehler ab.
+// Like Postgres: the column id is a uuid and rejects any other text with an error.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const UUID_REJECTED = { data: null, error: { code: "22P02", message: "invalid input syntax for type uuid" } };
 
@@ -58,7 +56,7 @@ vi.mock("@/server/brain/analyze", async () => {
 
 import { POST } from "./route";
 
-// Die erwarteten Texte sind die deutschen: jede Anfrage trägt den Cookie pp-locale=de, ohne ihn antwortet die API englisch.
+// The expected texts are the German ones: every request carries the cookie pp-locale=de, without it the API answers in English.
 
 const paramsOf = (c: Case) => ({ params: Promise.resolve({ id: c.id ?? PROJECT_ID }) });
 
@@ -73,7 +71,7 @@ function request(c: Case) {
 function reset() {
   vi.clearAllMocks();
   getUser.mockResolvedValue({ data: { user: { id: "user-1" } } });
-  tableResults.projects = { data: null, error: null }; // gehört niemandem: 404 nach der Eingabeprüfung
+  tableResults.projects = { data: null, error: null }; // belongs to nobody: 404 after the input check
 }
 beforeEach(reset);
 

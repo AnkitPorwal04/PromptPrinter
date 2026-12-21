@@ -11,10 +11,10 @@ import { secondFactorRefusal } from "@/server/supabase/second-factor-refusal";
 
 export const runtime = "nodejs";
 
-// Die Terminals eines Kontos für die Einstellungen: ansehen (GET) und einzeln abmelden (DELETE ?id=). Nur mit dem Cookie,
-// nie mit Bearer: ein Terminal soll weder die anderen sehen noch sie abmelden. Das Abmelden des eigenen Geräts läuft über
-// api/cli/logout. Die Kennung des Kontos kommt aus der Sitzung, und die Funktion in der Datenbank beendet nur eine Sitzung
-// dieses Kontos: eine fremde Kennung ergibt 404, wie eine schon beendete.
+// An account's terminals for the settings: view (GET) and sign out individually (DELETE ?id=). Only with the cookie, never with
+// bearer: a terminal shouldn't see the others or sign them out. Signing out the own device runs through api/cli/logout. The
+// account's identifier comes from the session, and the function in the database ends only a session of this account: a foreign
+// identifier gives 404, like one already ended.
 
 const LIST_LIMIT = { limit: 120, windowMs: 60 * 60 * 1000 };
 const REVOKE_LIMIT = { limit: 60, windowMs: 60 * 60 * 1000 };

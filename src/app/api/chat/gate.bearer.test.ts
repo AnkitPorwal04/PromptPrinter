@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { de } from "@/shared/i18n/messages/de";
 
-// Der Bearer-Weg des Chats gilt nur für ein eingetragenes Terminal bis zu seinem Höchstalter. Der Auth-Server kann das nicht
-// wissen: für ihn sind das Token einer Browser-Sitzung und eine zu alte Sitzung gültig.
+// The chat's bearer way applies only to a registered terminal up to its maximum age. The auth server can't know that: for it the
+// token of a browser session and a session that is too old are valid.
 
 const getUser = vi.fn();
 vi.mock("@/server/supabase/server", () => ({

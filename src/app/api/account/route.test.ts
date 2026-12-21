@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DELETE } from "./route";
 
-// Die erwarteten Texte sind die deutschen: jede Anfrage trägt den Cookie pp-locale=de, ohne ihn antwortet die API englisch.
+// The expected texts are the German ones: every request carries the cookie pp-locale=de, without it the API answers in English.
 
 const getUser = vi.fn();
 const getClaims = vi.fn();
@@ -9,10 +9,10 @@ const signOut = vi.fn();
 const projectFilesRange = vi.fn();
 const attachmentsRange = vi.fn();
 const profileSelect = vi.fn();
-// Entfernen über den Admin-Client (der Weg nach dem Löschen) und über die Sitzung des Nutzers (darf nie vorkommen).
+// Removing through the admin client (the way after deletion) and through the user's session (must never happen).
 const storageRemove = vi.fn();
 const userStorageRemove = vi.fn();
-// Was `list()` des Admin-Clients in einem Ordner zeigt, Seite für Seite.
+// What the admin client's `list()` shows in a folder, page by page.
 const storageList = vi.fn();
 const createAdminClient = vi.fn();
 const deleteUser = vi.fn();
@@ -23,7 +23,7 @@ vi.mock("@/server/supabase/server", () => ({
   createClient: vi.fn(async () => ({
     auth: { getUser, getClaims, signOut },
     from: (table: string) => {
-      // Beide Tabellen werden seitenweise und sortiert gelesen: select -> eq -> order -> range.
+      // Both tables are read page by page and sorted: select -> eq -> order -> range.
       if (table === "project_files")
         return {
           select: () => ({
@@ -85,7 +85,7 @@ function req() {
   return new Request("https://promptprinter.app/api/account", { method: "DELETE", headers: { cookie: "pp-locale=de" } });
 }
 
-/** Ein AMR-Eintrag der Passwort-Anmeldung, die so viele Millisekunden her ist. */
+/** An AMR entry of the password sign-in that is this many milliseconds ago. */
 function signedInAgo(ms: number) {
   return { method: "password", timestamp: Math.floor((Date.now() - ms) / 1000) };
 }
@@ -106,7 +106,7 @@ describe("DELETE /api/account", () => {
     rateLimit.mockReset();
     captureError.mockReset();
     getUser.mockResolvedValue({ data: { user: { id: "user-1" } } });
-    // Standard: gerade angemeldet (Passwort, vor einer Minute). Die Fälle mit alter Sitzung setzen es um.
+    // Default: just signed in (password, a minute ago). The cases with an old session override it.
     getClaims.mockResolvedValue({ data: { claims: { amr: [signedInAgo(60_000)] } }, error: null });
     projectFilesRange.mockResolvedValue({ data: [], error: null });
     attachmentsRange.mockResolvedValue({ data: [], error: null });
@@ -119,7 +119,7 @@ describe("DELETE /api/account", () => {
     rateLimit.mockResolvedValue({ allowed: true, remaining: 4, resetAt: Date.now() + 1000 });
   });
 
-  // #202: ein Lesefehler ist kein "kein Admin", die Route rät nicht.
+  // #202: a read error is not "no admin", the route doesn't guess.
   it("löscht nichts und antwortet 503, wenn das Profil nicht gelesen werden kann", async () => {
     profileSelect.mockResolvedValue({ data: null, error: { message: "connection reset" } });
     const res = await DELETE(req());
@@ -144,8 +144,8 @@ describe("DELETE /api/account", () => {
     expect(captureError).toHaveBeenCalledWith("account.delete_failed", expect.any(Error), { userId: "user-1" });
   });
 
-  // #380: Löschen des Kontos ist der Schritt, der scheitern kann, das Entfernen der Dateien lässt sich nicht
-  // wiederholen. Scheitert das Löschen, muss das Konto mit allen Dateien bestehen bleiben.
+  // #380: deleting the account is the step that can fail, removing the files can't be repeated. If deletion fails, the account must
+  // stay with all files.
   describe("erst das Konto, dann die Dateien", () => {
     beforeEach(() => {
       attachmentsRange.mockResolvedValue({ data: [{ storage_path: "user-1/conv-a/1.png" }], error: null });
@@ -203,8 +203,8 @@ describe("DELETE /api/account", () => {
     });
   });
 
-  // Der Admin-Client umgeht die RLS des Buckets, die sonst nur den eigenen Ordner freigibt. Eine Zeile, die auf einen
-  // fremden Pfad zeigt, darf beim Löschen des eigenen Kontos kein fremdes Objekt treffen.
+  // The admin client bypasses the bucket's RLS, which otherwise releases only the own folder. A row that points to a foreign path
+  // must not hit a foreign object when the own account is deleted.
   describe("nur Pfade im Ordner des Kontos", () => {
     it.each([
       ["project_files", "project-files", "project file", projectFilesRange],
@@ -264,7 +264,7 @@ describe("DELETE /api/account", () => {
     getUser.mockResolvedValue({ data: { user: null } });
     const res = await DELETE(req());
     expect(res.status).toBe(401);
-    // Problem-Format wie jede andere Route (#142): `detail`, nicht `error`.
+    // Problem format like every other route (#142): `detail`, not `error`.
     expect(res.headers.get("content-type")).toBe("application/problem+json");
     const json = await res.json();
     expect(json.detail).toBeTruthy();
@@ -272,8 +272,8 @@ describe("DELETE /api/account", () => {
     expect(deleteUser).not.toHaveBeenCalled();
   });
 
-  // #132: die unumkehrbare Aktion verlangt eine frische Anmeldung. Getestet wird, was NICHT durchgeht: ein
-  // gestohlenes Cookie einer alten Sitzung darf nichts löschen, nicht einmal Teile.
+  // #132: the irreversible action requires a fresh sign-in. What is tested is what does NOT go through: a stolen cookie of an old
+  // session must delete nothing, not even parts.
   describe("frische Anmeldung", () => {
     const nothingTouched = () => {
       expect(deleteUser).not.toHaveBeenCalled();
@@ -390,9 +390,9 @@ describe("DELETE /api/account", () => {
     expect(storageRemove).toHaveBeenCalledWith("avatars", ["user-1/avatar"]);
   });
 
-  // #131: PostgREST kappt eine Antwort bei 1000 Zeilen. Die Projektdateien wurden ohne Seiten gelesen, ein Konto mit
-  // mehr als 1000 Zeilen (Admin ohne Projektgrenze, 20 Dateien je Projekt) liess den Rest als Waisen im
-  // Bucket zurueck, obwohl die Datenschutzerklaerung (Ziffer 8) zusagt, dass beim Loeschen alles verschwindet.
+  // #131: PostgREST cuts an answer at 1000 rows. The project files were read without pages, an account with more than 1000 rows
+  // (admin without project limit, 20 files per project) left the rest behind as orphans in the bucket, although the privacy policy
+  // (clause 8) promises that everything disappears on deletion.
   describe("project files past the first page (#131)", () => {
     const page = (n: number, prefix: string) =>
       Array.from({ length: n }, (_, i) => ({ storage_path: `user-1/p/${prefix}${i}.md` }));
@@ -434,7 +434,7 @@ describe("DELETE /api/account", () => {
       expect(attachmentsRange).toHaveBeenCalledWith(0, 999, "id");
     });
 
-    // Der Avatar und das Loeschen des Kontos haengen nicht an der Abfrage der Projektdateien.
+    // The avatar and the deletion of the account don't hang on the project files query.
     it("still removes the avatar and deletes the account when the project file lookup fails", async () => {
       projectFilesRange.mockResolvedValue({ data: null, error: new Error("permission denied") });
 
@@ -467,13 +467,13 @@ describe("DELETE /api/account", () => {
     });
   });
 
-  // #377: Chats und Nachrichten darf der Browser über die Data API löschen, ihre Dateien bleiben dann ohne Zeile
-  // liegen. Das Löschen des Kontos räumt deshalb den ganzen Ordner in beiden Buckets.
+  // #377: the browser may delete chats and messages through the Data API, their files then stay without a row. Deleting the account
+  // therefore clears the whole folder in both buckets.
   describe("der ganze Ordner des Kontos", () => {
     type Entry = { name: string; id: string | null };
     const folder = (name: string): Entry => ({ name, id: null });
     const file = (name: string): Entry => ({ name, id: `id-${name}` });
-    /** Ein Bucket als Baum: Ordner → Einträge. `list()` liefert eine Ebene, in Seiten. */
+    /** A bucket as a tree: folder → entries. `list()` delivers one level, in pages. */
     function tree(buckets: Record<string, Record<string, Entry[]>>) {
       storageList.mockImplementation(async (bucket: string, prefix: string, options: { limit: number; offset: number }) => ({
         data: (buckets[bucket]?.[prefix] ?? []).slice(options.offset, options.offset + options.limit),
@@ -493,7 +493,7 @@ describe("DELETE /api/account", () => {
       const res = await DELETE(req());
 
       expect(res.status).toBe(200);
-      // Jede Datei einmal, auch die, die zusätzlich in einer Zeile steht.
+      // Every file once, also the one that additionally stands in a row.
       expect(removed("chat-attachments")).toEqual(["user-1/conv-a/1.png", "user-1/conv-a/2.txt"]);
       expect(removed("project-files")).toEqual(["user-1/proj-a/f.md"]);
       const deletedAt = deleteUser.mock.invocationCallOrder[0];
@@ -574,8 +574,7 @@ describe("DELETE /api/account", () => {
       expect(storageRemove).not.toHaveBeenCalledWith("chat-attachments", expect.anything());
     });
 
-    // Eine fehlende Tabelle (Migration noch nicht angewendet) darf weder die
-    // Projektdateien noch das Löschen des Kontos aufhalten.
+    // A missing table (migration not yet applied) must stop neither the project files nor the deletion of the account.
     it("still removes project files and deletes the account when the attachment lookup fails", async () => {
       attachmentsRange.mockResolvedValue({ data: null, error: new Error("relation does not exist") });
       projectFilesRange.mockResolvedValue({ data: [{ storage_path: "user-1/p/f.md" }], error: null });

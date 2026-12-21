@@ -25,7 +25,7 @@ type Cmd = {
   group: string;
   Icon: LucideIcon;
   perform: () => void;
-  /** Das globale Kürzel dieser Seite, falls sie eins hat (shell/lib/nav.ts). */
+  /** This page's global shortcut, if it has one (shell/lib/nav.ts). */
   shortcut?: Shortcut;
 };
 
@@ -34,15 +34,15 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
-  // Die gewählte Zeile. `null` heisst: nichts gewählt, es gilt der erste Treffer.
+  // The chosen row. `null` means: nothing chosen, the first hit applies.
   const [activeId, setActiveId] = useState<string | null>(null);
   const rowRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [projects, setProjects] = useState<{ id: string; name: string }[]>([]);
   const [chats, setChats] = useState<{ id: string; title: string; project_id: string | null }[]>(
     []
   );
-  // Beim Schliessen ohne Ziel (Escape, Klick daneben, Strg+K) gibt der Dialog den Fokus an das Element zurück, das
-  // ihn vorher hatte. Beim Wechsel auf eine Seite nicht: dort übernimmt die neue Seite den Fokus.
+  // When closing without a destination (Escape, click outside, Ctrl+K) the dialog returns focus to the element that had it before.
+  // Not when switching to a page: there the new page takes the focus.
   const navigatingRef = useRef(false);
 
   const go = useCallback(
@@ -62,10 +62,9 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     setActiveId(null);
   }, [open]);
 
-  // Chats und Projekte bei jedem Öffnen neu lesen: die Palette bleibt über Seitenwechsel gemountet, ein einmal
-  // geladener Stand kennt nichts, was danach angelegt, umbenannt oder gelöscht wurde. Die vorige Liste bleibt
-  // stehen, bis die neue da ist, nach einem Lesefehler auch darüber hinaus; die Seiten-Befehle brauchen keine.
-  // LIST_LOAD_LIMIT teilen sich die Palette und die Listenseiten: die verweisen für Älteres auf ⌘K.
+  // Read chats and projects anew on every open: the palette stays mounted across page changes, a once-loaded state knows nothing of
+  // what was created, renamed or deleted afterwards. The previous list stays until the new one is there, after a read error beyond
+  // that too; the page commands need none. LIST_LOAD_LIMIT is shared by the palette and the list pages: those point to ⌘K for older entries.
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
@@ -87,7 +86,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
           .limit(LIST_LOAD_LIMIT),
       ]);
       if (cancelled) return;
-      // Bei einem Fehler ist `data` null.
+      // On an error `data` is null.
       if (projectRows) setProjects(projectRows);
       if (chatRows) setChats(chatRows);
       const failure = projectsError ?? chatsError;
@@ -145,20 +144,19 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     return all.filter((c) => c.label.toLowerCase().includes(q));
   }, [navCommands, chats, projects, query, go, t]);
 
-  // Die Markierung hängt am Eintrag, nicht an der Zeilennummer: kommt die frisch gelesene Liste an, bleibt sie
-  // auf demselben Ziel. Ohne Wahl, oder wenn der Eintrag nicht mehr dabei ist, gilt der erste Treffer.
+  // The marking hangs on the entry, not on the row number: when the freshly read list arrives, it stays on the same target. Without
+  // a choice, or if the entry is no longer there, the first hit applies.
   const activeIndex = Math.max(
     results.findIndex((c) => c.id === activeId),
     0
   );
 
-  // Die Liste rollt der Markierung nach, auch nach einer Sucheingabe in einer gerollten Liste. "nearest" tut
-  // nichts, solange die Zeile ganz sichtbar ist, etwa unter dem Mauszeiger.
+  // The list scrolls after the marking, also after typing in a scrolled list. "nearest" does nothing as long as the row is fully visible, e.g. under the mouse pointer.
   useEffect(() => {
     rowRefs.current[activeIndex]?.scrollIntoView({ block: "nearest" });
   }, [activeIndex, query]);
 
-  // Ein Schritt mit den Pfeiltasten, an beiden Enden geklemmt. Ohne Treffer bleibt nichts gewählt.
+  // One step with the arrow keys, clamped at both ends. Without hits nothing is chosen.
   function move(step: 1 | -1) {
     const index = Math.min(Math.max(activeIndex + step, 0), results.length - 1);
     setActiveId(results[index]?.id ?? null);
@@ -177,7 +175,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     }
   }
 
-  // Die Zeilen stehen erst nach dem Mount im Baum (Dialog), also ohne Hydration-Risiko.
+  // The rows stand in the tree only after mount (dialog), so without hydration risk.
   const mac = isMacPlatform();
 
   return (
@@ -227,13 +225,12 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                   }}
                   type="button"
                   data-active={active}
-                  // Nur eine bewegte Maus wählt: rutscht beim Tippen eine andere Zeile unter den ruhenden
-                  // Zeiger, bleibt die Markierung auf dem ersten Treffer.
+                  // Only a moved mouse chooses: if another row slides under the resting pointer while typing, the marking stays on the first hit.
                   onMouseMove={() => setActiveId(c.id)}
                   onClick={() => c.perform()}
                   className={cn(
                     "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[13.5px] transition-colors",
-                    // Kein eigener Hover-Stil: unter einem ruhenden Zeiger stünde sonst eine zweite Markierung.
+                    // No hover style of its own: under a resting pointer a second marking would otherwise stand.
                     active ? "bg-accent-subtle text-accent-text" : "text-foreground/70"
                   )}
                 >
@@ -242,9 +239,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                     strokeWidth={1.8}
                   />
                   <span className="flex-1 truncate">{c.label}</span>
-                  {/* Die Palette ist der Ort, an dem man Kürzel lernt:
-                      wer hier "Einstellungen" sucht, sieht nebenbei,
-                      dass es auch ohne Palette geht. */}
+                  {/* The palette is the place where one learns shortcuts: whoever searches "Settings" here sees in passing that it also works without the palette. */}
                   {c.shortcut && (
                     <kbd
                       aria-hidden

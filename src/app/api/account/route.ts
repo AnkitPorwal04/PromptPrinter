@@ -18,19 +18,18 @@ export const runtime = "nodejs";
 type UserClient = Awaited<ReturnType<typeof createClient>>;
 type AdminClient = ReturnType<typeof createAdminClient>;
 
-/** Eine Tabelle, deren Zeilen auf Storage-Objekte des Kontos zeigen, und wie ihre Fehler im Log heißen. */
+/** A table whose rows point to storage objects of the account, and how its errors are named in the log. */
 type ObjectSource = {
   table: "message_attachments" | "project_files";
   bucket: string;
-  /** Wie ein Objekt in der Fehlermeldung heißt, zum Beispiel "project file". */
+  /** How an object is named in the error message, for example "project file". */
   label: string;
   partialEvent: string;
   failedEvent: string;
 };
 
-// Fotos und Dateien aus Chats (Migration 0045) und die Dateien der Projekte. Je Tabelle ein eigener Schritt: ein
-// Fehler bei der einen (zum Beispiel eine noch nicht angewendete Migration) hält weder die andere noch das Löschen
-// des Kontos auf.
+// Photos and files from chats (migration 0045) and the projects' files. One step per table: an error in one (for example a
+// migration not yet applied) stops neither the other nor the deletion of the account.
 const OBJECT_SOURCES: readonly ObjectSource[] = [
   {
     table: "message_attachments",
@@ -40,7 +39,7 @@ const OBJECT_SOURCES: readonly ObjectSource[] = [
     failedEvent: "account.attachment_cleanup_failed",
   },
   {
-    // project_files.user_id steht direkt in der Zeile: eine Abfrage deckt jedes Projekt des Kontos ab.
+    // project_files.user_id stands directly in the row: one query covers every project of the account.
     table: "project_files",
     bucket: "project-files",
     label: "project file",
@@ -52,14 +51,11 @@ const OBJECT_SOURCES: readonly ObjectSource[] = [
 type CollectedObjects = { source: ObjectSource; paths: string[] }[];
 
 /**
- * Liest die Pfade der Storage-Objekte, die Zeilen des Kontos nennen, mit der Sitzung des Nutzers, solange die Zeilen
- * noch da sind. Nach dem Löschen liest die Route zusätzlich den Ordner selbst (removeAccountObjects).
- *
- * Seitenweise (collectStoragePaths), weil PostgREST eine Antwort bei 1000 Zeilen kappt und ein Konto beliebig viele
- * hat: Anhänge bis zum Speicherkontingent (bei lauter kleinen Textdateien weit mehr als tausend), Projektdateien als
- * Admin ohne Projektgrenze. Nach `id` sortiert, damit zwei Seiten sich weder überschneiden noch eine Zeile auslassen.
- *
- * Wirft nie, ein Fehler beim Lesen wird gemeldet.
+ * Reads the paths of the storage objects that the account's rows name, with the user's session, as long as the rows are still
+ * there. After deletion the route additionally reads the folder itself (removeAccountObjects).
+ * Page by page (collectStoragePaths), because PostgREST cuts an answer at 1000 rows and an account has any number: attachments up
+ * to the storage quota (with only small text files far more than a thousand), project files as admin without project limit.
+ * Sorted by `id` so two pages neither overlap nor skip a row. Never throws, an error on reading is reported.
  */
 async function collectAccountObjects(supabase: UserClient, userId: string): Promise<CollectedObjects> {
   const collected: CollectedObjects = [];
@@ -76,12 +72,12 @@ async function collectAccountObjects(supabase: UserClient, userId: string): Prom
   return collected;
 }
 
-/** Ob ein Pfad im Ordner des Kontos liegt: sein erster Abschnitt ist genau die Kennung ({userId}/{ordner}/{datei}). */
+/** Whether a path lies in the account's folder: its first segment is exactly the identifier ({userId}/{folder}/{file}). */
 function inAccountFolder(path: string, userId: string): boolean {
   return path.split("/")[0] === userId;
 }
 
-/** Die Objekte im Ordner des Kontos, aus dem Bucket selbst gelesen; bei einem Lesefehler leer und gemeldet. */
+/** The objects in the account's folder, read from the bucket itself; on a read error empty and reported. */
 async function listAccountFolder(admin: AdminClient, source: ObjectSource, userId: string): Promise<string[]> {
   try {
     return await listObjectPaths((prefix, options) => admin.storage.from(source.bucket).list(prefix, options), userId);
@@ -92,19 +88,15 @@ async function listAccountFolder(admin: AdminClient, source: ObjectSource, userI
 }
 
 /**
- * Entfernt die Objekte des Kontos und den Avatar, erst wenn das Konto gelöscht ist. Mit dem Admin-Client: die Sitzung
- * gehört dann zu einem Konto, das es nicht mehr gibt.
- *
- * Entfernt wird alles im Ordner des Kontos, auch was keine Zeile mehr nennt (etwa nach dem Löschen eines Chats über die
- * Data API, die die Objekte liegen lässt), dazu die vorher eingesammelten Pfade, falls sich der Ordner nicht lesen
- * lässt. Nur Pfade im Ordner des Kontos: der Admin-Client umgeht die RLS des Buckets, die sonst nur den eigenen Ordner
- * freigibt, und `project_files` schreibt der Browser selbst; dass eine Zeile nur auf ein eigenes Objekt zeigt, prüft
- * beim Einfügen ein Trigger (Migration 0042), auf den sich das Löschen nicht verlässt. Was außerhalb liegt, bleibt
- * liegen und wird nur gezählt gemeldet, nie mit Pfad.
- *
- * In Stapeln, die einzeln scheitern dürfen (removeAllPaths): ein übrig gebliebenes Objekt ist harmlos (Migration
- * 0029), alle liegen zu lassen, weil ein zu großer Aufruf scheiterte, nicht. Wirft nie: was nicht durchging, wird
- * gemeldet, das Konto bleibt gelöscht.
+ * Removes the account's objects and the avatar, only once the account is deleted. With the admin client: the session then belongs
+ * to an account that no longer exists.
+ * Everything in the account's folder is removed, also what no row names any more (after deleting a chat through the Data API, say,
+ * which leaves the objects), plus the paths collected beforehand in case the folder can't be read. Only paths in the account's
+ * folder: the admin client bypasses the bucket's RLS, which otherwise releases only the own folder, and the browser writes
+ * `project_files` itself; that a row points only to an own object is checked on insert by a trigger (migration 0042) that the
+ * deletion doesn't rely on. What lies outside stays and is reported only as a count, never with a path.
+ * In batches that may fail individually (removeAllPaths): a leftover object is harmless (migration 0029), leaving all because one
+ * oversized call failed is not. Never throws: what didn't go through is reported, the account stays deleted.
  */
 async function removeAccountObjects(admin: AdminClient, userId: string, collected: CollectedObjects): Promise<void> {
   for (const source of OBJECT_SOURCES) {
@@ -128,28 +120,26 @@ async function removeAccountObjects(admin: AdminClient, userId: string, collecte
   }
 
   try {
-    // Immer der feste Pfad "{uid}/avatar" (Migration 0027). Hochladen lässt sich dort nichts mehr, alte Objekte kann es
-    // geben; einen nie hochgeladenen Pfad zu entfernen ist folgenlos.
+    // Always the fixed path "{uid}/avatar" (migration 0027). Nothing can be uploaded there any more, old objects may exist; removing a
+    // never-uploaded path has no consequence.
     await admin.storage.from("avatars").remove([avatarStoragePath(userId)]);
   } catch (err) {
     captureError("account.storage_cleanup_failed", err, { userId });
   }
 }
 
-// Löscht das Konto der angemeldeten Person endgültig. Mit der Zeile in auth.users verschwinden per ON DELETE CASCADE
-// das Profil und die Zeilen der Tabellen mit Nutzerdaten. Diese Vollständigkeit sagt die Datenschutzerklärung zu
-// (Ziffer 8 von /privacy), eine Zusage nach DSGVO und revDSG: tests/guards/account-delete-cascade.test.ts liest
-// aus den Migrationen, dass jede Tabelle mit user_id kaskadiert, und führt die Ausnahmen mit ihrem Grund.
-//
-// Storage-Objekte kaskadieren nicht mit einer Zeile (wie beim Löschen eines Projekts, delete-project.tsx), die Route
-// räumt sie selbst ab, in dieser Reihenfolge:
-//   1. die Pfade einsammeln, solange die Zeilen noch lesbar sind;
-//   2. das Konto löschen; scheitert das, bleibt alles, wie es war, Zeilen und Dateien;
-//   3. erst danach die Ordner des Kontos in den Buckets lesen und alles darin entfernen, ein Schritt ohne Rückweg.
-// Das Aufräumen hält das Löschen nie auf: lieber ein paar verwaiste Objekte (unsichtbar, das Skript findet sie) als ein
-// Konto, das sich wegen einer Störung im Speicher nicht löschen lässt.
+// Permanently deletes the signed-in person's account. With the row in auth.users the profile and the rows of the tables with user
+// data disappear through ON DELETE CASCADE. This completeness is promised by the privacy policy (clause 8 of /privacy), a promise
+// under GDPR and revDSG: tests/guards/account-delete-cascade.test.ts reads from the migrations that every table with user_id
+// cascades, and lists the exceptions with their reason.
+// Storage objects don't cascade with a row (as when deleting a project, delete-project.tsx), the route clears them itself, in this order:
+//   1. collect the paths while the rows are still readable;
+//   2. delete the account; if that fails, everything stays as it was, rows and files;
+//   3. only then read the account's folders in the buckets and remove everything in them, a step without a way back.
+// The cleanup never stops the deletion: better a few orphaned objects (invisible, the script finds them) than an account that can't
+// be deleted because of a storage disturbance.
 export async function DELETE(req: Request) {
-  // Die Sprache der Fehlermeldungen: die der App (Cookie pp-locale).
+  // The language of the error messages: that of the app (cookie pp-locale).
   const m = requestT(req).t.api;
   const supabase = await createClient();
   const {
@@ -161,16 +151,15 @@ export async function DELETE(req: Request) {
     return denied("account", problem(401, m.accountNotSignedIn));
   }
 
-  // Wer einen zweiten Faktor eingerichtet hat, löscht das Konto nur mit Nachweis (docs/SETUP.md, "Second factor").
+  // Whoever has set up a second factor deletes the account only with proof (docs/SETUP.md, "Second factor").
   if (await lacksSecondFactor(supabase, user)) {
     return denied("account", problem(403, m.secondFactorRequired, { code: "aal2_required" }), { userId: user.id });
   }
 
-  // Die eine unumkehrbare Aktion der App verlangt eine frische Anmeldung (#132): ein ausgelesenes Cookie, ein
-  // offener Rechner oder ein geteiltes Gerät reicht sonst, um alle Daten eines Nutzers zu vernichten (das
-  // Sitzungs-Cookie ist bewusst nicht httpOnly). Wie die Seite "Neues Passwort" liest die Prüfung die
-  // AMR-Liste des JWT; ohne belegbaren Zeitpunkt gilt die Sitzung als alt. Der Dialog schickt dann zur
-  // erneuten Anmeldung (`code: "reauth_required"`).
+  // The one irreversible action of the app requires a fresh sign-in (#132): a read-out cookie, an open computer or a shared device
+  // would otherwise suffice to destroy all of a user's data (the session cookie is deliberately not httpOnly). Like the "New
+  // password" page the check reads the JWT's AMR list; without a provable time the session counts as old. The dialog then sends to
+  // signing in again (`code: "reauth_required"`).
   const { data: claims } = await supabase.auth.getClaims();
   if (!signedInRecently(claims?.claims.amr)) {
     return denied("account", problem(403, m.accountReauthRequired, { code: "reauth_required" }), { userId: user.id });
@@ -186,7 +175,7 @@ export async function DELETE(req: Request) {
     .select("is_admin")
     .eq("id", user.id)
     .maybeSingle();
-  // Ein Lesefehler ist kein "kein Admin": die Route rät nicht, sie antwortet 503, und ein neuer Versuch kostet nichts.
+  // A read error is not "no admin": the route doesn't guess, it answers 503, and a new attempt costs nothing.
   if (profileError) {
     captureError("account.delete_profile_read_failed", profileError, { userId: user.id });
     return problem(503, m.accountDeleteFailed);
@@ -221,7 +210,7 @@ export async function DELETE(req: Request) {
   return NextResponse.json({ ok: true });
 }
 
-/** Stundenlimit fürs Löschen, Admins ausgenommen: die Absage als Antwort, sonst null. */
+/** Hourly limit on deleting, admins exempt: the rejection as an answer, otherwise null. */
 async function enforceDeleteLimit(req: Request, userId: string, isAdmin: boolean, m: Messages["api"]): Promise<Response | null> {
   if (isAdmin) return null;
   const rl = await rateLimit(rateLimitKey(req, "account-delete", userId), { limit: 5, windowMs: 60 * 60 * 1000 });

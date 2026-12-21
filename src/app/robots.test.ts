@@ -36,9 +36,8 @@ describe("robots", () => {
     );
   });
 
-  // "Stop blocking AI crawlers": GPTBot, ClaudeBot, PerplexityBot und Co.
-  // lesen dieselbe `*`-Gruppe wie Google. Eine eigene Gruppe für einen Bot
-  // oder ein `Disallow: /` würde sie aussperren, und zwar unbemerkt.
+  // "Stop blocking AI crawlers": GPTBot, ClaudeBot, PerplexityBot and co. read the same `*` group as Google. A group of its own for
+  // a bot or a `Disallow: /` would lock them out, and unnoticed.
   it("sperrt keinen Crawler aus dem öffentlichen Teil aus", () => {
     const { rules } = robots();
     const groups = Array.isArray(rules) ? rules : [rules];

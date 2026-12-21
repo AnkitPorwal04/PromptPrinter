@@ -14,10 +14,9 @@ import { isUuid } from "@/shared/lib/uuid";
 
 export const runtime = "nodejs";
 
-// Ein gespeicherter Prompt ganz, für das Terminal (get_saved_prompt im MCP-Server). Nur lesen, nur per Bearer,
-// über die RLS-Sitzung und dazu ausdrücklich nach `user_id`. Eine fremde Zeile und eine, die es nicht gibt,
-// bekommen dieselbe Antwort 404 `notFound`: die Route verrät nicht, ob eine ID woanders existiert. Keine UUID
-// ist 400 `invalid`, ohne die Datenbank zu fragen.
+// A saved prompt in full, for the terminal (get_saved_prompt in the MCP server). Only read, only by bearer, through the RLS session
+// and additionally expressly by `user_id`. A foreign row and one that doesn't exist get the same answer 404 `notFound`: the route
+// doesn't reveal whether an ID exists elsewhere. No UUID is 400 `invalid`, without asking the database.
 const RATE_LIMIT = { limit: 120, windowMs: 10 * 60 * 1000 };
 
 type Params = { params: Promise<{ id: string }> };

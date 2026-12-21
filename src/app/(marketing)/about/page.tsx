@@ -38,9 +38,8 @@ const PROMISES = [
   },
 ];
 
-// Der Mensch, auf den jede Autorenzeile verlinkt (Byline, article-schema.ts). Der Knoten steht in
-// features/marketing/lib/site-schema.ts: nur Name und Adresse der Seite, mehr steht auch im sichtbaren Text nicht,
-// und Structured Data darf nichts behaupten, was die Seite nicht zeigt.
+// The person every author line links to (byline, article-schema.ts). The node lives in features/marketing/lib/site-schema.ts: only
+// name and address of the site, no more than the visible text says, and structured data may claim nothing the page doesn't show.
 
 export default function UeberPage() {
   return (

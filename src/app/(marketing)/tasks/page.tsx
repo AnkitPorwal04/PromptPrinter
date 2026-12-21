@@ -19,8 +19,8 @@ export const metadata: Metadata = pageMetadata({
   path: "/tasks",
 });
 
-// Die Übersicht der Aufgabenseiten. Geschrieben wie die Hilfe und die Vergleiche, nicht in Finns Ich-Form: eine
-// Seite, die erklärt, was eine KI wissen muss, soll auch für jemanden stimmen, der PromptPrinter nicht benutzt.
+// The overview of the task pages. Written like the help and the comparisons, not in Finn's first person: a page that explains what
+// an AI needs to know should also hold true for someone who doesn't use PromptPrinter.
 export default function AufgabenPage() {
   const base = siteUrl();
 

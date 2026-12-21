@@ -2,10 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { de } from "@/shared/i18n/messages/de";
 import { DELETE, PATCH, POST } from "./route";
 
-// Die erwarteten Texte sind die deutschen: jede Anfrage trägt den Cookie pp-locale=de, ohne ihn antwortet die API englisch.
+// The expected texts are the German ones: every request carries the cookie pp-locale=de, without it the API answers in English.
 
-// Wer Keys verwalten darf, und wie oft, steht je Methode gleich: Sitzung, zweiter Faktor, Stundenlimit mit Ausnahme
-// für Admins. Diese Matrix hält es für alle drei fest.
+// Who may manage keys, and how often, is the same for each method: session, second factor, hourly limit with an exception for
+// admins. This matrix pins it for all three.
 
 const getUser = vi.fn();
 const getClaims = vi.fn();
@@ -81,7 +81,7 @@ beforeEach(() => {
   chatComplete.mockResolvedValue({ text: "OK", usage: null });
 });
 
-/** Nichts gelesen, nichts geschrieben, kein Anbieter gefragt und kein Zähler verbraucht. */
+/** Nothing read, nothing written, no provider asked and no counter used. */
 function expectUntouched() {
   expect(reads).toEqual([]);
   expect(write).not.toHaveBeenCalled();

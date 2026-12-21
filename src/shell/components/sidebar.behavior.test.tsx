@@ -13,13 +13,10 @@ import {
   TabSwitcher,
 } from "./sidebar";
 
-// Charakterisierungstests (Betriebs-Audit, Folgesitzung 2026-10-07, Teil E): halten die Seitenleiste fest, BEVOR
-// sidebar.tsx unter die 400-Zeilen-Grenze zerlegt wird (Rail und TabSwitcher in eigene Dateien). Sie rufen nur
-// die öffentliche Fläche (Sidebar, TabSwitcher, ACTIVE_ROW) und müssen vor und nach dem Schnitt unverändert
-// laufen. Ergänzen sidebar.test.tsx: Breite, Tastenkürzel, Trenner, Rail, Pillen, aktive Zeilen.
-//
-// Kontomenü, Befehlspalette und Neues-Projekt-Knopf haben eigene Tests und sind hier Attrappen, die ihre
-// Eigenschaften offenlegen.
+// Characterisation tests: they pin the sidebar down BEFORE sidebar.tsx is split below the 400-line limit (rail and TabSwitcher
+// into files of their own). They call only the public surface (Sidebar, TabSwitcher, ACTIVE_ROW) and must run unchanged before
+// and after the cut. They complement sidebar.test.tsx: width, shortcuts, divider, rail, pills, active rows.
+// Account menu, command palette and new-project button have tests of their own and are dummies here that expose their properties.
 
 let pathname = "/chats";
 vi.mock("next/navigation", () => ({
@@ -40,8 +37,7 @@ vi.mock("@/shell/components/account-menu", () => ({
     />
   ),
 }));
-// Die Attrappe der Palette steht im echten Dialog: nur so zählt sie als offenes Fenster (isModalOpen) und gibt den
-// Fokus beim Schliessen zurück wie die echte Palette.
+// The palette's dummy stands in the real dialog: only that way does it count as an open window (isModalOpen) and give focus back on closing like the real palette.
 vi.mock("@/shell/components/command-palette", async () => {
   const { Dialog } = await import("@/shared/ui/dialog");
   return {
@@ -87,7 +83,7 @@ beforeEach(() => {
   document.cookie = `${SIDEBAR_COOKIE}=; path=/; max-age=0`;
   document.cookie = `${SIDEBAR_WIDTH_COOKIE}=; path=/; max-age=0`;
   document.documentElement.style.removeProperty("--sidebar-w");
-  // jsdom kennt kein Pointer-Capture
+  // jsdom doesn't know pointer capture
   HTMLElement.prototype.setPointerCapture = vi.fn();
   HTMLElement.prototype.releasePointerCapture = vi.fn();
 });
@@ -164,7 +160,7 @@ describe("Befehlspalette (Strg/⌘ + K)", () => {
     act(() => {
       proceeded = fireEvent.keyDown(window, { key: "k", ctrlKey: true });
     });
-    expect(proceeded).toBe(false); // preventDefault wurde gerufen
+    expect(proceeded).toBe(false); // preventDefault was called
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
@@ -210,7 +206,7 @@ describe("Befehlspalette (Strg/⌘ + K)", () => {
       renderSidebar();
       const before = screen.getByRole("button", { name: "Seitenleiste einklappen" });
       act(() => before.focus());
-      // Die Taste geht dorthin, wo der Fokus gerade steht, wie im Browser.
+      // The key goes where focus currently is, as in the browser.
       const press = () => {
         let proceeded = true;
         act(() => {
@@ -220,10 +216,10 @@ describe("Befehlspalette (Strg/⌘ + K)", () => {
       };
 
       expect(press()).toBe(false);
-      // Der Fokus geht erst einen Moment nach dem Öffnen in die Palette.
+      // Focus goes into the palette only a moment after opening.
       await waitFor(() => expect(screen.getByRole("button", { name: "schliessen" })).toHaveFocus());
 
-      expect(press()).toBe(false); // auch beim Schliessen keine Aktion des Browsers
+      expect(press()).toBe(false); // no browser action on closing either
       await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
       expect(before).toHaveFocus();
 

@@ -5,14 +5,11 @@ import { isSelfHosted } from "@/server/self-hosted";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Zwei Prüfungen, beide ohne Anmeldung, weil ein Uptime-Wächter keine Sitzung hat:
-//
-// - /api/health: läuft der Prozess und ist die nötige Konfiguration gesetzt. Ohne Netzaufruf; der Healthcheck des
-//   Containers (docker-compose.prod.yml) fragt das, und ein Ausfall bei Supabase oder Upstash macht den Container nicht krank.
-// - /api/health?deep=1: dazu antworten Datenbank und Redis (server/health-probe.ts). Diese Adresse ist für den
-//   Uptime-Wächter.
-//
-// Die Antwort verrät nichts: nie Versionen, Hostnamen oder Anbieter, und nie, was fehlt oder ausgefallen ist.
+// Two checks, both without sign-in, because an uptime watcher has no session:
+// - /api/health: is the process running and is the necessary configuration set. Without a network call; the container's
+//   healthcheck (docker-compose.prod.yml) asks this, and an outage at Supabase or Upstash doesn't make the container sick.
+// - /api/health?deep=1: in addition database and Redis answer (server/health-probe.ts). This address is for the uptime watcher.
+// The answer gives nothing away: never versions, host names or providers, and never what is missing or down.
 const REQUIRED_FOR_SIGNED_IN_USE = [
   "NEXT_PUBLIC_SUPABASE_URL",
   "NEXT_PUBLIC_SUPABASE_ANON_KEY",
@@ -21,7 +18,7 @@ const REQUIRED_FOR_SIGNED_IN_USE = [
   "UPSTASH_REDIS_REST_TOKEN",
 ] as const;
 
-// Im Einzelbetrieb zählt das Ratenlimit im Speicher (server/self-hosted.ts), Upstash fehlt dort mit Absicht.
+// In single operation the rate limit counts in memory (server/self-hosted.ts), Upstash is missing there on purpose.
 const OPTIONAL_WHEN_SELF_HOSTED: readonly string[] = ["UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"];
 
 export async function GET(request: Request) {
@@ -33,7 +30,7 @@ export async function GET(request: Request) {
   const deep = new URL(request.url).searchParams.get("deep") === "1";
   const healthy = configured && (!deep || (await dependenciesReachable()));
 
-  // 503 statt 200 mit {status:"degraded"}: Uptime-Wächter und Healthcheck handeln nach dem Statuscode.
+  // 503 instead of 200 with {status:"degraded"}: uptime watcher and healthcheck act on the status code.
   return NextResponse.json(
     { status: healthy ? "ok" : "degraded" },
     {

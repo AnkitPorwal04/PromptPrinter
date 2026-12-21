@@ -3,11 +3,11 @@ import { render, screen } from "@testing-library/react";
 import { LICENSE_URL, REPO_URL, SELF_HOSTING_DOC_PATH } from "@/features/marketing/lib/open-source";
 import OpenSourcePage from "./page";
 
-// Die Seite sagt, was PromptPrinter kostet: nichts. Der Test liest, was auf ihr STEHT, weil ein Preis, ein Plan
-// oder ein toter Link sonst nur beim Lesen im Browser auffiele.
+// The page says what PromptPrinter costs: nothing. The test reads what STANDS on it, because a price, a plan or a dead link would
+// otherwise only be noticed when reading in the browser.
 
 describe("Seite /open-source", () => {
-  // FadeIn wartet mit whileInView auf einen IntersectionObserver, den jsdom nicht kennt.
+  // FadeIn waits with whileInView for an IntersectionObserver that jsdom doesn't know.
   beforeAll(() => {
     vi.stubGlobal(
       "IntersectionObserver",

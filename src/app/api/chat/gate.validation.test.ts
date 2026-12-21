@@ -4,11 +4,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { requestT } from "@/server/i18n";
 import { readTranscript } from "./gate";
 
-// Vertrag der Eingabeprüfung (Betriebs-Audit, Folgesitzung 2026-10-07, Teil F, zod 4): was der Chat-Zug für jeden
-// Verlauf zurückgibt, entweder die Antwort (Statuscode und die GANZE Antwort: deutscher Text, Feldpfade,
-// Meldungen von zod) oder den geprüften Verlauf selbst (getrimmt, geklemmt, mit verworfenen IDs). Die Fälle stehen
-// in gate.validation.cases.json, aufgenommen gegen zod 3.25.76 (`RECORD_VALIDATION=1 npx vitest run <diese
-// Datei>`). Auch die Strenge von `.uuid()` ist hier festgehalten (lockere UUIDs bleiben gültig).
+// Contract of the input check (zod 4): what the chat turn returns for every history, either the answer (status code and the WHOLE
+// answer: German text, field paths, messages from zod) or the checked history itself (trimmed, clamped, with discarded IDs). The
+// cases stand in gate.validation.cases.json, recorded against zod 3.25.76 (`RECORD_VALIDATION=1 npx vitest run <this file>`). The
+// strictness of `.uuid()` is pinned here too (loose UUIDs stay valid).
 
 vi.mock("@/server/supabase/server", () => ({ createClient: async () => null }));
 vi.mock("@/server/supabase/admin", () => ({ createAdminClient: () => null }));
@@ -17,7 +16,7 @@ const CASES_FILE = fileURLToPath(new URL("./gate.validation.cases.json", import.
 type Case = { name: string; body: unknown; raw?: string; result?: unknown };
 const recorded: Case[] = JSON.parse(readFileSync(CASES_FILE, "utf8"));
 
-// Die Fälle sind gegen das deutsche Wörterbuch aufgenommen: der Cookie wählt es, ohne ihn antwortet die Route englisch.
+// The cases are recorded against the German dictionary: the cookie selects it, without it the route answers in English.
 function request(c: Case) {
   return new Request("https://promptprinter.app/api/chat", {
     method: "POST",

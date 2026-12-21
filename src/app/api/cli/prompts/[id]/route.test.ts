@@ -23,8 +23,8 @@ const OWNER = "u1";
 
 type Row = { id: string; user_id: string; created_at: string; outputs: unknown };
 
-// Eine kleine Tabelle, die die Filter wirklich anwendet: so zeigt der Test, dass ohne `user_id`-Filter eine
-// fremde Zeile durchkäme (die RLS fehlt im Test, genau wie sie in einem Fehlerfall fehlen könnte).
+// A small table that really applies the filters: so the test shows that without the `user_id` filter a foreign row would get
+// through (RLS is missing in the test, just as it could be missing in a failure case).
 let table: Row[] = [];
 let readError: unknown = null;
 const eqCalls: [string, unknown][] = [];

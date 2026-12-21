@@ -17,13 +17,11 @@ export async function generateMetadata() {
   return { title: (await getT()).meta.newChat };
 }
 
-// The one way a chat starts (REDESIGN.md, Phase 2), and the login landing.
-// No mode choice, no visible page headline: Finn's empty state inside the chat
-// IS the greeting. Screen readers still get a level-1 heading (#151, every other
-// app page has one); the greeting inside the chat is the h2 below it. Once the
-// first turn is persisted, the Chat component replaces the URL with the
-// canonical /chats/[id]. `?from=<id>` legt einen eigenen gespeicherten Prompt ins Eingabefeld
-// (server/start-from-prompt.ts), ungesendet.
+// The one way a chat starts (REDESIGN.md, phase 2), and the login landing. No mode choice, no visible page headline: Finn's empty
+// state inside the chat IS the greeting. Screen readers still get a level-1 heading (#151, every other app page has one); the
+// greeting inside the chat is the h2 below it. Once the first turn is persisted, the Chat component replaces the URL with the
+// canonical /chats/[id]. `?from=<id>` puts one of the user's own saved prompts into the input field
+// (server/start-from-prompt.ts), unsent.
 export default async function NewChatPage({ searchParams }: { searchParams: Promise<{ from?: string | string[] }> }) {
   const t = await getT();
   const supabase = await createClient();
@@ -34,7 +32,7 @@ export default async function NewChatPage({ searchParams }: { searchParams: Prom
   const [profile, savedPromptRowsResult, needsKey, freePromptsLeft, startPrompt, versionTarget] = await Promise.all([
     getSessionProfile(),
     // QA finding N-1: saving is project-independent now, a global chat's
-    // dedup (F-7) checks against every one of this user's saved prompts, not
+    // dedup checks against every one of this user's saved prompts, not
     // a project-scoped subset. Explicit user_id on top of RLS, same
     // defense-in-depth as every other user-scoped query here.
     supabase

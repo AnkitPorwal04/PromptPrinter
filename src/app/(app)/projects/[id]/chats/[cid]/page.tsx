@@ -22,11 +22,9 @@ export async function generateMetadata() {
 
 type Params = Promise<{ id: string; cid: string }>;
 
-// Ein Projekt-Chat auf seiner kanonischen Subroute (REDESIGN.md, Phase 3).
-// Chat-vs-Workspace-Trennung: diese Route liegt bewusst ausserhalb der
-// (workspace)-Gruppe (siehe ../(workspace)/layout.tsx), kein Rail, kein
-// Projekt-Header hier. Ein ruhiger Gesprächsraum, der zum Projekt gehört,
-// aber dessen Kontext-Fläche nicht mit ins Chatfenster zieht.
+// A project chat on its canonical subroute (REDESIGN.md, phase 3). Chat-vs-workspace separation: this route deliberately lies
+// outside the (workspace) group (see ../(workspace)/layout.tsx), no rail, no project header here. A calm conversation room that
+// belongs to the project but doesn't pull its context surface into the chat window.
 export default async function ProjectChatPage({ params }: { params: Params }) {
   const { id, cid } = await params;
   if (!isUuid(cid)) notFound();
@@ -34,9 +32,8 @@ export default async function ProjectChatPage({ params }: { params: Params }) {
 
   const supabase = await createClient();
   const user = await getSessionUser();
-  // Zusätzlich zur Kennung des Chats auf user_id eingegrenzt, als zweite
-  // Schranke neben RLS. project.userId ist hier gesetzt: getProject() leitet
-  // ohne Anmeldung auf /login um.
+  // In addition to the chat's identifier narrowed to user_id, as a second barrier next to RLS. project.userId is set here:
+  // getProject() redirects to /login without sign-in.
   const { data: convo } = orThrow(
     await supabase
     .from("conversations")
@@ -54,14 +51,11 @@ export default async function ProjectChatPage({ params }: { params: Params }) {
 
   const [initialMessages, savedPromptRowsResult, profile, needsKey, freePromptsLeft, versionTarget] =
     await Promise.all([
-      // Nachrichten samt Anhängen und Vorschau-Adressen. Die Abfrage (neueste
-      // zuerst, mit Limit, dann umgedreht) steht in load-messages.ts.
+      // Messages with attachments and preview addresses. The query (newest first, with a limit, then reversed) lives in load-messages.ts.
       loadConversationMessages(supabase, project.userId, cid),
-      // `outputs` statt nur einer Zählung: der Speichern-Knopf bekommt so die
-      // Texte der gespeicherten Prompts und ist für sie von Anfang an gesperrt.
-      // Die Texte stehen in der ausgelieferten Seite, deshalb nur die neuesten
-      // SAVED_PROMPTS_LOAD_LIMIT. Ob das Projekt Ergebnisse hat, sagt `count`,
-      // das alle Zeilen zählt. user_id zusätzlich zu RLS.
+      // `outputs` instead of only a count: the save button thus gets the saved prompts' texts and is disabled for them from the start.
+      // The texts stand in the delivered page, so only the newest SAVED_PROMPTS_LOAD_LIMIT. Whether the project has results is told by
+      // `count`, which counts all rows. user_id in addition to RLS.
       supabase
         .from("saved_prompts")
         .select("outputs", { count: "exact" })

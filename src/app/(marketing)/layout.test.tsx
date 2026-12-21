@@ -4,11 +4,11 @@ import MarketingLayout from "./layout";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
 
-// #144: Navbar (<header>) und Footer (<footer>) liegen NEBEN <main>. Innerhalb von <main> verlieren sie ihre Rolle als
-// Landmarke (banner, contentinfo), und die Landmarken-Navigation eines Screenreaders hätte nur noch einen Hauptbereich,
-// der beides einschließt. axe meldet das nicht (es prüft nur vorhandene Landmarken), darum hält dieser Test es fest.
+// #144: navbar (<header>) and footer (<footer>) lie NEXT TO <main>. Inside <main> they lose their role as landmarks (banner,
+// contentinfo), and a screen reader's landmark navigation would have only one main region that includes both. axe doesn't report
+// that (it checks only existing landmarks), so this test pins it.
 describe("MarketingLayout: Landmarken", () => {
-  // jsdom kennt matchMedia nicht, die Navbar schliesst ihr Menue ab 768 px darüber.
+  // jsdom doesn't know matchMedia, the navbar closes its menu above 768 px.
   beforeEach(() => {
     vi.stubGlobal(
       "matchMedia",
@@ -60,8 +60,7 @@ describe("MarketingLayout: Landmarken", () => {
     expect(main?.compareDocumentPosition(footer as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
-  // Der Skip-Link steht in der Navbar und zeigt auf #main-content, das jede Seite selbst setzt: er muss weiter
-  // vorhanden sein und auf denselben Anker zeigen.
+  // The skip link stands in the navbar and points to #main-content, which every page sets itself: it must stay and point to the same anchor.
   it("behält den Skip-Link zum Inhalt", () => {
     renderLayout();
     expect(screen.getByRole("link", { name: "Skip to content" })).toHaveAttribute(

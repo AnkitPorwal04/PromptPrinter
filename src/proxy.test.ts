@@ -4,12 +4,10 @@ import { NextRequest } from "next/server";
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { config, proxy } from "./proxy";
 
-// Eine statische Seite unter der strikten Nonce-Policy bleibt leer: Next kann ihren Hydrationsskripten keinen zur
-// Antwort passenden Nonce geben, die Policy blockiert sie, React hydriert nie (csp.ts).
-//
-// Diese Datei prüft die Verkabelung von Ende zu Ende (echtes updateSession, echtes isAppPath, echtes
-// buildCsp/buildStaticCsp), ohne Mock der Entscheidung selbst: die Verkabelung ist die Fehlerquelle, nicht eine
-// einzelne Funktion für sich.
+// A static page under the strict nonce policy stays empty: Next can't give its hydration scripts a nonce matching the response,
+// the policy blocks them, React never hydrates (csp.ts). This file checks the wiring end to end (real updateSession, real
+// isAppPath, real buildCsp/buildStaticCsp), without mocking the decision itself: the wiring is the source of error, not a single
+// function on its own.
 
 const getUser = vi.fn();
 
@@ -46,20 +44,18 @@ describe("proxy", () => {
   it.each(["/chats", "/chats/new", "/projects", "/settings", "/usage", "/admin", "/prompts"])(
     "gibt %s weiterhin die strikte Nonce-Policy — hier liest (app)/layout.tsx headers() und threadet sie durch",
     async (path) => {
-      // (app)-Routen brauchen eine Sitzung; ohne eine würde updateSession auf
-      // /login umleiten, statt die Route selbst zu rendern und diese CSP zu
-      // setzen. Angemeldet, damit tatsächlich diese Route geprüft wird.
+      // (app) routes need a session; without one updateSession would redirect to /login instead of rendering the route itself and
+      // setting this CSP. Signed in, so that this route is what gets checked.
       getUser.mockResolvedValue({ data: { user: { id: "user-1" } } });
       const csp = cspOf(await proxy(request(path)));
       const scriptSrc = csp.split("; ").find((d) => d.startsWith("script-src")) ?? "";
       expect(scriptSrc).toMatch(/'nonce-[A-Za-z0-9+/=]+'/);
-      // 'unsafe-inline' bleibt in style-src erlaubt (Tailwind/Framer, beide
-      // Varianten teilen sich das) — hier zählt nur script-src.
+      // 'unsafe-inline' stays allowed in style-src (Tailwind/Framer, both variants share it): only script-src counts here.
       expect(scriptSrc).not.toContain("'unsafe-inline'");
     }
   );
 
-  // Die 404-Seite (src/app/not-found.tsx) ist statisch wie jede öffentliche Seite.
+  // The 404 page (src/app/not-found.tsx) is static like every public page.
   it.each([false, true])(
     "gibt einer toten Adresse die statische Policy (angemeldet: %s)",
     async (signedIn) => {
@@ -76,7 +72,7 @@ describe("proxy", () => {
     expect(first).not.toBe(second);
   });
 
-  // Next gibt geänderte Anfrageköpfe als x-middleware-request-<Name> an das Rendern weiter.
+  // Next passes changed request headers on to rendering as x-middleware-request-<name>.
   it("gibt der Seite denselben Nonce wie der Policy, auch gegen einen mitgeschickten", async () => {
     getUser.mockResolvedValue({ data: { user: { id: "user-1" } } });
     const res = await proxy(request("/chats", { "x-nonce": "vom-client" }));
@@ -137,8 +133,8 @@ describe("proxy: für welche Pfade Next ihn aufruft", () => {
   });
 });
 
-// Next 16 nennt die Konvention "proxy"; eine `middleware.ts` daneben lehnt der Build ab, allein liefe sie unter der
-// abgekündigten Konvention auf der Edge-Laufzeit.
+// Next 16 calls the convention "proxy"; the build rejects a `middleware.ts` next to it, alone it would run on the edge runtime
+// under the deprecated convention.
 describe("proxy: die Konvention", () => {
   it("steht in src/proxy.ts, ohne eine zweite Datei der alten Konvention und ohne gewählte Laufzeit", () => {
     expect(existsSync("src/proxy.ts")).toBe(true);

@@ -8,11 +8,11 @@ import {
   SKILL_ZIP_URL,
 } from "@/features/marketing/lib/skill-data";
 
-// Der Download steht direkt unter der Überschrift, in einem hellblauen Kasten, die Erklärung danach. Der Test
-// liest, was auf der Seite STEHT, nicht nur was in den Daten steht.
+// The download stands directly under the heading, in a light blue box, the explanation after it. The test reads what STANDS on the
+// page, not only what stands in the data.
 
 describe("Seite /skill", () => {
-  // FadeIn wartet mit whileInView auf einen IntersectionObserver, den jsdom nicht kennt.
+  // FadeIn waits with whileInView for an IntersectionObserver that jsdom doesn't know.
   beforeAll(() => {
     vi.stubGlobal(
       "IntersectionObserver",
@@ -39,7 +39,7 @@ describe("Seite /skill", () => {
     render(<SkillPage />);
     const zip = screen.getByRole("link", { name: /Download ZIP/ });
     expect(zip).toHaveAttribute("href", SKILL_ZIP_URL);
-    // Eine feste Datei dieser Seite (#240): was die Seite zeigt, kann sich nicht unter den Besuchern verschieben.
+    // A fixed file of this page (#240): what the page shows can't shift under the visitors.
     expect(SKILL_ZIP_URL).toBe(`/skill/${SKILL_ZIP_FILENAME}`);
     expect(zip).toHaveAttribute("download", SKILL_ZIP_FILENAME);
     expect(zip).not.toHaveAttribute("target");
@@ -53,7 +53,7 @@ describe("Seite /skill", () => {
     render(<SkillPage />);
     const box = screen.getByRole("region", { name: "How to get it" });
     expect(within(box).getByTestId("skill-sha256")).toHaveTextContent(SKILL_ZIP_SHA256);
-    // Die Befehle nennen den Dateinamen, unter dem der Knopf speichert, nicht einen erfundenen.
+    // The commands name the file name under which the button saves, not an invented one.
     expect(box.textContent).toContain(`shasum -a 256 ${SKILL_ZIP_FILENAME}`);
     expect(box.textContent).toContain(`Get-FileHash ${SKILL_ZIP_FILENAME}`);
   });
@@ -71,7 +71,7 @@ describe("Seite /skill", () => {
     expect(box.className).toContain("bg-accent");
     expect(within(box).getByRole("link", { name: /Download ZIP/ })).toHaveAttribute("href", SKILL_ZIP_URL);
     expect(within(box).getByRole("link", { name: /View on GitHub/ })).toHaveAttribute("href", SKILL_SOURCE_URL);
-    // Die drei Schritte stehen im Kasten, nicht erst darunter.
+    // The three steps stand in the box, not only below it.
     expect(within(box).getAllByRole("listitem").map((li) => li.querySelector("h3")?.textContent)).toEqual([
       "Download",
       "Install",
@@ -81,7 +81,7 @@ describe("Seite /skill", () => {
     const text = container.textContent ?? "";
     expect(text.indexOf("How to get it")).toBeLessThan(text.indexOf("It reads what's there"));
     expect(text.indexOf("View on GitHub")).toBeLessThan(text.indexOf("It reads what's there"));
-    // Die Erklärung (die drei Karten) kommt nach dem Kasten.
+    // The explanation (the three cards) comes after the box.
     expect(within(box).queryByText("It reads what's there")).toBeNull();
     expect(text).toContain("It writes a work order");
     expect(text).toContain("It waits for your yes");

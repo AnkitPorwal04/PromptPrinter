@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 
-// Unbekannte Adresse unter /cli/...: ohne diese Auffangroute ginge sie an die statische Root-404, und die
-// hydriert unter der Nonce-Policy der App (proxy.ts) nicht, eingeloggt bliebe die Seite leer (#149).
+// Unknown address under /cli/...: without this catch-all route it would go to the static root 404, which doesn't hydrate under the
+// app's nonce policy (proxy.ts), so the page would stay empty when signed in (#149).
 export default function UnknownCliPath(): never {
   notFound();
 }

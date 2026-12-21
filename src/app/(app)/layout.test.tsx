@@ -4,8 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { rowsClient } from "@tests/support/supabase-rows";
 import AppLayout from "./layout";
 
-// #398: Die Seitenleiste las Chats und Projekte allein über RLS. Ginge eine Policy zu weit, etwa für geteilte
-// Projekte, zeigte sie fremde Titel. Der Nachbau liefert jede Zeile, die die Abfrage selbst durchlässt.
+// #398: the sidebar read chats and projects through RLS alone. If a policy went too far, for shared projects say, it would show
+// foreign titles. The stand-in delivers every row the query itself lets through.
 const client = rowsClient({
   conversations: [
     { id: "c-own", user_id: "user-1", title: "Eigener Chat", project_id: null },

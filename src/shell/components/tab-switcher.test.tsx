@@ -3,9 +3,8 @@ import { describe, expect, it } from "vitest";
 import { TabSwitcher as ReExported } from "./sidebar";
 import { TabSwitcher } from "./tab-switcher";
 
-// Der Umschalter der Sidebar liegt in tab-switcher.tsx, das mobile Menü importiert ihn aus sidebar.tsx. Das
-// Aussehen der Pillen kommt aus shared/ui/pill-switch.tsx. Das Verhalten prüft sidebar.behavior.test.tsx über genau
-// diese Fläche.
+// The sidebar's switcher lives in tab-switcher.tsx, the mobile menu imports it from sidebar.tsx. The pills' look comes from
+// shared/ui/pill-switch.tsx. The behaviour is checked by sidebar.behavior.test.tsx through exactly this surface.
 
 describe("tab-switcher.tsx", () => {
   it("sidebar.tsx führt denselben Umschalter weiter (kein zweiter Satz, kein abweichendes Verhalten)", () => {

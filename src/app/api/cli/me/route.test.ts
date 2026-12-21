@@ -64,7 +64,7 @@ function signedIn(appMetadata: unknown = {}) {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.unstubAllEnvs();
-  // Die Server-Keys der Umgebung zählen für die Ausweich-Prüfung (server/llm-failover.ts), jeder Test setzt sie selbst.
+  // The environment's server keys count for the fallback check (server/llm-failover.ts), every test sets them itself.
   vi.stubEnv("ZAI_API_KEY", "");
   vi.stubEnv("GEMINI_API_KEY", "");
   rateLimit.mockResolvedValue({ allowed: true, resetAt: Date.now() + 1000 });
@@ -133,8 +133,7 @@ describe("GET /api/cli/me", () => {
     expect((await (await GET(get("Bearer tok"))).json()).needsConsent).toBe(false);
   });
 
-  // Eine Zeile mit plan = 'pro' bleibt in der Datenbank stehen und ist Free (shared/lib/plans.ts): die Antwort
-  // nennt "free", und ohne Key gilt der Gratis-Rahmen.
+  // A row with plan = 'pro' stays in the database and is Free (shared/lib/plans.ts): the answer says "free", and without a key the free allowance applies.
   it("ein altes Konto mit plan = 'pro' ist Free: Gratis-Rahmen, danach der eigene Key", async () => {
     tables.profiles = { data: { plan: "pro", is_admin: false }, error: null };
     freePromptsLeft.mockResolvedValue(3);
@@ -169,8 +168,8 @@ describe("GET /api/cli/me", () => {
     expect((await (await GET(get("Bearer tok"))).json()).needsOwnKey).toBe(false);
   });
 
-  // Der Empfänger, den die Terminal-App vor `/pp --kontext` nennt (cli/src/repl.mjs): nur eine Kennung, und nur, wenn
-  // der Server-Weg wirklich allein an Z.ai geht. Sonst fehlt das Feld, und das Terminal nennt ihn neutral.
+  // The recipient that the terminal app names before `/pp --kontext` (cli/src/repl.mjs): only an identifier, and only if the server
+  // way really goes to Z.ai alone. Otherwise the field is missing, and the terminal names it neutrally.
   it("nennt Z.ai als Empfänger des Server-Wegs nur, wenn der Text dorthin und nirgends sonst geht", async () => {
     expect((await (await GET(get("Bearer tok"))).json()).serverModel).toBe("zai");
 

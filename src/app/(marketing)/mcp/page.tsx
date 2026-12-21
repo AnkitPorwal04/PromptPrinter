@@ -24,10 +24,9 @@ export const metadata: Metadata = pageMetadata({
   path: "/mcp",
 });
 
-// Der MCP-Server der Terminal-App (`promptprinter mcp`, stdio, cli/ in diesem Repo). Aufbau wie /skill und
-// /terminal. Die Befehle stehen in features/marketing/lib/terminal-data.ts und wechseln mit NPM_PUBLISHED von
-// der Einrichtung aus dem Quellcode auf npx. Genannt sind Claude Code und Claude Desktop, weil die Einrichtung
-// für genau diese beiden hier steht.
+// The MCP server of the terminal app (`promptprinter mcp`, stdio, cli/ in this repo). Built like /skill and /terminal. The commands
+// stand in features/marketing/lib/terminal-data.ts and switch with NPM_PUBLISHED from the setup from source to npx. Claude Code and
+// Claude Desktop are named because the setup stands here for exactly these two.
 
 const inlineCode = "rounded border border-border bg-surface px-1.5 py-0.5 text-[13px] text-foreground";
 

@@ -13,9 +13,8 @@ import {
   MAX_ATTACHMENTS_PER_MESSAGE,
 } from "@/shared/lib/chat-limits";
 
-// Die Dateigrenzen kommen aus project-files.ts, derselben Quelle, die Upload und Migration 0038 durchsetzen, die
-// Grenzen der Anhänge aus chat-limits.ts, derselben Quelle wie Composer und Route: so nennt die Seite nie eine
-// Zahl, die der Dienst nicht einhält.
+// The file limits come from project-files.ts, the same source that upload and migration 0038 enforce, the attachments' limits from
+// chat-limits.ts, the same source as composer and route: so the page never names a number the service doesn't keep.
 const MAX_PROJECT_MB = Math.round(MAX_PROJECT_FILE_BYTES / (1024 * 1024));
 const MAX_ATTACHMENT_STORAGE_MB = Math.round(MAX_ATTACHMENT_STORAGE_PER_USER / (1024 * 1024));
 

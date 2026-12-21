@@ -7,8 +7,8 @@ import { fmt, plural } from "@/shared/i18n/format";
 import { de } from "@/shared/i18n/messages/de";
 import SavedPromptsPage from "./page";
 
-// Die Bibliothek aller gespeicherten Prompts: nur die eigenen, aus Chats mit und ohne Projekt, neueste zuerst,
-// höchstens SAVED_PROMPTS_LOAD_LIMIT, und ehrlich beschriftet, wenn mehr da sind.
+// The library of all saved prompts: only the own, from chats with and without a project, newest first, at most
+// SAVED_PROMPTS_LOAD_LIMIT, and honestly labelled when there are more.
 let client = tablesClient();
 const list = vi.fn();
 

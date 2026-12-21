@@ -4,10 +4,9 @@ import { primaryNav } from "@/shell/lib/nav";
 import { useT } from "@/shared/i18n/provider";
 import { PillLink, PillSwitch } from "@/shared/ui/pill-switch";
 
-// Der Umschalter zwischen den beiden Zielen der Sidebar. Jede Pille ist ein echter Link, kein Zustand im Browser:
-// so laufen `tab` und Adresse nie auseinander. Die Beschriftungen stehen hier bewusst in der Einzahl
-// ("Chat"/"Projekt"), sonst heisst es in der App "Chats"/"Projekte" (primaryNav, Seitentitel, Befehlspalette).
-// Das mobile Menü nutzt dieselbe Komponente.
+// The switcher between the sidebar's two destinations. Each pill is a real link, no state in the browser: so `tab` and address
+// never drift apart. The labels stand here deliberately in the singular ("Chat"/"Project"), otherwise the app says "Chats"/"Projects"
+// (primaryNav, page title, command palette). The mobile menu uses the same component.
 export function TabSwitcher({ tab }: { tab: "chats" | "projects" }) {
   const t = useT();
   return (

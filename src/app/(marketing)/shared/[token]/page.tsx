@@ -11,19 +11,18 @@ import { checkPrompt } from "@/shared/lib/prompt-check";
 import { I18nProvider } from "@/shared/i18n/provider";
 import { messagesFor } from "@/server/i18n";
 
-// Die Seite ist englisch wie die ganze Website, auch dort, wo sie Texte aus dem Wörterbuch der App zeigt.
+// The page is English like the whole website, also where it shows texts from the app's dictionary.
 const en = messagesFor("en");
 
-// Ein geteilter Prompt kommt von jemand anderem: was ein Agent ausführen oder befolgen würde (Befehle, Dateizugriffe,
-// Versuche, frühere Regeln aufzuheben), steht als Hinweis über dem Kopieren, wie im Chat. Schlüssel und persönliche
-// Angaben prüft schon der Dialog vor dem Teilen.
+// A shared prompt comes from someone else: what an agent would run or follow (commands, file access, attempts to lift earlier
+// rules) stands as a hint above copying, as in the chat. Keys and personal details are already checked by the dialog before sharing.
 const SHARED_RISKS = new Set(["command", "override", "file"]);
 import { rateLimit, rateLimitKey } from "@/server/security/rate-limit";
 
-// Ein geteilter Prompt (Migration 0057, server/prompt-share.ts). Öffentlich, aber nie im Index: jede geteilte
-// Adresse ist ein privater Link, den jemand weitergegeben hat. Die Seite zeigt Titel und Text, nichts über die Person
-// dahinter, und lädt zum eigenen Prompt mit Finn ein. Ein unbekanntes, widerrufenes oder gelöschtes Token ist 404.
-// Ratenlimit je Adresse, damit niemand Tokens durchprobiert; die Tokens selbst sind ohnehin nicht erratbar.
+// A shared prompt (migration 0057, server/prompt-share.ts). Public, but never in the index: every shared address is a private link
+// that someone passed on. The page shows title and text, nothing about the person behind it, and invites to one's own prompt with
+// Finn. An unknown, revoked or deleted token is a 404. Rate limit per address so nobody tries tokens out; the tokens themselves
+// can't be guessed anyway.
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +36,7 @@ export const metadata: Metadata = {
 export default async function SharedPromptPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
 
-  // rateLimitKey liest die Adresse aus den Kopfzeilen einer Anfrage; eine Seite hat keine, also eine aus ihren Kopfzeilen.
+  // rateLimitKey reads the address from a request's headers; a page has none, so one from its headers.
   const visit = new Request("https://promptprinter.local/shared", { headers: await headers() });
   const rl = await rateLimit(rateLimitKey(visit, "share-view"), { limit: 60, windowMs: 10 * 60 * 1000 });
   if (!rl.allowed) {
@@ -71,8 +70,7 @@ export default async function SharedPromptPage({ params }: { params: Promise<{ t
                 {risks.map((r) => `${en.chat.promptCheck[r.kind]} (${r.samples.join(", ")})`).join("; ")}
               </div>
             )}
-            {/* Das Formular nimmt seine Texte aus dem Wörterbuch der App: der Provider reicht das englische herein, wie das
-                (app)-Layout das der gewählten Sprache. Die Eingaben bleiben im Browser. */}
+            {/* The form takes its texts from the app's dictionary: the provider passes the English one in, as the (app) layout passes that of the chosen language. The inputs stay in the browser. */}
             <I18nProvider locale="en" messages={en}>
               <PlaceholderForm
                 prompt={prompt.content}

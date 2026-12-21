@@ -17,14 +17,14 @@ const doc = docBySlug("terminal-and-mcp")!;
 
 export const metadata: Metadata = docMetadata(doc);
 
-// Befehle, Adresse und MCP-Einrichtung kommen aus terminal-data.ts wie auf /terminal und /mcp, der Schalter
-// NPM_PUBLISHED dort stellt alle drei Seiten gemeinsam um. Mit dem Umstellen ändert sich der Text dieses Artikels,
-// dazu gehört `updated` in docs-nav.ts. Die Befehle im Programm heissen in jeder Sprache gleich (/pp --kontext, /an);
-// nur die Bestätigung hängt an der Sprache des Programms: j auf Deutsch, y auf Englisch (cli/src/messages.mjs).
+// Commands, address and MCP setup come from terminal-data.ts like on /terminal and /mcp, the NPM_PUBLISHED switch there turns all
+// three pages over together. When it flips, this article's text changes, which calls for `updated` in docs-nav.ts. The commands in
+// the program have the same name in every language (/pp --kontext, /an); only the confirmation depends on the program's language:
+// j in German, y in English (cli/src/messages.mjs).
 export default function Page() {
   const start = cliStartCommand(NPM_PUBLISHED);
   const setup = mcpSetup(NPM_PUBLISHED);
-  // Der erste Schritt holt das Programm, danach der Befehl, der es startet.
+  // The first step fetches the program, then the command that starts it.
   const install = `${cliInstallSteps(NPM_PUBLISHED)[0].code}\n${start}`;
 
   return (

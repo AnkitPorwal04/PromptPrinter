@@ -2,9 +2,8 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { Rail } from "./sidebar-rail";
 
-// Die Leiste mit den Symbolen liegt seit der Zerlegung von sidebar.tsx (Betriebs-Audit, Folgesitzung 2026-10-07,
-// Dateigröße) in sidebar-rail.tsx. Das Verhalten im Zusammenspiel mit der Seitenleiste prüft
-// sidebar.behavior.test.tsx; hier steht, dass sie auch allein trägt.
+// The bar with the icons lives in sidebar-rail.tsx, split off from sidebar.tsx (file size). Its behaviour together with the
+// sidebar is checked by sidebar.behavior.test.tsx; here it says that it also holds on its own.
 
 vi.mock("@/shell/components/account-menu", () => ({
   AccountMenu: (p: { collapsed: boolean; email: string }) => (

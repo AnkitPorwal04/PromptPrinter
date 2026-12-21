@@ -14,13 +14,13 @@ import type { Messages } from "@/shared/i18n/messages/de";
 import type { Allowance } from "./allowance";
 import type { SupabaseClient } from "./gate";
 
-// Die Schritte 5 bis 6b von POST /api/chat: was das Modell zu sehen bekommt (Systemprompt samt
-// Projektkontext), den Zug in der Datenbank OEFFNEN (vor dem Modell), und der Verlauf samt Anhaengen.
+// Steps 5 to 6b of POST /api/chat: what the model gets to see (system prompt with project context), OPENING the turn in the
+// database (before the model), and the history with attachments.
 
 /**
- * Schritt 5: der Systemprompt, bei einem Projekt-Chat mit dem Projektkontext. Scheitert das Lesen des Projekts,
- * antwortet der Schritt mit 503 und gibt die Reservierungen zurück: ein Lesefehler ist nicht "nicht gefunden",
- * der Chat liefe sonst ohne Projektkontext und die Konversation würde dem Projekt entzogen.
+ * Step 5: the system prompt, for a project chat with the project context. If reading the project fails, the step answers 503 and
+ * returns the reservations: a read error is not "not found", the chat would otherwise run without project context and the
+ * conversation would be withdrawn from the project.
  */
 export async function buildSystemInstruction(args: {
   supabase: SupabaseClient;
@@ -38,10 +38,9 @@ export async function buildSystemInstruction(args: {
   //    migration 0024). When the chat refines a project, append a compact
   //    context block so the assistant knows what the project already carries.
   let systemInstruction = CHAT_SYSTEM_PROMPT;
-  // 5a. "Über mich" (Einstellungen, profiles.about_me) als eigener, gekennzeichneter Block. Er steht vor dem
-  //     Projektkontext und erklärt selbst, dass Gespräch und Projekt-Anweisungen vorgehen (shared/lib/about-me.ts).
-  //     Ein Lesefehler hier hält den Zug nicht auf: Finn antwortet dann ohne die Angaben. Die Abfrage läuft neben der
-  //     des Projekts (readAboutMe wirft nie), angehängt wird in dieser Reihenfolge.
+  // 5a. "About me" (settings, profiles.about_me) as a block of its own, marked. It stands before the project context and says itself
+  //     that conversation and project instructions take precedence (shared/lib/about-me.ts). A read error here doesn't stop the turn:
+  //     Finn then answers without the details. The query runs next to that of the project (readAboutMe never throws), appended in this order.
   const aboutRead = readAboutMe(supabase, userId);
   let projectBlock: string | null = null;
   // Ownership-verified project id, never the raw input.projectId (QA finding
@@ -81,7 +80,7 @@ export async function buildSystemInstruction(args: {
   return { systemInstruction, verifiedProjectId };
 }
 
-/** Schritt 6: den Zug oeffnen. Scheitert das, geht alles Reservierte zurueck. */
+/** Step 6: open the turn. If that fails, everything reserved goes back. */
 export async function openChatTurn(args: {
   supabase: SupabaseClient;
   userId: string;
@@ -92,18 +91,11 @@ export async function openChatTurn(args: {
   m: Messages["api"];
 }): Promise<OpenedTurn | Response> {
   const { supabase, userId, input, verifiedProjectId, uploads, releaseReservations, m } = args;
-  // 6. Den Zug OEFFNEN, bevor das Modell gefragt wird (Planpunkt C-1).
-  //
-  //    Vorher wurde der ganze Zug erst nach dem vollstaendigen Stream
-  //    geschrieben. Wer den Tab schloss, waehrend Finn antwortete, verlor
-  //    damit auch die eigene Frage — sie war nie in der Datenbank, und der
-  //    Prozess, der sie haette schreiben sollen, war genau der, den das
-  //    Schliessen beendet hat.
-  //
-  //    Bewusst VOR dem ReadableStream und nicht darin: scheitert das
-  //    Schreiben, ist noch keine Statuszeile abgeschickt, und der Client
-  //    bekommt eine ehrliche JSON-Fehlerantwort statt eines Streams, der
-  //    sofort mit einem Fehlerereignis endet.
+  // 6. OPEN the turn before the model is asked. The whole turn used to be written only after the complete stream. Whoever closed the
+  //    tab while Finn was answering thereby also lost their own question: it was never in the database, and the process that should
+  //    have written it was exactly the one that the closing ended.
+  //    Deliberately BEFORE the ReadableStream and not inside it: if writing fails, no status line has been sent yet, and the client
+  //    gets an honest JSON error answer instead of a stream that ends at once with an error event.
   let opened: OpenedTurn;
   try {
     opened = await openTurn(supabase, userId, input, verifiedProjectId, uploads);
@@ -115,7 +107,7 @@ export async function openChatTurn(args: {
   return opened;
 }
 
-/** Schritt 6b: was das Modell sieht, der Verlauf samt den Anhaengen seiner Nachrichten. */
+/** Step 6b: what the model sees, the history with the attachments of its messages. */
 export async function buildModelMessages(args: {
   supabase: SupabaseClient;
   userId: string;
@@ -130,14 +122,10 @@ export async function buildModelMessages(args: {
   attachmentStats: { images: number; files: number };
 }> {
   const { supabase, userId, input, uploads, opened, override } = args;
-  // 6b. Was das Modell sieht: der Verlauf samt den Anhaengen seiner Nachrichten.
-  //     Vor dem Stream und nicht darin, weil dabei Bytes aus dem Bucket geholt
-  //     werden koennen und ein Fehler hier noch eine ehrliche JSON-Antwort sein
-  //     soll, kein abgebrochener Stream. Die Stub-Antwort braucht nichts davon.
-  //
-  //     `inheritAttachmentsFrom` zaehlt nur, wenn die Anfrage dieselbe Nachricht
-  //     auch als ueberholt fuehrt (supersededMessageIds): so ist es genau der
-  //     Bearbeiten-Fall (C-2) und keine frei waehlbare Zeile.
+  // 6b. What the model sees: the history with the attachments of its messages. Before the stream and not inside it, because bytes
+  //     can be fetched from the bucket in the process and an error here should still be an honest JSON answer, not an aborted
+  //     stream. The stub answer needs none of this. `inheritAttachmentsFrom` counts only if the request also lists the same message
+  //     as superseded (supersededMessageIds): so it is exactly the editing case and no freely selectable row.
   const inheritFrom =
     input.inheritAttachmentsFrom && input.supersededMessageIds?.includes(input.inheritAttachmentsFrom)
       ? input.inheritAttachmentsFrom
@@ -159,9 +147,8 @@ export async function buildModelMessages(args: {
       modelMessages = collapseConsecutiveRoles(history.messages);
       attachmentStats = history.stats;
     } catch (err) {
-      // Defensiv: buildModelHistory faengt seine eigenen Lesefehler schon ab.
-      // Kommt trotzdem etwas durch, antwortet Finn auf den reinen Text, statt
-      // dass der Zug nach bereits geoeffneter Frage ausfaellt.
+      // Defensive: buildModelHistory already catches its own read errors. If something gets through anyway, Finn answers on the plain
+      // text, instead of the turn failing after the question has been opened.
       captureError("chat.model_history_failed", err, { userId });
       modelMessages = collapseConsecutiveRoles(
         modelWindow.map((msg) => ({ role: msg.role, content: msg.content }))
@@ -171,7 +158,7 @@ export async function buildModelMessages(args: {
   return { inheritFrom, modelWindow, modelMessages, attachmentStats };
 }
 
-/** Der Block "Über mich" der Person, oder null (keine Angaben, oder das Profil war nicht lesbar). */
+/** The person's "About me" block, or null (no details, or the profile wasn't readable). */
 async function readAboutMe(supabase: SupabaseClient, userId: string): Promise<string | null> {
   try {
     const { data, error } = await supabase.from("profiles").select("about_me").eq("id", userId).maybeSingle();

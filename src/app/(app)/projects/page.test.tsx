@@ -7,8 +7,8 @@ import { fmt } from "@/shared/i18n/format";
 import { de } from "@/shared/i18n/messages/de";
 import ProjectsPage from "./page";
 
-// "Projekte": nur die eigenen, neueste zuerst, höchstens LIST_LOAD_LIMIT; die Zahlen je Projekt kommen aus
-// project_summaries() und gehören zum Projekt mit derselben Kennung.
+// "Projects": only the own, newest first, at most LIST_LOAD_LIMIT; the numbers per project come from project_summaries() and belong
+// to the project with the same identifier.
 let client = tablesClient();
 const browser = vi.fn();
 

@@ -28,12 +28,9 @@ export async function generateMetadata() {
 
 type Params = Promise<{ id: string }>;
 
-// Ein gespeicherter Prompt = eine Zeile in `saved_prompts` mit
-// outputs = { prompt, title } (siehe save-prompt-button.tsx).
-// The Ergebnisse area of a project workspace (REDESIGN.md, Phase 3): the prompts
-// the user chose to keep out of their chats, newest first. Save happens in the
-// chat (chat-result-panel.tsx's "Speichern"); this page reads, copies, exports
-// and deletes them.
+// A saved prompt = a row in `saved_prompts` with outputs = { prompt, title } (see save-prompt-button.tsx).
+// The results area of a project workspace (REDESIGN.md, phase 3): the prompts the user chose to keep out of their chats, newest
+// first. Saving happens in the chat (chat-result-panel.tsx's "Save"); this page reads, copies, exports and deletes them.
 export default async function ProjectResultsPage({ params }: { params: Params }) {
   const { id } = await params;
   // Resolves + ownership-scopes the project (404s otherwise), shared request
@@ -43,7 +40,7 @@ export default async function ProjectResultsPage({ params }: { params: Params })
   const { userId } = await getProject(id);
 
   const supabase = await createClient();
-  // M-17 (Audit 06.09.2026): over-fetched by one (.range, not .limit) so
+  // M-17: over-fetched by one (.range, not .limit) so
   // splitAtLimit below can tell "exactly at the cap" from "there are more" —
   // this used to silently drop anything past RESULTS_LOAD_LIMIT and show the
   // truncated count as if it were the project's true total.
@@ -115,8 +112,7 @@ export default async function ProjectResultsPage({ params }: { params: Params })
           <h2 className="text-[18px] font-semibold leading-[1.2] tracking-[-0.01em] text-foreground">
             {t.pages.results.title}
           </h2>
-          {/* M-17 (Audit 06.09.2026): stand vorher immer als exakte
-              Gesamtzahl da, auch wenn der Cap griff. */}
+          {/* Shown as the "newest N" when the cap applies, not as an exact total. */}
           <p className="mt-1 text-[12.5px] text-muted-foreground">
             {hasMore
               ? fmt(t.pages.results.newest, { count: RESULTS_LOAD_LIMIT })

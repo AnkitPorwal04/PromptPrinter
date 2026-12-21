@@ -18,9 +18,9 @@ import Templates from "./templates/page";
 import Testing from "./testing/page";
 import Thinking from "./thinking/page";
 
-// Rendert jede Seite der Anleitung so, wie der Server sie ausliefert, und hält fest: das Inhaltsverzeichnis stimmt mit
-// den Überschriften überein, jede Fundstelle steht auch in der Quellenliste des Kapitels, jede Seite zeigt höchstens
-// zwei Bilder von Finn (Szene und Hinweis), und die Startseite führt zu jedem Kapitel.
+// Renders every page of the guide as the server delivers it and pins: the table of contents matches the headings, every citation
+// also stands in the chapter's source list, every page shows at most two images of Finn (scene and hint), and the start page leads
+// to every chapter.
 const render = (Page: ComponentType) =>
   renderToStaticMarkup(
     <I18nProvider locale="en" messages={en}>
@@ -28,7 +28,7 @@ const render = (Page: ComponentType) =>
     </I18nProvider>
   );
 
-// Jede Seite steht hier mit Namen: die Schichtgrenzen prüfen nur ausgeschriebene Pfade.
+// Every page stands here by name: the layer boundaries check only spelled-out paths.
 const PAGES: Record<string, ComponentType> = {
   anatomy: Anatomy,
   "breaking-it-down": BreakingItDown,
@@ -64,11 +64,11 @@ describe("Seiten der Prompting-Anleitung", () => {
     const cited = external.filter((url) => Object.values(GUIDE_SOURCES).some((source) => source.url === url));
 
     expect(cited.length).toBeGreaterThan(0);
-    // Externe Adressen gibt es in einem Kapitel nur als Fundstellen: alle stehen in seiner Quellenliste.
+    // External addresses exist in a chapter only as citations: all stand in its source list.
     expect(external.filter((url) => !listed.has(url))).toEqual([]);
   });
 
-  // Eine Quelle in der Liste, die der Text nie nennt, ist keine Fundstelle: sie behauptet mehr Rückhalt, als da ist.
+  // A source in the list that the text never names isn't a citation: it claims more backing than there is.
   it.each(pages)("$chapter.slug: führt keine Quelle auf, die der Text nicht nennt", ({ chapter, html }) => {
     const body = html.split('id="sources"')[0];
     const unused = chapter.sources.filter((id) => !body.includes(`href="${GUIDE_SOURCES[id].url}"`));
@@ -82,7 +82,7 @@ describe("Seiten der Prompting-Anleitung", () => {
 
   it.each(pages)("$chapter.slug: zeigt seine Szene genau einmal", ({ chapter, html }) => {
     const file = chapter.art.src.split("/").at(-1)!;
-    // next/image kodiert den Pfad in src und srcset; je Bild gibt es genau ein alt mit dem Text der Szene.
+    // next/image encodes the path in src and srcset; per image there is exactly one alt with the scene's text.
     expect(html.split(`alt="${chapter.art.alt}"`)).toHaveLength(2);
     expect(html).toContain(encodeURIComponent(`/guide/${file}`));
   });

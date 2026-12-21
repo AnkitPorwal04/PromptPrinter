@@ -22,11 +22,11 @@ import { secondFactorRefusal } from "@/server/supabase/second-factor-refusal";
 import type { Messages } from "@/shared/i18n/messages/de";
 
 export const runtime = "nodejs";
-// Wie der Chat: die Fristen des Stroms (server/llm/http.ts) reichen über 120 s hinaus, und erst wenn sie greifen, gibt der
-// catch-Zweig unten die Reservierungen zurück. Bräche Vercel vorher ab, liefe er nie.
+// Like the chat: the stream's deadlines (server/llm/http.ts) reach beyond 120 s, and only when they apply does the catch branch
+// below return the reservations. If Vercel aborted earlier, it would never run.
 export const maxDuration = 300;
 
-/** Die Sitzung des Browsers samt zweitem Faktor, sonst die Absage. */
+/** The browser's session with the second factor, otherwise the rejection. */
 async function openSession(m: Messages["api"]) {
   let supabase: Awaited<ReturnType<typeof createClient>>;
   try {
@@ -41,16 +41,15 @@ async function openSession(m: Messages["api"]) {
 }
 
 /**
- * Probelauf: schickt einen fertigen Prompt einmal unverändert an das Modell der Person und gibt die Antwort zurück,
- * damit sie sieht, was eine KI daraus macht. Ohne Finns Systemprompt (nur der neutrale Satz TEST_RUN_SYSTEM, den
- * Anthropic braucht, weil ein leerer Systemtext abgelehnt wird), mit begrenzter Ausgabe, nicht gespeichert.
- *
- * Dieselbe Kostenkette wie der Chat (server/model-call.ts): eigener Key, sonst Server-Key als Admin oder im
- * Gratis-Rahmen, dort höchstens ein Probelauf je Prompt, der nicht als Gratis-Prompt zählt, aber gegen das
- * Gratis-Tagesbudget. Nur mit Sitzung im Browser (Cookie), kein Bearer.
+ * Trial run: sends a finished prompt once unchanged to the person's model and returns the answer, so they see what an AI makes of
+ * it. Without Finn's system prompt (only the neutral sentence TEST_RUN_SYSTEM, which Anthropic needs because an empty system text
+ * is rejected), with limited output, not stored.
+ * The same cost chain as the chat (server/model-call.ts): own key, otherwise server key as admin or in the free allowance, there
+ * at most one trial run per prompt, which doesn't count as a free prompt but against the free daily budget. Only with a session in
+ * the browser (cookie), no bearer.
  */
 export async function POST(req: Request): Promise<Response> {
-  // Für die Gesamtfrist des Zugs (server/llm/http.ts, turnDeadline).
+  // For the turn's overall deadline (server/llm/http.ts, turnDeadline).
   const requestStartedAt = Date.now();
   const m = requestT(req).t.api;
   const session = await openSession(m);
@@ -63,8 +62,8 @@ export async function POST(req: Request): Promise<Response> {
   const parsed = testRunRequestSchema.safeParse(read.body);
   if (!parsed.success) return problem(400, m.testRunTooLong);
   const { prompt, original } = parsed.data;
-  // Der Text darf vom gelieferten Prompt nur in den Platzhaltern abweichen; der Hash gilt dem gelieferten Prompt,
-  // damit ein Prompt mit anders gefüllten Platzhaltern keinen zweiten Gratis-Probelauf bekommt.
+  // The text may deviate from the delivered prompt only in the placeholders; the hash applies to the delivered prompt, so a prompt
+  // with differently filled placeholders gets no second free trial run.
   if (original !== undefined && !isFilledFrom(original, prompt)) return problem(400, m.unreadableReload);
   const promptHash = deliveredPromptHash(original ?? prompt);
 
@@ -80,7 +79,7 @@ export async function POST(req: Request): Promise<Response> {
       notConfigured: m.chatNotConfigured,
       unavailable: m.chatUnavailable,
     },
-    // Ein Probelauf gegen den Platzhalter wäre eine erfundene Antwort, die wie eine echte aussieht.
+    // A trial run against the placeholder would be an invented answer that looks like a real one.
     stubOutsideProduction: false,
     freeTrial: {
       req,
@@ -106,9 +105,9 @@ export async function POST(req: Request): Promise<Response> {
     }
     if (!reply.trim()) throw new LlmEmptyReplyError(override?.provider ?? llmConfig()?.provider ?? "provider");
   } catch (err) {
-    // Bricht der Browser ab, nachdem schon Text kam, sind die Token bezahlt: die Reservierungen bleiben stehen, wie bei
-    // finishAborted im Chat (api/chat/reply-stream.ts). Sonst liesse sich jeder Probelauf kurz vor dem Ende abbrechen
-    // und kostete keinen Platz in den Grenzen je Konto, Adresse und Tag.
+    // If the browser aborts after text already came, the tokens are paid: the reservations stay, as with finishAborted in the chat
+    // (api/chat/reply-stream.ts). Otherwise every trial run could be aborted shortly before the end and cost no place in the limits
+    // per account, address and day.
     if (req.signal.aborted) {
       if (!reply.trim()) await releaseReservations();
       return new Response(null, { status: 499 });
@@ -128,7 +127,7 @@ export async function POST(req: Request): Promise<Response> {
   });
   return NextResponse.json(
     { reply },
-    // KI-erzeugt (shared/lib/ai-marker.ts), wie der Strom des Chats.
+    // AI-generated (shared/lib/ai-marker.ts), like the chat's stream.
     { headers: { "cache-control": "no-store", "x-ai-generated": "true" } }
   );
 }

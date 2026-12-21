@@ -200,9 +200,8 @@ describe("POST /api/auth", () => {
       });
     });
 
-    // Die Passwortprüfung gilt für NEUE Passwörter. Wer sich vor ihr mit einem
-    // inzwischen als bekannt geltenden Passwort registriert hat, muss sich
-    // weiter anmelden können, sonst sperrt eine Sicherheitsmassnahme Nutzer aus.
+    // The password check applies to NEW passwords. Whoever registered before it with a password that now counts as known must still be
+    // able to sign in, otherwise a security measure locks users out.
     it("lässt ein Passwort der Liste beim Anmelden durch", async () => {
       const res = await POST(req({ ...signIn, password: "Password123456" }));
       expect(res.status).toBe(200);
@@ -250,9 +249,8 @@ describe("POST /api/auth", () => {
       expect(signUp).not.toHaveBeenCalled();
     });
 
-    // Betriebs-Audit 04.10.2026: Supabases Prüfung gegen geleakte Passwörter ist
-    // auf dem Free-Tarif aus. Diese Route ist die Schranke, das Formular nur der
-    // Rat: wer sie direkt aufruft, kommt an der Prüfung nicht vorbei.
+    // Supabase's check against leaked passwords is off on the Free tier. This route is the barrier, the form only the advice: whoever
+    // calls it directly doesn't get past the check.
     it.each(["Password123456", "P@ssw0rd2024!", "1234567890", "qwertyuiop"])(
       "weist das bekannte Passwort %s ab, ohne Supabase zu fragen",
       async (password) => {
@@ -323,7 +321,7 @@ describe("POST /api/auth", () => {
       const res = await POST(req(signIn));
       expect(res.status).toBe(200);
       expect(settleSignIn).toHaveBeenCalledWith(false);
-      // Der Erfolg gibt nur seinen eigenen Platz zurück: das Modul hat keinen Weg, den Zähler zu leeren.
+      // Success returns only its own place: the module has no way to empty the counter.
       const throttle = await vi.importActual<Record<string, unknown>>("@/server/security/sign-in-throttle");
       expect(Object.keys(throttle).sort()).toEqual(["reserveSignInAttempt"]);
     });

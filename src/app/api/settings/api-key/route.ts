@@ -25,20 +25,19 @@ import type { Messages } from "@/shared/i18n/messages/de";
 
 export const runtime = "nodejs";
 
-// Einstellungen → "Eigene API-Keys" (BYOK): den eigenen Key von Anthropic, OpenAI oder Gemini speichern, umschalten und
-// entfernen, dazu jeden OpenAI-kompatiblen Endpunkt ('custom', etwa Z.ai, DeepSeek, Groq oder OpenRouter). Die Chats
-// laufen dann auf dem eigenen Konto statt auf dem Server-Key (LlmOverride, server/llm/types.ts). Vor dem Verschlüsseln
-// und Speichern geht ein Testaufruf an den Anbieter: ein Tippfehler oder ein widerrufener Key scheitert hier mit einer
-// klaren Meldung, nicht still beim nächsten Chat-Zug.
+// Settings → "Own API keys" (BYOK): save, switch and remove the own key from Anthropic, OpenAI or Gemini, plus any
+// OpenAI-compatible endpoint ('custom', such as Z.ai, DeepSeek, Groq or OpenRouter). The chats then run on the own account
+// instead of the server key (LlmOverride, server/llm/types.ts). Before encrypting and saving a test call goes to the provider: a
+// typo or a revoked key fails here with a clear message, not silently on the next chat turn.
 
 const NAMED_PROVIDERS = ["anthropic", "openai", "gemini"] as const;
 const PROVIDERS = [...NAMED_PROVIDERS, "custom"] as const;
 
-// Die Oberfläche hat nur ein Feld, kein Anbieter-Menü. Der Primärzweig trägt deshalb bewusst KEIN `provider`: welcher
-// der drei benannten Anbieter gemeint ist, leitet der Server unten aus dem Key selbst ab (detectProviderFromKey), nie
-// aus einer Angabe des Browsers. `.strict()` ist hier kein Stilmittel: ohne sie verwürfe Zod ein mitgeschicktes
-// `provider: "custom"` (samt label, baseUrl und model) stillschweigend und liesse die Anfrage in DIESEM Zweig gelten,
-// bevor der custom-Zweig geprüft ist. Jede fehlerhafte custom-Eingabe liefe dann unbemerkt in den falschen Pfad.
+// The interface has only one field, no provider menu. The primary branch therefore deliberately carries NO `provider`: which of
+// the three named providers is meant the server derives below from the key itself (detectProviderFromKey), never from a statement
+// of the browser. `.strict()` isn't a style choice here: without it Zod would silently discard a `provider: "custom"` sent along
+// (with label, baseUrl and model) and let the request pass in THIS branch before the custom branch is checked. Every faulty
+// custom input would then run unnoticed into the wrong path.
 const primarySaveSchema = z
   .object({ apiKey: z.string().trim().min(1, "Key darf nicht leer sein").max(300) })
   .strict();
@@ -51,13 +50,13 @@ const customSaveSchema = z.object({
 });
 const saveSchema = z.union([primarySaveSchema, customSaveSchema]);
 
-// Gelesen wird mit der Sitzung, geschrieben nur über server/byok.ts mit dem Service-Role-Schlüssel (Migration 0060).
+// Read with the session, written only through server/byok.ts with the service-role key (migration 0060).
 const activateSchema = z.object({ provider: z.enum(PROVIDERS) });
 
 const HOUR_MS = 60 * 60 * 1000;
 
-// Je Methode ein eigenes Stundenlimit (jeder Bereich als Literal, tests/guards/rate-limit-scopes.test.ts) und der Satz,
-// wenn sich dafür das Profil nicht lesen lässt. Speichern ist enger: es ruft den Anbieter auf, um den Key zu prüfen.
+// An hourly limit of its own per method (each scope as a literal, tests/guards/rate-limit-scopes.test.ts) and the sentence for
+// when the profile can't be read for it. Saving is tighter: it calls the provider to check the key.
 const KEY_LIMITS = {
   POST: {
     check: (req: Request, userId: string) =>
@@ -77,9 +76,9 @@ const KEY_LIMITS = {
 } as const;
 
 export async function POST(req: Request) {
-  // Die Sprache der Fehlermeldungen: die der App (Cookie pp-locale).
+  // The language of the error messages: that of the app (cookie pp-locale).
   const m = requestT(req).t.api;
-  // Erst der Aufrufer, dann der Rumpf: er trägt den Key im Klartext, und ohne Anmeldung liest die Route ihn nicht.
+  // First the caller, then the body: it carries the key in plain text, and without sign-in the route doesn't read it.
   const owner = await requireKeyOwner(m);
   if (owner instanceof Response) return owner;
   const { supabase, user } = owner;
@@ -104,12 +103,12 @@ export async function POST(req: Request) {
   try {
     row = byokRow(user.id, apiKey, resolved);
   } catch (err) {
-    // Ohne API_KEY_ENCRYPTION_SECRET: in Produktion verhindert das der Start (env.ts), lokal fehlt der Wert oft.
+    // Without API_KEY_ENCRYPTION_SECRET: in production startup prevents that (env.ts), locally the value is often missing.
     captureError("api_key.encrypt_failed", err, { userId: user.id, provider });
     return problem(500, m.keySaveFailed);
   }
 
-  // Neu oder ersetzt: das Protokoll soll beides unterscheiden können. Ein Lesefehler hält das Speichern nicht auf.
+  // New or replaced: the log should be able to tell the two apart. A read error doesn't stop the saving.
   const { data: before, error: beforeError } = await supabase
     .from("user_api_keys")
     .select("provider")
@@ -119,24 +118,23 @@ export async function POST(req: Request) {
 
   const { error } = await saveByokRow(row);
   if (error) {
-    // Allgemein an den Browser, ausführlich ins Log. Anders als beim Testaufruf oben spricht hier die eigene Datenbank:
-    // ihre Meldung nennt Spalten und Beschränkungen, damit kann der Nutzer nichts anfangen, ein Angreifer schon.
+    // General to the browser, detailed into the log. Unlike with the test call above, here the own database speaks: its message names
+    // columns and constraints, the user can do nothing with that, an attacker can.
     captureError("api_key.save_failed", error, { userId: user.id, provider });
     return problem(500, m.keySaveFailed);
   }
   await recordSecurityEvent("api_key.saved", user.id, { provider, replaced: beforeError ? null : Boolean(before) });
 
-  // Der erste Key muss der aktive werden, sonst läge er gespeichert und ungenutzt da. Spätere nehmen den Platz nicht:
-  // umschalten entscheidet der Nutzer (PATCH unten), ein zweiter Anbieter ändert also nie still, wessen Key zahlt.
+  // The first key must become the active one, otherwise it would lie stored and unused. Later ones don't take the place: switching
+  // is the user's decision (PATCH below), so a second provider never silently changes whose key pays.
   const { data: active, error: activeError } = await supabase
     .from("user_api_keys")
     .select("provider")
     .eq("user_id", user.id)
     .eq("is_active", true)
     .maybeSingle();
-  // Ein Lesefehler ist nicht "noch kein aktiver Key": sonst nähme dieser Key einem anderen den Platz weg. Das Speichern
-  // oben ist ein upsert, ein zweiter Versuch ist also unschädlich. Gespeichert ist der Key aber schon: die Meldung sagt
-  // deshalb, dass das Aktivieren offen ist, nicht dass das Speichern scheiterte.
+  // A read error is not "no active key yet": otherwise this key would take another's place. The save above is an upsert, a second
+  // attempt is harmless. The key is already saved, though: the message therefore says that activating is still open, not that saving failed.
   if (activeError) {
     captureError("api_key.active_read_failed", activeError, { userId: user.id, provider });
     return problem(503, m.keyActivateFailed);
@@ -154,14 +152,13 @@ export async function POST(req: Request) {
 }
 
 /**
- * Legt fest, welcher gespeicherte Key die Chats dieses Kontos ausführt.
- *
- * Über die Funktion set_active_byok_provider_for statt zweier Updates: das alte Häkchen löschen und das neue setzen muss
- * eine Anweisung sein. Sonst bliebe nach einem halben Fehlschlag kein aktiver Key (still zurück auf den Server-Anbieter
- * und seine Grenzen) oder zwei, was der Teil-Index ablehnt.
+ * Determines which stored key runs this account's chats.
+ * Through the function set_active_byok_provider_for instead of two updates: deleting the old tick and setting the new one must be
+ * one statement. Otherwise after a half failure no active key would remain (silently back to the server provider and its limits)
+ * or two, which the partial index rejects.
  */
 export async function PATCH(req: Request) {
-  // Die Sprache der Fehlermeldungen: die der App (Cookie pp-locale).
+  // The language of the error messages: that of the app (cookie pp-locale).
   const m = requestT(req).t.api;
   const owner = await requireKeyOwner(m);
   if (owner instanceof Response) return owner;
@@ -176,8 +173,8 @@ export async function PATCH(req: Request) {
   if (!parsed.success) return problem(400, m.keyUnknownProviderShort);
   const { provider } = parsed.data;
 
-  // Aktiviert wird nur ein gespeicherter Anbieter. Sonst setzte die Funktion jede Zeile auf is_active = false (nichts
-  // passt) und das Konto fiele still auf den Server-Key zurück.
+  // Only a stored provider is activated. Otherwise the function would set every row to is_active = false (nothing matches) and the
+  // account would silently fall back to the server key.
   const { data: existing, error: existingError } = await supabase
     .from("user_api_keys")
     .select("provider")
@@ -201,7 +198,7 @@ export async function PATCH(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  // Die Sprache der Fehlermeldungen: die der App (Cookie pp-locale).
+  // The language of the error messages: that of the app (cookie pp-locale).
   const m = requestT(req).t.api;
   const provider = new URL(req.url).searchParams.get("provider");
   if (!provider || !PROVIDERS.includes(provider as (typeof PROVIDERS)[number])) {
@@ -232,16 +229,16 @@ async function readSaveRequest(req: Request, m: Messages["api"]): Promise<{ apiK
 
   const parsed = saveSchema.safeParse(body);
   if (!parsed.success) {
-    // `issues` meldet den ersten weichen Zweig der Vereinigung, bei einem custom-Rumpf also den
-    // primären ("unbekannte Schlüssel"). Dem Nutzer sagen wir, was in SEINEM Zweig nicht stimmt.
+    // `issues` reports the union's first soft branch, so for a custom body the primary one ("unknown keys"). We tell the user what is
+    // wrong in THEIR branch.
     const isCustom = typeof body === "object" && body !== null && "provider" in body && body.provider === "custom";
     const own = (isCustom ? customSaveSchema : primarySaveSchema).safeParse(body);
     return validationProblem(m, parsed.error.issues, own.success ? undefined : own.error.issues);
   }
 
-  // Der Anbieter kommt entweder mit (custom-Zweig: eigene Endpunkt-Angaben lassen sich nicht erraten) oder folgt aus
-  // dem Format des Keys. `resolved` hält provider und, nur bei custom, label, baseUrl und model als EIN unterscheidbares
-  // Objekt zusammen: so verengt `resolved.provider === "custom"` weiter oben ohne `!` und ohne zweite Variable.
+  // The provider either comes along (custom branch: own endpoint details can't be guessed) or follows from the key's format.
+  // `resolved` holds provider and, only for custom, label, baseUrl and model together as ONE distinguishable object: so
+  // `resolved.provider === "custom"` narrows further up without `!` and without a second variable.
   const apiKey = parsed.data.apiKey;
   const resolved: ByokTarget | null = "provider" in parsed.data
     ? {
@@ -265,8 +262,8 @@ async function readSaveRequest(req: Request, m: Messages["api"]): Promise<{ apiK
 }
 
 /**
- * Wer Keys speichern, umschalten und entfernen darf: angemeldet und, mit eingerichtetem zweitem Faktor, mit dessen
- * Nachweis (AAL2). Jede Methode dieser Route fängt hiermit an (tests/guards/second-factor.test.ts).
+ * Who may save, switch and remove keys: signed in and, with a second factor set up, with its proof (AAL2). Every method of this
+ * route starts with this (tests/guards/second-factor.test.ts).
  */
 async function requireKeyOwner(m: Messages["api"]) {
   const supabase = await createClient();
@@ -282,7 +279,7 @@ async function requireKeyOwner(m: Messages["api"]) {
 
 type KeyOwner = Exclude<Awaited<ReturnType<typeof requireKeyOwner>>, Response>;
 
-/** Das Stundenlimit der Methode, Admins ausgenommen: die Absage als Antwort, sonst null. */
+/** The method's hourly limit, admins exempt: the rejection as an answer, otherwise null. */
 async function enforceKeyLimit(
   req: Request,
   { supabase, user }: KeyOwner,
@@ -294,7 +291,7 @@ async function enforceKeyLimit(
     .select("is_admin")
     .eq("id", user.id)
     .maybeSingle();
-  // Ein Lesefehler ist kein "kein Admin": die Route rät nicht.
+  // A read error is not "no admin": the route doesn't guess.
   if (profileError) {
     captureError("api_key.profile_read_failed", profileError, { userId: user.id });
     return problem(503, m[KEY_LIMITS[method].failed]);
@@ -305,11 +302,9 @@ async function enforceKeyLimit(
 }
 
 async function verifyKey(override: LlmOverride, m: Messages["api"]): Promise<Response | null> {
-  // Der Key wird beim echten Anbieter geprüft, bevor er je gespeichert ist.
-  //
-  // Die eine bewusste Ausnahme von der Regel, dem Browser nie den Fehlertext eines Anbieters zu zeigen (der Chat ordnet
-  // ihn ein, classifyLlmFailure): hier liest ihn nur der Besitzer des Keys, mitten im Einrichten, und
-  // "invalid_api_key" oder "model not found" ist genau die Angabe, mit der er weiterkommt. Kein anderer Weg nutzt das.
+  // The key is checked at the real provider before it is ever stored. The one deliberate exception to the rule of never showing the
+  // browser a provider's error text (the chat classifies it, classifyLlmFailure): here only the key's owner reads it, in the middle
+  // of setting up, and "invalid_api_key" or "model not found" is exactly the information with which they get on. No other way uses this.
   try {
     await chatComplete({
       system: "Antworte ausschliesslich mit dem einen Wort OK.",

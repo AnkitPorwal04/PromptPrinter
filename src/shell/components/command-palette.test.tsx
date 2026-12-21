@@ -12,7 +12,7 @@ vi.mock("next/navigation", () => ({
 
 type Rows = { data: unknown[] | null; error: { message: string } | null };
 
-// Die Antwort je Tabelle. Ohne `serve` sind beide Listen leer.
+// The answer per table. Without `serve` both lists are empty.
 const load = vi.fn<(table: string) => Promise<Rows>>();
 
 vi.mock("@/shared/supabase/client", () => ({
@@ -35,7 +35,7 @@ function serve(chats: Chat[], projects: { id: string; name: string }[] = []) {
   load.mockImplementation(async (table) => rows(table === "conversations" ? chats : projects));
 }
 
-/** Hält die Chat-Liste zurück, bis der Test sie liefert. */
+/** Holds the chat list back until the test delivers it. */
 function holdChats() {
   let resolve!: (value: Rows) => void;
   const pending = new Promise<Rows>((r) => {
@@ -52,7 +52,7 @@ beforeEach(() => {
   serve([]);
 });
 
-// Wie die Seitenleiste: Strg+K schaltet um, die Palette bittet selbst um Schliessen.
+// Like the sidebar: Ctrl+K toggles, the palette itself asks to be closed.
 function Harness() {
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -73,7 +73,7 @@ function Harness() {
   );
 }
 
-// Der Fokus kommt erst einen Moment nach dem Öffnen. Eine Taste davor ginge noch an das vorige Element.
+// Focus comes only a moment after opening. A key before that would still go to the previous element.
 async function focusedField() {
   const field = within(await screen.findByRole("dialog")).getByRole("textbox");
   await waitFor(() => expect(field).toHaveFocus());
@@ -128,7 +128,7 @@ describe("Befehlspalette: Fokus (#151)", () => {
     await user.keyboard("{Control>}k{/Control}");
     await focusedField();
     await user.keyboard("{Escape}");
-    // Der Fokus kommt nach dem Schliessen zurück, unter Last erst einen Moment später.
+    // Focus comes back after closing, under load only a moment later.
     await waitFor(() => expect(other).toHaveFocus());
     other.remove();
   });
@@ -156,7 +156,7 @@ describe("Befehlspalette: Tab bleibt drinnen (#368)", () => {
   });
 });
 
-/** Die Beschriftung der markierten Zeile. */
+/** The label of the marked row. */
 const marked = () => document.querySelector('[data-active="true"]')?.textContent;
 const row = (name: string) => screen.getByRole("button", { name });
 
@@ -185,7 +185,7 @@ describe("Befehlspalette: Markierung (#420)", () => {
     await user.type(field, "zeta");
     expect(marked()).toBe("Zeta eins");
 
-    // Auch wenn die gewählte Zeile in den Treffern bleibt.
+    // Even if the chosen row stays among the hits.
     await user.keyboard("{ArrowDown}");
     expect(marked()).toBe("Zeta zwei");
     await user.type(field, " ");
@@ -233,7 +233,7 @@ describe("Befehlspalette: Markierung (#420)", () => {
     const { user, field } = await openWithChats();
     await user.type(field, "zeta");
 
-    // Eine Zeile, die unter den ruhenden Zeiger rutscht, meldet nur das Betreten.
+    // A row that slides under the resting pointer reports only the entering.
     fireEvent.mouseOver(row("Zeta zwei"));
     expect(marked()).toBe("Zeta eins");
 

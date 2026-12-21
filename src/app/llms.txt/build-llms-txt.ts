@@ -8,7 +8,7 @@ import { REPO_URL, SELF_HOSTING_DOC_PATH } from "@/features/marketing/lib/open-s
 import { siteUrl } from "@/shared/lib/site-url";
 
 const NUMBER_WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
-/** Das Zahlwort am Satzanfang, damit die Zahl nicht von der Liste abweicht, wenn ein Eintrag dazukommt. */
+/** The number word at the start of a sentence, so the number doesn't drift from the list when an entry is added. */
 export const numberWord = (n: number) => NUMBER_WORDS[n] ?? String(n);
 
 // llms.txt (llmstxt.org): a plain-Markdown briefing for AI agents and

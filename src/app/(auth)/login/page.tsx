@@ -5,7 +5,7 @@ export const metadata = {
   alternates: { canonical: "/login" },
 };
 
-// Kein Suspense und kein `useSearchParams`: das Formular steht schon im statischen HTML (features/auth/lib/location-search.ts).
+// No Suspense and no `useSearchParams`: the form already stands in the static HTML (features/auth/lib/location-search.ts).
 export default function LoginPage() {
   return <SignInExperience />;
 }

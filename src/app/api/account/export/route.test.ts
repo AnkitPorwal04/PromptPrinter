@@ -10,9 +10,8 @@ const adminClient = vi.fn();
 
 let profileColumns = "";
 
-// Der Nutzer-Client: jede Tabelle ausser profiles liefert eine leere Seite, die
-// Route soll hier nur zusammenstecken, nicht die Abschnitte prüfen (das macht
-// account-export.test.ts).
+// The user client: every table except profiles delivers an empty page, the route should only wire things together here, not check
+// the sections (account-export.test.ts does that).
 vi.mock("@/server/supabase/server", () => ({
   createClient: vi.fn(async () => ({
     auth: { getUser },
@@ -31,9 +30,8 @@ vi.mock("@/server/supabase/server", () => ({
   })),
 }));
 
-// Der Service-Role-Client liest genau eine Tabelle, cli_sessions (die Terminals
-// sieht der Nutzer-Client nicht), und nur für dieses Konto. Jede andere Abfrage
-// über ihn hält adminQueries fest, und der Test unten scheitert.
+// The service-role client reads exactly one table, cli_sessions (the user client doesn't see the terminals), and only for this
+// account. Every other query through it is pinned by adminQueries, and the test below fails.
 type AdminQuery = { table: string; filters: [string, string, unknown][] };
 const adminQueries: AdminQuery[] = [];
 let terminalResult: { data: unknown; error: unknown } = { data: [], error: null };

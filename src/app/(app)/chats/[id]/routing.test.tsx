@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { tablesClient } from "@tests/support/supabase-tables";
 import ChatDetailPage from "./page";
 
-// Wohin die Adresse eines Chats führt: eine falsch geformte Kennung ist ein 404, ein Chat eines Projekts wohnt in
-// dessen Workspace, ein Lesefehler ist weder das eine noch das andere. Eigener und fremder Chat: page.test.tsx.
+// Where a chat's address leads: a malformed identifier is a 404, a project's chat lives in its workspace, a read error is neither.
+// Own and foreign chat: page.test.tsx.
 const CHAT = "6f1c2d3e-4b5a-4c7d-8e9f-0a1b2c3d4e5f";
 const PROJECT = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
 

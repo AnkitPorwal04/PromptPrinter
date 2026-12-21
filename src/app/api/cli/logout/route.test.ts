@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// Bis auf den Service-Role-Client ist hier alles echt (session.ts, sessions.ts), denn es geht um die Reihenfolge:
-// zuerst prüft der Auth-Server das Token, erst danach liest der Server cli_sessions.
+// Except for the service-role client everything here is real (session.ts, sessions.ts), because it is about the order: first the
+// auth server checks the token, only then the server reads cli_sessions.
 const getUser = vi.fn();
 const signOut = vi.fn();
 const from = vi.fn();
@@ -23,13 +23,13 @@ import { POST } from "./route";
 const SESSION = "11111111-1111-4111-8111-111111111111";
 const USER = "22222222-2222-4222-8222-222222222222";
 
-/** Ein JWT mit frei gewählten Claims. Ob die Signatur stimmt, entscheidet allein der Auth-Server (getUser). */
+/** A JWT with freely chosen claims. Whether the signature is right is decided by the auth server alone (getUser). */
 function jwt(claims: Record<string, unknown> = { session_id: SESSION, sub: USER }, signature = "signatur") {
   const part = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
   return `${part({ alg: signature ? "HS256" : "none" })}.${part(claims)}.${signature}`;
 }
 
-/** Was die Suche in cli_sessions findet. */
+/** What the search finds in cli_sessions. */
 let row: { data: unknown; error: unknown };
 
 function table() {
@@ -73,8 +73,8 @@ describe("POST /api/cli/logout", () => {
     expect(recordSecurityEvent).toHaveBeenCalledWith("cli.session_revoked", USER, { via: "terminal" });
   });
 
-  // #390: ein selbst gebautes JWT darf weder die Tabelle erreichen noch eine Sitzung anfassen. Mit Werten, die
-  // keine UUID sind, antwortet Postgres mit einem Fehler (503 und Eintrag im Fehlerprotokoll).
+  // #390: a self-built JWT may neither reach the table nor touch a session. With values that are no UUID Postgres answers with an
+  // error (503 and an entry in the error log).
   it.each([
     ["mit echt aussehenden Kennungen", jwt(undefined, "")],
     ["mit Werten, die keine UUID sind", jwt({ session_id: "x", sub: "y" }, "")],

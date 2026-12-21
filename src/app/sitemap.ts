@@ -7,12 +7,11 @@ import { isoFromEnglishDate } from "@/shared/lib/english-date";
 import { LEGAL } from "@/shared/lib/legal";
 import { siteUrl } from "@/shared/lib/site-url";
 
-// Nur öffentliche, indexierbare Routen, die App-Seiten liegen hinter dem Login. Hilfe, Vergleiche, Aufgabenseiten und die
-// Prompting-Anleitung kommen aus derselben Quelle wie die Seiten selbst, ein neuer Artikel steht hier ohne zweite Änderung.
-//
-// `lastModified` ist das Datum, das die Seite selbst zeigt (Byline, `dateModified`): Hilfe-Artikel `updated`,
-// Vergleiche `COMPARISONS_UPDATED`, Aufgabenseiten `TASK_GUIDES_UPDATED`, Kapitel der Anleitung `updated`, Rechtstexte `LEGAL.lastUpdated`. Wo es kein gepflegtes Datum gibt, fehlt das
-// Feld: kein Datum ist besser als ein falsches, und die Buildzeit ist keine Änderung (#251).
+// Only public, indexable routes, the app pages lie behind the login. Help, comparisons, task pages and the prompting guide come
+// from the same source as the pages themselves, so a new article stands here without a second change.
+// `lastModified` is the date the page itself shows (byline, `dateModified`): help articles `updated`, comparisons
+// `COMPARISONS_UPDATED`, task pages `TASK_GUIDES_UPDATED`, guide chapters `updated`, legal texts `LEGAL.lastUpdated`. Where there
+// is no maintained date the field is missing: no date is better than a wrong one, and the build time is no change (#251).
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const BASE = siteUrl();
@@ -21,8 +20,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const marketing: MetadataRoute.Sitemap = [
     { url: `${BASE}/`, changeFrequency: "weekly", priority: 1 },
-    // Kein /features: die Route leitet auf /#features um (next.config.ts), und ein Redirect in der Sitemap ist
-    // ein Crawl-Fehler.
+    // No /features: the route redirects to /#features (next.config.ts), and a redirect in the sitemap is a crawl error.
     { url: `${BASE}/open-source`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${BASE}/skill`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${BASE}/terminal`, changeFrequency: "monthly", priority: 0.6 },
@@ -63,7 +61,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.7,
   }));
 
-  // Rechtstexte: indexierbar, aber sie sollen das Produkt nie überholen.
+  // Legal texts: indexable, but they should never outshine the product.
   const legal: MetadataRoute.Sitemap = [
     "/privacy",
     "/cookies",

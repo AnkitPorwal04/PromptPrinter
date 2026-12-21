@@ -10,8 +10,7 @@ import {
 } from "@/features/marketing/lib/task-guides";
 import { FadeIn } from "@/shared/motion/fade-in";
 
-// Eine Aufgabenseite pro Eintrag in task-guides.ts. Statisch vorgerendert: die Slugs stehen zur Build-Zeit fest,
-// alles andere ist ein 404.
+// One task page per entry in task-guides.ts. Statically prerendered: the slugs are fixed at build time, everything else is a 404.
 export const dynamicParams = false;
 
 export function generateStaticParams() {
@@ -41,7 +40,7 @@ export default async function TaskGuidePage({ params }: Props) {
       path={taskGuideHref(guide.slug)}
       updated={TASK_GUIDES_UPDATED}
       overview={{ href: "/tasks", crumb: "Tasks", back: "All tasks" }}
-      // Dieselben Fragen und Antworten, die unten als Überschrift und Text stehen.
+      // The same questions and answers that stand below as heading and text.
       faq={[
         {
           question: guide.question,

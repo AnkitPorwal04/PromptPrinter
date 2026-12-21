@@ -26,13 +26,12 @@ export const metadata: Metadata = pageMetadata({
   path: "/terminal",
 });
 
-// Die Seite der Terminal-App aus cli/ in diesem Repo, im Header "CLI" (/cli selbst ist die
-// Bestätigungsseite der Geräte-Anmeldung). Aufbau wie /skill: zuerst der Kasten "How to get it", darunter der
-// Weg ohne Konto (`--local`), dann die Erklärung. Die Befehle stehen in features/marketing/lib/terminal-data.ts;
-// solange NPM_PUBLISHED false ist, zeigt die Seite den Weg aus dem Quellcode. Genannt sind nur Claude Code und
-// Codex, weil /an an sie weitergibt.
+// The page of the terminal app from cli/ in this repo, "CLI" in the header (/cli itself is the confirmation page of the device
+// sign-in). Built like /skill: first the "How to get it" box, below it the way without an account (`--local`), then the
+// explanation. The commands stand in features/marketing/lib/terminal-data.ts; as long as NPM_PUBLISHED is false, the page shows
+// the way from source. Only Claude Code and Codex are named, because /an hands over to them.
 
-/** Flags, die Umgebungsvariable und Adressen im Fliesstext als Code, der nicht am Bindestrich umbricht. */
+/** Flags, the environment variable and addresses in running text as code that doesn't break at the hyphen. */
 const INLINE_CODE = /(--[a-z][a-z-]*|PROMPTPRINTER_API_KEY|https?:\/\/[^\s,]+?(?=[.,]?(?:\s|$)))/;
 
 function withInlineCode(text: string) {
@@ -96,8 +95,7 @@ export default function TerminalPage() {
         </FadeIn>
       </div>
 
-      {/* Der Weg ohne Konto (--local): ein eigener Abschnitt unter dem Kasten, weil Schritt 1 dort (das Programm
-          holen) für beide Wege gilt und nur Start und Modell sich unterscheiden. */}
+      {/* The way without an account (--local): a section of its own below the box, because step 1 there (getting the program) applies to both ways and only start and model differ. */}
       <section aria-labelledby="cli-local" className="container-x pb-16 md:pb-20">
         <FadeIn>
           <div className="mx-auto max-w-3xl rounded-2xl border border-border bg-surface-raised p-6 md:p-8">

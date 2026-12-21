@@ -1,12 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "./route";
 
-// Die Kostenkette (server/model-call.ts) im Einzelbetrieb: ein Zug ohne eigenen Key auf dem Endpunkt des Betreibers
-// zählt nicht gegen den Gratis-Rahmen und braucht keine Einwilligung zu Z.ai. Stundenlimit und Tagesbudget
-// bleiben. Ohne SELF_HOSTED, auf Vercel oder auf Z.ai gilt alles wie auf promptprinter.app.
-//
-// Anders als route.exits.test.ts ist llmConfig hier NICHT ersetzt: die Auswahl des Anbieters kommt aus der Umgebung,
-// genau wie in einer echten Installation. Ersetzt sind nur Supabase, die Zähler und der Modellaufruf selbst.
+// The cost chain (server/model-call.ts) in single operation: a turn without its own key on the operator's endpoint doesn't count
+// against the free allowance and needs no consent to Z.ai. Hourly limit and daily budget stay. Without SELF_HOSTED, on Vercel or
+// on Z.ai everything applies as on promptprinter.app.
+// Unlike route.exits.test.ts llmConfig is NOT replaced here: the choice of provider comes from the environment, just as in a real
+// installation. Only Supabase, the counters and the model call itself are replaced.
 
 const log: string[] = [];
 const getUser = vi.fn();

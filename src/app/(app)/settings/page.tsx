@@ -42,8 +42,7 @@ export default async function SettingsPage() {
         <h1 className="text-[32px] md:text-[40px] leading-[1.05] tracking-[-0.03em] font-semibold text-foreground">
           {t.pages.settings.title}
         </h1>
-        {/* M-18 (Audit 06.09.2026): "Standardwerte" nannte die inzwischen
-            entfernte "Standard-Tools"-Karte (settings-workspace.tsx). */}
+        {/* "Defaults" was the name of the removed "Default tools" card (settings-workspace.tsx). */}
         <p className="mt-1.5 text-[14px] text-secondary mb-8">
           {t.pages.settings.subtitle}
         </p>

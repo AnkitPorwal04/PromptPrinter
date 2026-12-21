@@ -25,11 +25,9 @@ export const metadata: Metadata = pageMetadata({
   path: "/skill",
 });
 
-// Die Seite für den Skill aus skill/ in diesem Repo. Der Kasten "So bekommst du ihn" mit den
-// Knöpfen und den drei Schritten steht direkt unter der Überschrift, die Erklärung danach; die Messung des
-// Skills steht in skill/README.md, nicht hier. Keine Bau-Tools als Versprechen (CLAUDE.md): genannt ist nur
-// Claude Code. Kein Preis auf der Seite ausser "kostenlos": der Skill kostet nichts, wie die App auch
-// (/open-source).
+// The page for the skill from skill/ in this repo. The "How to get it" box with the buttons and the three steps stands directly
+// under the heading, the explanation after it; the skill's measurement stands in skill/README.md, not here. No build tools as a
+// promise (CLAUDE.md): only Claude Code is named. No price on the page except "free": the skill costs nothing, like the app (/open-source).
 
 export default function SkillPage() {
   return (
@@ -74,7 +72,7 @@ export default function SkillPage() {
               </Button>
             </div>
 
-            {/* Die Prüfsumme der Datei, die der Knopf lädt: eine feste Datei dieser Seite, keine, die sich verschieben könnte. */}
+            {/* The file's checksum that the button downloads: a fixed file of this page, not one that could shift. */}
             <details className="group mt-5 text-[14px] leading-[1.6] text-foreground/75">
               <summary className="cursor-pointer font-medium text-foreground/80 transition-colors hover:text-foreground">
                 Compare the checksum (optional)

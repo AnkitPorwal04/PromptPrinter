@@ -1,8 +1,8 @@
 @import 'tailwindcss';
 
 /*
- * Klassen erzeugt nur, was die Oberfläche baut. Doku, Skills und Tests nennen Klassennamen als Text, und jede davon
- * stünde sonst im CSS.
+ * Classes are generated only for what the interface builds. Docs, skills and tests name class names as text, and every one of them
+ * would otherwise stand in the CSS.
  */
 @source not "../../docs";
 @source not "../../.claude";
@@ -13,18 +13,16 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Grösse zählt hier: Turbopack legt diese Datei, die erzeugten Utilities und das CSS der Schriften (next/font) nur
- * bis rund 100 KB (unkomprimiert) in eine Datei. Darüber kommt die Schrift als zweites Stylesheet, das das erste
- * Bild ebenfalls blockiert (Lighthouse mobil rund 250 ms spätere FCP und LCP auf der Startseite). Eine Regel, die
- * niemand mehr nutzt, deshalb löschen statt liegen lassen; nach einer grösseren Änderung im Build nachsehen, ob
- * unter .next/static/chunks genau eine .css-Datei liegt.
+ * Size matters here: Turbopack puts this file, the generated utilities and the fonts' CSS (next/font) into one file only up to
+ * about 100 KB (uncompressed). Above that the font comes as a second stylesheet, which also blocks the first frame (Lighthouse
+ * mobile about 250 ms later FCP and LCP on the start page). A rule nobody uses any more should therefore be deleted instead of left
+ * lying; after a bigger change check in the build whether exactly one .css file lies under .next/static/chunks.
  */
 
 /*
- * Die Farben stehen inline: jede Utility schreibt hsl(var(--token)) selbst aus,
- * statt eine an :root aufgelöste --color-*-Variable zu erben. Nur so wirkt eine
- * .dark-Klasse auch auf einem einzelnen Element (das Terminal-Fenster auf
- * /terminal und /mcp); am <html> verhält sich beides gleich.
+ * The colours stand inline: every utility writes out hsl(var(--token)) itself instead of inheriting a --color-* variable resolved
+ * at :root. Only that way does a .dark class also work on a single element (the terminal window on /terminal and /mcp); on <html>
+ * both behave the same.
  */
 @theme inline {
   --color-background: hsl(var(--background));
@@ -143,8 +141,7 @@
   --animate-fade-in: fadeIn 0.5s ease-out forwards;
   --animate-fade-up: fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   --animate-shimmer: shimmer 2s linear infinite;
-  /* Das mobile Menü der Navigation: früher `animate-in fade-in-0 slide-in-from-top-2` aus tailwindcss-animate, das
-     es unter Tailwind 4 nicht mehr als Plugin gibt. Ein Einsatz, also eine eigene Animation statt einer Abhängigkeit. */
+  /*   /* The mobile navigation menu: a single use, so an animation of its own instead of a dependency (tailwindcss-animate isn't a plugin under Tailwind 4). */
   --animate-menu-in: menu-in 150ms ease;
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
@@ -204,13 +201,12 @@
     border-color: var(--color-gray-200, currentcolor);
   }
 
-  /* Tailwind 4 setzt `padding: 0` auf jedes Element, auch auf `option`; Tailwind 3 liess dem Browser sein Standard-Polster. */
+  /*   /* Tailwind 4 sets `padding: 0` on every element, also on `option`; the browser's default padding is kept here. */
   option {
     padding: 0 2px 1px;
   }
 
-  /* Tailwind 4 setzt Knöpfe auf `cursor: default`, Tailwind 3 auf `pointer`. Die App hat nie
-     etwas anderes gezeigt, also bleibt es so (wie in der v3-Preflight, samt `:disabled`). */
+  /*   /* Tailwind 4 sets buttons to `cursor: default`; the app shows `pointer` (as in the v3 preflight, including `:disabled`). */
   button,
   [role="button"] {
     cursor: pointer;
@@ -241,21 +237,18 @@
 
     --muted-foreground: 214 13% 40%;
 
-    /* Zwei kalibrierte Textstufen unter foreground (QA-Befund U-1).
-       Davor lief die Abstufung über Alpha auf foreground (text-foreground/55
-       und darunter). Das war im Dark Mode kalibriert und funktioniert dort:
-       derselbe Alpha-Wert frisst über einem sehr hellen Hintergrund aber
-       ungleich mehr Kontrast, weil die WCAG-Formel nicht linear ist. /55 kam
-       im Light Mode auf 4,13:1, /45 auf 3,02:1, /40 auf rund 2,7:1 — an rund
-       110 Stellen, quer durch Metazeilen, Zähler und Zurück-Links.
-       Kontraste unten gegen den jeweiligen --background gerechnet. */
-    /* Gegen die UNGÜNSTIGSTE Fläche gerechnet, auf der sie vorkommen, nicht
-       gegen --background: im Light Mode ist das --surface (91%), das näher am
-       Text liegt als der Seitenhintergrund. Eine erste Fassung war gegen
-       --background kalibriert und fiel auf Karten auf 4,37:1 zurück — im
-       Browser gemessen, nicht gerechnet. */
-    --text-secondary: 214 13% 36%; /* 5,7:1 auf surface · 6,2:1 auf background */
-    --text-tertiary: 214 13% 40%; /* 4,9:1 auf surface · 5,7:1 auf surface-raised */
+    /*
+     *     /* Two calibrated text levels below foreground.
+     *        The gradation doesn't run through alpha on foreground (text-foreground/55 and below): the same alpha value eats
+     *        disproportionately more contrast over a very light background, because the WCAG formula isn't linear.
+     *        Contrasts below are calculated against the respective --background.
+     */
+    /*
+     *     /* Calculated against the LEAST FAVOURABLE surface on which they occur, not against --background: in light mode that is
+     *        --surface (91%), which is closer to the text than the page background. Measured in the browser, not calculated.
+     */
+    --text-secondary: 214 13% 36%;  /* 5.7:1 on surface · 6.2:1 on background */
+    --text-tertiary: 214 13% 40%;  /* 4.9:1 on surface · 5.7:1 on surface-raised */
 
     --primary: 216 22% 6%;
     --primary-foreground: 0 0% 100%;
@@ -281,13 +274,12 @@
     --shadow: 205 48% 10%;
 
     /*
-     * Die Fläche des Kopfs der öffentlichen Seite (navbar.tsx): eine Spur
-     * dunkler und blauer als der Hero, leicht durchscheinend mit Blur, oben
-     * wie beim Scrollen gleich. Kontraste auf der Fläche im Browser gemessen
-     * (stehen im Changelog).
+     *     /*
+     * The surface of the public page's header (navbar.tsx): a touch darker and bluer than the hero, slightly translucent with blur,
+     * the same at the top and when scrolling. Contrasts on the surface measured in the browser.
      */
     --header-surface: 205 58% 91%;
-    /* Der Grund des nachgebauten Terminal-Fensters auf /terminal und /mcp. */
+    /*     /* The ground of the rebuilt terminal window on /terminal and /mcp. */
     --header-deep: 214 58% 15%;
   }
 
@@ -306,12 +298,13 @@
 
     --muted-foreground: 215 14% 65%;
 
-    /* Siehe :root. Getrennt kalibriert, nicht gespiegelt — genau das war der
-       Fehler der Alpha-Skala. */
-    /* Hier ist --surface-raised (13%) die ungünstigste Fläche: im Dark Mode
-       liegen die Karten HELLER als der Hintergrund, also näher am Text. */
-    --text-secondary: 215 14% 65%; /* 6,5:1 auf surface-raised · 7,6:1 auf background */
-    --text-tertiary: 215 14% 58%; /* 5,2:1 auf surface-raised · 6,1:1 auf background */
+    /*     /* See :root. Calibrated separately, not mirrored. */
+    /*
+     *     /* Here --surface-raised (13%) is the least favourable surface: in dark mode the cards lie LIGHTER than the background, so
+     *        closer to the text.
+     */
+    --text-secondary: 215 14% 65%;  /* 6.5:1 on surface-raised · 7.6:1 on background */
+    --text-tertiary: 215 14% 58%;  /* 5.2:1 on surface-raised · 6.1:1 on background */
 
     --primary: 213 24% 96%;
     --primary-foreground: 216 22% 6%;
@@ -403,15 +396,16 @@
   }
 
   /*
-   * Fliesstext der Prompting-Anleitung (/prompt-engineering). In der components-Ebene und mit :where() ohne eigene
-   * Spezifität: jede Utility-Klasse an einem Baustein (Abbildung, Prompt-Block, Übung) gewinnt.
+   *   /*
+   * Running text of the prompting guide (/prompt-engineering). In the components layer and with :where() without specificity of its
+   * own: every utility class on a building block (figure, prompt block, exercise) wins.
    */
   .guide-prose {
     font-size: 16px;
     line-height: 1.75;
     color: hsl(var(--foreground) / 0.76);
   }
-  /* Die Spalte ist ab lg breit: grössere Schrift hält die Zeilen lesbar. */
+  /*   /* The column is wide from lg: a larger font keeps the lines readable. */
   @media (min-width: 64rem) {
     .guide-prose {
       font-size: 17px;
@@ -421,7 +415,7 @@
     margin-bottom: 1rem;
   }
   .guide-prose :where(h2) {
-    /* Zusätzlich zum scroll-padding der Seite: am Handy liegt unter dem Kopf noch der Balken "Contents". */
+    /*     /* In addition to the page's scroll-padding: on the phone the "Contents" bar still lies under the header. */
     scroll-margin-top: 3.5rem;
     margin: 3.5rem 0 1rem;
     font-size: 26px;
@@ -610,18 +604,17 @@
   }
 
   /*
-   * Der Kopf der öffentlichen Seite: eine helle, leicht durchscheinende Fläche
-   * mit Blur, immer gleich (keine Verwandlung beim Scrollen). Darunter hängt die
-   * Wasserkante aus drei Lagen (header-water.tsx): dieselbe Farbe, je durch-
-   * scheinender, je tiefer, jede mit eigenem Tempo. Nur transform, unter
-   * reduced-motion steht sie still. Die Deckkraft 0.9 hält die Links auch über
-   * dunklem Inhalt darunter bei 4,5:1 (AA); bei 0.82 fielen sie darunter.
+   *   /*
+   * The public page's header: a light, slightly translucent surface with blur, always the same (no transformation on scroll). Below
+   * it hangs the water edge of three layers (header-water.tsx): the same colour, each more translucent the deeper, each at its own
+   * pace. Only transform, under reduced motion it stands still. The opacity 0.9 keeps the links at 4.5:1 (AA) even over dark
+   * content below; at 0.82 they fell below it.
    */
   .site-header-surface {
     background: hsl(var(--header-surface) / 0.9);
     backdrop-filter: blur(14px) saturate(1.4);
   }
-  /* Der feste Kopf samt Wasserkante darf Fokus, Seitensuche und Ankersprünge nicht verdecken. */
+  /*   /* The fixed header with water edge must not cover focus, page search and anchor jumps. */
   html:has(.site-header-surface) {
     scroll-padding-top: 6rem;
   }
@@ -654,13 +647,13 @@
     }
   }
 
-  /* Finns Leerlauf (shared/brand/animated-mascot.tsx, IDLE_CLASS) und die Sterne und Blasen um eine
-     Sektion (shared/brand/floaters.tsx). Reines CSS auf transform und opacity, also im Compositor: auf
-     dem Handy läuft keine Zeile JavaScript je Bild, auch nicht für die Teilchen, die unter `sm`
-     versteckt sind. Die Reihenfolge im transform (verschieben, skalieren, drehen) und ease-in-out
-     (cubic-bezier 0.42, 0, 0.58, 1) je Abschnitt zwischen zwei Keyframes entsprechen dem `easeInOut`
-     von framer-motion, das der Kreuzblende in animated-mascot.tsx bleibt; animated-mascot.test.tsx
-     hält Werte und Dauer je Preset fest. */
+  /*
+   *   /* Finn's idle (shared/brand/animated-mascot.tsx, IDLE_CLASS) and the stars and bubbles around a section
+   *      (shared/brand/floaters.tsx). Pure CSS on transform and opacity, so in the compositor: on the phone no line of JavaScript
+   *      runs per frame, also not for the particles hidden below `sm`. The order in transform (translate, scale, rotate) and
+   *      ease-in-out (cubic-bezier 0.42, 0, 0.58, 1) per segment between two keyframes correspond to framer-motion's `easeInOut`,
+   *      which stays for the crossfade in animated-mascot.tsx; animated-mascot.test.tsx pins values and duration per preset.
+   */
   .finn-idle-float {
     animation: finn-idle-float 4s ease-in-out infinite;
   }
@@ -757,8 +750,7 @@
       transform: translateY(3px);
     }
   }
-  /* Dauer und Verzögerung je Teilchen setzt floaters.tsx inline; die Verzögerung gilt nur einmal am
-     Anfang, und bis dahin zeigt `both` das erste Bild (0.3 Deckkraft). */
+  /*   /* floaters.tsx sets duration and delay per particle inline; the delay applies only once at the start, and until then `both` shows the first frame (0.3 opacity). */
   .finn-floater {
     animation-name: finn-floater;
     animation-timing-function: ease-in-out;
@@ -776,9 +768,10 @@
       opacity: 0.85;
     }
   }
-  /* Der Puls um die drei Knoten in "So geht's" (features/marketing/components/how-it-works.tsx), ein langsamer
-     Radar-Ping; die Verzögerung je Schritt steht inline. ease-out je Abschnitt entspricht dem `easeOut` von
-     framer-motion (cubic-bezier 0, 0, 0.58, 1). */
+  /*
+   *   /* The pulse around the three nodes in "How it works" (features/marketing/components/how-it-works.tsx), a slow radar ping; the
+   *      delay per step stands inline. ease-out per segment corresponds to framer-motion's `easeOut` (cubic-bezier 0, 0, 0.58, 1).
+   */
   .finn-pulse {
     animation: finn-pulse 2.8s ease-out infinite both;
   }
@@ -886,14 +879,12 @@
   .text-balance {
     text-wrap: balance;
   }
-  /* Einstieg für Inhalt, der im ersten Bild schon lesbar sein muss
-     (Überschrift, erster Absatz). Nur transform, bewusst ohne opacity: der
-     vorige Einstieg lief über framer-motion mit `opacity: 0` im
-     ausgelieferten HTML, der Text wurde also erst sichtbar, nachdem das
-     JavaScript geladen und ausgeführt war. Lighthouse mass dafür mobil rund
-     1,7 s "element render delay" auf der h1, dem grössten Element der Seite
-     (LCP 3,0 bis 3,4 s bei FCP 1,0 s). Ein Element mit opacity 0 zählt nicht
-     als gemalt, eines mit versetztem transform schon. */
+  /*
+   *   /* Entry for content that must already be readable in the first frame (heading, first paragraph). Only transform, deliberately
+   *      without opacity: an entry through framer-motion would deliver `opacity: 0` in the HTML, so the text would become visible
+   *      only after the JavaScript had loaded and run. Lighthouse measured about 1.7 s "element render delay" on mobile on the h1,
+   *      the page's largest element, for that. An element with opacity 0 doesn't count as painted, one with an offset transform does.
+   */
   .enter-rise {
     animation: enter-rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
@@ -912,16 +903,13 @@
   }
 }
 
-/* iPhone: ein Eingabefeld unter 16 px lässt Safari beim Fokus auf das Feld
-   hineinzoomen, und die Seite bleibt danach vergrössert. Die Felder tragen
-   Tailwind-Grössen (text-sm, text-[13.5px] ...). Tailwind 3 kennt keine
-   echten CSS-Ebenen: `.text-sm` (Spezifität 0,1,0) schlägt ein blosses
-   `textarea` oder `select` (0,0,1), nur `input:not(...)` käme dagegen an.
-   Darum `!important`; das gilt dann auch gegen `md:text-sm` auf Tablets.
-   Nur bei Touch (pointer: coarse), Desktop behält die kleinere Schrift.
-   Der Guard tests/guards/touch-input-size.test.ts hält die Regel fest
-   (Handy-Audit 2026-10-17; die erste Fassung ohne !important wirkte live
-   nicht: Textfeld blieb bei 14 px). */
+/*
+ * iPhone: an input field below 16 px makes Safari zoom into the field on focus, and the page stays zoomed afterwards. The fields
+ *    carry Tailwind sizes (text-sm, text-[13.5px] ...). Without real CSS layers `.text-sm` (specificity 0,1,0) beats a bare
+ *    `textarea` or `select` (0,0,1), only `input:not(...)` would get past it. Hence `!important`; that then also applies against
+ *    `md:text-sm` on tablets. Only on touch (pointer: coarse), desktop keeps the smaller font. The guard
+ *    tests/guards/touch-input-size.test.ts pins the rule.
+ */
 @media (pointer: coarse) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="hidden"]):not([type="submit"]):not([type="button"]),
   textarea,
@@ -930,13 +918,12 @@
   }
 }
 
-/* Tippflächen: kleine Knöpfe (24 bis 36 px) bekommen auf Touch eine
-   unsichtbare Trefferfläche von mindestens 44 px, ohne dass sich das Bild
-   ändert. `touch-hit` wächst in beide Richtungen, `touch-hit-y` nur in der
-   Höhe (für Knöpfe, die in einer Reihe dicht nebeneinander stehen, sonst
-   überlappen sich die Flächen). Der Knopf muss positioniert sein (`relative`
-   oder `absolute`). Wie die Regel oben ausserhalb jeder `@layer`. Guard:
-   tests/guards/touch-target.test.ts (Handy-Audit 2026-10-17). */
+/*
+ * Tap targets: small buttons (24 to 36 px) get an invisible hit area of at least 44 px on touch without the look changing.
+ *    `touch-hit` grows in both directions, `touch-hit-y` only in height (for buttons that stand close together in a row, otherwise
+ *    the areas overlap). The button must be positioned (`relative` or `absolute`). Like the rule above outside any `@layer`.
+ *    Guard: tests/guards/touch-target.test.ts.
+ */
 @media (pointer: coarse) {
   .touch-hit::after,
   .touch-hit-y::after {

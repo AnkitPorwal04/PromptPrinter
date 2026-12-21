@@ -2,8 +2,8 @@ import { GuideShell } from "@/features/marketing/components/guide/guide-shell";
 import { messagesFor } from "@/server/i18n";
 import { I18nProvider } from "@/shared/i18n/provider";
 
-// Die Prompting-Anleitung ist englisch wie die ganze Website. Der Provider gilt den Kopierknöpfen: ihr Hook nimmt
-// seine Fehlermeldung aus dem Wörterbuch der App, ohne Provider wäre das Deutsch.
+// The prompting guide is English like the whole website. The provider serves the copy buttons: their hook takes its error message
+// from the app's dictionary, without a provider that would be German.
 const en = messagesFor("en");
 
 export default function PromptingGuideLayout({ children }: { children: React.ReactNode }) {

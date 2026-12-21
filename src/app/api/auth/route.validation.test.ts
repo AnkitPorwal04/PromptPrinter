@@ -3,10 +3,9 @@ import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "./route";
 
-// Vertrag der Eingabeprüfung (Betriebs-Audit, Folgesitzung 2026-10-07, Teil F, zod 4): was ein Aufrufer von
-// POST /api/auth für jede Eingabe zurückbekommt, Statuscode und die GANZE Antwort (Feldpfade und Meldungen von
-// zod). Die Fälle stehen in route.validation.cases.json, aufgenommen gegen zod 3.25.76
-// (`RECORD_VALIDATION=1 npx vitest run <diese Datei>`). Auch die Strenge von `.email()` ist hier festgehalten.
+// Contract of the input check (zod 4): what a caller of POST /api/auth gets back for every input, status code and the WHOLE answer
+// (field paths and messages from zod). The cases stand in route.validation.cases.json, recorded against zod 3.25.76
+// (`RECORD_VALIDATION=1 npx vitest run <this file>`). The strictness of `.email()` is pinned here too.
 
 const CASES_FILE = fileURLToPath(new URL("./route.validation.cases.json", import.meta.url));
 type Case = { name: string; body: unknown; raw?: string; status?: number; response?: unknown };

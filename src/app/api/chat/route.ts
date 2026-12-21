@@ -7,21 +7,17 @@ import { replyStream } from "./reply-stream";
 export const runtime = "nodejs";
 export const maxDuration = 300;
 
-// POST /api/chat: ein Chat-Zug. Die Route ist nur noch die Reihenfolge der Schritte, die Schritte
-// stehen daneben (Betriebs-Audit M7, Teil 3, reine Zerlegung ohne Verhaltensaenderung):
-//
-//   gate.ts          1 Sitzung, 2 Verlauf lesen und pruefen, 2b Anhaenge pruefen
-//   allowance.ts     3 Zugang zum Server-Key, 4 Stundengrenze, 4b Tagesbudget, 4c Produktionssperre
-//   turn.ts          5 Systemprompt, 6 Zug oeffnen, 6b Verlauf fuer das Modell
-//   reply-stream.ts  7 Antwort erzeugen, speichern, als SSE-Strom ausliefern
-//
-// Ein Schritt gibt ENTWEDER eine Response (die Route antwortet damit sofort) ODER seinen Wert zurueck.
-// Die Reihenfolge ist Vertrag, und jeder Ausstieg nach der ersten Reservierung gibt sie zurueck:
-// route.exits.test.ts haelt beides fest.
+// POST /api/chat: one chat turn. The route is only the order of the steps, the steps stand next to it:
+//   gate.ts          1 session, 2 read and check history, 2b check attachments
+//   allowance.ts     3 access to the server key, 4 hourly limit, 4b daily budget, 4c production lock
+//   turn.ts          5 system prompt, 6 open turn, 6b history for the model
+//   reply-stream.ts  7 produce reply, store it, deliver as an SSE stream
+// A step returns EITHER a response (the route answers with it at once) OR its value. The order is contract, and every exit after
+// the first reservation returns it: route.exits.test.ts pins both.
 export async function POST(req: Request) {
-  // Für die Gesamtfrist des Zugs: was die Schritte vor dem Modell dauern, zählt gegen maxDuration mit.
+  // For the turn's overall deadline: what the steps before the model take counts against maxDuration.
   const requestStartedAt = Date.now();
-  // Die Sprache der Fehlermeldungen: die der App (Cookie pp-locale).
+  // The language of the error messages: that of the app (cookie pp-locale).
   const { t, locale } = requestT(req);
   const m = t.api;
 
@@ -91,8 +87,7 @@ export async function POST(req: Request) {
       // Disabling proxy buffering (nginx et al.) so deltas actually arrive
       // incrementally instead of being held until the stream closes.
       "x-accel-buffering": "no",
-      // Maschinenlesbar: der Inhalt dieses Stroms ist KI-erzeugt (EU-KI-Verordnung Art. 50 Abs. 2,
-      // shared/lib/ai-marker.ts). Eine erste Schicht, kein Wasserzeichen.
+      // Machine-readable: the content of this stream is AI-generated (EU AI Act Art. 50(2), shared/lib/ai-marker.ts). A first layer, no watermark.
       "x-ai-generated": "true",
     },
   });

@@ -6,13 +6,12 @@ import { de } from "@/shared/i18n/messages/de";
 import { en } from "@/shared/i18n/messages/en";
 import AppLayout from "./layout";
 
-// Das Gerüst der App: ein Lesefehler der Seitenleiste lässt die Seite darunter stehen, die Sprache kommt aus dem Cookie,
-// sonst aus dem Profil, und Zustand und Breite der Seitenleiste aus ihren Cookies. Dass die Listen nur eigene Zeilen
-// zeigen, steht in layout.test.tsx.
+// The app's frame: a read error of the sidebar leaves the page below standing, the language comes from the cookie, otherwise from
+// the profile, and the sidebar's state and width from its cookies. That the lists show only own rows is in layout.test.tsx.
 let client = tablesClient();
 let jar: Record<string, string> = {};
 let settings: unknown = null;
-// Ein Konto von nach der Umstellung auf Englisch (server/i18n.ts, ENGLISH_DEFAULT_SINCE), wenn ein Test nichts anderes sagt.
+// An account from after the switch to English (server/i18n.ts, ENGLISH_DEFAULT_SINCE), unless a test says otherwise.
 let createdAt = "2026-12-05T10:00:00Z";
 const captureError = vi.fn();
 const sidebar = vi.fn();

@@ -4,8 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { rowsClient } from "@tests/support/supabase-rows";
 import SettingsPage from "./page";
 
-// Die Einstellungen zeigen die hinterlegten Keys, den aktiven und den eigenen Endpunkt. Das kommt aus EINER Abfrage auf
-// user_api_keys, und den Nutzer liefert getSessionUser(): der Client hier hat gar kein `auth`.
+// The settings show the stored keys, the active one and the own endpoint. That comes from ONE query on user_api_keys, and the user
+// is delivered by getSessionUser(): the client here has no `auth` at all.
 const client = rowsClient({
   profiles: [{ id: "user-1", display_name: "Anna", plan: "free", is_admin: false, about_me: "Ich koche." }],
   user_api_keys: [

@@ -4,28 +4,20 @@ import { ZAI_CONSENT_VERSION } from "@/server/consent";
 import { LlmBlockedError } from "@/server/llm/types";
 import { chatStreamSchemas, type ChatStreamEventName } from "@/shared/lib/chat-stream";
 
-// Die erwarteten Texte sind die deutschen: jede Anfrage trägt den Cookie pp-locale=de, ohne ihn antwortet die API englisch.
+// The expected texts are the German ones: every request carries the cookie pp-locale=de, without it the API answers in English.
 
-// Ein Konto, das der Übermittlung an Z.ai zugestimmt hat (server/consent.ts): ohne sie antwortet der
-// Server-Key-Pfad mit 403 consentRequired. Das Verhalten ohne Zustimmung steht in consent.test.ts und im Abschnitt
-// "Zustimmung zur Übermittlung an Z.ai" der Route.
+// An account that consented to the transfer to Z.ai (server/consent.ts): without it the server-key path answers 403
+// consentRequired. The behaviour without consent stands in consent.test.ts and in the route's "Consent to the transfer to Z.ai" section.
 const consented = { zai_consent: { version: ZAI_CONSENT_VERSION, at: "2026-10-17T00:00:00.000Z" } };
 
-// Reihenfolge der Schranken und Rückgabe der Reservierungen an JEDEM Ausstieg von
-// POST /api/chat (Betriebs-Audit M7, Teil 3).
-//
-// route.test.ts und route.attachments.test.ts prüfen, WAS die Route tut. Dass sie
-// dabei die Reservierungen zurückgibt, wenn ein Zug nichts gekostet hat, und sie
-// behält, wenn er etwas gekostet hat, ist an wenigen Stellen belegt (Budget bei
-// Anbieterfehler, Produktionssperre). Diese Datei hält es für ALLE Ausstiege fest,
-// damit POST in benannte Schritte zerlegt werden kann, ohne dass ein Ausstieg die
-// Reservierung stillschweigend verliert: ein verlorener Platz im Gratis-Rahmen
-// oder im Tagesbudget kostet jemanden eine Nachricht, die nie beantwortet wurde.
-//
-// Zwei Reservierungen gibt es: den Platz im Gratis-Rahmen (zuerst) und das Tagesbudget
-// des Server-Keys (zuletzt vor dem Modell). Beide stehen hier als eigene Zähler. Das
-// Konto der Tests ist deshalb eines ohne eigenen Key im Gratis-Rahmen, der übliche Weg
-// auf dem Server-Key: es hat beide Reservierungen und die Stundengrenze.
+// Order of the barriers and return of the reservations at EVERY exit of POST /api/chat.
+// route.test.ts and route.attachments.test.ts check WHAT the route does. That it returns the reservations when a turn cost
+// nothing, and keeps them when it cost something, is evidenced in a few places (budget on provider error, production lock). This
+// file pins it for ALL exits, so POST can be split into named steps without an exit silently losing the reservation: a lost place
+// in the free allowance or the daily budget costs someone a message that was never answered.
+// There are two reservations: the place in the free allowance (first) and the server key's daily budget (last before the model).
+// Both stand here as counters of their own. The tests' account is therefore one without its own key in the free allowance, the
+// usual way onto the server key: it has both reservations and the hourly limit.
 
 const log: string[] = [];
 const getUser = vi.fn();
@@ -95,8 +87,8 @@ vi.mock("@/server/security/rate-limit", async (importOriginal) => {
   };
 });
 vi.mock("@/server/byok", () => ({ getUserOverride: (...a: unknown[]) => getUserOverride(...a) }));
-// Der Gratis-Rahmen (server/free-trial.ts): Standard ist ein Konto mit zwei übrigen Gratis-Prompts, dessen Zug einen
-// Platz bekommt. Die Tests eines aufgebrauchten Rahmens setzen beides selbst.
+// The free allowance (server/free-trial.ts): default is an account with two free prompts left, whose turn gets a place. The tests
+// of a used-up allowance set both themselves.
 const freePromptsLeft = vi.fn();
 const reserveFreeTrialTurn = vi.fn();
 vi.mock("@/server/free-trial", () => ({
@@ -122,7 +114,7 @@ function req(body: unknown = { messages: [{ role: "user", content: "Hi" }] }, si
   });
 }
 
-/** Liest einen Stream bis zum Ende und gibt den Text zurück. */
+/** Reads a stream to the end and returns the text. */
 const text = (res: Response) => res.text();
 
 beforeEach(() => {
@@ -183,7 +175,7 @@ afterEach(() => {
 
 const calls = (mock: { mock: { calls: unknown[] } }) => mock.mock.calls.length;
 
-// ─── Die Reihenfolge der Schranken ───────────────────────────────────────────
+// ─── The order of the barriers ───────────────────────────────────────────
 
 describe("Reihenfolge der Schranken", () => {
   it("Sitzung → Profil → Gratis-Rahmen → Stundengrenze → Tagesbudget → Zug öffnen → Modell", async () => {
@@ -209,7 +201,7 @@ describe("Reihenfolge der Schranken", () => {
 
   it("die Sitzung wird geprüft, BEVOR der Body gelesen wird", async () => {
     getUser.mockImplementation(async () => ({ data: { user: null } }));
-    // Ein kaputter Body bekommt ohne Sitzung 401, nicht 400.
+    // A broken body gets 401 without a session, not 400.
     const res = await POST(req("{ kaputt"));
     expect(res.status).toBe(401);
   });
@@ -241,7 +233,7 @@ describe("Reihenfolge der Schranken", () => {
   });
 });
 
-// ─── Ausstiege VOR der ersten Reservierung ──────────────────────────────────
+// ─── Exits BEFORE the first reservation ──────────────────────────────────
 
 describe("Ausstiege vor jeder Reservierung reservieren nichts", () => {
   const untouched = () => {
@@ -298,7 +290,7 @@ describe("Ausstiege vor jeder Reservierung reservieren nichts", () => {
   });
 });
 
-// ─── Ausstiege NACH einer Reservierung: Rückgabe oder Behalten ───────────────
+// ─── Exits AFTER a reservation: return or keep ───────────────────────────
 
 describe("jeder Ausstieg nach der Reservierung gibt sie zurück, wenn der Zug nichts gekostet hat", () => {
   it("Gratis-Rahmen heute aufgebraucht (403): der Rahmen gibt selbst zurück, nichts weiter wird reserviert", async () => {
@@ -455,7 +447,7 @@ describe("jeder Ausstieg, bei dem der Zug etwas gekostet hat, behält die Reserv
 
 describe("Redis nicht erreichbar: es gibt nichts zurückzugeben, und nichts bricht", () => {
   it("ohne Reservierungen läuft der Zug, ein Fehler gibt nichts zurück", async () => {
-    // Ein Admin reserviert keinen Platz im Gratis-Rahmen, ohne Redis auch keinen im Tagesbudget.
+    // An admin reserves no place in the free allowance, without Redis none in the daily budget either.
     tableResults.profiles = { data: { plan: "free", is_admin: true } };
     reserveServerKeyCall.mockImplementation(async () => null);
     chatCompleteStream.mockImplementation(async function* () {
@@ -468,12 +460,11 @@ describe("Redis nicht erreichbar: es gibt nichts zurückzugeben, und nichts bric
   });
 });
 
-// ─── Der Vertrag des Stroms (#210) ───────────────────────────────────────────
+// ─── The stream's contract (#210) ────────────────────────────────────────────
 
-// Jede Nutzlast, die reply-stream wirklich sendet, besteht das Schema in shared/lib/chat-stream.ts:
-// meta zuerst, status nur vor dem ersten Wort, genau ein Abschluss (done oder error). Der Typ von `send`
-// verhindert falsche Nutzlasten schon beim Übersetzen; dieser Test fängt, wenn der Sender sie an anderer
-// Stelle zusammenbaut oder das Schema und der Sender auseinanderlaufen.
+// Every payload that reply-stream really sends passes the schema in shared/lib/chat-stream.ts: meta first, status only before the
+// first word, exactly one conclusion (done or error). The type of `send` prevents wrong payloads already at compile time; this
+// test catches it if the sender assembles them elsewhere or schema and sender drift apart.
 describe("Vertrag des Antwort-Stroms", () => {
   function frames(body: string): { event: string; data: unknown }[] {
     return body
@@ -519,7 +510,7 @@ describe("Vertrag des Antwort-Stroms", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     try {
       const startedAt = Date.now();
-      // Die Schritte vor dem Modell kosten Zeit: die Frist muss sie mitzählen.
+      // The steps before the model cost time: the deadline must count them.
       getUser.mockImplementation(async () => {
         vi.setSystemTime(startedAt + 5000);
         return { data: { user: { id: "user-1", app_metadata: consented } } };
@@ -562,12 +553,11 @@ describe("Vertrag des Antwort-Stroms", () => {
   });
 });
 
-// ─── Datenbank-Lesefehler sind kein "kein Treffer" (#202) ────────────────────
+// ─── Database read errors are not "no match" (#202) ──────────────────────────
 
-// supabase-js wirft bei einem Fehler nicht. Ein Lesefehler, der als "nichts da" gelesen wird, wäre eine falsche
-// Fachentscheidung: kein Admin statt Admin, ein Zug auf dem Server-Key statt dem eigenen, eine neue Konversation statt
-// der laufenden, ein Chat ohne sein Projekt. Jeder dieser Ausstiege antwortet mit 503,
-// gibt zurück, was schon reserviert war, und fragt das Modell nie.
+// supabase-js doesn't throw on an error. A read error read as "nothing there" would be a wrong business decision: no admin
+// instead of admin, a turn on the server key instead of the own one, a new conversation instead of the running one, a chat
+// without its project. Each of these exits answers with 503, returns what had already been reserved, and never asks the model.
 describe("Datenbank-Lesefehler", () => {
   const readError = { message: "connection reset" };
   const refused = async () => {

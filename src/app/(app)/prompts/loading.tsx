@@ -1,9 +1,7 @@
 import { Skeleton } from "@/shared/ui/skeleton";
 
-// B-10 (Audit 06.09.2026, zweiter Durchgang): /prompts fuhr bisher die
-// schwerste Abfrage der eingeloggten App (bis zu SAVED_PROMPTS_LOAD_LIMIT+1
-// Zeilen samt outputs-JSON) ganz ohne eigenen loading.tsx — bis die Daten da
-// waren, blieb die Seite leer statt eine Form zu zeigen.
+// /prompts runs the heaviest query of the signed-in app (up to SAVED_PROMPTS_LOAD_LIMIT+1 rows with their outputs JSON), so it
+// needs its own loading.tsx: until the data arrives the page would otherwise stay empty instead of showing a shape.
 export default function PromptsLoading() {
   return (
     <div className="mx-auto max-w-[900px]">

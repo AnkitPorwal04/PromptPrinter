@@ -4,8 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { rowsClient } from "@tests/support/supabase-rows";
 import ChatDetailPage from "./page";
 
-// #398: Die Seite las den Chat allein über RLS. Der Nachbau liefert jede Zeile, die die Abfrage selbst durchlässt,
-// wie eine Datenbank, deren Policy zu weit geht: ohne `.eq("user_id", …)` öffnete sie dann einen fremden Chat.
+// #398: the page read the chat through RLS alone. The stand-in delivers every row the query itself lets through, like a database
+// whose policy goes too far: without `.eq("user_id", …)` it would then open someone else's chat.
 const OWN = "6f1c2d3e-4b5a-4c7d-8e9f-0a1b2c3d4e5f";
 const FOREIGN = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
 const client = rowsClient({

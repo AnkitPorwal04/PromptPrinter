@@ -30,7 +30,7 @@ const request = (method: string, query = "") =>
 
 beforeEach(() => {
   vi.clearAllMocks();
-  // Ein eigener Nutzer je Test: das Ratenlimit (im Speicher, ohne Upstash) zählt je Nutzer.
+  // A user of their own per test: the rate limit (in memory, without Upstash) counts per user.
   counter += 1;
   currentUser = `user-${counter}`;
   getUser.mockResolvedValue({ data: { user: { id: currentUser } } });

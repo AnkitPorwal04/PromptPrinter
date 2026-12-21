@@ -9,14 +9,10 @@ export async function register() {
   const { assertEnv } = await import("@/server/env");
   assertEnv();
 
-  // Hängt den Webhook-Versand an die Logging-Naht (observability.ts).
-  //
-  // Das passiert hier statt per Top-Level-Import in observability.ts, weil
-  // dieses Modul isomorph ist: (app)/error.tsx meldet Client-Abstürze durch
-  // dieselbe Funktion. Ein statischer Import zog @upstash/redis in einen
-  // 71,7-KB-Client-Chunk für Code, der ohne Server-Env ohnehin nichts tut.
-  // Registriert wird deshalb nur dort, wo der Sink auch feuern kann — auf dem
-  // Node-Server, einmal pro Start (bzw. pro Cold Start).
+  // Hooks the webhook delivery onto the logging seam (observability.ts). This happens here instead of through a top-level import in
+  // observability.ts, because that module is isomorphic: (app)/error.tsx reports client crashes through the same function. A static
+  // import would pull @upstash/redis into a 71.7 KB client chunk for code that does nothing without server env anyway. So it is
+  // registered only where the sink can fire: on the Node server, once per start (or per cold start).
   const [{ registerAlertSink }, { dispatchAlert }] = await Promise.all([
     import("@/shared/lib/observability"),
     import("@/server/observability/alerting"),

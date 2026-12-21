@@ -5,9 +5,9 @@ import { SAVED_PROMPTS_LOAD_LIMIT } from "@/shared/lib/chat-limits";
 import ProjectChatPage from "./[cid]/page";
 import NewProjectChatPage from "./new/page";
 
-// #399: Die beiden Chat-Seiten eines Projekts geben die gespeicherten Prompts mit vollem Text an den Chat weiter, sie
-// stehen damit in der ausgelieferten Seite. Der Nachbau sortiert, kappt und zählt wie PostgREST: `count` nur bei
-// `{ count: "exact" }`, und dann über alle passenden Zeilen, unabhängig von `limit`.
+// #399: the two chat pages of a project pass the saved prompts with full text on to the chat, so they stand in the delivered page.
+// The stand-in sorts, cuts and counts like PostgREST: `count` only with `{ count: "exact" }`, and then over all matching rows,
+// independent of `limit`.
 const USER = "user-1";
 const PROJECT = "6f1c2d3e-4b5a-4c7d-8e9f-0a1b2c3d4e5f";
 const CHAT = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
@@ -85,7 +85,7 @@ vi.mock("@/features/chat/components/chat", () => ({
   },
 }));
 
-/** Eine Zeile je Minute: eine höhere Nummer ist neuer. */
+/** One row per minute: a higher number is newer. */
 function saved(number: number, overrides: Row = {}): Row {
   return {
     user_id: USER,
@@ -117,7 +117,7 @@ describe.each(PAGES)("%s: gespeicherte Prompts des Projekts", (_name, page) => {
 
   it("gibt dem Chat nur die neuesten bis zur Grenze, neueste zuerst", async () => {
     const total = SAVED_PROMPTS_LOAD_LIMIT + 5;
-    // Älteste zuerst abgelegt: ohne Sortierung fielen die neuesten unter die Grenze.
+    // Oldest stored first: without sorting the newest would fall below the limit.
     tables.saved_prompts = [
       ...Array.from({ length: total }, (_, number) => saved(number)),
       saved(total + 1, { project_id: "anderes-projekt" }),

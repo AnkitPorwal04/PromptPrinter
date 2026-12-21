@@ -18,16 +18,15 @@ type SidebarProjectRow = { id: string; name: string; is_favorite: boolean | null
 // user here is both the defense-in-depth check and the source for the
 // sidebar's account menu.
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  // Je Request gecacht: dieselbe Antwort bedient auch getProject() und die Seiten darunter, statt dass jede selbst
-  // nachfragt.
+  // Cached per request: the same answer also serves getProject() and the pages below, instead of each asking itself.
   const user = await getSessionUser();
   if (!user) redirect("/login");
 
   const supabase = await createClient();
 
-  // Der CSP-Nonce für das Inline-Skript von next-themes, das ein Aufblitzen des falschen Themas verhindert. Er wird
-  // hier gelesen, nicht im Root-Layout: dort machte er jede Seite dynamisch, auch die Rechtstexte. Dieses Layout ist
-  // durch die Prüfung der Sitzung oben ohnehin dynamisch, hier kostet er nichts.
+  // The CSP nonce for next-themes' inline script, which prevents a flash of the wrong theme. It is read here, not in the root
+  // layout: there it would make every page dynamic, also the legal texts. This layout is dynamic anyway through the session check
+  // above, so here it costs nothing.
   const nonce = (await headers()).get("x-nonce") ?? undefined;
 
   // The sidebar's collapse state and user-chosen width both live in cookies
@@ -39,10 +38,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const sidebarWidth =
     Number.isFinite(sidebarWidthCookie) && sidebarWidthCookie > 0 ? sidebarWidthCookie : 264;
 
-  // Die Seitenleiste: die neuesten Chats ohne Projekt (Projekt-Chats stehen in ihrem Workspace) und die Projekte,
-  // Favoriten zuerst. Beide Listen grenzt RLS ein und zusätzlich user_id aus der geprüften Sitzung: ginge eine Policy
-  // zu weit, zeigte die Seitenleiste sonst fremde Titel. Das Profil kommt aus getSessionProfile(), dessen Zeile die
-  // Seiten darunter im selben Request wiederverwenden, und wird parallel zu den beiden Listen gelesen.
+  // The sidebar: the newest chats without a project (project chats stand in their workspace) and the projects, favourites first.
+  // Both lists are narrowed by RLS and additionally user_id from the verified session: if a policy went too far, the sidebar would
+  // otherwise show foreign titles. The profile comes from getSessionProfile(), whose row the pages below reuse in the same request,
+  // and is read in parallel with the two lists.
   const [profile, rawChatsResult, rawProjectsResult] = await Promise.all([
     getSessionProfile(),
     supabase
@@ -60,17 +59,17 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       .order("updated_at", { ascending: false })
       .limit(5),
   ]);
-  // Die beiden Listen sind Abkürzungen: scheitert ihr Lesen, bleibt die Sidebar leer und die Seite darunter geht auf,
-  // statt dass die ganze App in global-error fällt. Die Seiten selbst lesen ihre Daten mit orThrow.
+  // The two lists are shortcuts: if reading them fails, the sidebar stays empty and the page below opens, instead of the whole app
+  // falling into global-error. The pages themselves read their data with orThrow.
   if (rawChatsResult.error) captureError("sidebar.chats_read_failed", rawChatsResult.error);
   if (rawProjectsResult.error) captureError("sidebar.projects_read_failed", rawProjectsResult.error);
   const rawChats = rawChatsResult.error ? null : rawChatsResult.data;
   const rawProjects = rawProjectsResult.error ? null : rawProjectsResult.data;
 
-  // Sprache: Cookie zuerst, sonst die im Profil gespeicherte Wahl (neues Gerät), sonst der Standard für das Konto
-  // (Englisch, Deutsch für Konten von vor der Umstellung, defaultLocaleFor). Das Profil kam oben ohnehin, die
-  // Entscheidung kostet also keine weitere Abfrage. Weicht sie vom Standard ab, schreibt der Provider den Cookie nach,
-  // damit auch die API-Routen (die nur den Cookie lesen) ab jetzt in dieser Sprache antworten.
+  // Language: cookie first, otherwise the choice stored in the profile (new device), otherwise the default for the account (English,
+  // German for accounts from before the switch, defaultLocaleFor). The profile came above anyway, so the decision costs no further
+  // query. If it deviates from the default, the provider writes the cookie back so the API routes (which read only the cookie)
+  // answer in this language from now on.
   const cookieLocale = toLocale(cookieStore.get(LOCALE_COOKIE)?.value);
   const locale = cookieLocale ?? localeFromSettings(profile?.settings) ?? defaultLocaleFor(user.created_at);
   const t = messagesFor(locale);

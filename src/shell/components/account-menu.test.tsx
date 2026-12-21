@@ -22,8 +22,8 @@ async function openMenu(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe("AccountMenu: Auslöser", () => {
-  // #151: aria-haspopup hiesse "Menü" und liesse Pfeiltasten durch Einträge erwarten. Das Panel ist eine
-  // Liste gewöhnlicher Links und Knöpfe, also Disclosure (aria-expanded) ohne Menü-Ankündigung.
+  // #151: aria-haspopup would say "menu" and make arrow keys through the entries expected. The panel is a list of ordinary links and
+  // buttons, so disclosure (aria-expanded) without a menu announcement.
   it("meldet nur auf/zu, kündigt kein Menü an", async () => {
     const user = userEvent.setup();
     renderMenu();
@@ -58,7 +58,7 @@ describe("AccountMenu: Konto-Ziele", () => {
     unmount();
 
     render(<AccountMenu collapsed={false} email="finn@example.com" isAdmin />);
-    // Am Auslöser und im Kopf des geöffneten Menüs.
+    // On the trigger and in the head of the open menu.
     expect(screen.getAllByText("Admin")).toHaveLength(1);
     await openMenu(user);
     expect(screen.getAllByText("Admin")).toHaveLength(2);

@@ -21,10 +21,9 @@ export async function generateMetadata() {
 
 type Params = Promise<{ id: string }>;
 
-// Ein frischer Chat innerhalb des Workspace: erbt Briefing + Struktur als
-// Kontext (buildProjectContext im Chat-API), bekommt nach dem ersten Turn
-// seine kanonische Subroute /projects/[id]/chats/[cid]. `?from=<id>` legt einen eigenen gespeicherten Prompt
-// ins Eingabefeld (server/start-from-prompt.ts), ungesendet.
+// A fresh chat inside the workspace: inherits briefing + structure as context (buildProjectContext in the chat API), gets its
+// canonical subroute /projects/[id]/chats/[cid] after the first turn. `?from=<id>` puts one of the user's own saved prompts into
+// the input field (server/start-from-prompt.ts), unsent.
 export default async function NewProjectChatPage({
   params,
   searchParams,
@@ -41,11 +40,9 @@ export default async function NewProjectChatPage({
   const supabase = await createClient();
   const user = await getSessionUser();
   const [savedPromptRowsResult, profile, needsKey, freePromptsLeft, startPrompt, versionTarget] = await Promise.all([
-    // `outputs` statt nur einer Zählung: der Speichern-Knopf bekommt so die
-    // Texte der gespeicherten Prompts und ist für sie von Anfang an gesperrt.
-    // Die Texte stehen in der ausgelieferten Seite, deshalb nur die neuesten
-    // SAVED_PROMPTS_LOAD_LIMIT. Ob das Projekt Ergebnisse hat, sagt `count`,
-    // das alle Zeilen zählt. user_id zusätzlich zu RLS.
+    // `outputs` instead of only a count: the save button thus gets the saved prompts' texts and is disabled for them from the start.
+    // The texts stand in the delivered page, so only the newest SAVED_PROMPTS_LOAD_LIMIT. Whether the project has results is told by
+    // `count`, which counts all rows. user_id in addition to RLS.
     supabase
       .from("saved_prompts")
       .select("outputs", { count: "exact" })

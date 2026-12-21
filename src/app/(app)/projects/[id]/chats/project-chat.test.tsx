@@ -5,9 +5,9 @@ import { tablesClient } from "@tests/support/supabase-tables";
 import ProjectChatPage from "./[cid]/page";
 import NewProjectChatPage from "./new/page";
 
-// Ein Chat im Projekt: eine falsch geformte, unbekannte oder fremde Kennung ist ein 404; ein Chat, der anderswo wohnt,
-// führt dorthin. Gelesen wird erst, wenn der Chat dem Konto gehört. getProject() läuft hier mit. Welche gespeicherten
-// Prompts die Seiten weitergeben, steht in saved-prompts.test.tsx.
+// A chat in the project: a malformed, unknown or foreign identifier is a 404; a chat that lives elsewhere leads there. Reading
+// happens only once the chat belongs to the account. getProject() runs along. Which saved prompts the pages pass on is in
+// saved-prompts.test.tsx.
 const PROJECT = "6f1c2d3e-4b5a-4c7d-8e9f-0a1b2c3d4e5f";
 const OTHER_PROJECT = "7a2d3e4f-5c6b-4d8e-9f0a-1b2c3d4e5f60";
 const FOREIGN_PROJECT = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
@@ -110,7 +110,7 @@ describe("ProjectChatPage", () => {
       projectId: PROJECT,
       initialConversationId: CHAT,
       needsKey: true,
-      // Ohne Anzeigenamen steht der Teil der Adresse vor dem @.
+      // Without a display name the part of the address before the @ stands.
       name: "anna",
     });
   });

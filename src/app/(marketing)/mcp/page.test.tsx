@@ -4,7 +4,7 @@ import McpPage from "./page";
 import { cliStartCommand, mcpSetup } from "@/features/marketing/lib/terminal-data";
 
 describe("Seite /mcp", () => {
-  // FadeIn wartet mit whileInView auf einen IntersectionObserver, den jsdom nicht kennt.
+  // FadeIn waits with whileInView for an IntersectionObserver that jsdom doesn't know.
   beforeAll(() => {
     vi.stubGlobal(
       "IntersectionObserver",

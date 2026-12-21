@@ -10,44 +10,40 @@ import {
 import type { Shortcut } from "@/shell/lib/shortcuts";
 import type { Messages } from "@/shared/i18n/messages/de";
 
-/** Ein Schlüssel in t.nav, die Beschriftung kommt aus dem Wörterbuch der aktiven Sprache. */
+/** A key in t.nav, the label comes from the dictionary of the active language. */
 export type NavLabelKey = keyof Messages["nav"];
 
 export type NavItem = {
   labelKey: NavLabelKey;
   href: string;
   Icon: LucideIcon;
-  /** Globales Tastenkürzel, siehe shortcuts.ts. Nur die Kontomenü-Ziele haben eins. */
+  /** Global keyboard shortcut, see shortcuts.ts. Only the account menu destinations have one. */
   shortcut?: Shortcut;
 };
 
-// Single source of truth for the app navigation, shared by the desktop sidebar,
-// the mobile drawer and the command palette so they can never drift apart.
-//
-// Zwei Ziele und keine eigene Startseite (REDESIGN.md, Phase 1): die Sidebar zeigt unter dem Umschalter selbst die
-// letzten Chats oder die Projekte. Chats = der freie Arbeitsraum, Projekte = die Arbeitsräume mit Kontext.
+// Single source of truth for the app navigation, shared by the desktop sidebar, the mobile drawer and the command palette so they
+// can never drift apart.
+// Two destinations and no home page of their own (REDESIGN.md, phase 1): under the switcher the sidebar itself shows the latest
+// chats or the projects. Chats = the free workspace, projects = the workspaces with context.
 export const primaryNav: NavItem[] = [
   { labelKey: "chats", href: "/chats", Icon: MessageSquare },
   { labelKey: "projects", href: "/projects", Icon: FolderKanban },
 ];
 
-// Die Orte des eigenen Kontos, im Kontomenü, im Mobile-Drawer und in der Befehlspalette, jeder mit Kürzel.
-// "Gespeicherte Prompts" steht bewusst hier und nicht als dritte Pille in primaryNav: die Pillen wählen zwischen
-// Chat und Workspace, eine Bibliothek gespeicherter Prompts ist keins von beiden.
-// "Nutzung" steht für alle Konten hier; die Betriebszahlen sind ein Abschnitt derselben Seite, den sie nur für
-// is_admin rendert, deshalb braucht das Menü keine Rollen.
+// The places of the own account, in the account menu, in the mobile drawer and in the command palette, each with a shortcut.
+// "Saved prompts" stands here deliberately and not as a third pill in primaryNav: the pills choose between chat and workspace, a
+// library of saved prompts is neither.
+// "Usage" stands here for all accounts; the operating figures are a section of the same page, which it renders only for is_admin,
+// so the menu needs no roles.
 export const secondaryNav: NavItem[] = [
   { labelKey: "settings", href: "/settings", Icon: Settings, shortcut: { key: ",", shift: false } },
   { labelKey: "usage", href: "/usage", Icon: Gauge, shortcut: { key: "u", shift: true } },
   { labelKey: "savedPrompts", href: "/prompts", Icon: Bookmark, shortcut: { key: "s", shift: true } },
 ];
 
-// "Mehr erfahren": Hilfe und alle Rechtstexte, als seitliches
-// Untermenü im Kontomenü und als aufklappbare Gruppe im Mobile-Drawer. Die
-// AGB tragen hier ihren Alltagsnamen, "Nutzungsbedingungen": danach sucht
-// man, wenn man wissen will, was man darf.
-// Die Seiten selbst bleiben Deutsch (Rechtstexte, Hilfe), nur die
-// Beschriftung im Menü folgt der App-Sprache.
+// "Learn more": help and all legal texts, as a side submenu in the account menu and as a collapsible group in the mobile drawer.
+// The terms carry their everyday name here, "Terms of use": that is what one searches for when wanting to know what one may do.
+// The pages themselves stay English (legal texts, help), only the label in the menu follows the app language.
 export const learnMoreLinks: { labelKey: NavLabelKey; href: string }[] = [
   { labelKey: "help", href: "/docs" },
   { labelKey: "terms", href: "/terms" },

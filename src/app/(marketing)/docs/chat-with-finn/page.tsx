@@ -11,8 +11,7 @@ import {
   MAX_MODEL_IMAGES,
 } from "@/shared/lib/chat-limits";
 
-// Die Zahlen unten kommen aus chat-limits.ts, derselben Quelle, die Composer
-// und Server durchsetzen. So kann die Seite nicht von der Regel wegdriften.
+// The numbers below come from chat-limits.ts, the same source that composer and server enforce. That way the page can't drift from the rule.
 const MAX_TEXT_KB = MAX_ATTACHMENT_TEXT_BYTES / 1024;
 const MAX_STORAGE_MB = MAX_ATTACHMENT_STORAGE_PER_USER / (1024 * 1024);
 

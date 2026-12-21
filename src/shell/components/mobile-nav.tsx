@@ -37,12 +37,11 @@ import { useLocale, useT } from "@/shared/i18n/provider";
 import { LOCALES, LOCALE_NAMES } from "@/shared/i18n/locales";
 import { useChangeLocale } from "@/shared/i18n/use-change-locale";
 
-// Ab dieser Breite (Tailwinds `md`) steht die Sidebar da, und der Drawer samt
-// Menüknopf ist per `md:hidden` weg.
+// From this width (Tailwind's `md`) the sidebar is there, and the drawer along with the menu button is gone through `md:hidden`.
 const DESKTOP_QUERY = "(min-width: 768px)";
 
-// Die Navigation unter `md`: dort fehlt die Sidebar, der Drawer ist der einzige Weg zwischen den Bereichen. Er zeigt
-// dieselben Listen (nav-lists.tsx) und denselben Umschalter (tab-switcher.tsx) wie sie.
+// The navigation below `md`: there the sidebar is missing, the drawer is the only way between the areas. It shows the same lists
+// (nav-lists.tsx) and the same switcher (tab-switcher.tsx) as it.
 export function MobileNav({
   chats,
   projects,
@@ -57,18 +56,15 @@ export function MobileNav({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-  // "Mehr erfahren" klappt hier in der Liste auf statt seitlich wie am
-  // Desktop: im schmalen Drawer ist neben dem Menü kein Platz.
+  // "Learn more" unfolds here in the list instead of at the side as on desktop: in the narrow drawer there is no room beside the menu.
   const [learnMoreOpen, setLearnMoreOpen] = useState(false);
   const [languageOpen, setLanguageOpen] = useState(false);
-  // Der Drawer ist `fixed inset-0`, sitzt aber im Quelltext in der klebenden
-  // Kopfleiste mit `backdrop-blur-sm`. Jeder Vorfahre mit `backdrop-filter` macht
-  // sich zum Bezugsrahmen für `fixed`: der Drawer war dadurch nur so hoch wie
-  // die Leiste (56 px) und das Menü auf dem Handy unbenutzbar. Darum hängt er
-  // an `document.body`, wie die Dialoge (shared/ui/dialog.tsx).
+  // The drawer is `fixed inset-0`, but sits in the source inside the sticky header bar with `backdrop-blur-sm`. Every ancestor with
+  // `backdrop-filter` makes itself the reference frame for `fixed`: the drawer was thus only as high as the bar (56 px) and the menu
+  // unusable on the phone. So it hangs on `document.body`, like the dialogs (shared/ui/dialog.tsx).
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-  // Der Drawer ist ein modales Fenster: der Fokus geht auf den Schliessen-Knopf, Tab bleibt darin, Escape schliesst.
+  // The drawer is a modal window: focus goes to the close button, Tab stays inside, Escape closes.
   const drawerRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   useModal({ open, containerRef: drawerRef, initialFocusRef: closeRef, onClose: () => setOpen(false) });
@@ -92,11 +88,10 @@ export function MobileNav({
     setOpen(false);
   }, [pathname]);
 
-  // Solange er offen ist, scrollt die Seite dahinter nicht.
+  // While it is open, the page behind doesn't scroll.
   useEffect(() => {
     if (!open) return;
-    // Wird das Fenster mit offenem Drawer breit, verschwindet er nur per CSS.
-    // Er muss dann zugehen, sonst bleibt die Seite für das Scrollen gesperrt.
+    // If the window becomes wide with the drawer open, it disappears only through CSS. It must then close, otherwise the page stays locked for scrolling.
     const desktop = window.matchMedia(DESKTOP_QUERY);
     function onWidth(e: MediaQueryListEvent) {
       if (e.matches) setOpen(false);
@@ -135,7 +130,7 @@ export function MobileNav({
             className="md:hidden fixed inset-0 z-60 focus:outline-hidden"
           >
             <m.button
-              // Für die Maus; mit der Tastatur schliessen Escape und der Knopf im Kopf.
+              // For the mouse; with the keyboard Escape and the button in the head close.
               tabIndex={-1}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -229,9 +224,7 @@ export function MobileNav({
                       </Link>
                     );
                   })}
-                  {/* Sprache, als aufklappbare Gruppe wie "Mehr erfahren"
-                      darunter: im schmalen Drawer ist neben dem Menü kein
-                      Platz für ein seitliches Panel. */}
+                  {/* Language, as a collapsible group like "Learn more" below: in the narrow drawer there is no room beside the menu for a side panel. */}
                   <button
                     type="button"
                     aria-expanded={languageOpen}

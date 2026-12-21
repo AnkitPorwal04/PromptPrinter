@@ -9,9 +9,8 @@ const doc = docBySlug("plans-and-limits")!;
 
 export const metadata: Metadata = docMetadata(doc);
 
-// Die Zahlen kommen aus demselben Modul, mit dem der Server sie durchsetzt, damit die Seite nicht still von den
-// echten Grenzen abweicht. Die Adresse /docs/plans-and-limits bleibt, auch wenn es nur noch einen Plan gibt:
-// Hilfe, Vergleiche und Kontaktseite verlinken sie.
+// The numbers come from the same module with which the server enforces them, so the page doesn't silently deviate from the real
+// limits. The address /docs/plans-and-limits stays even though there is only one plan: help, comparisons and the contact page link to it.
 const free = PLAN_LIMITS.free;
 
 export default function Page() {

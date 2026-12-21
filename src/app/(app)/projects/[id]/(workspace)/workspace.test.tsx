@@ -11,10 +11,9 @@ import ProjectWorkspaceLayout from "./layout";
 import ProjectOverviewPage from "./page";
 import ProjectResultsPage from "./results/page";
 
-// Der Workspace eines Projekts: Kopf und Leiste (layout), die Chats (Übersicht) und die gespeicherten Prompts
-// (Ergebnisse). Alle drei beginnen mit getProject(), das echte Modul läuft hier mit: ein fremdes Projekt ist ein 404,
-// bevor etwas zu ihm gelesen wird. Der Nachbau lässt jede Zeile durch, die eine Abfrage selbst durchlässt; jede
-// Abfrage grenzt deshalb auf Projekt und Konto ein.
+// A project's workspace: header and bar (layout), the chats (overview) and the saved prompts (results). All three begin with
+// getProject(), the real module runs here: a foreign project is a 404 before anything about it is read. The stand-in lets through
+// every row a query itself lets through; every query therefore narrows to project and account.
 const PROJECT = "6f1c2d3e-4b5a-4c7d-8e9f-0a1b2c3d4e5f";
 const FOREIGN = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
 
@@ -82,7 +81,7 @@ const project = (id: string, userId: string, name: string): Row => ({
 
 const PROJECTS = [project(PROJECT, "user-1", "Mein Projekt"), project(FOREIGN, "user-2", "Fremdes Projekt")];
 
-/** Eine höhere Nummer ist neuer. */
+/** A higher number is newer. */
 const at = (number: number) => new Date(Date.UTC(2026, 0, 1, 0, number)).toISOString();
 
 function conversation(number: number, overrides: Row = {}): Row {
@@ -125,7 +124,7 @@ const withTables = (options: TablesClientOptions = {}) => {
   client = tablesClient({ ...options, tables: { projects: PROJECTS, ...options.tables } });
 };
 
-/** Jede Abfrage ausser der des Projekts selbst grenzt auf Projekt und Konto ein. */
+/** Every query except that of the project itself narrows to project and account. */
 function expectScoped(...tables: string[]) {
   const reads = client.reads.filter((read) => read.table !== "projects");
   expect(reads.map((read) => read.table).sort()).toEqual([...tables].sort());

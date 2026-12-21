@@ -4,19 +4,12 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 
-// Ein Eintrag im Kontomenü, der seitlich ein zweites Panel aufklappt
-// ("Mehr erfahren", "Sprache"), wie bei Claude. Offen ist immer höchstens
-// eines; den Zustand hält deshalb das Kontomenü, nicht dieser Eintrag.
-//
-// Muster: Disclosure (Button mit aria-expanded + aria-controls), kein ARIA-
-// "menu" — das übrige Kontomenü ist eine Liste gewöhnlicher Links, und ein
-// role="menu" würde von Screenreadern Pfeiltasten-Navigation über ALLE
-// Einträge erwarten lassen, die es dort nicht gibt.
-//
-// Positioniert wird am Viewport (fixed), aus demselben Grund wie das
-// Kontomenü selbst: die Seitenleiste schneidet ihren Überlauf ab. Das Panel
-// sitzt rechts neben dem Menü, mit der Unterkante auf Höhe des Eintrags, und
-// wächst nach oben — das Kontomenü steht immer am unteren Bildschirmrand.
+// An entry in the account menu that opens a second panel at the side ("Learn more", "Language"), as in Claude. At most one is open
+// at a time; so the account menu holds the state, not this entry.
+// Pattern: disclosure (button with aria-expanded + aria-controls), no ARIA "menu": the rest of the account menu is a list of
+// ordinary links, and a role="menu" would make screen readers expect arrow-key navigation across ALL entries, which isn't there.
+// Positioned against the viewport (fixed), for the same reason as the account menu itself: the sidebar clips its overflow. The
+// panel sits to the right of the menu, its bottom edge level with the entry, and grows upward: the account menu always stands at the bottom of the screen.
 
 const FLYOUT_WIDTH = 248;
 const GAP = 6;
@@ -34,7 +27,7 @@ export function AccountSubmenu({
   id: string;
   label: string;
   Icon: LucideIcon;
-  /** Kurzer Wert rechts im Eintrag, z. B. die aktuelle Sprache. */
+  /** A short value on the right of the entry, e.g. the current language. */
   hint?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -42,8 +35,7 @@ export function AccountSubmenu({
 }) {
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
-  // Per Tastatur geöffnet? Dann wandert der Fokus ins Panel, per Maus nicht
-  // (sonst springt der Fokusring beim blossen Darüberfahren herum).
+  // Opened by keyboard? Then focus moves into the panel, not with the mouse (otherwise the focus ring jumps around when merely hovering).
   const focusOnOpen = useRef(false);
   const [pos, setPos] = useState<{ left: number; bottom: number; maxHeight: number } | null>(
     null
@@ -61,7 +53,7 @@ export function AccountSubmenu({
       const row = trigger.getBoundingClientRect();
       const box = menu.getBoundingClientRect();
       const width = Math.min(FLYOUT_WIDTH, window.innerWidth - GUTTER * 2);
-      // Rechts neben das Menü; passt es dort nicht hin, links daneben.
+      // To the right of the menu; if it doesn't fit there, to the left.
       let left = box.right + GAP;
       if (left + width > window.innerWidth - GUTTER) left = box.left - width - GAP;
       left = Math.max(GUTTER, left);
@@ -87,8 +79,7 @@ export function AccountSubmenu({
   function onPanelKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
     if (e.key === "Escape" || e.key === "ArrowLeft") {
       e.preventDefault();
-      // Nur das Untermenü schliessen, nicht das ganze Kontomenü (dessen
-      // Escape-Listener hängt am window und käme sonst als Nächstes dran).
+      // Close only the submenu, not the whole account menu (whose Escape listener hangs on window and would otherwise be next).
       e.stopPropagation();
       close();
       return;
@@ -114,12 +105,10 @@ export function AccountSubmenu({
         aria-expanded={open}
         aria-controls={panelId}
         onClick={(e) => {
-          // detail === 0: per Enter/Leertaste ausgelöst, nicht per Maus.
+          // detail === 0: triggered by Enter/Space, not by mouse.
           focusOnOpen.current = e.detail === 0;
-          // Öffnen, nicht umschalten: die Maus hat das Panel beim
-          // Darüberfahren meist schon geöffnet, ein Umschalten würde es mit
-          // dem Klick gleich wieder zuklappen. Zu geht es mit Escape,
-          // Pfeil links, Wegklicken oder über einen anderen Eintrag.
+          // Open, don't toggle: the mouse has usually already opened the panel on hover, a toggle would close it again with the click. It
+          // closes with Escape, left arrow, clicking away or through another entry.
           if (open && focusOnOpen.current) {
             panelRef.current?.querySelector<HTMLElement>("a, button")?.focus();
             focusOnOpen.current = false;
@@ -171,6 +160,6 @@ export function AccountSubmenu({
   );
 }
 
-/** Eine Zeile im Untermenü, dieselbe Optik wie die Einträge im Kontomenü. */
+/** A row in the submenu, the same look as the entries in the account menu. */
 export const SUBMENU_ROW =
   "focus-glow flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-[13px] text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground";

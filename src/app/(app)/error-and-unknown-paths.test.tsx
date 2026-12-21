@@ -14,7 +14,7 @@ import PromptsRest from "./prompts/[...rest]/page";
 import SettingsRest from "./settings/[...rest]/page";
 import UsageRest from "./usage/[...rest]/page";
 
-// Die Ränder der App: unbekannte Adressen, die 404 darunter, die Fehlerseite und die Bestätigung der Terminal-Anmeldung.
+// The app's edges: unknown addresses, the 404 below them, the error page and the confirmation of the terminal sign-in.
 const captureError = vi.fn();
 const approval = vi.fn();
 
@@ -44,8 +44,7 @@ beforeEach(() => {
   approval.mockClear();
 });
 
-// Ohne diese Auffangrouten ginge eine unbekannte Adresse an die statische 404, die unter der Nonce-Policy der App nicht
-// hydriert.
+// Without these catch-all routes an unknown address would go to the static 404, which doesn't hydrate under the app's nonce policy.
 describe("unbekannte Adressen unter den Bereichen der App", () => {
   it.each([
     ["/chats/<id>/…", ChatsRest],
@@ -93,7 +92,7 @@ describe("AppError", () => {
   });
 });
 
-// Ein vorausgefüllter Link liesse sich jemandem unterschieben: der Code aus dem Terminal wird immer abgetippt.
+// A prefilled link could be slipped to someone: the code from the terminal is always typed in.
 describe("CliLoginPage", () => {
   it("gibt nichts aus der Adresse an die Bestätigung weiter", async () => {
     const page = CliLoginPage as unknown as (props: unknown) => Promise<ReactElement>;

@@ -9,7 +9,7 @@ import {
   mcpSetup,
 } from "@/features/marketing/lib/terminal-data";
 
-// Der Artikel folgt dem Schalter NPM_PUBLISHED wie /terminal und /mcp, beide Zustände sind hier festgehalten.
+// The article follows the NPM_PUBLISHED switch like /terminal and /mcp, both states are pinned here.
 const state = vi.hoisted(() => ({ published: false }));
 vi.mock("@/features/marketing/lib/terminal-data", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/features/marketing/lib/terminal-data")>()),
@@ -78,7 +78,7 @@ describe("Hilfe /docs/terminal-and-mcp", () => {
     expect(text).toContain("With promptprinter logout or in Settings");
   });
 
-  // Die Beschreibungen sind hier eigene Sätze, die Namen der Befehle und Werkzeuge nicht.
+  // The descriptions are sentences of their own here, the names of commands and tools are not.
   it("nennt jedes Werkzeug des MCP-Servers und jeden Befehl im Programm", () => {
     const { inline } = article(false);
     for (const tool of MCP_TOOLS) expect(inline).toContain(tool.name);

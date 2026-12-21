@@ -16,10 +16,10 @@ export const metadata: Metadata = pageMetadata({
   path: "/open-source",
 });
 
-// Die Seite, die sagt, was PromptPrinter kostet: nichts. Sie nennt keinen Preis und keinen Plan, sondern die drei
-// Wege zu Finn (im Browser mit Gratis-Prompts und eigenem Key, selbst betrieben, die Terminal-App ohne Konto) und
-// die Lizenz. Bewusst Fliesstext mit Überschriften statt Karten: drei gleich grosse Kacheln läsen sich wie Tarife,
-// und Tarife gibt es keine. Die Adressen auf GitHub stehen in features/marketing/lib/open-source.ts.
+// The page that says what PromptPrinter costs: nothing. It names no price and no plan, but the three ways to Finn (in the browser
+// with free prompts and an own key, self-run, the terminal app without an account) and the licence. Deliberately running text with
+// headings instead of cards: three tiles of equal size would read like tariffs, and there are no tariffs. The GitHub addresses
+// stand in features/marketing/lib/open-source.ts.
 
 const PROSE =
   "text-[16px] leading-[1.75] text-foreground/70 [&_a]:text-accent-text [&_a]:underline [&_a]:underline-offset-2 [&_p]:mb-5";
@@ -62,8 +62,7 @@ export default function OpenSourcePage() {
 
       <div className="container-x pb-24 md:pb-32">
         <div className="max-w-2xl divide-y divide-border">
-          {/* Rise statt FadeIn: auf dem Handy steht dieser Abschnitt im ersten Bild, und sein Absatz ist das
-              grösste Element der Seite. FadeIn liefert ihn mit opacity 0 aus, sichtbar erst nach dem Hydrieren. */}
+          {/* Rise instead of FadeIn: on the phone this section stands in the first frame, and its paragraph is the largest element of the page. FadeIn delivers it with opacity 0, visible only after hydration. */}
           <Rise>
             <section aria-labelledby="in-the-browser" className="py-12">
               <div className={PROSE}>
@@ -111,7 +110,7 @@ export default function OpenSourcePage() {
               </h2>
               <p>
                 The terminal app needs no account when you start it with{" "}
-                {/* Umbruch nur an Leerzeichen: hinter einem Bindestrich bräche der Browser sonst "--local" auseinander. */}
+                {/* Break only at spaces: after a hyphen the browser would otherwise split "--local". */}
                 <code className={CODE}>
                   {cliStartCommand()} <span className="whitespace-nowrap">--local</span>
                 </code>. Then it talks straight to Ollama or another server that speaks OpenAI&apos;s

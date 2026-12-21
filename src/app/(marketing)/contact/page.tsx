@@ -15,10 +15,8 @@ export const metadata: Metadata = pageMetadata({
   path: "/contact",
 });
 
-// Zwei Wege: die Mailadresse und das Formular (POST /api/contact, Versand über
-// Resend). Das Formular ist der zweite schnelle Kontaktweg, den das Impressum
-// für Besucher aus Deutschland braucht; die Adresse bleibt direkt sichtbar, und
-// jede Fehlermeldung des Formulars nennt sie.
+// Two ways: the mail address and the form (POST /api/contact, sent via Resend). The form is the second quick way of contact that
+// the legal notice needs for visitors from Germany; the address stays directly visible, and every error message of the form names it.
 
 const TOPICS = [
   {

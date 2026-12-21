@@ -4,9 +4,8 @@ import type { TurnAction } from "@/features/chat/lib/turn-state";
 import { rateLimitedProblem } from "@/server/http/api-problem";
 import { de } from "@/shared/i18n/messages/de";
 
-// Die Stundengrenze des Chats antwortet mit `kind: "rate_limited"` (server/model-call.ts). Im Browser bleibt das die
-// gewöhnliche Fehlermeldung mit der Wartezeit: nur byokRequired, freeTrialBudget und consentRequired haben eigene
-// Hinweise.
+// The chat's hourly limit answers with `kind: "rate_limited"` (server/model-call.ts). In the browser this stays the ordinary error
+// message with the waiting time: only byokRequired, freeTrialBudget and consentRequired have hints of their own.
 describe("429 des Chats im Browser", () => {
   afterEach(() => vi.unstubAllGlobals());
 

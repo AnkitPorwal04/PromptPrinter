@@ -192,7 +192,7 @@ describe("POST /api/cli/token", () => {
       expect(await kind(res)).toBe("invalid");
     }
     expect(issueCliSession).not.toHaveBeenCalled();
-    // Die Datenbank wird für einen falsch geformten Code gar nicht erst gefragt.
+    // The database isn't asked at all for a wrongly shaped code.
     expect(findRequestByDeviceCode).toHaveBeenCalledTimes(2);
   });
 

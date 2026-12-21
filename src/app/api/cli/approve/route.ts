@@ -16,16 +16,13 @@ import { denied } from "@/server/security/security-log";
 
 export const runtime = "nodejs";
 
-// Schritt 2 der Anmeldung per Geräte-Code: der Mensch bestätigt im Browser, eingeloggt, den Code seines
-// Terminals. Drei Aktionen auf einer Route: `lookup` zeigt, WAS bestätigt würde (Gerätename, Uhrzeit, Adresse, ungefährer
-// Ort, Programm), `approve` und `deny` entscheiden.
-//
-// Bewusst nur mit dem Cookie, nie mit Bearer (createClient, ohne den Bearer-Weg des Chats): ein Terminal,
-// das schon angemeldet ist, darf mit seinem Token kein weiteres Gerät freigeben. Weil ein Cookie-POST
-// von jeder Seite ausgelöst werden kann, kommt vor allem anderen die Origin-Prüfung (zweite Linie neben
-// sameSite=lax). Das Ratenlimit je Nutzer (10 in der Minute) hält das Durchprobieren von Nutzer-Codes
-// (rund 38 Bit) bei zehn Minuten Gültigkeit weit unter jeder Trefferchance; es zählt jede Anfrage,
-// auch ein Fehlversuch und die Vorschau.
+// Step 2 of signing in by device code: the human confirms in the browser, signed in, the code of their terminal. Three actions on
+// one route: `lookup` shows WHAT would be confirmed (device name, time, address, approximate place, program), `approve` and `deny` decide.
+// Deliberately only with the cookie, never with bearer (createClient, without the chat's bearer way): a terminal that is already
+// signed in may not approve another device with its token. Because a cookie POST can be triggered from any page, the origin check
+// comes before everything else (second line next to sameSite=lax). The rate limit per user (10 per minute) keeps trying out user
+// codes (about 38 bits) with ten minutes of validity far below any chance of a hit; it counts every request, also a failed attempt
+// and the preview.
 const RATE_LIMIT = { limit: 10, windowMs: 60 * 1000 };
 
 const requestSchema = z.object({
@@ -52,8 +49,8 @@ export async function POST(req: Request) {
   const input = await readValidatedBody(req, requestSchema, m);
   if (input instanceof Response) return input;
 
-  // Falsche Form, unbekannter, abgelaufener und schon entschiedener Code geben dieselbe Antwort: wer
-  // Codes durchprobiert, erfährt nichts über den Zustand einer fremden Anfrage.
+  // Wrong shape, unknown, expired and already decided code give the same answer: whoever tries out codes learns nothing about the
+  // state of someone else's request.
   const notFound = () => denied("cli-approve", problem(404, c.errors.notFound, { kind: "not_found" }), { userId: user.id });
   const userCode = normalizeUserCode(input.data.userCode);
   if (!userCode) return notFound();
@@ -64,13 +61,13 @@ export async function POST(req: Request) {
       if (!pending) return notFound();
       return NextResponse.json({
         ...pending,
-        // Gleich heisst nicht sicher, verschieden nicht fremd: die Seite sagt nur, dass es auffällt.
+        // Equal doesn't mean safe, different doesn't mean foreign: the page only says that it stands out.
         sameAddress: pending.ip === null ? null : pending.ip === clientIp(req),
         maxAgeDays: CLI_SESSION_MAX_AGE_MS / (24 * 60 * 60 * 1000),
       });
     }
 
-    // Ein Terminal freigeben verlangt bei eingerichtetem Faktor den Nachweis. Ablehnen und Nachsehen geben nichts her.
+    // Approving a terminal requires proof if a factor is set up. Denying and looking up give nothing away.
     if (input.data.action === "approve" && (await lacksSecondFactor(supabase, user))) {
       return denied("cli-approve", problem(403, m.secondFactorRequired, { code: "aal2_required" }), { userId: user.id });
     }

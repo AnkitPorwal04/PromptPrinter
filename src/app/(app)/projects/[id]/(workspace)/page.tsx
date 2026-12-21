@@ -26,10 +26,9 @@ type ConversationQueryRow = {
   messages: { count: number }[] | null;
 };
 
-// Workspace-Übersicht (REDESIGN.md, Phase 3): die Hauptspalte gehört den
-// Chats dieses Projekts, Composer oben, Verläufe darunter. Die alte
-// Snapshot-Seite (Tabs + Refine-Anhängsel) ist in die Subrouten aufgegangen:
-// Ergebnisse leben unter ./results, jeder Chat unter ./chats/[cid].
+// Workspace overview (REDESIGN.md, phase 3): the main column belongs to this project's chats, composer on top, histories below.
+// The old snapshot page (tabs + refine appendix) has been absorbed into the subroutes: results live under ./results, every chat
+// under ./chats/[cid].
 export default async function ProjectOverviewPage({ params }: { params: Params }) {
   const { id } = await params;
   // Resolves + ownership-scopes the project (404s otherwise). Also the source

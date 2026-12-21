@@ -7,33 +7,28 @@ import {
 import { ZAI_CONSENT_VERSION } from "@/server/consent";
 import { testImage } from "@tests/support/test-images";
 
-// Ein Konto, das der Übermittlung an Z.ai zugestimmt hat (server/consent.ts): ohne sie antwortet der
-// Server-Key-Pfad mit 403 consentRequired. Das Verhalten ohne Zustimmung steht in consent.test.ts und im Abschnitt
-// "Zustimmung zur Übermittlung an Z.ai" der Route.
+// An account that consented to the transfer to Z.ai (server/consent.ts): without it the server-key path answers 403
+// consentRequired. The behaviour without consent stands in consent.test.ts and in the route's "Consent to the transfer to Z.ai" section.
 const consented = { zai_consent: { version: ZAI_CONSENT_VERSION, at: "2026-10-17T00:00:00.000Z" } };
 
-// Anhänge an Chat-Nachrichten (2026-10-02), von der Anfrage bis zum Modell.
-//
-// Eigene Datei neben route.test.ts, mit eigenem kleinen Gerüst: dort geht es um
-// Auth, Zugang und Fehlerwege einer Nachricht, hier darum, was mit Dateien
-// passiert. Das Muster ist dasselbe (PostgREST-Builder als thenable Kette, der
-// Anbieter als vi.fn), nur dass zusätzlich der Service-Role-Client, über den
-// geschrieben wird, und die Bytes im Bucket nachgestellt werden.
+// Attachments to chat messages, from the request to the model. A file of its own next to route.test.ts, with a small harness of
+// its own: there it is about auth, access and the error paths of a message, here about what happens to files. The pattern is the
+// same (PostgREST builder as thenable chain, the provider as vi.fn), only that in addition the service-role client, through
+// which writing happens, and the bytes in the bucket are simulated.
 
 const getUser = vi.fn();
 const rpc = vi.fn();
 const chatCompleteStream = vi.fn();
 const llmConfig = vi.fn();
 
-// Der Service-Role-Client: alles, was Anhänge schreibt oder aus dem Bucket holt.
+// The service-role client: everything that writes attachments or fetches them from the bucket.
 const upload = vi.fn();
 const remove = vi.fn();
 const download = vi.fn();
 const adminInserts: { table: string; rows: Record<string, unknown>[] }[] = [];
 const adminUpdates: { patch: unknown; filters: unknown[][] }[] = [];
 
-// Zeilen, die der Nutzer-Client aus message_attachments liest: die, die der
-// Test vorgibt, plus alles, was der Server in diesem Zug selbst eingefügt hat.
+// Rows the user client reads from message_attachments: those the test specifies, plus everything the server inserted itself in this turn.
 let seededAttachmentRows: Record<string, unknown>[] = [];
 const storedRows: Record<string, unknown>[] = [];
 
@@ -118,8 +113,8 @@ vi.mock("@/server/llm", async (importOriginal) => {
   };
 });
 
-// ─── Testdaten ─────────────────────────────────────────────────────────────
-// Ein echtes PNG ohne Metadaten: die Route zerlegt jedes Bild ganz, und dieses speichert sie Byte für Byte, wie es kam.
+// ─── Test data ─────────────────────────────────────────────────────────────
+// A real PNG without metadata: the route decomposes every image completely, and this one it stores byte for byte as it came.
 const PNG = testImage("plain.png");
 const b64 = (buf: Buffer | string) => Buffer.from(buf).toString("base64");
 const shot = { name: "screen.png", mediaType: "image/png", data: b64(PNG) };
@@ -146,7 +141,7 @@ function turn(attachments?: unknown[], extra: Record<string, unknown> = {}) {
   };
 }
 
-/** Was der Anbieter-Mock zuletzt als Verlauf bekam. */
+/** What the provider mock last got as history. */
 function modelMessages(): { role: string; content: string; images?: unknown[] }[] {
   const call = chatCompleteStream.mock.calls.at(-1);
   return (call?.[0] as { messages: never[] }).messages;
@@ -172,7 +167,7 @@ describe("POST /api/chat, attachments", () => {
     remove.mockResolvedValue({ error: null });
     download.mockResolvedValue({ data: new Blob([PNG]), error: null });
 
-    // Ein Admin läuft ohne Gratis-Rahmen auf dem Server-Key: diese Tests handeln von Dateien, nicht vom Zugang.
+    // An admin runs without free allowance on the server key: these tests are about files, not about access.
     tableResults.profiles = { data: { plan: "free", is_admin: true } };
     tableResults.messages = { data: { id: NEW_ID }, error: null, count: 3 };
     tableResults.conversations = { data: { id: CONVERSATION_ID }, error: null };
@@ -185,7 +180,7 @@ describe("POST /api/chat, attachments", () => {
       ["a file that only claims to be an image", { ...shot, data: b64("plain text") }, 400, "invalid"],
       ["an image over the size limit", { ...shot, data: b64(Buffer.alloc(MAX_ATTACHMENT_IMAGE_BYTES + 1, 1)) }, 413, "tooLarge"],
     ])("answers %s with a clean error and touches nothing", async (_label, bad, status, reason) => {
-      // Der PNG-Kopf, damit "zu gross" an der Grösse scheitert und nicht an den Bytes.
+      // The PNG head, so that "too big" fails on the size and not on the bytes.
       const attachment =
         reason === "tooLarge"
           ? { ...bad, data: b64(Buffer.concat([PNG, Buffer.alloc(MAX_ATTACHMENT_IMAGE_BYTES, 1)])) }
@@ -294,8 +289,7 @@ describe("POST /api/chat, attachments", () => {
       expect(body).toContain("event: error");
       const stored = upload.mock.calls.map((c) => c[0] as string).sort();
       expect(remove.mock.calls.flatMap((c) => c[0] as string[]).sort()).toEqual(stored);
-      // Die Konversation wurde in diesem Zug angelegt, also geht sie wieder
-      // weg, und die Anhangs-Zeilen kaskadieren mit.
+      // The conversation was created in this turn, so it goes away again, and the attachment rows cascade along.
       expect(deleteCalls.conversations).toBe(1);
     });
 
@@ -339,7 +333,7 @@ describe("POST /api/chat, attachments", () => {
       const messages = modelMessages();
       expect(messages[0].images).toEqual([{ mediaType: "image/png", base64: PNG.toString("base64") }]);
       expect(messages[0].content).toContain('<attached_image name="entwurf.png"/>');
-      // Die neue Frage hat keine Anhänge und bleibt reiner Text.
+      // The new question has no attachments and stays plain text.
       expect(messages[2]).toEqual({ role: "user", content: "Mach die Seitenleiste dunkel" });
     });
 
@@ -408,7 +402,7 @@ describe("POST /api/chat, attachments", () => {
           req({
             conversationId: CONVERSATION_ID,
             replaceMessageId: OLD_REPLY_ID,
-            // Auch ein mitgeschickter Anhang zählt hier nicht: es gibt keine neue Frage.
+            // An attachment sent along doesn't count here either: there is no new question.
             messages: [{ role: "user", content: "Bau das nach", id: OLD_USER_ID, attachments: [shot] }],
           })
         )
@@ -458,8 +452,8 @@ describe("POST /api/chat, attachments", () => {
       expect(move!.filters).toContainEqual(["user_id", "user-1"]);
     });
 
-    // #129: ein Stopp ist kein Fehler. Die neue Frage steht, der Bildschirm zeigt sie samt Dateien, also
-    // wandern die Dateien auch dann an die neue Fassung, bevor die alte wegfaellt.
+    // #129: a stop is not an error. The new question stands, the screen shows it with its files, so the files move to the new version
+    // even then, before the old one falls away.
     it("moves the files to the new message when the user stops the reply", async () => {
       seededAttachmentRows = [oldRow];
       const controller = new AbortController();
@@ -488,9 +482,8 @@ describe("POST /api/chat, attachments", () => {
       expect(remove).not.toHaveBeenCalled();
     });
 
-    // Bearbeitet man eine Frage weiter oben im Chat, fallen spätere Nachrichten
-    // weg, auch solche mit Anhängen. Die Kaskade nimmt die Zeilen mit, aber nur
-    // dieser Schritt kann die Objekte im Bucket mitnehmen.
+    // If a question higher up in the chat is edited, later messages fall away, also those with attachments. The cascade takes the rows
+    // along, but only this step can take the objects in the bucket along.
     it("removes the files of messages it throws away", async () => {
       seededAttachmentRows = [oldRow];
       const body = { ...edit() } as Record<string, unknown>;

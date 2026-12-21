@@ -22,8 +22,8 @@ const chats = [
 ];
 const projects = [{ id: "p1", name: "Alpha", isFavorite: true }];
 
-// jsdom kennt matchMedia nicht. Diese Attrappe wertet `(min-width: Npx)` gegen eine steuerbare Fensterbreite aus
-// und meldet wie der Browser nur, wenn sich das Ergebnis einer Abfrage ändert.
+// jsdom doesn't know matchMedia. This dummy evaluates `(min-width: Npx)` against a controllable window width and, like the
+// browser, reports only when a query's result changes.
 let width = 390;
 const watchers = new Set<() => void>();
 
@@ -86,8 +86,7 @@ describe("MobileNav", () => {
   });
 
   it("hängt den Drawer an document.body, nicht in die Kopfleiste mit backdrop-filter", async () => {
-    // Ein Vorfahre mit backdrop-filter wird zum Bezugsrahmen für `fixed inset-0`:
-    // der Drawer war so nur 56 px hoch (Handy-Audit 2026-10-17).
+    // An ancestor with backdrop-filter becomes the reference frame for `fixed inset-0`: the drawer was only 56 px high that way.
     const user = userEvent.setup();
     const { container } = render(<MobileNav chats={chats} projects={[]} />);
     await user.click(screen.getByRole("button", { name: "Menü öffnen" }));
@@ -105,7 +104,7 @@ describe("MobileNav", () => {
 
     expect(screen.getByRole("link", { name: "Nutzung" })).toHaveAttribute("href", "/usage");
     expect(screen.getByRole("link", { name: "Gespeicherte Prompts" })).toHaveAttribute("href", "/prompts");
-    // Abrechnung und Tarife gibt es nicht: PromptPrinter kostet nichts.
+    // Billing and plans don't exist: PromptPrinter costs nothing.
     const hrefs = Array.from(document.querySelectorAll("a")).map((a) => a.getAttribute("href"));
     expect(hrefs).not.toContain("/billing");
     expect(hrefs).not.toContain("/plans");
@@ -142,18 +141,18 @@ describe("MobileNav", () => {
     expect(screen.getByRole("button", { name: "Menü öffnen" })).toHaveAttribute("aria-expanded", "false");
     expect(document.body.style.overflow).toBe("");
     await waitFor(() => expect(screen.queryByText("Erste Idee")).not.toBeInTheDocument());
-    // Zu heisst auch: niemand beobachtet die Breite weiter.
+    // Closed also means: nobody observes the width any more.
     expect(watchers.size).toBe(0);
   });
 
-  // #368: der Drawer ist ein modales Fenster.
+  // #368: the drawer is a modal window.
   async function openDrawer() {
     const user = userEvent.setup();
     render(<MobileNav chats={chats} projects={[]} />);
     await user.click(screen.getByRole("button", { name: "Menü öffnen" }));
     const drawer = screen.getByRole("dialog", { name: "Menü" });
     const [backdrop, close] = screen.getAllByRole("button", { name: "Menü schliessen" });
-    // Der Fokus kommt erst einen Moment nach dem Öffnen.
+    // Focus comes only a moment after opening.
     await waitFor(() => expect(close).toHaveFocus());
     return { user, drawer, backdrop, close };
   }
@@ -188,8 +187,7 @@ describe("MobileNav", () => {
   });
 
   it("closes when the backdrop is clicked", async () => {
-    // Both the backdrop and the X button share the "Menü schliessen" label,
-    // the backdrop is the first one in DOM order.
+    // Both the backdrop and the X button share the "Menü schliessen" label, the backdrop is the first one in DOM order.
     const user = userEvent.setup();
     render(<MobileNav chats={chats} projects={[]} />);
     await user.click(screen.getByRole("button", { name: "Menü öffnen" }));

@@ -21,65 +21,48 @@ import { LOCALE_ENGLISH_NAMES } from "@/shared/i18n/locales";
 import { rememberRepoHead } from "@/server/brain/repo-status";
 import { secondFactorRefusal } from "@/server/supabase/second-factor-refusal";
 
-/** Das Modell hat geliefert, nur das Speichern scheiterte: die Kosten sind entstanden. */
+/** The model delivered, only saving failed: the costs have arisen. */
 class BrainSaveError extends Error {}
 
 export const runtime = "nodejs";
-// Wie /api/chat: eine Analyse liest bis zu 14 Repo-Dateien plus die
-// Projektdateien und macht danach einen Modellaufruf. Im Normalfall sind das
-// wenige Sekunden (live gemessen: rund 4,5 s für den Modellteil), aber ein
-// grosses Repo plus Screenshots kann deutlich darüber liegen, und ein Timeout
-// mitten drin hinterlässt einen „analyzing"-Status, den erst der
-// Zeitablauf-Fallback in project-brain.ts wieder auflöst.
+// Like /api/chat: an analysis reads up to 14 repo files plus the project files and then makes a model call. Normally that is a few
+// seconds (measured live: about 4.5 s for the model part), but a large repo plus screenshots can lie markedly above, and a timeout
+// in the middle leaves an "analyzing" status that only the timeout fallback in project-brain.ts resolves again.
 export const maxDuration = 300;
 
-// Die Analyse des Projekt-Gedächtnisses.
-//
-// ─── Warum die Analyse synchron in der Route läuft ─────────────────────────
-// Die App hat kein Job-System (kein Cron auf Vercel, keine Queue), und eines
-// nur hierfür einzuführen wäre ein grösserer Eingriff als das Feature selbst.
-// Die Analyse ist ein einzelner Modellaufruf und dauert typischerweise
-// Sekunden — das ist eine Wartezeit, die eine UI mit Spinner ehrlich abbilden
-// kann. Der Preis dafür: reisst der Request ab, bleibt der Status auf
-// „analyzing" stehen, denn der Prozess, der ihn aufräumen müsste, ist genau
-// der, der weg ist. Statt dafür einen Cron zu bauen, entscheidet die
-// Leseseite über den Zeitablauf (isAnalysisRunning), und „Neu analysieren"
-// ist immer erlaubt.
-//
-// ─── Warum die Schreibzugriffe über den Service-Role-Client laufen ─────────
-// project_brains hat bewusst nur ein select-Grant (migration 0037): der
-// einzige Wert dieser Tabelle ist, dass die Fakten aus echten Quellen
-// stammen, und ein insert/update-Grant für `authenticated` würde bedeuten,
-// dass sich jeder sein „analysiertes" Ergebnis aus der Browser-Konsole
-// schreiben kann. Der Preis ist, dass RLS hier nicht mehr greift — deshalb
-// prüft die Route die Eigentümerschaft selbst, bevor sie irgendetwas
-// schreibt, und jeder Schreibzugriff filtert zusätzlich auf user_id.
+// The analysis of the project memory.
+// ─── Why the analysis runs synchronously in the route ──────────────────────
+// The app has no job system (no cron on Vercel, no queue), and introducing one only for this would be a bigger intervention than
+// the feature itself. The analysis is a single model call and typically takes seconds, a wait that a UI with a spinner can
+// depict honestly. The price: if the request breaks off, the status stays on "analyzing", because the process that would have to
+// clean it up is exactly the one that's gone. Instead of building a cron for that, the read side decides by elapsed time
+// (isAnalysisRunning), and "Analyse again" is always allowed.
+// ─── Why the writes run through the service-role client ────────────────────
+// project_brains deliberately has only a select grant (migration 0037): the table's only value is that the facts come from real
+// sources, and an insert/update grant for `authenticated` would mean that anyone could write their "analysed" result from the
+// browser console. The price is that RLS no longer applies here: so the route checks ownership itself before it writes anything,
+// and every write additionally filters on user_id.
 
 const brainRequestSchema = z.object({
-  // null = ein hinterlegtes Repo wieder entfernen; weggelassen = das bereits
-  // gespeicherte behalten.
+  // null = remove a stored repo again; omitted = keep the one already stored.
   repoUrl: z.string().trim().max(300).nullish(),
 });
 
 type Params = { params: Promise<{ id: string }> };
 
-// Eine Analyse ist ein Modellaufruf wie ein Chat-Zug und läuft durch dieselbe
-// Kette (server/model-call.ts): mit eigenem Key auf dem Konto des Nutzers, ohne
-// ihn nur für Admins auf dem Server-Key. Den Gratis-Rahmen bietet sie nicht an:
-// er zählt fertige Prompts, und eine Analyse ist keiner.
-//
-// Der Aufruf ist beim Input teurer als ein Chat-Zug (bis zu 60 000 Zeichen
-// Quellen), beim Output deutlich billiger (rund 250 Token statt bis zu 6144).
-// Live gemessen liegt eine Textanalyse bei rund 0,0005 $ — in derselben
-// Grössenordnung wie ein Chat-Zug, also zählt sie wie einer gegen das
-// Tagesbudget des Server-Keys.
+// An analysis is a model call like a chat turn and runs through the same chain (server/model-call.ts): with its own key on the
+// user's account, without it only for admins on the server key. It offers no free allowance: that counts finished prompts, and an
+// analysis is none.
+// On input the call is more expensive than a chat turn (up to 60,000 characters of sources), on output markedly cheaper (about 250
+// tokens instead of up to 6144). Measured live a text analysis comes to about $0.0005, the same order of magnitude as a chat
+// turn, so it counts like one against the server key's daily budget.
 
 export async function POST(req: Request, { params }: Params) {
-  // Die Sprache der Fehlermeldungen: die der App (Cookie pp-locale).
+  // The language of the error messages: that of the app (cookie pp-locale).
   const m = requestT(req).t.api;
   const { id: projectId } = await params;
-  // Eine vertippte Kennung ist ein 404 wie ein fremdes Projekt, noch vor Anmeldung und Datenbank: Postgres lehnte sie
-  // mit einem Fehler ab, und der zählt unten als Lesefehler (503 und ein Eintrag im Fehlerprotokoll je Aufruf).
+  // A mistyped identifier is a 404 like a foreign project, before sign-in and database: Postgres would reject it with an error, and
+  // that counts below as a read error (503 and a log entry per call).
   if (!isUuid(projectId)) return denied("brain", problem(404, m.projectNotFound));
 
   const request = await authorizeBrainRequest(req, m, projectId);
@@ -90,14 +73,12 @@ export async function POST(req: Request, { params }: Params) {
   const repoUrl = await resolveRepoUrl(admin, projectId, userId, requestedRepoUrl, m);
   if (repoUrl instanceof Response) return repoUrl;
 
-  // 4. BYOK, Zugang zum Server-Key, Grenzen: dieselbe Kette wie /api/chat (server/model-call.ts), weil dahinter
-  //    derselbe Kostentreiber steht, ein Modellaufruf auf dem Server-Key. Eigenes, knappes
-  //    Stundenlimit statt der 120 des Chats: eine Analyse liest ein ganzes Repo und ist damit die
-  //    teuerste Einzelaktion der App. Fünf pro Stunde decken jedes echte Arbeitsmuster ab (man
-  //    analysiert ein Projekt einmal und danach, wenn sich Quellen ändern) und deckeln die
-  //    GitHub-Requests gleich mit. Kein Stub-Modus: eine erfundene Faktenliste ist schlimmer als
-  //    gar keine, weil sie danach in JEDEN Prompt dieses Projekts wandert, deshalb auch in der
-  //    Entwicklung eine klare Absage statt einer Platzhalterantwort.
+  // 4. BYOK, access to the server key, limits: the same chain as /api/chat (server/model-call.ts), because behind it stands the same
+  //    cost driver, a model call on the server key. An own, tight hourly limit instead of the chat's 120: an analysis reads a whole
+  //    repo and is thus the most expensive single action of the app. Five per hour cover every real work pattern (one analyses a
+  //    project once and afterwards when sources change) and cap the GitHub requests along. No stub mode: an invented fact list is
+  //    worse than none, because it then travels into EVERY prompt of this project, so also in development a clear refusal instead of
+  //    a placeholder answer.
   const allowance = await reserveModelCall({
     supabase,
     userId,
@@ -115,8 +96,7 @@ export async function POST(req: Request, { params }: Params) {
   if (allowance instanceof Response) return allowance;
   const { override, releaseReservations } = allowance;
 
-  // 5. Status auf „läuft" setzen, damit ein Reload den Spinner zeigt statt
-  //    einen scheinbar unveränderten Leerzustand.
+  // 5. Set the status to "running" so a reload shows the spinner instead of a seemingly unchanged empty state.
   const startedAt = Date.now();
   const { error: startError } = await admin.from("project_brains").upsert(
     {
@@ -129,8 +109,8 @@ export async function POST(req: Request, { params }: Params) {
     },
     { onConflict: "project_id" }
   );
-  // Scheitert das Anlegen der Zeile, liefe die bezahlte Analyse ins Leere: das abschließende update fände keine Zeile,
-  // in der es das Ergebnis speichern könnte. Also gar nicht erst starten.
+  // If creating the row fails, the paid analysis would run into nothing: the final update would find no row in which to store the
+  // result. So don't even start.
   if (startError) {
     await releaseReservations();
     captureError("brain.start_failed", startError, { userId, projectId });
@@ -140,19 +120,19 @@ export async function POST(req: Request, { params }: Params) {
   try {
     return await analyzeAndSave({ req, supabase, admin, userId, projectId, project, repoUrl, override, startedAt, m });
   } catch (err) {
-    // Der Aufruf hat nichts Verwertbares geliefert, also auch nichts gekostet, was jemandem angerechnet werden sollte,
-    // dieselbe Logik wie im Chat. Ausnahme: das Modell hat geliefert und nur das Speichern scheiterte.
+    // The call delivered nothing usable, so it cost nothing that should be charged to anyone, the same logic as in the chat. Exception:
+    // the model delivered and only saving failed.
     if (!(err instanceof BrainSaveError)) await releaseReservations();
     return reportAnalysisFailure(err, { admin, projectId, userId, byok: Boolean(override), startedAt, m });
   }
 }
 
-/** Löscht das Gedächtnis eines Projekts wieder. */
+/** Deletes a project's memory again. */
 export async function DELETE(req: Request, { params }: Params) {
-  // Die Sprache der Fehlermeldungen: die der App (Cookie pp-locale).
+  // The language of the error messages: that of the app (cookie pp-locale).
   const m = requestT(req).t.api;
   const { id: projectId } = await params;
-  // Wie in POST: eine Kennung, die keine UUID ist, ist ein 404, bevor Postgres sie ablehnt.
+  // As in POST: an identifier that is no UUID is a 404 before Postgres rejects it.
   if (!isUuid(projectId)) return denied("brain", problem(404, m.projectNotFound));
 
   let supabase: Awaited<ReturnType<typeof createClient>>;
@@ -169,8 +149,7 @@ export async function DELETE(req: Request, { params }: Params) {
   const unproven = await secondFactorRefusal("brain", supabase, user, m.secondFactorRequired);
   if (unproven) return unproven;
 
-  // Auch hier zuerst die Eigentümerschaft über den RLS-gebundenen Client, weil
-  // das Löschen darunter am Service-Role-Client hängt.
+  // Here too ownership first through the RLS-bound client, because the deletion below hangs on the service-role client.
   const { data: project, error: projectError } = await supabase
     .from("projects")
     .select("id")
@@ -199,7 +178,7 @@ export async function DELETE(req: Request, { params }: Params) {
 }
 
 async function authorizeBrainRequest(req: Request, m: Messages["api"], projectId: string) {
-  // 1. Session vor dem Body: ohne Anmeldung liest und parst die Route keinen Body, nur um dann 401 zu sagen.
+  // 1. Session before the body: without sign-in the route reads and parses no body only to then say 401.
   let supabase: Awaited<ReturnType<typeof createClient>>;
   try {
     supabase = await createClient();
@@ -221,23 +200,20 @@ async function authorizeBrainRequest(req: Request, m: Messages["api"], projectId
   const parsed = brainRequestSchema.safeParse(read.body ?? {});
   if (!parsed.success) return problem(400, m.unprocessable);
 
-  // 2. Eigentümerschaft. Explizites user_id neben RLS, hier nicht nur
-  //    Defense-in-depth: die Schreibzugriffe unten laufen über den
-  //    Service-Role-Client, für den RLS gar nicht greift, also ist das hier
-  //    die einzige Stelle, die „gehört dir" überhaupt noch feststellt.
+  // 2. Ownership. Explicit user_id next to RLS, here not only defense in depth: the writes below run through the service-role
+  //    client, for which RLS doesn't apply at all, so this is the only place that still establishes "belongs to you".
   const { data: project, error: projectError } = await supabase
     .from("projects")
     .select("name, type")
     .eq("id", projectId)
     .eq("user_id", userId)
     .maybeSingle();
-  // Ein Lesefehler ist kein "nicht gefunden": 503, nicht 404.
+  // A read error is not "not found": 503, not 404.
   if (projectError) {
     captureError("brain.project_read_failed", projectError, { userId, projectId });
     return problem(503, m.brainUnavailable);
   }
-  // Fremd und nicht vorhanden bekommen dieselbe Antwort — sonst verrät die
-  // Route, welche Projekt-IDs existieren.
+  // Foreign and nonexistent get the same answer, otherwise the route reveals which project IDs exist.
   if (!project) return denied("brain", problem(404, m.projectNotFound), { userId, projectId });
   return { supabase, user, userId, project, requestedRepoUrl: parsed.data.repoUrl };
 }
@@ -249,14 +225,14 @@ async function resolveRepoUrl(
   requested: string | null | undefined,
   m: Messages["api"]
 ): Promise<string | null | Response> {
-  // 3. Repo-URL auflösen: mitgeschickte gewinnt, sonst die gespeicherte.
+  // 3. Resolve repo URL: the one sent along wins, otherwise the stored one.
   const { data: existing, error: existingError } = await admin
     .from("project_brains")
     .select("repo_url")
     .eq("project_id", projectId)
     .eq("user_id", userId)
     .maybeSingle();
-  // Ohne die gespeicherte Adresse würde das upsert unten ein hinterlegtes Repo stillschweigend löschen.
+  // Without the stored address the upsert below would silently delete a stored repo.
   if (existingError) {
     captureError("brain.brain_read_failed", existingError, { userId, projectId });
     return problem(503, m.brainUnavailable);
@@ -302,9 +278,9 @@ async function analyzeAndSave(ctx: {
   const { facts, model } = await analyzeProjectBrain(collected.input, {
     override: override ?? undefined,
     signal: req.signal,
-    // Das Gedächtnis erscheint in der Rail, also in der Sprache der App.
+    // The memory appears in the rail, so in the app's language.
     language: LOCALE_ENGLISH_NAMES[requestT(req).locale],
-    // Ein Lebenslauf braucht andere Fragen als ein Repository (#154).
+    // A CV needs different questions than a repository (#154).
     kind: projectKind(project.type),
   });
 
@@ -326,12 +302,12 @@ async function analyzeAndSave(ctx: {
     .eq("project_id", projectId)
     .eq("user_id", userId)
     .select("project_id");
-  // Nicht gespeichert heißt nicht fertig, aber das Modell hat gearbeitet: die Reservierungen bleiben (wie der Chat bei
-  // persist_failed), der catch unten meldet den Fehler und setzt den Status.
+  // Not stored doesn't mean finished, but the model has worked: the reservations stay (like the chat on persist_failed), the catch
+  // below reports the error and sets the status.
   if (saveError) throw new BrainSaveError("project_brains update failed", { cause: saveError });
-  // Keine Zeile getroffen: das Gedächtnis oder das ganze Projekt wurde während der Analyse gelöscht, die Analyse darf
-  // bis zu maxDuration laufen. Kein "ready" für ein Ergebnis, das nach dem Neuladen fehlt, sondern dieselbe Antwort wie
-  // für ein Projekt, das es nicht gibt. Die Reservierungen bleiben auch hier, das Modell hat gearbeitet.
+  // No row hit: the memory or the whole project was deleted during the analysis, which may run up to maxDuration. No "ready" for a
+  // result that is missing after the reload, but the same answer as for a project that doesn't exist. The reservations stay here
+  // too, the model has worked.
   if (!saved?.length) {
     logEvent("brain.analysis_discarded", {
       userId,

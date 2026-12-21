@@ -13,7 +13,7 @@ export const metadata: Metadata = pageMetadata({
   path: "/docs",
 });
 
-// Wohin weiter, unter der Liste der Artikel.
+// Where to go next, below the list of articles.
 function DocsOutro() {
   return (
     <FadeIn>

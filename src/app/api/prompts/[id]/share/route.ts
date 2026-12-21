@@ -15,18 +15,18 @@ type ShareMessages = Messages["share"];
 
 export const runtime = "nodejs";
 
-// Teilen eines gespeicherten Prompts per Link (Migration 0057, server/prompt-share.ts).
-//   GET     ist er geteilt? { token | null }
-//   POST    teilen, liefert { token } (dasselbe, wenn er schon geteilt ist)
-//   DELETE  widerrufen
-// Die Sitzung kommt aus dem Cookie, die Kennung des Prompts aus der Adresse; ob der Prompt dem Konto gehört, prüft die
-// Route mit dem Client der Person (RLS) und zusätzlich mit user_id, bevor die Service-Role schreibt. Im Protokoll heisst
-// die Kennung `savedId`: ein Schlüssel mit dem Wort "prompt" würde geschwärzt (shared/lib/observability.ts).
+// Sharing a saved prompt by link (migration 0057, server/prompt-share.ts).
+//   GET     is it shared? { token | null }
+//   POST    share, returns { token } (the same if it is already shared)
+//   DELETE  revoke
+// The session comes from the cookie, the prompt's identifier from the address; whether the prompt belongs to the account is
+// checked by the route with the person's client (RLS) and additionally with user_id before the service role writes. In the log
+// the identifier is called `savedId`: a key with the word "prompt" would be blacked out (shared/lib/observability.ts).
 
 const idSchema = z.string().uuid();
 
-// Je Methode ein eigener Topf: das Nachsehen beim Aufklappen jedes Prompts darf weder das Teilen noch das Widerrufen
-// aufbrauchen. Widerrufen bekommt einen eigenen, damit ein Link immer zurückzunehmen ist.
+// A bucket of its own per method: the lookup when expanding every prompt may use up neither sharing nor revoking. Revoking gets
+// its own so a link can always be taken back.
 const WINDOW_MS = 60 * 60 * 1000;
 type Limit = (req: Request, userId: string) => ReturnType<typeof rateLimit>;
 const LIMITS: Record<"GET" | "POST" | "DELETE", Limit> = {
@@ -35,7 +35,7 @@ const LIMITS: Record<"GET" | "POST" | "DELETE", Limit> = {
   DELETE: (req, userId) => rateLimit(rateLimitKey(req, "prompt-share-revoke", userId), { limit: 60, windowMs: WINDOW_MS }),
 };
 
-/** Die Meldungen der Anmeldung, die nicht unter share stehen. */
+/** The sign-in messages that don't stand under share. */
 const pickApi = ({ signInRequired, tooManyRequests, secondFactorRequired }: Messages["api"]) => ({
   signInRequired,
   tooManyRequests,

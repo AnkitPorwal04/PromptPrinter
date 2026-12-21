@@ -2,8 +2,8 @@ import { render } from "@testing-library/react";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import Page from "./page";
 
-// Jede Grenze bekommt hier einen Wert, den es sonst nirgends gibt: steht eine Zahl im Artikel von Hand oder stammt sie
-// aus der falschen Konstante, passt die Liste unten nicht mehr.
+// Every limit gets a value here that exists nowhere else: if a number stands in the article by hand or comes from the wrong
+// constant, the list below no longer matches.
 vi.mock("@/features/projects/lib/context-budgets", () => ({
   FILES_TOTAL_BUDGET: 41_100,
   FILES_PER_FILE_CAP: 3_100,
@@ -54,7 +54,7 @@ describe("Hilfe /docs/files", () => {
   });
 
   it("schreibt keine grosse Zahl von Hand", () => {
-    // Alle Zahlen mit Tausendertrennung, in Lesereihenfolge: das Trennzeichen ist im Englischen ein Komma.
+    // All numbers with thousands separators, in reading order: the separator is a comma in English.
     const numbers = text().match(/\d{1,3}(?:,\d{3})+/g) ?? [];
     expect(numbers).toEqual([41_100, 3_100, 6_200, 2_300, 2_600, 8_800, 41_100, 61_400, 12_500].map(chars));
   });

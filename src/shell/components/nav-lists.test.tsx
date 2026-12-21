@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ACTIVE_ROW, ChatNavList, INACTIVE_ROW, ProjectNavList, navTab } from "./nav-lists";
 
-// #369: die Zeilenregeln für Sidebar und Mobile-Drawer.
+// #369: the row rules for sidebar and mobile drawer.
 
 const chats = [
   { id: "c1", title: "Erste Idee" },
@@ -39,7 +39,7 @@ describe("ChatNavList", () => {
     expect(link(/Zweite/)).toHaveAttribute("aria-current", "page");
     expect(link(/Zweite/).className).toContain("bg-accent-subtle");
     expect(link(/Erste/).className).toContain("hover:bg-surface-hover");
-    // Grösse von der Ansicht, Einzug aus der Liste.
+    // Size from the view, indent from the list.
     for (const row of screen.getAllByRole("link")) {
       for (const token of ["py-[9px]", "text-[14px]", "pl-3.5", "truncate"]) expect(row.className).toContain(token);
     }

@@ -1,9 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "./route";
 
-// Die Eigenschaft, die hier zählt: keine Mail geht raus, bevor Ratenlimit,
-// Schema, Köderfeld und Mensch-Prüfung durch sind, und das Tageslimit schützt
-// den gemeinsamen Resend-Zugang (die Auth-Mails hängen daran).
+// The property that counts here: no mail goes out before rate limit, schema, decoy field and human check are through, and the
+// daily limit protects the shared Resend access (the auth mails hang on it).
 
 const rateLimit = vi.fn();
 const verifyTurnstileToken = vi.fn();

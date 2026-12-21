@@ -2,10 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import UpdatePasswordPage from "./page";
 
-// M-7 (Audit 06.09.2026): getUser() bestaetigt nur "irgendeine gueltige
-// Sitzung", nicht dass sie aus einem Recovery-Link stammt. Wer aus einem
-// anderen Grund eine Sitzung hat, konnte damit das Passwort ohne das alte
-// zu kennen und ohne Postfachzugriff aendern.
+// getUser() confirms only "some valid session", not that it comes from a recovery link. Whoever had a session for another reason
+// could thereby change the password without knowing the old one and without mailbox access.
 const getUser = vi.fn();
 const getClaims = vi.fn();
 
@@ -44,9 +42,7 @@ describe("UpdatePasswordPage", () => {
     expect(screen.queryByTestId("update-password-experience")).not.toBeInTheDocument();
   });
 
-  // Der eigentliche Fund: eine Sitzung existiert, kam aber nicht aus einem
-  // Recovery-Link (z.B. ein gewoehnlicher eingeloggter Besucher, der diese
-  // URL direkt aufruft).
+  // The actual finding: a session exists but didn't come from a recovery link (e.g. an ordinary signed-in visitor who calls this URL directly).
   it("zeigt den Fehler, wenn eine Sitzung existiert, aber ohne Recovery-AMR", async () => {
     getUser.mockResolvedValue({ data: { user: { email: "kasum@example.test" } } });
     getClaims.mockResolvedValue({
@@ -60,9 +56,8 @@ describe("UpdatePasswordPage", () => {
     expect(screen.queryByTestId("update-password-experience")).not.toBeInTheDocument();
   });
 
-  // Der Weg unserer Mail-Vorlage (token_hash + verifyOtp): GoTrue stellt dafür
-  // IMMER `otp` aus, nie `recovery` (e2e/password-reset.spec.ts zeigt es am
-  // echten Stack). Ohne diesen Fall lief jeder Reset bei "Link ungültig" aus.
+  // The way of our mail template (token_hash + verifyOtp): GoTrue ALWAYS issues `otp` for it, never `recovery`
+  // (e2e/password-reset.spec.ts shows it on the real stack). Without this case every reset would end in "Link invalid".
   it("zeigt das Formular nach dem token_hash-Link: frische otp-Anmeldung", async () => {
     getUser.mockResolvedValue({ data: { user: { email: "kasum@example.test" } } });
     getClaims.mockResolvedValue({

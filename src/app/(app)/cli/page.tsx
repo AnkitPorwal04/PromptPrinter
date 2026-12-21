@@ -6,8 +6,8 @@ export async function generateMetadata() {
   return { title: (await getT()).cliLogin.title };
 }
 
-// Der Nutzer-Code kommt aus dem Terminal und wird abgetippt. Diese Seite liest bewusst keinen Code aus der
-// Adresse (searchParams): ein vorausgefüllter Link ließe sich jemandem unterschieben (api/cli/device).
+// The user code comes from the terminal and is typed in. This page deliberately reads no code from the address (searchParams): a
+// prefilled link could be slipped to someone (api/cli/device).
 export const dynamic = "force-dynamic";
 
 export default async function CliLoginPage() {

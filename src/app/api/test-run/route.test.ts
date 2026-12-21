@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// Die erwarteten Texte sind die deutschen: jede Anfrage trägt den Cookie pp-locale=de, ohne ihn antwortet die API englisch.
+// The expected texts are the German ones: every request carries the cookie pp-locale=de, without it the API answers in English.
 
 const getUser = vi.fn();
 vi.mock("@/server/supabase/server", () => ({ createClient: async () => ({ auth: { getUser } }) }));
@@ -36,7 +36,7 @@ const release = vi.fn();
 beforeEach(() => {
   vi.clearAllMocks();
   getUser.mockResolvedValue({ data: { user: { id: "u1", app_metadata: {} } } });
-  // Server-Key ohne Gratis-Rahmen: so läuft nur ein Admin (shared/lib/plans.ts).
+  // Server key without free allowance: only an admin runs like that (shared/lib/plans.ts).
   reserveModelCall.mockResolvedValue({ override: null, plan: "free", isAdmin: true, freeTrial: null, releaseReservations: release });
   chatCompleteStream.mockImplementation(async function* () {
     yield "Sehr geehrte ";

@@ -4,7 +4,7 @@ import TerminalPage from "./page";
 import { cliInstallSteps, cliLocalSteps } from "@/features/marketing/lib/terminal-data";
 
 describe("Seite /terminal", () => {
-  // FadeIn wartet mit whileInView auf einen IntersectionObserver, den jsdom nicht kennt.
+  // FadeIn waits with whileInView for an IntersectionObserver that jsdom doesn't know.
   beforeAll(() => {
     vi.stubGlobal(
       "IntersectionObserver",

@@ -2,24 +2,18 @@ import type { MetadataRoute } from "next";
 import { APP_PREFIXES } from "@/shared/lib/app-routes";
 import { siteUrl } from "@/shared/lib/site-url";
 
-// Die öffentlichen Seiten dürfen indexiert werden, die eingeloggte App und die API nicht.
-//
-// Die Adresse der Sitemap kommt aus siteUrl() wie die Auth-Redirects: eine fest eingetragene Domain zeigte auf
-// einer anderen Installation auf eine fremde Seite.
+// The public pages may be indexed, the signed-in app and the API may not. The sitemap's address comes from siteUrl() like the auth
+// redirects: a hard-coded domain would point to a foreign site on another installation.
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
       allow: "/",
-      // Die ganze eingeloggte App, aus derselben Liste wie der Proxy (shared/lib/app-routes.ts), damit keine zweite
-      // Kopie davon abweicht. robots.txt macht die Pfade nicht unsichtbar, hält brave Crawler aber davon ab, sie zu
-      // indexieren.
-      //
-      // Bewusst EINE Gruppe für `*` und keine eigenen Gruppen für GPTBot,
-      // ClaudeBot, PerplexityBot und Co.: ein Crawler mit eigener Gruppe
-      // ignoriert `*` vollständig, die Disallow-Liste müsste dann pro Bot
-      // wiederholt werden. So gilt für KI-Crawler dasselbe wie für Google:
-      // alles Öffentliche ist erlaubt.
+      // The whole signed-in app, from the same list as the proxy (shared/lib/app-routes.ts), so no second copy of it deviates.
+      // robots.txt doesn't make the paths invisible but keeps well-behaved crawlers from indexing them.
+      // Deliberately ONE group for `*` and none of its own for GPTBot, ClaudeBot, PerplexityBot and co.: a crawler with a group of its
+      // own ignores `*` completely, the disallow list would then have to be repeated per bot. That way the same applies to AI crawlers as
+      // to Google: everything public is allowed.
       disallow: ["/api/", ...APP_PREFIXES],
     },
     sitemap: siteUrl("/sitemap.xml"),

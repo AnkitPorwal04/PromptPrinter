@@ -22,13 +22,11 @@ const SIEVE_ROWS = 200;
 
 export const runtime = "nodejs";
 
-// Die gespeicherten Prompts des Kontos für das Terminal, neueste zuerst: der MCP-Server des Programms bietet sie
-// einer anderen KI an (list_saved_prompts). Nur lesen, nur per Bearer, wie api/cli/me. Gelesen wird über die
-// RLS-Sitzung des Nutzers und dazu ausdrücklich nach `user_id`.
-//
-// `limit`: Standard 20, eine Zahl außerhalb von 1 bis 50 wird geklemmt, keine Zahl ist 400 `invalid`.
-// `q`: höchstens 200 Zeichen (länger 400 `invalid`), sucht ohne Gross/Klein in Titel und Prompttext. Je Spalte
-// eine eigene Abfrage mit `ilike`, der Suchtext steht nie in einem `.or(...)` (saved-prompts.ts, likePattern).
+// The account's saved prompts for the terminal, newest first: the program's MCP server offers them to another AI
+// (list_saved_prompts). Only read, only by bearer, as api/cli/me. Read through the user's RLS session and additionally expressly by `user_id`.
+// `limit`: default 20, a number outside 1 to 50 is clamped, no number is 400 `invalid`.
+// `q`: at most 200 characters (longer 400 `invalid`), searches case-insensitively in title and prompt text. One query of its own
+// per column with `ilike`, the search text never stands in an `.or(...)` (saved-prompts.ts, likePattern).
 const RATE_LIMIT = { limit: 120, windowMs: 10 * 60 * 1000 };
 
 export async function GET(req: Request) {
@@ -59,9 +57,8 @@ export async function GET(req: Request) {
         .eq("user_id", user.id)
         .order("created_at", { ascending: false });
 
-    // Ein Stern trifft in der Datenbank jedes Zeichen, das Sieb in toListItems verwirft danach Zeilen. Damit nach dem
-    // Sieb noch genug übrig bleiben, liest die Suche dann bis zu SIEVE_ROWS Zeilen je Spalte; Treffer jenseits davon
-    // fehlen, dafür bleibt jede Anfrage begrenzt.
+    // A star hits every character in the database, the sieve in toListItems discards rows afterwards. So that enough remains after the
+    // sieve, the search then reads up to SIEVE_ROWS rows per column; hits beyond that are missing, but every request stays bounded.
     const rowsToRead = q && needsSieve(q) ? Math.max(limit, SIEVE_ROWS) : limit;
     const results = q
       ? await Promise.all([

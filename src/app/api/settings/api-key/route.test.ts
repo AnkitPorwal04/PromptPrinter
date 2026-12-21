@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DELETE, PATCH, POST } from "./route";
 
-// Die erwarteten Texte sind die deutschen: jede Anfrage trägt den Cookie pp-locale=de, ohne ihn antwortet die API englisch.
+// The expected texts are the German ones: every request carries the cookie pp-locale=de, without it the API answers in English.
 
 // QA finding C-6. This route is where a user's own provider key enters the
 // system: it decides what gets encrypted, what gets stored, and whether a bad
@@ -30,7 +30,7 @@ function builder(table: string) {
   return chain;
 }
 
-/** Die Sitzung liest nur. Schriebe die Route doch mit ihr, scheiterte der Aufruf hier laut, wie in Produktion seit 0060. */
+/** The session only reads. If the route wrote with it after all, the call would fail loudly here, as in production since 0060. */
 function readOnly(table: string) {
   const chain = builder(table);
   delete chain.upsert;
@@ -211,19 +211,17 @@ describe("POST /api/settings/api-key", () => {
     upsert.mockResolvedValue({ error: null });
     rpc.mockResolvedValue({ error: null });
     tableResults.profiles = { data: { is_admin: false } };
-    // No active key yet, so a first save activates itself (Security-Audit M-6).
+    // No active key yet, so a first save activates itself.
     tableResults.user_api_keys = { data: null };
   });
 
-  // Nutzerwunsch (2026-09-06): kein Anbieter-Dropdown mehr — der Primaerzweig
-  // schickt nur noch `{ apiKey }`, der Server erkennt Anthropic/OpenAI/Gemini
-  // am Key-Format selbst (byok-detect.ts). Test-Keys tragen deshalb echte
-  // Praefixe, nicht nur Platzhalter wie "k".
+  // No provider dropdown any more: the primary branch sends only `{ apiKey }`, the server recognises Anthropic/OpenAI/Gemini by the
+  // key format itself (byok-detect.ts). Test keys therefore carry real prefixes, not just placeholders like "k".
   it("erkennt einen Anthropic-Key am sk-ant--Praefix und speichert ihn verschluesselt, nie im Klartext", async () => {
     const res = await POST(post({ apiKey: "sk-ant-secret" }));
 
     expect(res.status).toBe(200);
-    // Gebunden an die Zeile: der Wert lässt sich nur für diesen Nutzer und diesen Anbieter wieder öffnen.
+    // Bound to the row: the value can be opened again only for this user and this provider.
     expect(encrypt).toHaveBeenCalledWith("sk-ant-secret", { userId: "user-1", provider: "anthropic" });
     const [row] = upsert.mock.calls[0];
     expect(row).toMatchObject({ provider: "anthropic", encrypted_key: "ENCRYPTED_BLOB" });
@@ -269,10 +267,8 @@ describe("POST /api/settings/api-key", () => {
   });
 
   it("vertraut nie einer vom Client mitgeschickten provider-Angabe fuer den Primaerpfad (Schema lehnt die Extra-Eigenschaft ab)", async () => {
-    // Ein Primaer-Body mit einem zusaetzlichen `provider`-Feld darf nicht
-    // stillschweigend durchgehen (das waere ein Client, der wieder waehlt) —
-    // `.strict()` auf dem Primaerzweig sorgt dafuer, dass das als ungueltige
-    // Anfrage abgelehnt wird, statt "anthropic" einfach zu glauben.
+    // A primary body with an additional `provider` field must not pass silently (that would be a client choosing again): `.strict()`
+    // on the primary branch makes sure it is rejected as an invalid request instead of simply believing "anthropic".
     const res = await POST(post({ provider: "anthropic", apiKey: "sk-ant-secret" }));
     expect(res.status).toBe(400);
     expect(upsert).not.toHaveBeenCalled();

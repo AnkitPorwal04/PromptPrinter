@@ -3,13 +3,12 @@ import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PATCH, POST } from "./route";
 
-// Die erwarteten Texte sind die deutschen: jede Anfrage trägt den Cookie pp-locale=de, ohne ihn antwortet die API englisch.
+// The expected texts are the German ones: every request carries the cookie pp-locale=de, without it the API answers in English.
 
-// Vertrag der Eingabeprüfung (Betriebs-Audit, Folgesitzung 2026-10-07, Teil F, zod 4): was ein Aufrufer von
-// POST und PATCH /api/settings/api-key für jede Eingabe zurückbekommt, Statuscode und die GANZE Antwort
-// (Feldpfade und Meldungen von zod). Die Fälle stehen in route.validation.cases.json, aufgenommen gegen zod
-// 3.25.76 (`RECORD_VALIDATION=1 npx vitest run <diese Datei>`). Auch die Strenge von `.url()` ist hier
-// festgehalten, und das Verhalten der Vereinigung aus Primär- und custom-Zweig (`.strict()`).
+// Contract of the input check (zod 4): what a caller of POST and PATCH /api/settings/api-key gets back for every input, status
+// code and the WHOLE answer (field paths and messages from zod). The cases stand in route.validation.cases.json, recorded against
+// zod 3.25.76 (`RECORD_VALIDATION=1 npx vitest run <this file>`). The strictness of `.url()` is pinned here too, and the
+// behaviour of the union of primary and custom branch (`.strict()`).
 
 const CASES_FILE = fileURLToPath(new URL("./route.validation.cases.json", import.meta.url));
 type Case = { name: string; method: "POST" | "PATCH"; body: unknown; raw?: string; status?: number; response?: unknown };
@@ -42,7 +41,7 @@ vi.mock("@/server/supabase/server", () => ({
     rpc: (fn: string, args: unknown) => rpc(fn, args),
   }),
 }));
-// Geschrieben wird mit dem Service-Role-Schlüssel (server/byok.ts), hier auf dieselben Attrappen gelenkt.
+// Writing happens with the service-role key (server/byok.ts), steered here to the same dummies.
 vi.mock("@/server/supabase/admin", () => ({
   createAdminClient: () => ({ from: (t: string) => builder(t), rpc: (fn: string, args: unknown) => rpc(fn, args) }),
 }));
@@ -74,7 +73,7 @@ function reset(method: "POST" | "PATCH") {
   upsert.mockResolvedValue({ error: null });
   rpc.mockResolvedValue({ error: null });
   tableResults.profiles = { data: { is_admin: false } };
-  // POST: noch kein aktiver Key (der erste Key aktiviert sich selbst). PATCH: der Anbieter ist gespeichert.
+  // POST: no active key yet (the first key activates itself). PATCH: the provider is stored.
   tableResults.user_api_keys = { data: method === "PATCH" ? { provider: "gespeichert" } : null };
 }
 

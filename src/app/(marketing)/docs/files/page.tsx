@@ -27,10 +27,9 @@ const doc = docBySlug("files")!;
 
 export const metadata: Metadata = docMetadata(doc);
 
-// Jede Grenze auf dieser Seite kommt aus dem Modul, das sie durchsetzt (project-files.ts beim Upload,
-// context-budgets.ts und project-brain.ts im Kontext), damit der Artikel nicht von der Regel abweicht. Die Formate
-// sind aus demselben Grund mit fileKind() abgeleitet: keine Endung steht unter einer Grösse, die der Upload für sie
-// nicht anlegt.
+// Every limit on this page comes from the module that enforces it (project-files.ts on upload, context-budgets.ts and
+// project-brain.ts in the context), so the article doesn't deviate from the rule. The formats are derived with fileKind() for the
+// same reason: no extension stands under a size that the upload doesn't allow for it.
 const chars = (n: number) => n.toLocaleString("en-GB");
 const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 const ANALYSIS_IMAGES = NUMBER_WORDS[MAX_ANALYSIS_IMAGES] ?? String(MAX_ANALYSIS_IMAGES);

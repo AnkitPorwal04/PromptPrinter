@@ -48,7 +48,7 @@ import { fmt } from "@/shared/i18n/format";
 
 export type { SidebarChat, SidebarProject };
 export { SIDEBAR_COOKIE, SIDEBAR_WIDTH_COOKIE, MIN_SIDEBAR_WIDTH, MAX_SIDEBAR_WIDTH, DEFAULT_SIDEBAR_WIDTH };
-// Pillen-Umschalter (tab-switcher.tsx) und Zeilenstil (nav-lists.tsx) bleiben von hier aus erreichbar.
+// Pill switcher (tab-switcher.tsx) and row style (nav-lists.tsx) stay reachable from here.
 export { TabSwitcher, ACTIVE_ROW, INACTIVE_ROW };
 
 const COLLAPSED_WIDTH = 68;
@@ -79,9 +79,8 @@ export function Sidebar({
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
-  // Die aktuelle Breite als CSS-Variable an der Wurzel: ein `position: fixed`-Element daneben (die Speicherleiste
-  // der Einstellungen) braucht sie, auch beim Ziehen und Einklappen, und liest `var(--sidebar-w, <Ersatz>)`, ohne
-  // Props oder eigenen Context.
+  // The current width as a CSS variable at the root: a `position: fixed` element beside it (the settings' storage bar) needs it,
+  // also while dragging and collapsing, and reads `var(--sidebar-w, <fallback>)`, without props or a context of its own.
   useEffect(() => {
     document.documentElement.style.setProperty(
       "--sidebar-w",
@@ -91,14 +90,14 @@ export function Sidebar({
 
   const [cmdOpen, setCmdOpen] = useState(false);
 
-  // Strg/⌘ + K öffnet die Befehlspalette von überall in der App und schliesst die offene wieder, wie in anderen
-  // Programmen mit Palette. Sichtbar ist die Leiste erst ab md, der Lauscher braucht diese Grenze trotzdem nicht.
+  // Ctrl/⌘ + K opens the command palette from anywhere in the app and closes the open one again, as in other programs with a
+  // palette. The bar is visible only from md, the listener doesn't need this limit anyway.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (!matchesShortcut(e, { key: "k", shift: false })) return;
       e.preventDefault();
-      // Unter einem anderen offenen Dialog ginge die Palette verdeckt auf und nähme ihm die Tastatur. Die offene
-      // Palette zählt selbst als Dialog, deshalb entscheidet zuerst ihr eigener Zustand.
+      // Under another open dialog the palette would open hidden and take its keyboard. The open palette counts as a dialog itself, so
+      // its own state decides first.
       const modalOpen = isModalOpen();
       setCmdOpen((open) => (open ? false : !modalOpen));
     }
@@ -106,10 +105,8 @@ export function Sidebar({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // Strg/⌘ + Komma und Co. für die Kontomenü-Ziele. Hier und nur hier
-  // registriert: die Sidebar ist in jedem (app)-Layout genau einmal gemountet
-  // (auf Mobile per CSS versteckt, aber gemountet), ein zweiter Listener im
-  // Mobile-Drawer würde jede Navigation doppelt auslösen.
+  // Ctrl/⌘ + comma and co. for the account menu destinations. Registered here and only here: the sidebar is mounted exactly once in
+  // every (app) layout (hidden by CSS on mobile, but mounted), a second listener in the mobile drawer would trigger every navigation twice.
   useNavShortcuts();
 
   const t = useT();
@@ -223,8 +220,7 @@ function Full({
   chats: SidebarChat[];
   projects: SidebarProject[];
 } & AccountProps) {
-  // Welche Liste zu sehen ist, folgt der Adresse, nicht eigenem Zustand: ein direkter Link in ein Projekt und
-  // Vor/Zurück passen so von selbst.
+  // Which list is visible follows the address, not a state of its own: a direct link into a project and back/forward then fit by themselves.
   const tab = navTab(pathname);
   const t = useT();
 

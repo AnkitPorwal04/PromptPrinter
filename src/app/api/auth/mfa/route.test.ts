@@ -56,7 +56,7 @@ const post = (body: unknown) =>
     body: JSON.stringify(body),
   });
 const get = () => new Request("https://promptprinter.app/api/auth/mfa");
-/** Eine Anfrage von einem bestimmten Anschluss; die Adresse liest clientIp auf Vercel aus diesem Kopf. */
+/** A request from a particular connection; clientIp reads the address from this header on Vercel. */
 const postFrom = (ip: string, body: unknown) =>
   new Request("https://promptprinter.app/api/auth/mfa", {
     method: "POST",
@@ -66,7 +66,7 @@ const postFrom = (ip: string, body: unknown) =>
 
 beforeEach(() => {
   vi.clearAllMocks();
-  // Ein eigener Nutzer je Test: das Ratenlimit (im Speicher, ohne Upstash) zählt je Nutzer.
+  // A user of their own per test: the rate limit (in memory, without Upstash) counts per user.
   counter += 1;
   userId = `user-${counter}`;
   signedIn();

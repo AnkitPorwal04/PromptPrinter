@@ -11,14 +11,11 @@ import { secondFactorRefusal } from "@/server/supabase/second-factor-refusal";
 
 export const runtime = "nodejs";
 
-// Hat sich das analysierte GitHub-Repo seit der Analyse geändert? (#244)
-//
-// Eine Leseroute: sie ändert nichts, nutzt kein Modell und zählt gegen kein Kontingent. Sie liest die eigene
-// Zeile in project_brains (RLS und explizites user_id) und vergleicht die gespeicherte Baum-SHA mit dem Stand
-// bei GitHub, siehe server/brain/repo-status.ts. `stale: null` heisst "unbekannt" und führt in der Oberfläche
-// zu keinem Hinweis: kein Repo, kein Vergleich möglich, GitHub nicht erreichbar.
-//
-// Das Workspace-Layout ruft diese Route nie auf: die Karte des Gedächtnisses fragt selbst, wenn sie erscheint.
+// Has the analysed GitHub repo changed since the analysis? (#244)
+// A read route: it changes nothing, uses no model and counts against no quota. It reads the own row in project_brains (RLS and
+// explicit user_id) and compares the stored tree SHA with the state at GitHub, see server/brain/repo-status.ts. `stale: null`
+// means "unknown" and leads to no hint in the interface: no repo, no comparison possible, GitHub unreachable.
+// The workspace layout never calls this route: the memory card asks itself when it appears.
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -41,12 +38,12 @@ export async function GET(req: Request, { params }: Params) {
   const unproven = await secondFactorRefusal("brain-status", supabase, user, m.secondFactorRequired);
   if (unproven) return unproven;
 
-  // Die Karte fragt höchstens einmal je Öffnen; mehr ist kein Mensch. Über der Grenze "unbekannt", also kein Hinweis
-  // und keine Anfrage an GitHub: fehlt der Hinweis, geht nichts kaputt.
+  // The card asks at most once per opening; more is no human. Above the limit "unknown", so no hint and no request to GitHub: if the
+  // hint is missing, nothing breaks.
   const rl = await rateLimit(rateLimitKey(req, "brain-status", user.id), { limit: 120, windowMs: 60 * 60 * 1000 });
   if (!rl.allowed) return NextResponse.json({ stale: null }, { headers: { "cache-control": "no-store" } });
 
-  // Fremd und nicht vorhanden sehen gleich aus: beides `null`, die Route verrät keine Projekt-IDs.
+  // Foreign and nonexistent look alike: both `null`, the route reveals no project IDs.
   const { data: row, error } = await supabase
     .from("project_brains")
     .select("status, repo_url, repo_ref")
@@ -61,6 +58,6 @@ export async function GET(req: Request, { params }: Params) {
   const stale =
     row && row.status === "ready" ? await isRepoStale(row.repo_url, row.repo_ref, req.signal) : null;
 
-  // Nie aus dem Browser-Zwischenspeicher: nach "Neu analysieren" muss die nächste Antwort stimmen.
+  // Never from the browser cache: after "Analyse again" the next answer must be right.
   return NextResponse.json({ stale }, { headers: { "cache-control": "no-store" } });
 }

@@ -36,7 +36,7 @@ function post(
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://promptprinter.app");
-  // Ein eigener Nutzer je Test: das Ratenlimit (im Speicher, ohne Upstash) zählt je Nutzer.
+  // A user of their own per test: the rate limit (in memory, without Upstash) counts per user.
   counter += 1;
   currentUser = `user-${counter}`;
   getUser.mockResolvedValue({ data: { user: { id: currentUser } } });
@@ -89,7 +89,7 @@ describe("POST /api/cli/approve", () => {
     expect(decideRequest).not.toHaveBeenCalled();
     expect(recordSecurityEvent).not.toHaveBeenCalled();
 
-    // Nachsehen und Ablehnen geben nichts her.
+    // Looking up and denying give nothing away.
     expect((await POST(post({ userCode: "BCDFGHJK", action: "lookup" }))).status).toBe(200);
     expect((await POST(post({ userCode: "BCDFGHJK", action: "deny" }))).status).toBe(200);
 
@@ -157,7 +157,7 @@ describe("POST /api/cli/approve", () => {
     expect(eleventh.status).toBe(429);
     expect((await eleventh.json()).retryAfter).toBeGreaterThan(0);
 
-    // Ein anderer Nutzer hat seinen eigenen Zähler.
+    // Another user has their own counter.
     getUser.mockResolvedValue({ data: { user: { id: `${currentUser}-other` } } });
     expect((await POST(post({ userCode: "BCDFGHJK", action: "lookup" }))).status).toBe(200);
   });

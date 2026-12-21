@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DELETE, PATCH, POST } from "./route";
 
-// Ein Lesefehler ist kein "kein Treffer": kein Admin, kein aktiver Key und kein gespeicherter Key wären hier jeweils
-// eine falsche Entscheidung. Die Route antwortet 503 und schreibt nichts.
+// A read error is not "no hit": no admin, no active key and no stored key would each be a wrong decision here. The route answers 503 and writes nothing.
 
 const captureError = vi.fn();
 const upsert = vi.fn();
@@ -30,7 +29,7 @@ vi.mock("@/server/supabase/server", () => ({
     rpc: (...a: unknown[]) => rpc(...a),
   }),
 }));
-// Geschrieben wird mit dem Service-Role-Schlüssel (server/byok.ts), hier auf dieselben Attrappen gelenkt.
+// Writing happens with the service-role key (server/byok.ts), steered here to the same dummies.
 vi.mock("@/server/supabase/admin", () => ({
   createAdminClient: () => ({ from: (t: string) => builder(t), rpc: (...a: unknown[]) => rpc(...a) }),
 }));

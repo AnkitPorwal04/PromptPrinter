@@ -19,10 +19,8 @@ export const metadata: Metadata = pageMetadata({
   path: "/compare",
 });
 
-// Die Übersicht der Vergleichsseiten. Geschrieben wie die Hilfe, nicht in
-// Finns Ich-Form: ein Vergleich, in dem das Maskottchen über sich selbst
-// urteilt, liest sich wie Werbung. Hier steht deshalb auch, wann der andere
-// Weg der bessere ist (siehe die Regeln in comparisons.ts).
+// The overview of the comparison pages. Written like the help, not in Finn's first person: a comparison in which the mascot judges
+// itself reads like advertising. So it also says here when the other way is better (see the rules in comparisons.ts).
 export default function VergleichPage() {
   const base = siteUrl();
 

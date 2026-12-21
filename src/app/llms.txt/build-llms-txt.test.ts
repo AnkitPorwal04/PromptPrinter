@@ -36,8 +36,7 @@ describe("llms.txt", () => {
     for (const doc of DOCS_ORDER) expect(text).toContain(`/docs/${doc.slug}`);
   });
 
-  // PromptPrinter kostet nichts. Antwortmaschinen lesen diese Datei: kein Preis, kein Plan, den man kaufen müsste,
-  // und keine Seite, die nur noch umleitet.
+  // PromptPrinter costs nothing. Answer engines read this file: no price, no plan one would have to buy, and no page that merely redirects.
   it("sagt, dass es kostenlos und Open Source ist, und nennt keinen Preis", () => {
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://staging.example.com");
     const text = buildLlmsTxt();
@@ -45,7 +44,7 @@ describe("llms.txt", () => {
 
     expect(costs).toContain("free and open source");
     expect(costs).toContain(`first ${numberWord(FREE_TRIAL.prompts).toLowerCase()} prompts`);
-    // Repo und Lizenz stehen einmal, im Abschnitt "Open Source"; "Kosten" verweist dorthin.
+    // Repo and licence stand once, in the section "Open source"; "Cost" points there.
     const openSource = text.split("## Open source")[1]?.split("\n## ")[0] ?? "";
     expect(openSource).toContain(REPO_URL);
     expect(openSource).toContain("MIT License");
@@ -55,7 +54,7 @@ describe("llms.txt", () => {
     for (const gone of ["/pricing", "/pro-bald", "/rueckerstattung"]) expect(text).not.toContain(gone);
   });
 
-  // #252: Antwortmaschinen sollen die Sprachen der App kennen. Die Website ist englisch, die Datei auch.
+  // #252: answer engines should know the app's languages. The website is English, so is the file.
   it("nennt die fünf Sprachen der App und die Sprache der Website", () => {
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://staging.example.com");
     const text = buildLlmsTxt();

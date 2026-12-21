@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import NewChatPage from "./page";
 
-// #151: /chats/new hatte als einzige App-Seite keine h1, die einzige Überschrift war die h2 "Woran arbeiten
-// wir, …?" im leeren Chat. Die Seite trägt jetzt eine für Screenreader sichtbare h1, die Begrüßung bleibt h2.
+// #151: /chats/new was the only app page without an h1, the only heading was the h2 "What are we working on, …?" in the empty
+// chat. The page now carries an h1 visible to screen readers, the greeting stays h2.
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("@/server/i18n", async () => {
   const { de } = await import("@/shared/i18n/messages/de");
@@ -76,7 +76,7 @@ describe("NewChatPage", () => {
     render(await page(ID));
     expect(loadStartPrompt).toHaveBeenCalledWith(client, "user-1", ID);
     expect(loadVersionTarget).toHaveBeenCalledWith(client, "user-1", { from: ID });
-    // Der erste Zug vermerkt den Ursprung, und Speichern bietet eine neue Version dieses Prompts an.
+    // The first turn notes the origin, and saving offers a new version of this prompt.
     expect(screen.getByRole("heading", { level: 2 })).toHaveAttribute("data-from-prompt", ID);
     expect(screen.getByRole("heading", { level: 2 })).toHaveAttribute("data-version-target", ID);
     expect(screen.getByRole("heading", { level: 2 })).toHaveAttribute(

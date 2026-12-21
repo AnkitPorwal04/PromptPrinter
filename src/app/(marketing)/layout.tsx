@@ -3,32 +3,20 @@ import { Footer } from "@/features/marketing/components/footer";
 import { organizationJsonLd, websiteJsonLd } from "@/features/marketing/lib/site-schema";
 import { JsonLd } from "@/shared/ui/json-ld";
 
-// Die Hülle der öffentlichen Website: eine Navbar, ein Footer, ein <main>.
+// The shell of the public website: one navbar, one footer, one <main>. Navbar and footer have a single caller, so a change to the
+// public shell (nav item, cookie notice, skip link, analytics) is a change in one place.
 //
-// Vorher gab es diese fünf Zeilen dreimal in drei Ausprägungen — fünf Seiten
-// bauten sie von Hand nach, LegalShell hatte ihre eigene Kopie, DocsShell noch
-// eine. Navbar und Footer hatten dadurch je sieben Aufrufer statt einem, und
-// jede Änderung an der öffentlichen Hülle (Nav-Punkt, Cookie-Hinweis,
-// Skip-Link, Analytics) war eine Änderung an bis zu sieben Stellen mit der
-// Möglichkeit, eine zu vergessen. Genau dieser Fehlertyp ist in diesem Projekt
-// schon zweimal aufgetreten (Sidebar Desktop/Mobile, zwei api-problem-Kopien).
-//
-// Navbar und Footer stehen NEBEN <main>, nicht darin (#144). Ein <header> oder
-// <footer> innerhalb von <main> ist für Screenreader keine Landmarke mehr
-// (banner, contentinfo), dann gäbe es nur einen Hauptbereich, der Kopf und Fuß
-// einschließt. Die Hülle ist ein <div className="relative">: es trägt die
-// Positionierung, die vorher <main> trug (absolut platzierte Teile von Seiten und
-// Footer beziehen sich auf dasselbe Rechteck wie bisher).
-//
-// Der Skip-Link steht in der Navbar und zeigt auf #main-content. Dieses Ziel
-// setzt weiterhin jede Seite selbst auf ihren ersten Inhaltsabschnitt (Hero,
-// PageHeader, LegalShell, DocsShell), nicht auf <main>: so überspringt er auch
-// das, was in <main> vor dem eigentlichen Text steht (die Seitenleiste der Hilfe).
-// Sitewide Identität für Suchmaschinen (Knowledge-Panel-Kandidat) und für generative Engines, die beim Beantworten
-// einer Frage zuerst grundlegende Fakten über eine Marke suchen. Nur in dieser Layout-Ebene, nicht im Root-Layout:
-// sie umschliesst genau die indexierbaren Seiten, nicht die eingeloggte App, die robots.ts ohnehin vom Crawling
-// ausschliesst. Die Knoten stehen in features/marketing/lib/site-schema.ts, Adresse und E-Mail kommen dort aus
-// derselben LEGAL-Quelle wie Impressum und Datenschutz.
+// Navbar and footer stand NEXT TO <main>, not inside it (#144). A <header> or <footer> inside <main> is no longer a landmark for
+// screen readers (banner, contentinfo), then there would be only one main region that includes head and foot. The shell is a
+// <div className="relative">: it carries the positioning that <main> used to carry (absolutely placed parts of pages and footer
+// refer to the same rectangle).
+// The skip link stands in the navbar and points to #main-content. Every page sets this target itself on its first content section
+// (hero, PageHeader, LegalShell, DocsShell), not on <main>: that way it also skips what stands in <main> before the actual text (the
+// help's sidebar).
+// Sitewide identity for search engines (knowledge panel candidate) and for generative engines, which look for basic facts about a
+// brand first when answering a question. Only at this layout level, not in the root layout: it wraps exactly the indexable pages,
+// not the signed-in app, which robots.ts excludes from crawling anyway. The nodes live in features/marketing/lib/site-schema.ts,
+// address and email come there from the same LEGAL source as legal notice and privacy.
 
 export default function MarketingLayout({ children }: { children: React.ReactNode }) {
   return (

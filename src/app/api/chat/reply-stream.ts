@@ -24,16 +24,13 @@ import type { Messages } from "@/shared/i18n/messages/de";
 import type { Allowance } from "./allowance";
 import type { SupabaseClient } from "./gate";
 
-// Schritt 7 von POST /api/chat: die Antwort erzeugen, speichern und als SSE-Strom an den Client geben.
-// Alles davor antwortet bei einem Fehler mit einer JSON-Problem-Antwort, erst die Antwort selbst wird
-// ein Strom. Hier liegen die Ausstiege NACH dem Start des Stroms: Anbieterfehler, Abbruch durch den
-// Nutzer, Speichern der Antwort. Welcher die Reservierungen zurueckgibt und welcher sie behaelt, haelt
-// route.exits.test.ts fest.
+// Step 7 of POST /api/chat: produce the reply, store it and hand it to the client as an SSE stream. Everything before answers with
+// a JSON problem answer on an error, only the reply itself becomes a stream. Here lie the exits AFTER the stream starts: provider
+// errors, abort by the user, storing the reply. Which returns the reservations and which keeps them is pinned by route.exits.test.ts.
 
-// Die alte Fassung wegnehmen, NACHDEM die neue steht (C-2). Gilt fuer den vollstaendigen Zug genauso wie
-// fuer einen gestoppten mit Teiltext: der Bildschirm zeigt nach einem Stopp schon den neuen Stand, ohne
-// diese Schritte stuende nach einem Reload alt und neu doppelt im Chat (#129). `withReplacedReply` ist
-// false, wenn es keine neue Antwort gibt (Stopp vor dem ersten Wort): dann bleibt die alte stehen.
+// Remove the old version AFTER the new one stands. Applies to a complete turn just as to a stopped one with partial text: after a
+// stop the screen already shows the new state, without these steps old and new would stand twice in the chat after a reload
+// (#129). `withReplacedReply` is false if there is no new reply (stop before the first word): then the old one stays.
 async function dropOldVersion(args: {
   supabase: SupabaseClient;
   userId: string;
@@ -44,18 +41,14 @@ async function dropOldVersion(args: {
   withReplacedReply: boolean;
 }): Promise<void> {
   const { supabase, userId, conversationId, input, userMessageId, inheritFrom, withReplacedReply } = args;
-  // Beim Neu-Erzeugen (C-2) faellt die alte Antwort JETZT weg, nicht
-  // vorher: waere sie schon beim Start geloescht worden, stuende der
-  // Nutzer nach einem gescheiterten Anbieter-Aufruf ohne beides da.
+  // When regenerating the old reply falls away NOW, not before: had it been deleted at the start, the user would stand there with
+  // neither after a failed provider call.
   if (withReplacedReply && input.replaceMessageId) {
     await dropReplacedReply(supabase, userId, conversationId, input.replaceMessageId);
   }
-  // Bearbeitete Frage mit Anhaengen: die Dateien wandern jetzt an die
-  // neue Fassung, VOR dem Wegwerfen der alten. Andersherum wuerde die
-  // Kaskade sie mit der alten Zeile loeschen, und dropSupersededMessages
-  // raeumte auch noch ihre Objekte weg. Scheitert das Umhaengen, bleibt
-  // die alte Fassung samt Anhaengen stehen: ein doppelter Eintrag im
-  // Verlauf ist harmlos, verlorene Dateien nicht.
+  // Edited question with attachments: the files move to the new version now, BEFORE the old one is thrown away. The other way round
+  // the cascade would delete them with the old row, and dropSupersededMessages would also clear their objects. If moving fails, the
+  // old version stays with its attachments: a duplicate entry in the history is harmless, lost files are not.
   let adopted = true;
   if (inheritFrom && userMessageId) {
     try {
@@ -70,8 +63,7 @@ async function dropOldVersion(args: {
       captureError("chat.attachments_adopt_failed", err, { userId });
     }
   }
-  // Bearbeitete Frage (C-2): die alte Fassung und alles, was ihr folgte,
-  // faellt jetzt weg — aus demselben Grund erst hier.
+  // Edited question: the old version and everything that followed falls away now, for the same reason only here.
   if (adopted && input.supersededMessageIds?.length) {
     await dropSupersededMessages(supabase, userId, conversationId, input.supersededMessageIds);
   }
@@ -79,7 +71,7 @@ async function dropOldVersion(args: {
 
 type ReplyStreamArgs = {
   req: Request;
-  /** Beginn der Anfrage (Date.now()), für die Gesamtfrist des Zugs. */
+  /** Start of the request (Date.now()), for the turn's overall deadline. */
   requestStartedAt: number;
   supabase: SupabaseClient;
   userId: string;
@@ -88,7 +80,7 @@ type ReplyStreamArgs = {
   uploads: ValidatedAttachment[];
   opened: OpenedTurn;
   override: Allowance["override"];
-  /** Der Platz im Gratis-Rahmen, oder null (eigener Key, Admin, Einzelbetrieb). */
+  /** The place in the free allowance, or null (own key, admin, single operation). */
   freeTrial?: Allowance["freeTrial"];
   releaseReservations: Allowance["releaseReservations"];
   systemInstruction: string;
@@ -101,19 +93,18 @@ type ReplyStreamArgs = {
 
 type SseWriter = ReturnType<typeof createSseWriter>;
 
-/** Was ein Zug bis hierher erzeugt hat: auch nach einem Fehler oder Abbruch gilt der Stand bis dahin. */
+/** What a turn has produced up to here: also after an error or abort the state up to then counts. */
 type ReplyProgress = {
   reply: string;
   mode: "stub" | "generated";
-  // Der Anbieter, auf dem der Zug WIRKLICH lief: bei einem Failover von Z.ai
-  // auf Gemini (llm-failover.ts) ist das nicht der, den llmConfig() nennt, und
-  // fuer eine Kostenauswertung im Log ist genau das der Unterschied.
+  // The provider on which the turn REALLY ran: on a failover from Z.ai to Gemini (llm-failover.ts) it isn't the one llmConfig()
+  // names, and for a cost evaluation in the log that is exactly the difference.
   usedProvider: string | undefined;
-  /** Die Antwort ist nicht zu Ende (an der Ausgabegrenze abgeschnitten oder ohne Abschluss). */
+  /** The reply isn't finished (cut off at the output limit or without completion). */
   truncated: boolean;
 };
 
-/** Erzeugt die Antwort und sendet sie Stück für Stück; `progress` hält den Stand. Wirft bei Fehler oder Abbruch. */
+/** Produces the reply and sends it piece by piece; `progress` holds the state. Throws on error or abort. */
 async function streamReply(args: ReplyStreamArgs, send: SseWriter["send"], progress: ReplyProgress): Promise<void> {
   const { req, input, override, systemInstruction, modelMessages } = args;
   if (!llmConfig() && !override) {
@@ -150,33 +141,23 @@ async function streamReply(args: ReplyStreamArgs, send: SseWriter["send"], progr
   }
 }
 
-// The client stopped generation itself, or closed the tab (not a
-// provider failure): the connection is already gone, so there's no
-// "done"/"error" event left to deliver either way. Best-effort save
-// whatever partial reply had already streamed, so stopping early
-// doesn't silently lose it on the next reload (the client keeps its
-// own local copy of the same partial text).
-//
-// Seit C-1 ist der wichtige Teil das, was hier NICHT steht: die
-// Frage bleibt in jedem Fall stehen, weil openTurn sie laengst
-// geschrieben hat. Genau das war der Verlust, den dieser Planpunkt
-// behebt — vorher war ohne Teiltext der ganze Zug weg, inklusive
-// der eigenen Nachricht.
-//
-// Mit Teiltext wird die alte Fassung wie nach einem vollstaendigen Zug
-// weggeraeumt, ohne ihn zeigt der Bildschirm nach einem Stopp schon den
-// neuen Stand und ein Reload den alten und den neuen zugleich (#129).
-// Ohne Teiltext gibt es beim Neu-Erzeugen nichts Neues: die alte Antwort
-// bleibt, die Oberflaeche stellt sie wieder her (run-chat-turn.ts). Beim
-// Bearbeiten steht die neue Frage (openTurn) und ersetzt die alte so oder so.
+// The client stopped generation itself, or closed the tab (not a provider failure): the connection is already gone, so there's no
+// "done"/"error" event left to deliver either way. Best-effort save whatever partial reply had already streamed, so stopping early
+// doesn't silently lose it on the next reload (the client keeps its own local copy of the same partial text).
+// The important part is what does NOT stand here: the question stays in every case, because openTurn wrote it long ago. Without
+// partial text the whole turn used to be gone, including the own message.
+// With partial text the old version is cleared away as after a complete turn; without it the screen after a stop already shows the
+// new state and a reload shows old and new at once (#129). Without partial text there is nothing new when regenerating: the old
+// reply stays, the interface restores it (run-chat-turn.ts). When editing, the new question stands (openTurn) and replaces the old
+// one either way.
 async function finishAborted(args: ReplyStreamArgs, reply: string): Promise<void> {
   const { supabase, userId, input, opened, releaseReservations, verifiedProjectId, inheritFrom } = args;
   const hasReply = reply.trim().length > 0;
   try {
     if (hasReply) {
       await completeTurn(supabase, userId, opened.conversationId, reply);
-      // Stand der Prompt schon ganz da, ist er geliefert und zählt im Gratis-Rahmen wie in finishCompleted.
-      // Sonst brächte ein Stopp kurz nach dem Codeblock jeden Prompt ohne Zählung.
+      // If the prompt was already completely there, it is delivered and counts in the free allowance as in finishCompleted. Otherwise a
+      // stop shortly after the code block would let every prompt through without being counted.
       const prompt = args.freeTrial ? extractPrompt(reply) : null;
       if (prompt) await args.freeTrial?.promptDelivered(prompt);
     } else {
@@ -216,11 +197,8 @@ async function finishFailed(
 ): Promise<void> {
   const { supabase, userId, m, opened, override, releaseReservations } = args;
   await releaseReservations();
-  // Und die Frage wieder wegnehmen: die Oberflaeche rollt sie bei einem
-  // Anbieter-Fehler zurueck und stellt die Eingabe wieder her (F-4/U-6).
-  // Bliebe die Zeile stehen, staende sie nach einem Reload wieder da und
-  // in der Seitenleiste haenge ein Chat, der nur aus ihr besteht. Das
-  // gilt ausdruecklich NICHT fuer den Abbruch.
+  // And take the question away again: on a provider error the interface rolls it back and restores the input. If the row stayed, it
+  // would stand there again after a reload and a chat consisting only of it would hang in the sidebar. This expressly does NOT apply to an abort.
   await rollbackTurn(supabase, userId, opened);
   captureError("chat.turn_failed", err, {
     userId,
@@ -229,17 +207,14 @@ async function finishFailed(
     latencyMs: Date.now() - telemetry.startedAt,
     promptChars: telemetry.promptChars,
     partialReplyChars: progress.reply.length,
-    // Wie oft der Anbieter gefragt wurde, bevor aufgegeben wurde. Fehlt
-    // bei einem Fehler, der gar nicht erst wiederholt wird (falscher Key).
+    // How often the provider was asked before giving up. Missing on an error that isn't repeated at all (wrong key).
     attempts: attemptsOf(err),
   });
   send("error", { detail: describeLlmFailure(classifyLlmFailure(err), m) });
 }
 
-// Die Antwort an den bereits geoeffneten Zug haengen. Die Konversation
-// und die Frage stehen seit openTurn (C-1), hier fehlt nur noch das
-// Ergebnis. Persistence failures are surfaced but never block the reply
-// the user is waiting on.
+// Attach the reply to the already opened turn. The conversation and the question stand since openTurn, only the result is missing
+// here. Persistence failures are surfaced but never block the reply the user is waiting on.
 async function finishCompleted(
   args: ReplyStreamArgs,
   send: SseWriter["send"],
@@ -257,11 +232,8 @@ async function finishCompleted(
   // text was never read by anyone but an attacker. captureError below
   // still gets the original for the logs.
   let persistError: string | null = null;
-  // Die echte Zeilen-ID der gespeicherten Antwort (K-2, Audit
-  // 06.09.2026) — geht im `done`-Ereignis an den Client, der damit seine
-  // optimistische `randomId()` ersetzt. Bleibt null bei einem
-  // persistError, dann gibt es keine Zeile, deren ID man mitschicken
-  // koennte.
+  // The real row ID of the stored reply: goes to the client in the `done` event, which replaces its optimistic `randomId()` with it.
+  // Stays null on a persistError, then there is no row whose ID could be sent along.
   let assistantMessageId: string | null = null;
   try {
     assistantMessageId = await completeTurn(supabase, userId, conversationId, reply);
@@ -279,7 +251,7 @@ async function finishCompleted(
     captureError("chat.persist_failed", err, { userId, projectId: verifiedProjectId });
   }
 
-  // Im Gratis-Rahmen zählt nur ein Zug mit fertigem Prompt; eine Rückfrage ist ein Zug, aber kein Prompt.
+  // In the free allowance only a turn with a finished prompt counts; a follow-up question is a turn, but not a prompt.
   let freePromptsLeft: number | undefined;
   if (args.freeTrial) {
     try {
@@ -298,7 +270,7 @@ async function finishCompleted(
     provider: usedProvider,
     inProject: Boolean(verifiedProjectId),
     turns: input.messages.length,
-    // Nur Zaehler, nie Namen oder Inhalte (observability.ts).
+    // Only counters, never names or contents (observability.ts).
     attachmentsAdded: uploads.length,
     attachmentImages: attachmentStats.images,
     promptChars: telemetry.promptChars,
@@ -320,23 +292,21 @@ async function finishCompleted(
 
 export function replyStream(args: ReplyStreamArgs): ReadableStream<Uint8Array> {
   const { req, override, opened, systemInstruction, modelWindow, modelMessages } = args;
-  // 7. Die Antwort erzeugen und speichern, als Strom an den Client, statt als eine undurchsichtige
-  //    Runde: alles davor (Prüfung, Gratis-Rahmen, Stundenlimit, Systemprompt) antwortet bei einem
-  //    Fehler weiter mit einer JSON-Problem-Antwort, erst die Antwort selbst wird ein SSE-Strom.
-  //    Welche Ereignisse es gibt (meta, status, delta, done, error), in welcher Reihenfolge und
-  //    mit welcher Nutzlast, steht in shared/lib/chat-stream.ts; `send` nimmt nur diese Formen.
+  // 7. Produce the reply and store it, as a stream to the client, instead of one opaque round: everything before (check, free
+  //    allowance, hourly limit, system prompt) keeps answering with a JSON problem answer on an error, only the reply itself becomes
+  //    an SSE stream. Which events there are (meta, status, delta, done, error), in which order and with which payload stands in
+  //    shared/lib/chat-stream.ts; `send` accepts only these shapes.
   return new ReadableStream<Uint8Array>({
     async start(controller) {
       const { send, closeQuietly } = createSseWriter(controller);
 
-      // Zuerst, noch vor dem ersten Token: der Client kennt damit die
-      // Konversation, bevor irgendetwas schiefgehen kann.
+      // First, before the first token: the client thus knows the conversation before anything can go wrong.
       send("meta", {
         conversationId: opened.conversationId,
         ...(opened.userMessageId ? { userMessageId: opened.userMessageId } : {}),
       });
 
-      // Cost/latency telemetry (QA finding C-7). Character counts stand in for
+      // Cost/latency telemetry. Character counts stand in for
       // tokens: the streaming path never sees the provider's own usage numbers
       // (they arrive in a final chunk the shared SSE reader doesn't surface),
       // and ~4 chars per token is close enough to spot a trend or a spike.
@@ -362,11 +332,9 @@ export function replyStream(args: ReplyStreamArgs): ReadableStream<Uint8Array> {
       } catch (err) {
         if (req.signal.aborted) await finishAborted(args, progress.reply);
         else await finishFailed(args, err, send, progress, telemetry);
-        // Den Stream auch nach einem Abbruch schliessen. Dort ist das
-        // folgenlos (es hoert niemand mehr zu, closeQuietly schluckt den
-        // Fehler eines bereits geschlossenen Controllers), aber ein
-        // ReadableStream, der nie endet, bleibt sonst offen — im Test haengt
-        // dadurch jedes Auslesen der Antwort bis zum Timeout.
+        // Close the stream also after an abort. There it has no consequence (nobody is listening any more, closeQuietly swallows the error
+        // of an already closed controller), but a ReadableStream that never ends would otherwise stay open: in the test every read of the
+        // answer would hang until the timeout.
         closeQuietly();
         return;
       }

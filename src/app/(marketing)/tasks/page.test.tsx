@@ -4,11 +4,11 @@ import AufgabenPage from "./page";
 import TaskGuidePage, { generateStaticParams } from "./[slug]/page";
 import { TASK_GUIDES, taskGuideHref } from "@/features/marketing/lib/task-guides";
 
-// Die Übersicht und die Seiten unter /tasks (#254). Der Test liest, was auf der Seite STEHT: ein Beispiel ohne
-// Kennzeichnung oder eine Überschrift, die aus der Seite verschwindet, fiele sonst nur beim Lesen im Browser auf.
+// The overview and the pages under /tasks (#254). The test reads what STANDS on the page: an example without a label or a heading
+// that disappears from the page would otherwise only be noticed when reading in the browser.
 
 describe("Seiten unter /tasks", () => {
-  // FadeIn wartet mit whileInView auf einen IntersectionObserver, den jsdom nicht kennt.
+  // FadeIn waits with whileInView for an IntersectionObserver that jsdom doesn't know.
   beforeAll(() => {
     vi.stubGlobal(
       "IntersectionObserver",

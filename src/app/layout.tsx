@@ -20,19 +20,17 @@ const geistMono = Geist_Mono({
   display: "swap",
 });
 
-// metadataBase ist der Bezugspunkt, gegen den Next jede relative Adresse in den Metadaten auflöst, allen voran das
-// OG-Bild. Sie kommt aus siteUrl() wie Sitemap und Auth-Redirects: mit einer fest eingetragenen Domain zeigte auf
-// einer anderen Installation jede geteilte Vorschau dorthin.
+// metadataBase is the reference point against which Next resolves every relative address in the metadata, above all the OG image.
+// It comes from siteUrl() like sitemap and auth redirects: with a hard-coded domain every shared preview on another installation
+// would point there.
 const BASE_URL = siteUrl();
 
 export const metadata: Metadata = {
   metadataBase: new URL(BASE_URL),
-  // Ohne Canonical konkurrieren erreichbare Varianten derselben Seite
-  // (Vercel-Preview-Domain, ?utm_-Parameter) im Index
-  // miteinander. Pro Seite überschreibbar, hier die Wurzel als Standard.
+  // Without a canonical, reachable variants of the same page (Vercel preview domain, ?utm_ parameters) compete with each other in
+  // the index. Overridable per page, here the root as default.
   alternates: { canonical: "/" },
-  // Inhaber-Nachweis für Search Console und Bing, nur wenn die Variablen
-  // gesetzt sind (shared/lib/site-verification.ts).
+  // Owner verification for Search Console and Bing, only if the variables are set (shared/lib/site-verification.ts).
   verification: siteVerification(),
   title: {
     default: "PromptPrinter, from your idea to the finished prompt",
@@ -79,37 +77,19 @@ export const viewport: Viewport = {
 };
 
 /**
- * Bewusst ohne `headers()` und ohne ThemeProvider (Planpunkt B-2).
- *
- * Hier stand bis 2026-08-04 ein `(await headers()).get("x-nonce")`, um
- * next-themes' Anti-Flash-Inline-Script durch die CSP zu bringen. Ein
- * `headers()`-Aufruf im Root-Layout macht aber **den gesamten Routenbaum**
- * dynamisch: alle 38 Routen wurden pro Aufruf serverseitig gerendert und mit
- * `Cache-Control: no-store` ausgeliefert — auch `/terms`, `/legal-notice` und die
- * zehn `/docs`-Seiten, also unveraenderlicher Text. Live gemessen kostete das
- * 360–510 ms TTFB bei durchgehend `X-Vercel-Cache: MISS`.
- *
- * Die oeffentlichen Seiten verlieren dadurch nichts: sie hatten nie eine
- * Theme-Wahl. Der ThemeProvider erzwang dort bisher ausdruecklich `light`
- * („the public site keeps one deliberate, always-light mood"), und genau das
- * ergibt sich jetzt von selbst — `:root` in globals.css IST der helle Satz,
- * und ohne Provider setzt niemand eine Theme-Klasse. Gleiches Bild, ein
- * Script weniger. Der ThemeProvider sitzt seither nur noch in
- * `(app)/layout.tsx`, wo ohnehin dynamisch gerendert wird und der Nonce
- * nichts kostet.
- *
- * `suppressHydrationWarning` bleibt: next-themes schreibt die Theme-Klasse
- * weiterhin an genau dieses `<html>`, nur eben aus einem tiefer liegenden
- * Layout heraus.
- *
- * MotionShell bleibt hier oben — `prefers-reduced-motion` ist
- * Barrierefreiheit und muss auch oeffentlich gelten. Eine Client-Komponente
- * macht die Seite nicht dynamisch, nur `headers()`/`cookies()` taeten das.
- *
- * SiteSpeedInsights (Vercel Speed Insights) steht aus demselben Grund hier:
- * es soll die oeffentlichen Seiten messen, auf denen Besucher ankommen, nicht
- * nur die App. Ob und was es sendet, steht in der Komponente und in
- * app/(marketing)/(legal)/privacy/page.tsx.
+ * Deliberately without `headers()` and without ThemeProvider.
+ * A `headers()` call in the root layout makes **the whole route tree** dynamic: all routes would be rendered server-side per call
+ * and delivered with `Cache-Control: no-store`, also `/terms`, `/legal-notice` and the `/docs` pages, so unchanging text. Measured
+ * live that cost 360–510 ms TTFB with `X-Vercel-Cache: MISS` throughout. Reading the CSP nonce for next-themes' anti-flash inline
+ * script is exactly such a call, so the ThemeProvider sits only in `(app)/layout.tsx`, where rendering is dynamic anyway and the
+ * nonce costs nothing.
+ * The public pages lose nothing: they never had a theme choice. They are light, because `:root` in globals.css IS the light set,
+ * and without a provider nobody sets a theme class.
+ * `suppressHydrationWarning` stays: next-themes still writes the theme class on exactly this `<html>`, only from a layout further down.
+ * MotionShell stays up here: `prefers-reduced-motion` is accessibility and must apply publicly too. A client component doesn't
+ * make the page dynamic, only `headers()`/`cookies()` would.
+ * SiteSpeedInsights (Vercel Speed Insights) stands here for the same reason: it should measure the public pages on which visitors
+ * arrive, not only the app. Whether and what it sends stands in the component and in app/(marketing)/(legal)/privacy/page.tsx.
  */
 export default function RootLayout({
   children,
