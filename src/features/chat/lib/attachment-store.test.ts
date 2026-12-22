@@ -28,6 +28,7 @@ const remove = vi.fn();
 const download = vi.fn();
 const insert = vi.fn();
 const updateEq = vi.fn();
+let updateError: Error | null = null;
 
 const admin = {
   storage: { from: () => ({ upload, remove, download }) },
@@ -39,7 +40,7 @@ const admin = {
           updateEq(patch, ...args);
           return chain;
         },
-        then: (resolve: (v: unknown) => unknown) => resolve({ error: null }),
+        then: (resolve: (v: unknown) => unknown) => resolve({ error: updateError }),
       };
       return chain;
     },
@@ -49,6 +50,7 @@ vi.mock("@/server/supabase/admin", () => ({ createAdminClient: () => admin }));
 
 beforeEach(() => {
   vi.clearAllMocks();
+  updateError = null;
   upload.mockResolvedValue({ error: null });
   remove.mockResolvedValue({ error: null });
   insert.mockResolvedValue({ error: null });
@@ -338,6 +340,12 @@ describe("storeAttachments", () => {
     expect(records.map((r) => r.id)).toEqual(files.map((f) => f.id));
   });
 
+  it("names the object after the type found in the bytes", async () => {
+    const files = validateUploads([image("a.png", jpeg()), image("b.png", webp())]);
+    await storeAttachments({ userId: "u1", conversationId: "c1", messageId: "m1", attachments: files });
+    expect(upload.mock.calls.map((call) => call[0])).toEqual([`u1/c1/${files[0].id}.jpg`, `u1/c1/${files[1].id}.webp`]);
+  });
+
   it("never puts the user's file name into the storage path", async () => {
     const files = validateUploads([textFile("geheim-projekt.md")]);
     const [record] = await storeAttachments({
@@ -425,6 +433,13 @@ describe("adoptAttachments", () => {
     expect(calls).toContainEqual(["conversation_id", "c1", { message_id: "new" }]);
     expect(calls).toContainEqual(["message_id", "old", { message_id: "new" }]);
   });
+
+  it("throws when the rows could not be moved", async () => {
+    updateError = new Error("update refused");
+    await expect(
+      adoptAttachments({ userId: "u1", conversationId: "c1", fromMessageId: "old", toMessageId: "new" })
+    ).rejects.toThrow("update refused");
+  });
 });
 
 // User client: look up, sign.
@@ -487,12 +502,28 @@ describe("loadAttachmentRecords", () => {
     const { client } = userClient({ error: new Error("relation does not exist") });
     await expect(loadAttachmentRecords(client, "u1", "c1", ["m1"])).rejects.toThrow("relation");
   });
+
+  it("reads no data as no attachments", async () => {
+    expect(await loadAttachmentRecords(userClient({}).client, "u1", "c1", ["m1"])).toEqual([]);
+  });
 });
 
 describe("collectAttachmentPaths", () => {
   it("lists the storage paths of the given messages", async () => {
     const { client } = userClient({ data: [{ storage_path: "p1" }, { storage_path: "p2" }] });
     expect(await collectAttachmentPaths(client, "u1", "c1", ["m1"])).toEqual(["p1", "p2"]);
+  });
+
+  it("does not ask the database for no messages, and reads no data as no paths", async () => {
+    const { client, calls } = userClient({});
+    expect(await collectAttachmentPaths(client, "u1", "c1", [])).toEqual([]);
+    expect(calls.select).toBeUndefined();
+    expect(await collectAttachmentPaths(client, "u1", "c1", ["m1"])).toEqual([]);
+  });
+
+  it("throws on a database error, so nobody deletes rows whose files stay behind unnoticed", async () => {
+    const { client } = userClient({ error: new Error("timeout") });
+    await expect(collectAttachmentPaths(client, "u1", "c1", ["m1"])).rejects.toThrow("timeout");
   });
 });
 
@@ -546,6 +577,16 @@ describe("signImageUrls", () => {
       {},
       { storage: { from: () => ({ createSignedUrls: async () => Promise.reject(new Error("down")) }) } }
     );
+    expect((await signImageUrls(client, [...records])).size).toBe(0);
+  });
+
+  it.each([
+    ["no answer at all", null],
+    ["an entry without an address", [{ path: "u/c/i1.png", signedUrl: "", error: "not found" }]],
+    ["an entry without a path", [{ path: null, signedUrl: "https://signed.test/x", error: null }]],
+    ["an address for another file", [{ path: "u/c/other.png", signedUrl: "https://signed.test/x", error: null }]],
+  ])("leaves the preview out for %s", async (_name, data) => {
+    const { client } = userClient({}, { storage: { from: () => ({ createSignedUrls: async () => ({ data }) }) } });
     expect((await signImageUrls(client, [...records])).size).toBe(0);
   });
 });

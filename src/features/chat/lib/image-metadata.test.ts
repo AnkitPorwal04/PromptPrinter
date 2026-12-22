@@ -98,9 +98,46 @@ describe("stripImageMetadata: JPEG", () => {
     }
   });
 
+  // Exif from a stranger's camera or editor: whatever is damaged in it, the image stays usable and nothing of it is taken over.
+  it("ignores an Exif block whose structure is damaged", () => {
+    const plain = testImage("plain.jpg");
+    const tiff = (...bytes: number[]) => jpegSegment(APP1, Buffer.concat([ascii("Exif\0\0"), Buffer.from(bytes)]));
+    const MM = [0x4d, 0x4d];
+    const other = [0x01, 0x0f, 0, 3, 0, 0, 0, 1, 0, 6, 0, 0]; // an entry that isn't the rotation
+    const damaged = {
+      "no Exif header": jpegSegment(APP1, ascii("http://ns.adobe.com/xap/1.0/\0")),
+      "seven bytes": tiff(...MM, 0, 42, 0, 0, 0),
+      "eight bytes, directory right behind the end": tiff(...MM, 0, 42, 0, 0, 0, 8),
+      "unknown byte order": tiff(0x4d, 0x49, 0, 42, 0, 0, 0, 8, 0, 0),
+      "wrong magic number": tiff(...MM, 0, 43, 0, 0, 0, 8, 0, 0),
+      "empty directory": tiff(...MM, 0, 42, 0, 0, 0, 8, 0, 0),
+      "entry cut off": tiff(...MM, 0, 42, 0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, 6, 0),
+      "directory without the rotation": tiff(...MM, 0, 42, 0, 0, 0, 8, 0, 1, ...other),
+    };
+    for (const [name, exif] of Object.entries(damaged)) {
+      expect(stripped(withJpegSegments(plain, exif)).equals(plain), name).toBe(true);
+    }
+  });
+
+  it("finds the rotation behind other entries", () => {
+    const entries = [0x01, 0x0f, 0, 3, 0, 0, 0, 1, 0, 9, 0, 0, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, 6, 0, 0];
+    const exif = jpegSegment(APP1, Buffer.concat([ascii("Exif\0\0MM"), Buffer.from([0, 42, 0, 0, 0, 8, 0, 2, ...entries])]));
+    const app1 = jpegSegments(stripped(withJpegSegments(testImage("plain.jpg"), exif))).filter((s) => s.marker === APP1);
+    expect(app1.map((s) => orientationOf(s.payload))).toEqual([6]);
+  });
+
+  it("keeps a marker without a length and reads padding before a marker", () => {
+    const plain = testImage("plain.jpg");
+    const tem = Buffer.concat([plain.subarray(0, 2), Buffer.from([0xff, 0x01]), plain.subarray(2)]);
+    expect(stripped(tem).equals(tem)).toBe(true);
+    const padded = Buffer.concat([plain.subarray(0, 2), Buffer.from([0xff, 0xff]), plain.subarray(2)]);
+    expect(stripped(padded).equals(plain)).toBe(true);
+  });
+
   it("nimmt Kommentare, IPTC, Content Credentials und Mehrbild-Angaben heraus und behält, was zum Anzeigen gehört", () => {
     const plain = testImage("plain.jpg");
     const icc = jpegSegment(APP2, Buffer.concat([ascii("ICC_PROFILE\0"), Buffer.from([1, 1]), Buffer.alloc(20, 7)]));
+    const jfif = jpegSegment(0xe0, ascii("JFIF\0"));
     const adobe = jpegSegment(APP14, Buffer.concat([ascii("Adobe"), Buffer.alloc(7)]));
     const input = withJpegSegments(
       plain,
@@ -108,6 +145,7 @@ describe("stripImageMetadata: JPEG", () => {
       jpegSegment(0xed, ascii("Photoshop 3.0\u00008BIM Zürich")),
       jpegSegment(0xeb, ascii("JP\u0000\u0000jumb c2pa")),
       jpegSegment(APP2, ascii("MPF\u0000II*\u0000")),
+      jfif,
       icc,
       adobe,
       jpegSegment(0xe5, ascii("Hersteller"))
@@ -115,7 +153,7 @@ describe("stripImageMetadata: JPEG", () => {
 
     const clean = stripped(input);
 
-    expect(clean.equals(withJpegSegments(plain, icc, adobe))).toBe(true);
+    expect(clean.equals(withJpegSegments(plain, jfif, icc, adobe))).toBe(true);
   });
 
   it("schneidet ab, was hinter dem Ende des Bildes hängt (das Video eines Bewegungsfotos)", () => {
@@ -142,6 +180,12 @@ describe("stripImageMetadata: JPEG", () => {
       Buffer.concat([plain.subarray(0, 2), ascii("xx"), plain.subarray(2)]), // no marker after SOI
       Buffer.from([0xff, 0xd8, 0xff, 0xd9]), // end without an image
       Buffer.from([0xff, 0xd8, 0xff]),
+      withJpegSegments(plain, Buffer.concat([jpegSegment(0xe5, ascii("a")), ascii("xx")])), // no marker behind a segment
+      ...[0x00, 0xd8, 0xd0, 0xd7].map((marker) => // markers that can't stand between segments
+        Buffer.concat([plain.subarray(0, 2), Buffer.from([0xff, marker]), plain.subarray(2)])
+      ),
+      Buffer.concat([plain.subarray(0, 2), Buffer.from([0xff, 0xe5, 0x00, 0x01]), plain.subarray(2)]), // length below its own two bytes
+      Buffer.from([0xff, 0xd8, 0xff, 0xe5, 0x00]), // the length itself is cut off
     ];
     for (const bytes of broken) expect(stripImageMetadata(bytes)).toBeNull();
   });
@@ -274,6 +318,8 @@ describe("stripImageMetadata: WebP", () => {
       webpOf(),
       webpOf(riffChunk("VP8X", Buffer.alloc(4))), // header too short
       plain.subarray(0, plain.length - 4), // cut off in the middle of a chunk
+      webpOf(plain.subarray(12), Buffer.alloc(2)), // too little left for a chunk header
+      webpOf(plain.subarray(12, plain.length - 4)), // a chunk reaches beyond the container
     ];
     for (const bytes of broken) expect(stripImageMetadata(bytes)).toBeNull();
   });
