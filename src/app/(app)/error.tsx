@@ -46,7 +46,7 @@ export default function AppError({
             {fmt(t.pages.error.errorId, { id: error.digest })}
           </p>
         )}
-        <div className="mt-6 flex items-center justify-center gap-2">
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
           <Button variant="primary" onClick={() => reset()}>
             <RotateCcw className="h-4 w-4" />
             {t.common.retry}

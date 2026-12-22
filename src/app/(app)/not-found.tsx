@@ -22,7 +22,7 @@ export default async function AppNotFound() {
         <p className="text-[13.5px] text-secondary">
           {t.pages.notFound.body}
         </p>
-        <div className="mt-6 flex items-center justify-center gap-2">
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
           <Button variant="primary" asChild>
             <Link href="/chats">
               <ArrowLeft className="h-4 w-4" />

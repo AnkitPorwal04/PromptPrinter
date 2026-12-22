@@ -22,7 +22,7 @@ export default function NotFound() {
           Nothing lives at this address. The page may have moved, or it no
           longer exists.
         </p>
-        <div className="flex items-center justify-center gap-2">
+        <div className="flex flex-wrap items-center justify-center gap-2">
           <Button variant="primary" asChild>
             <Link href="/">
               <Home className="h-4 w-4" />

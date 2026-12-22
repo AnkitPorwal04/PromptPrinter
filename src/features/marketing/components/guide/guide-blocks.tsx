@@ -45,13 +45,13 @@ export function Cite({ id }: { id: GuideSourceId }) {
 /** A note from Finn, with the expression that fits the content. */
 export function FinnNote({ state, title, children }: { state: MascotState; title: string; children: ReactNode }) {
   return (
-    <aside className="mt-8 mb-8 flex gap-4 rounded-2xl border border-border bg-accent-subtle p-4">
+    <div role="note" className="mt-8 mb-8 flex gap-4 rounded-2xl border border-border bg-accent-subtle p-4">
       <Mascot state={state} size={64} className="h-14 w-14 shrink-0" />
       <div className="min-w-0 text-[14px] leading-[1.65] text-secondary">
         <p className="mb-1 font-semibold text-foreground">{title}</p>
         {children}
       </div>
-    </aside>
+    </div>
   );
 }
 
