@@ -6,13 +6,16 @@ type Row = { id?: string; user_id: string; code_hash: string; used_at: string | 
 let rows: Row[] = [];
 let failWith: string | null = null;
 let failInsert = false;
+let failDelete = false;
 let nextId = 0;
 
 function table() {
   const filters: ((row: Row) => boolean)[] = [];
   let op: { kind: "update" | "delete" | "select"; values?: Partial<Row> } = { kind: "select" };
   const run = () => {
-    if (failWith) return { data: null, count: null, error: { message: failWith } };
+    if (failWith || (failDelete && op.kind === "delete")) {
+      return { data: null, count: null, error: { message: failWith ?? "delete failed" } };
+    }
     const hits = rows.filter((row) => filters.every((f) => f(row)));
     if (op.kind === "update") hits.forEach((row) => Object.assign(row, op.values));
     if (op.kind === "delete") rows = rows.filter((row) => !hits.includes(row));
@@ -71,6 +74,7 @@ const OTHER = "22222222-2222-4222-8222-222222222222";
 beforeEach(() => {
   rows = [];
   failWith = null;
+  failDelete = false;
 });
 
 describe("replaceRecoveryCodes", () => {
@@ -115,6 +119,12 @@ describe("replaceRecoveryCodes", () => {
     await replaceRecoveryCodes(USER);
     expect(rows).toHaveLength(10);
     expect(await redeemRecoveryCode(USER, old)).toBe(false);
+  });
+
+  it("hands out no codes when the old ones could not be deleted", async () => {
+    await replaceRecoveryCodes(USER);
+    failDelete = true;
+    await expect(replaceRecoveryCodes(USER)).rejects.toThrow("mfa_recovery_codes delete");
   });
 
   it("wirft bei einem Datenbankfehler", async () => {
@@ -171,5 +181,11 @@ describe("countRecoveryCodes und deleteRecoveryCodes", () => {
     await deleteRecoveryCodes(USER);
     expect(await countRecoveryCodes(USER)).toBe(0);
     expect(await countRecoveryCodes(OTHER)).toBe(10);
+  });
+
+  it("throws on a database error instead of reporting zero codes or a finished deletion", async () => {
+    failWith = "db down";
+    await expect(countRecoveryCodes(USER)).rejects.toThrow("mfa_recovery_codes count");
+    await expect(deleteRecoveryCodes(USER)).rejects.toThrow("mfa_recovery_codes delete");
   });
 });

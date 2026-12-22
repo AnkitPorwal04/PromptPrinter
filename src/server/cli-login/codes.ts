@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import { USER_CODE_ALPHABET, USER_CODE_LENGTH } from "@/shared/lib/cli-user-code";
-import { cutText, storableText } from "@/shared/lib/storable-text";
+import { cutText } from "@/shared/lib/storable-text";
 
 // The codes of the device login (api/cli). Two codes with two jobs:
 //   - the device code belongs to the terminal: 32 bytes of randomness, whoever has it fetches the session after approval.
@@ -39,13 +39,13 @@ export function newUserCode(): string {
 }
 
 /**
- * The name the terminal reports, cleaned: without control characters and without characters that switch the reading
+ * The name the terminal reports, cleaned: without control characters, without half emojis and without characters that switch the reading
  * direction or are invisible (otherwise a different name could be faked on the approval page), whitespace collapsed,
  * cut to 60 characters (the column allows no more). It is only displayed to the user, never treated as trustworthy.
  */
 export function cleanClientName(raw: string | undefined): string {
-  const name = storableText(raw ?? "")
-    .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, " ")
+  const name = (raw ?? "")
+    .replace(/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/gu, " ")
     .replace(/\s+/g, " ")
     .trim();
   return cutText(name, 60);

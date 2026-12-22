@@ -32,13 +32,15 @@ export function useChangeLocale() {
         } = await supabase.auth.getUser();
         if (user) {
           // settings is a JSONB column with further keys (e.g. interested_in), so read, merge, write back.
-          const { data: profile } = await supabase
+          const { data: profile, error } = await supabase
             .from("profiles")
             .select("settings")
             .eq("id", user.id)
             .maybeSingle();
+          // Unread settings are not empty settings: writing now would wipe the other keys.
+          if (error || !profile) throw new Error("settings unreadable");
           const current =
-            profile?.settings && typeof profile.settings === "object" && !Array.isArray(profile.settings)
+            profile.settings && typeof profile.settings === "object" && !Array.isArray(profile.settings)
               ? (profile.settings as Record<string, unknown>)
               : {};
           await supabase

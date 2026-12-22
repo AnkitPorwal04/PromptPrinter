@@ -38,4 +38,19 @@ describe("isoFromEnglishDate", () => {
     expect(isoFromEnglishDate("30 April 2026")).toBe("2026-04-30");
     expect(isoFromEnglishDate("31 May 2026")).toBe("2026-05-31");
   });
+
+  // Boundary values: the last day of every month is a date, the day after it is not.
+  it.each([
+    ["January", "01", 31], ["February", "02", 28], ["March", "03", 31], ["April", "04", 30],
+    ["May", "05", 31], ["June", "06", 30], ["July", "07", 31], ["August", "08", 31],
+    ["September", "09", 30], ["October", "10", 31], ["November", "11", 30], ["December", "12", 31],
+  ])("%s ends on its last day", (name, month, last) => {
+    expect(isoFromEnglishDate(`1 ${name} 2027`)).toBe(`2027-${month}-01`);
+    expect(isoFromEnglishDate(`${last} ${name} 2027`)).toBe(`2027-${month}-${last}`);
+    expect(isoFromEnglishDate(`${last + 1} ${name} 2027`)).toBeUndefined();
+  });
+
+  it("February has 29 days in a leap year, not 30", () => {
+    expect(isoFromEnglishDate("30 February 2028")).toBeUndefined();
+  });
 });
