@@ -55,6 +55,11 @@ describe("Beginn und Ende eines Zugs", () => {
 });
 
 describe("Strom", () => {
+  it("only a repeated attempt shows the waiting hint", () => {
+    expect(start().retrying).toBe(false);
+    expect(run(start(), { type: "retrying" }).retrying).toBe(true);
+  });
+
   it("delta zeigt den bisherigen Text und nimmt den Wartehinweis weg", () => {
     const state = run(start(), { type: "retrying" }, { type: "delta", text: "Hal" });
     expect(state).toMatchObject({ retrying: false, pending: { text: "Hal", complete: false } });
@@ -164,6 +169,12 @@ describe("Hinweise", () => {
 
 describe("Gratis-Rahmen", () => {
   const trial = (left: number) => initialTurnState({ needsKey: false, freePromptsLeft: left });
+
+  it("starts with the number from the server, null without one, and keeps the notice away while one is left", () => {
+    expect(trial(3).freePromptsLeft).toBe(3);
+    expect(initialTurnState({ needsKey: false }).freePromptsLeft).toBeNull();
+    expect(run(trial(2), { type: "freePromptsUpdated", left: 1 }).keyRequired).toBe(false);
+  });
 
   it("übernimmt den neuen Stand aus done und zeigt bei 0 den Key-Hinweis", () => {
     expect(run(trial(3), { type: "freePromptsUpdated", left: 2 })).toMatchObject({ freePromptsLeft: 2, keyRequired: false });

@@ -66,6 +66,12 @@ describe("splitFirstParagraph", () => {
     expect(splitFirstParagraph("Rolle.\n \t\nAufgabe.\n\nMehr.")).toEqual({ system: "Rolle.", user: "Aufgabe.\n\nMehr." });
   });
 
+  it("needs text on both sides of the blank line", () => {
+    for (const text of ["\n\nOnly below", "Only above\n\n  "]) {
+      expect(splitFirstParagraph(text)).toEqual({ system: null, user: text });
+    }
+  });
+
   it("lässt einen einzigen Absatz ganz in user", () => {
     expect(splitFirstParagraph("Nur eine Zeile.\nUnd noch eine.")).toEqual({ system: null, user: "Nur eine Zeile.\nUnd noch eine." });
     expect(canSplitSystem("Nur eine Zeile.")).toBe(false);
@@ -176,6 +182,25 @@ describe("exportCode: JavaScript", () => {
   it("übersteht Anführungszeichen, Backslashes, $ und Backticks unverändert", async () => {
     const { init } = await runJavaScript(exportCode("openai", "javascript", { prompt: NASTY, title: "x" }), "openai", {});
     expect(JSON.parse(init.body as string).messages[0].content).toBe(NASTY);
+  });
+});
+
+describe("exportCode: Python", () => {
+  const input = { prompt: "Hi", title: "x" };
+
+  it.each<[ExportTarget, string, string]>([
+    ["openai", 'os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1") + "/chat/completions"', "OPENAI_API_KEY"],
+    ["anthropic", '"https://api.anthropic.com/v1/messages"', "ANTHROPIC_API_KEY"],
+    ["gemini", '"https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent"', "GEMINI_API_KEY"],
+  ])("%s: its own address, its own key, and MODEL only where the address needs it", (target, url, key) => {
+    const out = exportCode(target, "python", input);
+    expect(out).toContain(url);
+    expect(out).toContain(key);
+    expect(out.includes('MODEL = "MODEL_NAME"')).toBe(target === "gemini");
+    expect(exportCode(target, "javascript", input).includes('const MODEL = "MODEL_NAME"')).toBe(target === "gemini");
+    // The indentation of the language: four spaces in Python, two in JavaScript.
+    expect(out).toContain(JSON.stringify(requestBody(target, input), null, 4));
+    expect(exportCode(target, "javascript", input)).toContain('{\n  "');
   });
 });
 

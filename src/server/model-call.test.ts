@@ -135,6 +135,12 @@ describe("the edges of the rules", () => {
     expect(reserveFreeTrialTurn).not.toHaveBeenCalled();
   });
 
+  it("the last free prompt still counts, also while the daily budget cannot be read", async () => {
+    freePromptsLeft.mockResolvedValue(1);
+    reserveServerKeyCall.mockResolvedValue(null);
+    expect(await call()).not.toBeInstanceOf(Response);
+  });
+
   it("consent only counts for Z.ai", async () => {
     llmConfig.mockReturnValue({ provider: "gemini" });
     expect(await call({ appMetadata: {} })).not.toBeInstanceOf(Response);

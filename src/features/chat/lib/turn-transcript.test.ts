@@ -79,6 +79,15 @@ describe("collapseConsecutiveRoles", () => {
     expect(merged[0].images).toEqual([one, two]);
   });
 
+  it("keeps a single image when merging", () => {
+    const image = { mediaType: "image/png", base64: "AA" };
+    const merged = collapseConsecutiveRoles([
+      { role: "user", content: "a" },
+      { role: "user", content: "b", images: [image] },
+    ]);
+    expect(merged[0].images).toEqual([image]);
+  });
+
   it("setzt kein leeres images-Feld, wenn keine Nachricht Bilder trägt", () => {
     const merged = collapseConsecutiveRoles([
       { role: "user", content: "a" },
@@ -124,6 +133,11 @@ describe("clampStoredReplies", () => {
     const out = clampStoredReplies(body) as typeof body;
     expect(out.messages[0].content).toHaveLength(MAX_ASSISTANT_MESSAGE_CHARS + 10);
     expect(out.messages[1].content.length).toBeLessThanOrEqual(MAX_ASSISTANT_MESSAGE_CHARS);
+  });
+
+  it("leaves a reply of exactly the maximum length alone", () => {
+    const body = { messages: [{ role: "assistant", content: "a".repeat(MAX_ASSISTANT_MESSAGE_CHARS) }] };
+    expect(clampStoredReplies(body)).toBe(body);
   });
 
   it("gibt dasselbe Objekt zurück, wenn nichts zu kürzen war", () => {

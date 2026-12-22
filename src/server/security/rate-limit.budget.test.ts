@@ -200,6 +200,18 @@ describe("Redis gilt nur, wenn URL und Token beide gesetzt sind", () => {
 });
 
 describe("reserveFailoverCall: Schlüssel, Aufräumen, Rückgabe, Warnsignal", () => {
+  it("falls back to 200 calls when LLM_FAILOVER_DAILY_CALLS is empty, nonsense, 0 or negative", async () => {
+    for (const bad of ["", "nonsense", "0", "-5", "Infinity"]) {
+      vi.stubEnv("LLM_FAILOVER_DAILY_CALLS", bad);
+      const allowedAt = async (used: number) => {
+        const { reserveFailoverCall } = await withRedis({ incr: vi.fn().mockResolvedValue(used) });
+        return (await reserveFailoverCall())?.allowed;
+      };
+      expect(await allowedAt(200), JSON.stringify(bad)).toBe(true);
+      expect(await allowedAt(201), JSON.stringify(bad)).toBe(false);
+    }
+  });
+
   it("liefert null ohne Redis, damit ein Zug auf dem Ausweich-Anbieter nicht an der Abwesenheit scheitert", async () => {
     const { reserveFailoverCall } = await withoutRedis();
     expect(await reserveFailoverCall()).toBeNull();

@@ -247,6 +247,19 @@ describe("assertPublicHttpsUrl: Grenzen der IPv6-Bereiche", () => {
   });
 });
 
+// 203.0.113.0/24 is only recognisable from both halves of the embedded address.
+describe("IPv6 addresses that carry an IPv4 address", () => {
+  it.each(["::cb00:7101", "::ffff:cb00:7101", "64:ff9b::cb00:7101", "2002:cb00:7101::"])("reads all four octets of %s", async (ip) => {
+    lookupMock.mockResolvedValue([{ address: ip, family: 6 }]);
+    await expect(assertPublicHttpsUrl("https://name.example/v1")).rejects.toThrow("nicht erlaubt");
+  });
+
+  it("accepts a public address whose abbreviation stands for a single group", async () => {
+    lookupMock.mockResolvedValue([{ address: "2001:4860:1:1:1:1:1::", family: 6 }]);
+    await expect(assertPublicHttpsUrl("https://name.example/v1")).resolves.toBeUndefined();
+  });
+});
+
 // A counter's identifier (server/security/rate-limit.ts): IPv6 counts per /64, otherwise every address of a connection would be a
 // fresh counter.
 describe("addressBucket", () => {
@@ -258,6 +271,10 @@ describe("addressBucket", () => {
     ["::1", "0:0:0:0::/64"],
   ])("fasst %s zum /64-Netz %s zusammen", (ip, bucket) => {
     expect(addressBucket(ip)).toBe(bucket);
+  });
+
+  it("does not take an address for IPv4-mapped because of its middle groups alone", () => {
+    expect(addressBucket("2001::ffff:cb00:7107")).toBe("2001:0:0:0::/64");
   });
 
   it("trennt benachbarte /64-Netze", () => {

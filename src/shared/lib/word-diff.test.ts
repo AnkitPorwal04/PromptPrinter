@@ -103,6 +103,28 @@ describe("diffWords", () => {
     ]);
   });
 
+  it("counts the edit steps up to and including the limit", () => {
+    // One replaced word is two steps: one word out, one in.
+    const replaced = (steps: number) => diffWords("one two three", "one 2 three", steps).filter((p) => p.kind !== "same");
+    expect(replaced(2).map((p) => p.text)).toEqual(["two", "2"]);
+    expect(replaced(1).map((p) => p.text)).toEqual(["two", "2"]);
+    const keepsMiddle = (steps: number) =>
+      diffWords("a1 mid b1", "a2 mid b2", steps).some((p) => p.kind === "same" && p.text.includes("mid"));
+    expect(keepsMiddle(4)).toBe(true);
+    expect(keepsMiddle(3)).toBe(false);
+  });
+
+  it("the fallback block never counts a character twice and finds an end of any length", () => {
+    expect(diffWords("aa", "aaa", 0)).toEqual([{ kind: "same", text: "aa" }, { kind: "added", text: "a" }]);
+    expect(diffWords("aaa", "aa", 0)).toEqual([{ kind: "same", text: "aa" }, { kind: "removed", text: "a" }]);
+    expect(diffWords("xa", "yb", 0)).toEqual([{ kind: "removed", text: "xa" }, { kind: "added", text: "yb" }]);
+    expect(diffWords("old end", "new end", 0)).toEqual([
+      { kind: "removed", text: "old" },
+      { kind: "added", text: "new" },
+      { kind: "same", text: " end" },
+    ]);
+  });
+
   it("zeigt ganz verschiedene Texte als alt entfernt und neu eingefügt, schnell", () => {
     const rand = lcg(7);
     const noise = (len: number) => Array.from({ length: len }, () => Math.floor(rand() * 1e9).toString(36)).join(" ");

@@ -98,6 +98,14 @@ describe("readJsonBody", () => {
     await expect(readJsonBody(request(""), 1024)).rejects.toBeInstanceOf(InvalidJsonBodyError);
   });
 
+  it("accepts a content-length exactly at the limit and rejects a request without a body", async () => {
+    const body = JSON.stringify({ a: 1 });
+    const length = String(Buffer.byteLength(body, "utf8"));
+    await expect(readJsonBody(request(body, { "content-length": length }), Number(length))).resolves.toEqual({ a: 1 });
+    const bare = new Request("https://example.test/api/chat", { method: "POST" });
+    await expect(readJsonBody(bare, 1024)).rejects.toBeInstanceOf(InvalidJsonBodyError);
+  });
+
   it("accepts a body exactly at the limit", async () => {
     const body = JSON.stringify({ a: "x".repeat(10) });
     const exact = Buffer.byteLength(body, "utf8");

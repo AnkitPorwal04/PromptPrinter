@@ -50,6 +50,28 @@ describe("extractPrompt", () => {
     const md = "```text\nRolle.\n\nAufgabe.\n```";
     expect(extractPrompt(md)).toBe("Rolle.\n\nAufgabe.");
   });
+
+  describe("boundaries of the block choice", () => {
+    const block = (lang: string, body: string) => ["```" + lang, body, "```"].join("\n");
+    const reply = (...blocks: string[]) => blocks.join("\n\n");
+
+    it("takes the only text block even when an untagged block is longer", () => {
+      expect(extractPrompt(reply(block("text", "Short."), block("", "npm install something-long")))).toBe("Short.");
+    });
+
+    it("ignores an empty text block after the real one", () => {
+      expect(extractPrompt(reply(block("text", "The prompt."), block("text", "")))).toBe("The prompt.");
+    });
+
+    it("keeps the longest block when a shorter one follows, and the first of two equal ones", () => {
+      expect(extractPrompt(reply(block("", "the longer one"), block("", "short")))).toBe("the longer one");
+      expect(extractPrompt(reply(block("", "aaaa"), block("", "bbbb")))).toBe("aaaa");
+    });
+
+    it("accepts a body of a single character", () => {
+      expect(extractPrompt(block("text", "x"))).toBe("x");
+    });
+  });
 });
 
 describe("derivePromptTitle", () => {
@@ -76,6 +98,16 @@ describe("derivePromptTitle", () => {
 
   it("falls back to a generic label when there is no usable line", () => {
     expect(derivePromptTitle("   \n  \n")).toBe("Gespeicherter Prompt");
+  });
+
+  it("skips leading blank lines and accepts a single character", () => {
+    expect(derivePromptTitle("\n   \nWrite a letter")).toBe("Write a letter");
+    expect(derivePromptTitle("A")).toBe("A");
+  });
+
+  it("keeps 72 characters whole and cuts 73 to 72 with the ellipsis", () => {
+    expect(derivePromptTitle("a".repeat(72))).toBe("a".repeat(72));
+    expect(derivePromptTitle("a".repeat(73))).toBe("a".repeat(71) + "…");
   });
 });
 
@@ -146,5 +178,10 @@ describe("mapSavedPromptRows", () => {
       { id: "g3", created_at: "2026-07-01T00:00:00Z", outputs: { prompt: "   " } },
     ];
     expect(mapSavedPromptRows(rows)).toEqual([]);
+  });
+
+  it("keeps a prompt of one character and drops one of only spaces", () => {
+    const row = (id: string, prompt: string) => ({ id, created_at: "2026-01-01", outputs: { prompt, title: "T" } });
+    expect(mapSavedPromptRows([row("a", "x"), row("b", "   ")]).map((p) => p.id)).toEqual(["a"]);
   });
 });

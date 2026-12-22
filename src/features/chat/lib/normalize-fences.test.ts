@@ -20,6 +20,11 @@ describe("normalizeFences", () => {
     expect(normalizeFences(input)).toBe(input);
   });
 
+  it("treats what follows a closed block as prose again", () => {
+    const input = "```\nPrompt.\n```\n\nThat is all```";
+    expect(normalizeFences(input)).toBe(input);
+  });
+
   it("leaves backticks in normal prose untouched", () => {
     const input = "Nutze ``` fuer Codebloecke, das ist Markdown```";
     expect(normalizeFences(input)).toBe(input);

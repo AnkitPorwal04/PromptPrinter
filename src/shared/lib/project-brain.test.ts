@@ -91,6 +91,25 @@ describe("formatBrainForPrompt", () => {
     expect(block).toContain("  - Tests neben der Datei");
   });
 
+  it("carries the summary, the middle confidence and lists with a single entry", () => {
+    const block = formatBrainForPrompt({
+      ...EMPTY_BRAIN_FACTS,
+      summary: "A booking app.",
+      stack: ["Supabase"],
+      conventions: ["Tests next to the file"],
+      confidence: "medium",
+    });
+    expect(block).toContain("\nA booking app.\n");
+    expect(block).toContain("- Stack: Supabase");
+    expect(block).toContain("  - Tests next to the file");
+    expect(block).toContain("grösstenteils belegt");
+  });
+
+  it("accepts a list entry of one character and rejects an empty one", () => {
+    expect(projectBrainFactsSchema.safeParse({ stack: ["C"] }).success).toBe(true);
+    expect(projectBrainFactsSchema.safeParse({ stack: [" "] }).success).toBe(false);
+  });
+
   // The block travels along on EVERY turn, so the budget is a cost limit, not cosmetics.
   // #154: a general project (CV, statutes) has no stack, but audience, tone and key facts.
   it("gibt Zielgruppe, Ton und Eckdaten eines allgemeinen Projekts in den Prompt", () => {
@@ -222,6 +241,11 @@ describe("isAnalysisRunning", () => {
   // exactly the one that's gone.
   it("is false once the run is older than the timeout, so the UI offers a retry", () => {
     expect(isAnalysisRunning(analyzing, startedAt + BRAIN_ANALYZING_TIMEOUT_MS + 1)).toBe(false);
+  });
+
+  it("ends exactly at the timeout", () => {
+    expect(isAnalysisRunning(analyzing, startedAt + BRAIN_ANALYZING_TIMEOUT_MS - 1)).toBe(true);
+    expect(isAnalysisRunning(analyzing, startedAt + BRAIN_ANALYZING_TIMEOUT_MS)).toBe(false);
   });
 
   it("is false for every other status", () => {

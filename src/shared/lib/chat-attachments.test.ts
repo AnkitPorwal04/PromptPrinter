@@ -83,6 +83,11 @@ describe("sanitizeAttachmentName", () => {
     expect(sanitizeAttachmentName("\u0000\u0001")).toBe("Datei");
   });
 
+  it("leaves 255 characters alone and cuts one from 256", () => {
+    expect(sanitizeAttachmentName("a".repeat(255))).toHaveLength(255);
+    expect(sanitizeAttachmentName("b" + "a".repeat(255))).toBe("a".repeat(255));
+  });
+
   it("caps the length at the column limit, keeping the end (the extension)", () => {
     const long = `${"x".repeat(400)}.png`;
     const out = sanitizeAttachmentName(long);
