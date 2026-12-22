@@ -4,9 +4,10 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
-import { after, describe, test } from "node:test";
+import { after, afterEach, beforeEach, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { buildPack, findGit, findSecrets, isDeniedPath, redactText, renderPack, searchRepo } from "../src/context.mjs";
+import { clockAfter, clockWithTimeToSpare } from "./support/clock.mjs";
 
 // src/context.mjs is a copy of skill/pp/scripts/context.mjs. The cases here are taken from skill/test/context.test.mjs as
 // far as the program uses the parts: redaction, deny list, pack and search as a module. The program never calls check,
@@ -207,6 +208,10 @@ describe("Schwärzen", () => {
 });
 
 describe("pack und search als Modul", () => {
+  let realClock;
+  beforeEach(() => (realClock = clockWithTimeToSpare()));
+  afterEach(() => realClock());
+
   test("Ordner ohne Git und ohne Manifest: nur der Name", () => {
     const dir = fixture({ "notizen.txt": "x\n" }, { init: false });
     const pack = buildPack(dir);
@@ -320,6 +325,45 @@ describe("pack und search als Modul", () => {
     const dir = fixture({ "package.json": "{}", "package-lock.json": "needle\n", "src/a.min.js": "needle\n", "src/a.ts": "needle\n", "node_modules/x/index.js": "needle\n", ".env": "needle\n" }, { init: false });
     const paths = (await searchRepo(dir, "needle", "M")).results.map((r) => r.path);
     assert.deepEqual(paths, ["src/a.ts"]);
+  });
+});
+
+describe("Zeitgrenze von pack und search", () => {
+  const files = { "package.json": JSON.stringify({ dependencies: { next: "16.0.0" } }), "src/a.ts": "needle\n" };
+
+  // The clock jumps, so the limit is checked to the millisecond and nobody waits for it.
+  function at(ms, run) {
+    const realClock = clockAfter(ms);
+    try {
+      return run();
+    } finally {
+      realClock();
+    }
+  }
+
+  test("pack: nach mehr als 2500 ms ohne Dateiliste, mit Hinweis, das Manifest bleibt", () => {
+    const dir = fixture(files);
+    const late = at(2501, () => buildPack(dir));
+    assert.deepEqual(late.structure, []);
+    assert.ok(late.skipped.some((s) => s.reason === "time limit reached"));
+    assert.deepEqual(late.stack.map((d) => d.name), ["next"]);
+  });
+
+  test("pack: genau 2500 ms sind noch in der Zeit", () => {
+    const pack = at(2500, () => buildPack(fixture(files)));
+    assert.ok(pack.structure.length > 0);
+    assert.ok(!pack.skipped.some((s) => s.reason === "time limit reached"));
+  });
+
+  test("search ohne Git: nach mehr als 1500 ms bricht der Durchlauf mit Hinweis ab, bei genau 1500 nicht", async () => {
+    const dir = fixture(files, { init: false });
+    const late = await at(1501, () => searchRepo(dir, "needle", "M"));
+    assert.deepEqual(late.results, []);
+    assert.ok(late.hints.includes("search time limit reached: the walk stopped early"));
+    late.hints.length = 0;
+    const inTime = await at(1500, () => searchRepo(dir, "needle", "M"));
+    assert.deepEqual(inTime.results.map((r) => r.path), ["src/a.ts"]);
+    assert.deepEqual(inTime.hints, []);
   });
 });
 

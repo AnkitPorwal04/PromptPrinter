@@ -15,6 +15,7 @@ import { buildContextMessage, deriveTerms } from "../src/project-context.mjs";
 import { runRepl } from "../src/repl.mjs";
 import { createAuth, createSessionStore } from "../src/session.mjs";
 import { detectTerminal } from "../src/terminal.mjs";
+import { clockWithTimeToSpare } from "./support/clock.mjs";
 import { session, startStub, turn } from "./support/stub-server.mjs";
 
 // `/pp --kontext`: what goes from the folder to the server, and that nothing goes without a typed "j".
@@ -24,6 +25,7 @@ const t = translator("de");
 const temps = [];
 let stub;
 let dir;
+let realClock;
 
 after(() => {
   for (const temp of temps) rmSync(temp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
@@ -31,8 +33,10 @@ after(() => {
 beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), "pp-kontext-"));
   stub = await startStub();
+  realClock = clockWithTimeToSpare();
 });
 afterEach(async () => {
+  realClock();
   await stub.close();
   rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
@@ -97,7 +101,8 @@ const SECRET_IDEA =
   "Prüfe DATABASE_URL, serviceRole, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, STRIPE_SECRET_KEY, SESSION_SECRET, privateKeyBody und .env im Setup";
 
 async function until(check, what, ms = 30_000) {
-  for (const started = Date.now(); Date.now() - started < ms; ) {
+  // Not Date.now(), the tests turn that clock back.
+  for (const started = performance.now(); performance.now() - started < ms; ) {
     if (check()) return;
     await sleep(10);
   }
