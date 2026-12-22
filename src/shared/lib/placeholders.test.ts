@@ -5,6 +5,10 @@ import { CORPUS } from "@tests/support/prompt-corpus";
 const labels = (prompt: string) => findPlaceholders(prompt).map((p) => p.label);
 
 describe("findPlaceholders", () => {
+  it("needs two characters besides the spaces", () => {
+    expect(findPlaceholders("[ a] [ab]").map((p) => p.label)).toEqual(["ab"]);
+  });
+
   it("findet die Platzhalter in der Reihenfolge des ersten Auftretens", () => {
     expect(labels("Brief von [mein Name], [meine Adresse] an [Name und Adresse des Vermieters].")).toEqual([
       "mein Name",
@@ -84,6 +88,17 @@ describe("fillPlaceholders", () => {
 });
 
 describe("isFilledFrom", () => {
+  // The boundaries of the pattern: nothing filled in, a fixed piece at the very start, pieces that touch or would overlap.
+  it.each([
+    ["no placeholder, same text", "Write a poem.", "Write a poem.", true],
+    ["no placeholder, other text", "Write a poem.", "Write a poem!", false],
+    ["filled with nothing", "For [name] now", "For  now", true],
+    ["shorter than the fixed pieces", "aba[name]aba", "ababa", false],
+    ["first placeholder filled with nothing", "[one]-[two]", "-x", true],
+    ["last two pieces touch", "[one]-[two]-", "x--", true],
+    ["last two pieces would have to share a character", "[one]-[two]-", "x-", false],
+  ])("%s", (_name, original, filled, expected) => expect(isFilledFrom(original, filled)).toBe(expected));
+
   const original = "Schreib an [Name des Vermieters] wegen [Thema]. Unterschrift: [Vorname] [Nachname].";
 
   it("nimmt den Prompt selbst und jede Füllung der Platzhalter", () => {

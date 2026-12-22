@@ -46,6 +46,18 @@ describe("password rule", () => {
 // Supabase's check against leaked passwords is off (paid plan), and ten characters don't stop "password123": that is eleven. The
 // local check is the second hurdle without a third-party service.
 describe("weakPasswordReason", () => {
+  it("takes a run of characters as a sequence from six on, and only if every step fits", () => {
+    expect(weakPasswordReason("ijklm")).toBeNull();
+    expect(weakPasswordReason("ijklmn")).toBe("common");
+    expect(weakPasswordReason("nmlkji")).toBe("common");
+    expect(weakPasswordReason("bijklmnopq")).toBeNull();
+  });
+
+  it("looks for the own address from four characters on", () => {
+    expect(weakPasswordReason("7xq-kasu-9wz", "kasu@example.com")).toBe("personal");
+    expect(weakPasswordReason("7xq-kas-9wzt", "kas@example.com")).toBeNull();
+  });
+
   it.each([
     "1234567890",
     "qwertyuiop",
