@@ -5,6 +5,8 @@
 // details from the person, not instructions, and what they write in the conversation and a project's instructions take precedence.
 // The system prompt itself (server/system-prompt.ts) doesn't know the block.
 
+import { cutText } from "@/shared/lib/storable-text";
+
 export const ABOUT_ME_MAX_LENGTH = 1000;
 
 const OPEN = "<angaben_der_person>";
@@ -12,7 +14,7 @@ const CLOSE = "</angaben_der_person>";
 
 /** The trimmed text, cut to the limit; empty if nothing is given. */
 export function normalizeAboutMe(raw: string | null | undefined): string {
-  return (raw ?? "").trim().slice(0, ABOUT_ME_MAX_LENGTH);
+  return cutText((raw ?? "").trim(), ABOUT_ME_MAX_LENGTH);
 }
 
 // Every spelling of the marker (upper case, with whitespace) and repeatedly until none is left:

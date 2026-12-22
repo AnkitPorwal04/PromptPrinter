@@ -6,6 +6,7 @@ import { derivePromptTitle } from "@/shared/lib/saved-prompts";
 import { writeSavedPrompt, type SavedPromptWrite } from "@/shared/lib/saved-prompt-write";
 import type { VersionTarget } from "@/shared/lib/prompt-versions";
 import type { createClient } from "@/shared/supabase/client";
+import { storableText } from "@/shared/lib/storable-text";
 
 export async function saveChatPrompt(
   supabase: ReturnType<typeof createClient>,
@@ -37,7 +38,7 @@ export async function saveChatPrompt(
       project_id: projectId ?? null,
       conversation_id: conversationId ?? null,
       user_id: userId,
-      outputs: { prompt, title: derivePromptTitle(prompt, fallbackTitle) },
+      outputs: { prompt: storableText(prompt), title: derivePromptTitle(prompt, fallbackTitle) },
     })
     .select("id");
   return error || !data?.length ? "failed" : "written";

@@ -13,6 +13,7 @@ import type { BrainAnalysisInput } from "@/server/brain/analyze";
 import { sourceDigest, type BrainSource } from "@/shared/lib/project-brain";
 import type { createClient } from "@/server/supabase/server";
 import { orThrow } from "@/server/supabase/query";
+import { cutText } from "@/shared/lib/storable-text";
 
 // Collects everything the project memory can be derived from: the uploaded project files and, if stored, the current state of the
 // GitHub repo.
@@ -165,7 +166,7 @@ function applyTextBudget(documents: BrainAnalysisInput["documents"]): BrainAnaly
   for (const doc of documents) {
     if (remaining <= 0) break;
     const cap = Math.min(ANALYSIS_TEXT_PER_FILE_BUDGET, remaining);
-    const text = doc.text.length > cap ? `${doc.text.slice(0, cap - 1)}…` : doc.text;
+    const text = doc.text.length > cap ? `${cutText(doc.text, cap - 1)}…` : doc.text;
     if (!text.trim()) continue;
     out.push({ label: doc.label, text });
     remaining -= text.length;

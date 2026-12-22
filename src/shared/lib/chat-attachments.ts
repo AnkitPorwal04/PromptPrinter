@@ -3,6 +3,7 @@ import {
   MAX_ATTACHMENT_IMAGE_BYTES,
   MAX_ATTACHMENT_TEXT_BYTES,
 } from "@/shared/lib/chat-limits";
+import { storableText } from "@/shared/lib/storable-text";
 
 // Size figures of the attachments: the same function as everywhere in the app.
 export { formatBytes } from "@/shared/lib/utils";
@@ -66,7 +67,7 @@ export function maxBytesForAttachment(kind: AttachmentKind): number {
 export function sanitizeAttachmentName(name: string): string {
   const base = name.split(/[\\/]/).pop() ?? name;
   const cleaned = base.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
-  const capped = cleaned.length > 255 ? cleaned.slice(-255) : cleaned;
+  const capped = storableText(cleaned.length > 255 ? cleaned.slice(-255) : cleaned);
   return capped || "Datei";
 }
 

@@ -9,6 +9,10 @@ import {
   type ProjectBrainFacts,
 } from "@/shared/lib/project-brain";
 import type { ProjectKind } from "@/shared/lib/project-kind";
+import { cutText, storableText } from "@/shared/lib/storable-text";
+
+/** A fact as it goes into the database: trimmed, cut to its limit. */
+const fact = (value: string, chars: number) => cutText(storableText(value.trim()), chars);
 
 // Distils the facts about a project from the collected sources.
 //
@@ -244,7 +248,7 @@ function salvageFacts(object: Record<string, unknown>): ProjectBrainFacts | null
   ] as const) {
     const value = object[key];
     if (typeof value === "string" && value.trim()) {
-      facts[key] = value.trim().slice(0, key === "summary" ? BRAIN_LIMITS.summaryChars : BRAIN_LIMITS.fieldChars);
+      facts[key] = fact(value, key === "summary" ? BRAIN_LIMITS.summaryChars : BRAIN_LIMITS.fieldChars);
       any = true;
     }
   }
@@ -255,7 +259,7 @@ function salvageFacts(object: Record<string, unknown>): ProjectBrainFacts | null
     if (Array.isArray(value)) {
       const list = value
         .filter((v): v is string => typeof v === "string" && v.trim().length > 0)
-        .map((v) => v.trim().slice(0, chars))
+        .map((v) => fact(v, chars))
         .slice(0, entries);
       if (list.length > 0) {
         facts[key] = list;

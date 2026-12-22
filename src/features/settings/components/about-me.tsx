@@ -9,6 +9,7 @@ import { ABOUT_ME_MAX_LENGTH } from "@/shared/lib/about-me";
 import { fmt } from "@/shared/i18n/format";
 import { useT } from "@/shared/i18n/provider";
 import { SettingsCard } from "@/features/settings/components/settings-card";
+import { storableText } from "@/shared/lib/storable-text";
 
 // "About me": an optional field the chat adds to every turn as a labelled block (shared/lib/about-me.ts, app/api/chat/turn.ts). The
 // browser writes the column profiles.about_me directly; the limit of 1000 characters therefore also stands in the database
@@ -28,7 +29,7 @@ export function AboutMe({ userId, initialAboutMe }: { userId: string; initialAbo
     if (!dirty || saving) return;
     setSaving(true);
     const snapshot = value;
-    const next = value.trim().slice(0, ABOUT_ME_MAX_LENGTH);
+    const next = storableText(value.trim().slice(0, ABOUT_ME_MAX_LENGTH));
     const { error } = await createClient().from("profiles").update({ about_me: next }).eq("id", userId);
     setSaving(false);
     if (error) {

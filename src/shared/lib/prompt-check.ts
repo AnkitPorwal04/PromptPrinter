@@ -54,7 +54,7 @@ function entropy(s: string): number {
 }
 
 // postgres://user:secret@host: example values like "password" or "xxx" don't count.
-const URL_CREDENTIALS = /\b[a-z][a-z0-9+.-]*:\/\/([^\s:@/]+):([^\s@/]+)@[^\s/]+/gi;
+const URL_CREDENTIALS = /\b[a-z][a-z0-9+.-]{0,30}:\/\/([^\s:@/]+):([^\s@/]+)@[^\s/]+/gi;
 const DUMMY_SECRET = /^(?:pass(?:word)?|secret|xxx+|\*+|<.*>|\[.*\]|\$\{.*\}|\{\{.*\}\}|your.*|dein.*|changeme|example)$/i;
 
 function findSecrets(text: string): string[] {
@@ -72,7 +72,8 @@ function findSecrets(text: string): string[] {
 
 // Personal details
 
-const EMAIL = /\b[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})\b/g;
+// The part before the @ is bounded (RFC 5321: 64): unbounded, a long text of dots and letters would be searched anew from every word.
+const EMAIL = /\b[A-Za-z0-9._%+-]{1,64}@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})\b/g;
 const EXAMPLE_DOMAIN = /(?:^|\.)(?:example\.(?:com|org|net)|example|invalid|test|localhost)$/i;
 // Not addresses: image files in retina size ("logo@2x.png") and the SSH way to a git server ("git@github.com").
 const FILE_DOMAIN = /\.(?:png|jpe?g|gif|svg|webp|avif|ico)$/i;
@@ -207,7 +208,7 @@ const URL_IN_TEXT = new RegExp(
   `\\bhttps?:\\/\\/(?:[^\\s/?#@]+@)?((?:${LABEL}\\.)+\\p{L}{2,}|\\d{1,3}(?:\\.\\d{1,3}){3})(?::\\d+)?(?:[/?#][^\\s<>"'\`)\\]]*)?`,
   "giu"
 );
-const BARE_DOMAIN = new RegExp(`(?<![\\p{L}\\p{N}-])((?:${LABEL}\\.)+\\p{L}{2,})(?![\\p{L}\\p{N}])`, "giu");
+const BARE_DOMAIN = new RegExp(`(?<![\\p{L}\\p{N}-])((?:${LABEL}\\.){1,20}\\p{L}{2,})(?![\\p{L}\\p{N}])`, "giu");
 // Harmless: example and test names, and only real private IPv4 addresses, no name that begins with "10.".
 const HARMLESS_HOST =
   /(?:^|\.)(?:example\.(?:com|org|net)|example|invalid|test|localhost)$|^(?:127|10)(?:\.\d{1,3}){3}$|^192\.168(?:\.\d{1,3}){2}$/i;

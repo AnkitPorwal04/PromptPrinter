@@ -1,3 +1,5 @@
+import { cutText } from "@/shared/lib/storable-text";
+
 // Helpers for the "Prompt speichern" flow (Ergebnisse-Neubau, 2026-07): pull
 // the paste-ready prompt out of an assistant reply and give it a short title.
 // A saved prompt is stored as a `saved_prompts` row with outputs = { prompt,
@@ -117,5 +119,5 @@ export function derivePromptTitle(content: string, fallbackTitle = "Gespeicherte
     .replace(/^[-*]\s+/, "")
     .trim();
   if (clean.length === 0) return fallbackTitle;
-  return clean.length > TITLE_MAX ? `${clean.slice(0, TITLE_MAX - 1).trimEnd()}…` : clean;
+  return clean.length > TITLE_MAX ? `${cutText(clean, TITLE_MAX - 1).trimEnd()}…` : clean;
 }

@@ -16,6 +16,7 @@ import { MoveToProjectButton } from "@/features/chat/components/move-to-project"
 import { useLocale, useT } from "@/shared/i18n/provider";
 import { fmt, plural, rich } from "@/shared/i18n/format";
 import { LOCALE_TAGS } from "@/shared/i18n/locales";
+import { storableText } from "@/shared/lib/storable-text";
 
 // The global chat list (REDESIGN.md, Phase 2): calm bordered rows instead of
 // cards, the title is the content, the sidebar already carries resume. Each
@@ -78,7 +79,7 @@ function ChatRow({
   }
 
   async function rename() {
-    const next = title.trim().slice(0, 80);
+    const next = storableText(title.trim().slice(0, 80));
     if (!next || next === chat.title) {
       cancel();
       return;

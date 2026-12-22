@@ -2,6 +2,8 @@
 // checking) stick to the same numbers. Without zod so browser code can import them without loading zod: lib/schemas.ts imports from
 // here, not the other way round.
 
+import { cutText } from "@/shared/lib/storable-text";
+
 /**
  * Maximum number of messages in a request. /api/chat cuts a longer history to the newest before the check (normalizeTranscript),
  * otherwise every further turn in a long chat would fail. At most CHAT_HISTORY_LIMIT of these go to the model, the rest is slack.
@@ -43,7 +45,8 @@ export function splitAtLimit<T>(rows: T[], limit: number = LIST_LOAD_LIMIT): {
 
 /** Cuts `s` to at most `max` characters, the ellipsis included: otherwise the result would exceed the limit. */
 export function truncate(s: string, max: number): string {
-  return s.length > max ? `${s.slice(0, max - 1)}…` : s;
+  if (s.length <= max) return s;
+  return max < 1 ? "" : `${cutText(s, max - 1)}…`;
 }
 
 // Attachments of a chat message (photos and files)

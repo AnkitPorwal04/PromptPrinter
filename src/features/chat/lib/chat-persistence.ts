@@ -10,6 +10,8 @@ import {
   type ValidatedAttachment,
 } from "@/features/chat/lib/attachment-store";
 import type { AttachmentRecord } from "@/features/chat/lib/attachment-model";
+import { deriveTitle } from "@/features/chat/lib/chat-title";
+import { storableText } from "@/shared/lib/storable-text";
 
 // Persistence of a chat turn for /api/chat, in two halves.
 //
@@ -223,7 +225,7 @@ export async function completeTurn(
   // which would kill the chat for good. The provider's own max_tokens keeps real replies far below this, so it only fires for a BYOK
   // custom endpoint that ignores it, and there a truncated stored reply beats an unusable chat. The client keeps the untruncated text
   // it already rendered.
-  const storedReply = truncate(reply, MAX_ASSISTANT_MESSAGE_CHARS);
+  const storedReply = storableText(truncate(reply, MAX_ASSISTANT_MESSAGE_CHARS));
   const { data: inserted, error } = await supabase
     .from("messages")
     .insert({
@@ -333,11 +335,4 @@ async function ownSourcePrompt(
     "saved_prompts"
   );
   return data?.id ?? null;
-}
-
-// A short, single-line title derived from the opening message.
-function deriveTitle(text: string): string {
-  const clean = text.trim().replace(/\s+/g, " ");
-  if (!clean) return "Neuer Chat";
-  return clean.length > 60 ? `${clean.slice(0, 57)}…` : clean;
 }

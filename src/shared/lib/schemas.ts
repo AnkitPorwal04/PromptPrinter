@@ -6,6 +6,7 @@ import {
   MAX_TRANSCRIPT_MESSAGES,
   MAX_USER_MESSAGE_CHARS,
 } from "@/shared/lib/chat-limits";
+import { storableText } from "@/shared/lib/storable-text";
 
 // Chat pack: a multi-turn conversation. `messages` is the running transcript
 // the client replays on every turn (the route itself stays stateless).
@@ -30,7 +31,7 @@ export const attachmentUploadSchema = z.object({
 export const chatMessageSchema = z.discriminatedUnion("role", [
   z.object({
     role: z.literal("user"),
-    content: z.string().trim().min(1, "Leere Nachricht.").max(MAX_USER_MESSAGE_CHARS),
+    content: z.string().overwrite(storableText).trim().min(1, "Leere Nachricht.").max(MAX_USER_MESSAGE_CHARS),
     // The row ID under which the client knows this message. Older messages don't carry their attachments along that way, the server
     // looks them up itself through this ID (owner and conversation checked). An invented or no UUID only means "no attachments", never
     // an error: `.catch` turns an invalid value into `undefined` instead of discarding the whole request (messages from this session

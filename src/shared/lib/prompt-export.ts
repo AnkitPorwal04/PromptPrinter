@@ -1,4 +1,5 @@
 import { filledValue, findPlaceholders, mapPlaceholders, type PlaceholderFill } from "@/shared/lib/placeholders";
+import { cutText } from "@/shared/lib/storable-text";
 
 // Export of a saved prompt for developers: as a request to a model interface (JSON, curl, Python, JavaScript) or as a `.prompt.md`
 // file with a YAML header. Pure, without network: the functions only build text.
@@ -257,6 +258,10 @@ export function exportCode(target: ExportTarget, code: ExportCode, input: Prompt
   return code === "python" ? python(target, body) : javascript(target, body);
 }
 
+// Without quotes YAML reads these as a truth value, as nothing or as a number.
+const NOT_PLAIN_IN_YAML = /^(?:true|false|yes|no|on|off|y|n|null|\d.*)$/;
+const yamlName = (name: string) => (NOT_PLAIN_IN_YAML.test(name) ? JSON.stringify(name) : name);
+
 /**
  * The `.prompt.md` file: YAML header with title, notation of the variables, the list of variables and (if chosen) the system
  * message, below it the prompt. Texts in the header stand as a JSON string that YAML reads literally. Like every downloaded file it
@@ -270,7 +275,7 @@ export function exportPromptFile(input: PromptExportInput): string {
     `title: ${JSON.stringify(input.title)}`,
     "template: mustache",
     variables.length === 0 ? "variables: []" : "variables:",
-    ...variables.flatMap((v) => [`  - name: ${v.name}`, `    description: ${JSON.stringify(v.label)}`]),
+    ...variables.flatMap((v) => [`  - name: ${yamlName(v.name)}`, `    description: ${JSON.stringify(v.label)}`]),
     ...(system ? [`system: ${JSON.stringify(system)}`] : []),
     "ai_generated: true",
     'generator: "PromptPrinter (Finn)"',
@@ -281,6 +286,6 @@ export function exportPromptFile(input: PromptExportInput): string {
 
 /** File name from the title: "Brief an den Vermieter" becomes `brief-an-den-vermieter.prompt.md`. */
 export function promptFileName(title: string): string {
-  const base = slug(title, "-").slice(0, 60).replace(/-+$/, "");
+  const base = cutText(slug(title, "-"), 60).replace(/-+$/, "");
   return `${base || "prompt"}.prompt.md`;
 }

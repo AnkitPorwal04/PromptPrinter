@@ -7,6 +7,7 @@
  */
 import type { createClient } from "@/shared/supabase/client";
 import type { Json } from "@/shared/supabase/database.types";
+import { storableText } from "@/shared/lib/storable-text";
 
 export type SavedPromptWrite =
   /** Written; `prompt` and `title` are the state now standing in the row. */
@@ -43,7 +44,8 @@ export async function writeSavedPrompt(
   const current = (row.outputs ?? {}) as Record<string, Json | undefined>;
   if (expectedPrompt !== undefined && current.prompt !== expectedPrompt) return { status: "changed" };
 
-  const outputs = { ...current, ...patch };
+  const storable = Object.fromEntries(Object.entries(patch).map(([key, text]) => [key, storableText(text)]));
+  const outputs: Record<string, Json | undefined> = { ...current, ...storable };
   const { data, error } = await supabase
     .from("saved_prompts")
     .update({ outputs })

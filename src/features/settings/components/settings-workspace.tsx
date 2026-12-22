@@ -41,6 +41,7 @@ import { useLocale, useT } from "@/shared/i18n/provider";
 import { LOCALE_TAGS } from "@/shared/i18n/locales";
 import { LanguagePreference } from "@/features/settings/components/language-preference";
 import { Field, InfoRow, SettingsCard } from "@/features/settings/components/settings-card";
+import { storableText } from "@/shared/lib/storable-text";
 type ByokProvider = "anthropic" | "openai" | "gemini" | "custom";
 
 export function SettingsWorkspace({
@@ -111,7 +112,7 @@ export function SettingsWorkspace({
     setSaving(true);
 
     const patch: TablesUpdate<"profiles"> = {};
-    if (nameDirty && nameValid) patch.display_name = nameTrimmed;
+    if (nameDirty && nameValid) patch.display_name = storableText(nameTrimmed);
 
     const supabase = createClient();
     const { error } = await supabase.from("profiles").update(patch).eq("id", userId);

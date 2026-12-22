@@ -2,6 +2,7 @@ import "server-only";
 
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import { USER_CODE_ALPHABET, USER_CODE_LENGTH } from "@/shared/lib/cli-user-code";
+import { cutText, storableText } from "@/shared/lib/storable-text";
 
 // The codes of the device login (api/cli). Two codes with two jobs:
 //   - the device code belongs to the terminal: 32 bytes of randomness, whoever has it fetches the session after approval.
@@ -43,9 +44,9 @@ export function newUserCode(): string {
  * cut to 60 characters (the column allows no more). It is only displayed to the user, never treated as trustworthy.
  */
 export function cleanClientName(raw: string | undefined): string {
-  return (raw ?? "")
+  const name = storableText(raw ?? "")
     .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, " ")
     .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 60);
+    .trim();
+  return cutText(name, 60);
 }

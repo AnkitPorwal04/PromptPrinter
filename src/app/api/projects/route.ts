@@ -11,6 +11,7 @@ import { requestT } from "@/server/i18n";
 import { fmt } from "@/shared/i18n/format";
 import type { Messages } from "@/shared/i18n/messages/de";
 import { secondFactorRefusal } from "@/server/supabase/second-factor-refusal";
+import { storableText } from "@/shared/lib/storable-text";
 
 export const runtime = "nodejs";
 
@@ -19,7 +20,7 @@ export const runtime = "nodejs";
 // enforce_project_cap) is enforced here, not only in the client.
 
 const createProjectSchema = z.object({
-  name: z.string().trim().min(2, "Name muss mindestens 2 Zeichen haben").max(80),
+  name: z.string().overwrite(storableText).trim().min(2, "Name muss mindestens 2 Zeichen haben").max(80),
 });
 
 export async function POST(req: Request) {

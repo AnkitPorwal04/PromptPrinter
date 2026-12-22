@@ -13,6 +13,7 @@ import type { ProjectFile } from "@/features/projects/lib/project-files";
 import type { ProjectBrain } from "@/shared/lib/project-brain";
 import { projectKind, structureFields, type ProjectKind } from "@/shared/lib/project-kind";
 import { useT } from "@/shared/i18n/provider";
+import { storableText } from "@/shared/lib/storable-text";
 
 // The workspace context rail (REDESIGN.md, Phase 3+4): the living briefing of
 // a project. Instructions (free text) and Structure (fixed optional fields)
@@ -91,7 +92,7 @@ export function ProjectRail({
   }, []);
 
   async function persistInstructions(next: string) {
-    const trimmed = next.trim();
+    const trimmed = storableText(next).trim();
     if (trimmed === persistedInstructions.current.trim()) return;
 
     setInstructionsSaveState("saving");
@@ -119,7 +120,7 @@ export function ProjectRail({
   async function persistContext(nextContext: Record<string, string>) {
     const cleanContext: Record<string, string> = {};
     for (const [k, v] of Object.entries(nextContext)) {
-      if (v.trim().length > 0) cleanContext[k] = v.trim();
+      if (storableText(v).trim()) cleanContext[k] = storableText(v).trim();
     }
     if (JSON.stringify(cleanContext) === JSON.stringify(persistedContext.current)) return;
 

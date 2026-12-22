@@ -7,6 +7,7 @@ import {
   ATTACHMENT_TEXT_CHARS_TOTAL,
   MAX_MODEL_IMAGES,
 } from "@/shared/lib/chat-limits";
+import { cutText } from "@/shared/lib/storable-text";
 
 // What of a conversation's attachments goes along with ONE model call.
 //
@@ -130,7 +131,7 @@ export async function resolveModelAttachments(opts: {
       const full = decodeText(bytes);
       const allowed = Math.min(ATTACHMENT_TEXT_CHARS_PER_FILE, textCharsLeft);
       const truncated = full.length > allowed;
-      const text = truncated ? full.slice(0, allowed) : full;
+      const text = truncated ? cutText(full, allowed) : full;
       textCharsLeft -= text.length;
       entry.blocks.push(renderTextBlock(record.name, text, truncated));
     }

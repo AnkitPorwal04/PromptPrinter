@@ -1,4 +1,5 @@
 import "server-only";
+import { cutText } from "@/shared/lib/storable-text";
 
 // The pure selection for the GitHub import (split out of github.ts for file size): which files of a repo are fetched and
 // how the tree is condensed. No network, no environment, no database: paths in, paths and text out.
@@ -87,7 +88,7 @@ export function summarizeTree(paths: string[], maxChars = 2000): string {
     .map(([ext, n]) => `${ext} ${n}`);
 
   const summary = `Verzeichnisse: ${dirs.join(", ")}\nDateitypen: ${exts.join(", ")}`;
-  return summary.length > maxChars ? `${summary.slice(0, maxChars - 1)}…` : summary;
+  return summary.length > maxChars ? `${cutText(summary, maxChars - 1)}…` : summary;
 }
 
 /** Is this path one of the files from which the stack can be read? */

@@ -1,4 +1,5 @@
 import "server-only";
+import { cutText } from "@/shared/lib/storable-text";
 
 import { optionalEnv } from "@/server/env-value";
 import { readCappedText } from "@/server/llm/http";
@@ -350,7 +351,7 @@ async function fetchRawFile(
     const text = await readCappedText(res, MAX_REPO_FILE_BYTES);
     return {
       path,
-      content: text.length > MAX_REPO_FILE_CHARS ? `${text.slice(0, MAX_REPO_FILE_CHARS)}…` : text,
+      content: text.length > MAX_REPO_FILE_CHARS ? `${cutText(text, MAX_REPO_FILE_CHARS)}…` : text,
     };
   } catch {
     // Too large (readCappedText then aborts the rest) or the request failed: the file is missing.
