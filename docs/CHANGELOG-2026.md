@@ -11,6 +11,24 @@ verschobene Datei zeigt auf ihren neuen Ort (`src/server/llm.ts` → `src/server
 
 ---
 
+## 2026-12-22: Systematisches Testen der ganzen Anwendung (Branch `test/systematic-tests`)
+
+Kasums Auftrag: alles testen, mit den Verfahren aus Modul 450. Konzept, Testfälle, Mängel, Mutationsergebnis und was **nicht**
+geprüft wurde, stehen im [Testbericht](audits/TEST-REPORT-2026-12-22.md).
+
+- **Gefunden und behoben:** 14 Mängel, 3 major, 11 minor, kein critical. Die drei grossen: Ein Emoji genau an der Schnittgrenze eines
+  Titels liess die erste Nachricht oder das Speichern scheitern (`shared/lib/storable-text.ts`: Kürzen über `cutText`, Text auf dem
+  Weg in die Datenbank über `storableText`); ein Sprachwechsel bei einem Lesefehler löschte die übrigen Einstellungen; Lücken bei der
+  Tastatur auf den öffentlichen Seiten (#591).
+- **Neu dauerhaft:** `e2e/accessibility.spec.ts` (axe auf einer Seite jeder Art, öffentlich und eingeloggt, dazu die Tastatur; neue
+  Entwicklungsabhängigkeit `axe-core`), ein Kontrast-Guard für die gefüllten Knöpfe und zehn neue Testdateien. 5754 statt 5499 Tests,
+  Zweige 90,23 statt 88,72 %.
+- **Mutationstests:** 1133 von 1232 in 22 Modulen erkannt, die Überlebenden sind im Bericht beurteilt.
+- **Terminal-App (#589):** Die Mutationsliste hängt an keinem Kommentar mehr, die Kontext-Tests haben eine eigene Uhr.
+- **Offen:** Adressen mit kaputter Kodierung geben 500 aus Next.js selbst, bevor eigener Code läuft.
+
+---
+
 ## 2026-12-22: Kommentare im Code sind englisch (Branch `docs/comments-english`)
 
 Kasums Entscheid: Kommentare im Code sind englisch und knapp (vorher Deutsch mit Umlauten). Der Code ist öffentlich, die

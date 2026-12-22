@@ -105,6 +105,21 @@ test.describe("Barrierefreiheit", () => {
     await expect(toggle).toBeFocused();
   });
 
+  test("der Knopf \"Show password\" zeigt den Fokus, hell und dunkel", async ({ page }) => {
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      await page.goto("/login");
+      const button = page.getByRole("button", { name: "Show password" });
+      const ring = () => button.evaluate((el) => getComputedStyle(el).boxShadow);
+      expect(await ring(), `${colorScheme}, ohne Fokus`).toBe("none");
+      // With the Tab key, a focus set by script does not always count as :focus-visible.
+      await page.locator("input[type=password]").focus();
+      await page.keyboard.press("Tab");
+      await expect(button).toBeFocused();
+      await expect.poll(ring, { message: `${colorScheme}, mit Fokus` }).not.toBe("none");
+    }
+  });
+
   test("ein breiter Befehl ist auf dem Handy mit der Tastatur erreichbar", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     await page.goto("/docs/self-hosting");

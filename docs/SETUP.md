@@ -1132,7 +1132,8 @@ with `npx playwright show-report`.
   (`password-reset.spec.ts`), **but not** what template or SMTP is in the production dashboard.
 - **The production build.** `next start` refuses the stub chat, so the dev server runs here. A small run of its own
   checks the production build (next section), not the chat there.
-- **Load, other browsers, keyboard accessibility.** Chromium only, one user.
+- **Load, other browsers, screen readers.** Chromium only, one user. The keyboard is checked in the mobile menu, a wide
+  command and the show-password button, not on every page.
 - **fr/it/es.** The tests run in the app in German (every signed-in context sets the cookie `pp-locale=de`), the
   sign-in pages before that are English, and the language switch is only tested to English.
 
