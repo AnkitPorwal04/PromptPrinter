@@ -159,7 +159,7 @@
     "HowItWorks": {"lines":[128]}
   },
   "src/features/marketing/components/navbar.tsx": {
-    "Navbar": {"lines":[161]}
+    "Navbar": {"lines":[111]}
   },
   "src/features/projects/components/new-project.tsx": {
     "NewProjectButton": {"lines":[114]}

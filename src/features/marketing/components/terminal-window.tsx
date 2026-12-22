@@ -1,3 +1,4 @@
+import { ScrollPre } from "@/shared/ui/scroll-region";
 import { cn } from "@/shared/lib/utils";
 
 // A replica terminal window for /terminal and /mcp: real text instead of a screenshot, so it scales with the page, stays readable and
@@ -36,11 +37,14 @@ export function TerminalWindow({
         </span>
         <span className="font-mono text-[12px] text-secondary">{title}</span>
       </figcaption>
-      <pre className="overflow-x-auto px-4 py-4 font-mono text-[13px] leading-[1.7] text-foreground md:px-5">
+      <ScrollPre
+        label={title}
+        className="overflow-x-auto px-4 py-4 font-mono text-[13px] leading-[1.7] text-foreground focus-visible:ring-inset md:px-5"
+      >
         {lines.map((line, i) => (
           <TerminalRow key={i} line={line} />
         ))}
-      </pre>
+      </ScrollPre>
     </figure>
   );
 }

@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Logo } from "@/shared/brand/logo";
 import { Button } from "@/shared/ui/button";
 import { MenuToggleIcon } from "@/shared/ui/menu-toggle-icon";
 import { NavWave } from "@/shared/ui/nav-wave";
 import { HeaderWater } from "@/features/marketing/components/header-water";
+import { useMenuKeyboard } from "@/features/marketing/hooks/use-menu-keyboard";
 import { cn } from "@/shared/lib/utils";
 
 // All items stand directly in the header, without a submenu and without a "For developers" group: whoever looks for CLI or MCP
@@ -34,6 +35,10 @@ const DESKTOP_QUERY = "(min-width: 1024px)";
 export function Navbar() {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  const toggle = useRef<HTMLButtonElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
+  const close = useCallback(() => setOpen(false), []);
+  useMenuKeyboard({ open, onClose: close, toggle, sheet });
 
   // No scrolling while the menu is open.
   useEffect(() => {
@@ -78,7 +83,7 @@ export function Navbar() {
         {/* Three columns from lg: logo left, the five items truly centred, the buttons right. The outer columns are equally wide so the middle is the page's middle and not that of the remaining space. */}
         <Link
           href="/"
-          onClick={() => setOpen(false)}
+          onClick={close}
           className="flex items-center justify-self-start transition-opacity hover:opacity-80"
         >
           <Logo accentWordmark />
@@ -132,6 +137,7 @@ export function Navbar() {
             <Link href="/signup">Get started</Link>
           </Button>
           <Button
+            ref={toggle}
             type="button"
             variant="ghost"
             size="icon"
@@ -146,62 +152,79 @@ export function Navbar() {
         </div>
       </nav>
 
-      {/* The sheet below the bar, full height. Closed it is gone for screen readers too (display:none). */}
-      <div
-        id="mobile-menu"
-        className={cn(
-          "fixed inset-x-0 bottom-0 top-16 z-40 bg-background lg:hidden",
-          open ? "block" : "hidden",
-        )}
-      >
-        <div className="flex h-full flex-col justify-between gap-y-2 p-6 motion-safe:animate-menu-in">
-          {/* Like the desktop links, carried over to a full row: the tint lies on the whole row, an arrow appears instead of the wave. Opacity only, so nothing that reduced-motion has to intercept. */}
-          <nav aria-label="Mobile navigation" className="grid gap-y-1">
-            {MARKETING_NAV.map((item) => {
-              const active = item.route !== null && pathname === item.route;
-              const Tag = item.route === null ? "a" : Link;
-              return (
-                <Tag
-                  key={item.label}
-                  href={item.href}
-                  onClick={() => setOpen(false)}
-                  aria-current={active ? "page" : undefined}
+      <MobileMenu ref={sheet} open={open} pathname={pathname} onClose={close} />
+    </header>
+  );
+}
+
+/** The sheet below the bar, full height. Closed it is gone for screen readers too (display:none). */
+function MobileMenu({
+  ref,
+  open,
+  pathname,
+  onClose,
+}: {
+  ref: React.Ref<HTMLDivElement>;
+  open: boolean;
+  pathname: string;
+  onClose: () => void;
+}) {
+  return (
+    <div
+      ref={ref}
+      id="mobile-menu"
+      className={cn(
+        "fixed inset-x-0 bottom-0 top-16 z-40 bg-background lg:hidden",
+        open ? "block" : "hidden",
+      )}
+    >
+      <div className="flex h-full flex-col justify-between gap-y-2 p-6 motion-safe:animate-menu-in">
+        {/* Like the desktop links, carried over to a full row: the tint lies on the whole row, an arrow appears instead of the wave. Opacity only, so nothing that reduced-motion has to intercept. */}
+        <nav aria-label="Mobile navigation" className="grid gap-y-1">
+          {MARKETING_NAV.map((item) => {
+            const active = item.route !== null && pathname === item.route;
+            const Tag = item.route === null ? "a" : Link;
+            return (
+              <Tag
+                key={item.label}
+                href={item.href}
+                onClick={onClose}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "group flex items-center rounded-lg px-3 py-3 text-base transition-colors duration-200",
+                  active
+                    ? "bg-accent-subtle font-medium text-accent-text"
+                    : "text-foreground/85 hover:bg-accent-subtle hover:text-accent-text",
+                )}
+              >
+                {item.label}
+                <ArrowRight
+                  aria-hidden
+                  strokeWidth={1.8}
                   className={cn(
-                    "group flex items-center rounded-lg px-3 py-3 text-base transition-colors duration-200",
+                    "ml-auto h-4 w-4 text-accent-text transition-opacity duration-200",
                     active
-                      ? "bg-accent-subtle font-medium text-accent-text"
-                      : "text-foreground/85 hover:bg-accent-subtle hover:text-accent-text",
+                      ? "opacity-100"
+                      : "opacity-0 group-hover:opacity-100",
                   )}
-                >
-                  {item.label}
-                  <ArrowRight
-                    aria-hidden
-                    strokeWidth={1.8}
-                    className={cn(
-                      "ml-auto h-4 w-4 text-accent-text transition-opacity duration-200",
-                      active
-                        ? "opacity-100"
-                        : "opacity-0 group-hover:opacity-100",
-                    )}
-                  />
-                </Tag>
-              );
-            })}
-          </nav>
-          <div className="flex flex-col gap-2">
-            <Button asChild variant="ghost" className="w-full">
-              <Link href="/login" onClick={() => setOpen(false)}>
-                Sign in
-              </Link>
-            </Button>
-            <Button asChild variant="primary" className="w-full">
-              <Link href="/signup" onClick={() => setOpen(false)}>
-                Get started
-              </Link>
-            </Button>
-          </div>
+                />
+              </Tag>
+            );
+          })}
+        </nav>
+        <div className="flex flex-col gap-2">
+          <Button asChild variant="ghost" className="w-full">
+            <Link href="/login" onClick={onClose}>
+              Sign in
+            </Link>
+          </Button>
+          <Button asChild variant="primary" className="w-full">
+            <Link href="/signup" onClick={onClose}>
+              Get started
+            </Link>
+          </Button>
         </div>
       </div>
-    </header>
+    </div>
   );
 }

@@ -8,6 +8,7 @@ import {
   comparisonHref,
 } from "@/features/marketing/lib/comparisons";
 import { FadeIn } from "@/shared/motion/fade-in";
+import { ScrollBox } from "@/shared/ui/scroll-region";
 import { comparisonMetadata } from "@/features/marketing/lib/article-metadata";
 
 // One comparison page per entry in comparisons.ts. Statically prerendered: the slugs are fixed at build time, everything else is a 404.
@@ -56,7 +57,7 @@ export default async function ComparisonPage({ params }: Props) {
           The difference at a glance
         </h2>
         {/* Three columns need more width on the phone than there is: the table scrolls in its own frame, not the page. */}
-        <div className="overflow-x-auto rounded-xl border border-border">
+        <ScrollBox label="The difference at a glance" className="overflow-x-auto rounded-xl border border-border">
           <table className="w-full min-w-[640px] text-left">
             <thead>
               <tr className="border-b border-border bg-surface">
@@ -99,7 +100,7 @@ export default async function ComparisonPage({ params }: Props) {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollBox>
       </FadeIn>
 
       <FadeIn>

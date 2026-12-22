@@ -1,3 +1,4 @@
+import { ScrollPre } from "@/shared/ui/scroll-region";
 import type { InstallStep } from "@/features/marketing/lib/terminal-data";
 
 // The numbered guide on /skill, /terminal and /mcp: circle with number, heading, text, command. "accent" is the main way in the
@@ -56,9 +57,9 @@ export function StepBody({ tone = "accent", children }: { tone?: StepTone; child
 
 export function StepCode({ tone = "accent", children }: { tone?: StepTone; children: string }) {
   return (
-    <pre className={TONE[tone].code}>
+    <ScrollPre label="Command" className={TONE[tone].code}>
       <code>{children}</code>
-    </pre>
+    </ScrollPre>
   );
 }
 

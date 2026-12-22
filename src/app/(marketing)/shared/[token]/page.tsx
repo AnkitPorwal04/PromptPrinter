@@ -6,6 +6,7 @@ import { AnimatedMascot } from "@/shared/brand/animated-mascot";
 import { Button } from "@/shared/ui/button";
 import { SharedPromptCopy } from "@/features/prompts/components/shared-prompt-copy";
 import { PlaceholderForm } from "@/shared/ui/placeholder-form";
+import { ScrollPre } from "@/shared/ui/scroll-region";
 import { loadSharedPrompt } from "@/server/prompt-share";
 import { checkPrompt } from "@/shared/lib/prompt-check";
 import { I18nProvider } from "@/shared/i18n/provider";
@@ -61,9 +62,12 @@ export default async function SharedPromptPage({ params }: { params: Promise<{ t
             {prompt.title || "A shared prompt"}
           </h1>
           <div className="mt-8 overflow-hidden rounded-2xl border border-border bg-surface-raised">
-            <pre className="max-h-[70vh] overflow-auto whitespace-pre-wrap px-5 py-4 font-mono text-[13.5px] leading-[1.7] text-foreground">
+            <ScrollPre
+              label={prompt.title || "A shared prompt"}
+              className="max-h-[70vh] overflow-auto whitespace-pre-wrap px-5 py-4 font-mono text-[13.5px] leading-[1.7] text-foreground focus-visible:ring-inset"
+            >
               {prompt.content}
-            </pre>
+            </ScrollPre>
             {risks.length > 0 && (
               <div role="note" className="border-t border-border bg-warning/10 px-5 py-3 text-[13px] text-foreground">
                 {en.chat.promptCheck.intro}{" "}

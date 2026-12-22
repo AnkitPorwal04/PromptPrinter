@@ -25,7 +25,6 @@ const ROOT = process.cwd();
 const BEST_EFFORT: Record<string, string> = {
   "src/features/chat/lib/attachment-store.ts:signed": "Signierte Bildadressen: ohne sie fehlt nur die Vorschau, die Chat-Seite bleibt",
   "src/server/activation-funnel.ts:recentProfiles": "Auswertung für die Statistik, keine Entscheidung hängt daran",
-  "src/shared/i18n/use-change-locale.ts:profile": "Browser: das Speichern der Sprache ist ein Nebeneffekt, der Cookie gilt so oder so",
 };
 
 /** Not converted yet (remainder of #202). Delete the entry as soon as the place reads the error. */

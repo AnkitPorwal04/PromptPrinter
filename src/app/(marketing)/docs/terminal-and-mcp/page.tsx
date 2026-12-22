@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { DocsShell } from "@/features/marketing/components/docs-shell";
 import { docBySlug } from "@/shared/lib/docs-nav";
+import { ScrollPre } from "@/shared/ui/scroll-region";
 import { docMetadata } from "@/features/marketing/lib/article-metadata";
 import {
   CLI_NODE_MIN,
@@ -55,9 +56,9 @@ export default function Page() {
           </>
         )}
       </p>
-      <pre>
+      <ScrollPre label="Command">
         <code>{install}</code>
-      </pre>
+      </ScrollPre>
       <p>
         On the Free plan, the terminal works like the browser: after the three free prompts, you chat only with{" "}
         <Link href="/docs/api-keys">your own API key</Link>. You add it in{" "}
@@ -143,15 +144,15 @@ export default function Page() {
         and doesn&apos;t ask for a code itself. In Claude Code, you set it up with one command
         {NPM_PUBLISHED ? ":" : "; replace the path with the folder you cloned the repo into:"}
       </p>
-      <pre>
+      <ScrollPre label="Command">
         <code>{setup.claudeCode}</code>
-      </pre>
+      </ScrollPre>
       <p>
         In Claude Desktop, you add it to the file <code>claude_desktop_config.json</code>:
       </p>
-      <pre>
+      <ScrollPre label="claude_desktop_config.json">
         <code>{setup.claudeDesktop}</code>
-      </pre>
+      </ScrollPre>
 
       <h2>What is the terminal allowed to do?</h2>
       <p>

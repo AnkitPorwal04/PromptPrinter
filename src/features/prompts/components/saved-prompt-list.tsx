@@ -20,6 +20,7 @@ import { PromptReuseBar } from "@/features/prompts/components/prompt-reuse-bar";
 import { PromptTextEditor } from "@/features/prompts/components/prompt-text-editor";
 import { PromptHistory } from "@/features/prompts/components/prompt-history";
 import { PromptRenameField } from "@/features/prompts/components/prompt-rename-field";
+import { ScrollPre } from "@/shared/ui/scroll-region";
 import { useShareStatus } from "@/features/prompts/hooks/use-share-status";
 
 /** A saved prompt in the list, with the project in which a new chat takes it as a starting point. */
@@ -239,9 +240,9 @@ function SavedPromptCard({
               onClose={() => setEditing(false)}
             />
           ) : (
-            <pre className="max-h-[420px] overflow-auto whitespace-pre-wrap px-4 py-3 font-mono text-[12.5px] leading-relaxed text-foreground/85">
+            <ScrollPre label={prompt.title} className="max-h-[420px] overflow-auto whitespace-pre-wrap px-4 py-3 font-mono text-[12.5px] leading-relaxed text-foreground/85 focus-visible:ring-inset">
               {prompt.content}
-            </pre>
+            </ScrollPre>
           )}
           {/* The same form as in the chat. Copy in the bar below still takes the stored text, the filled-in version is copied by the form's button. */}
           <PlaceholderForm

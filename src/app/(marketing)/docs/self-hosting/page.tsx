@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { DocsShell } from "@/features/marketing/components/docs-shell";
 import { docBySlug } from "@/shared/lib/docs-nav";
+import { ScrollPre } from "@/shared/ui/scroll-region";
 import { docMetadata } from "@/features/marketing/lib/article-metadata";
 import { LICENSE_URL, REPO_URL, SELF_HOSTING_GUIDE_URL } from "@/features/marketing/lib/open-source";
 import {
@@ -57,32 +58,32 @@ export default function Page() {
       <ol>
         <li>
           Get a model. Ollama then listens on <code>http://localhost:11434</code>.
-          <pre>
+          <ScrollPre label="Command">
             <code>{SELF_HOSTING_MODEL_COMMAND}</code>
-          </pre>
+          </ScrollPre>
         </li>
         <li>
           Get the code and start the database. The last command shows <code>ANON_KEY</code> and{" "}
           <code>SERVICE_ROLE_KEY</code>, which you&apos;ll need in a moment.
-          <pre>
+          <ScrollPre label="Command">
             <code>{SELF_HOSTING_SETUP_COMMANDS.join("\n")}</code>
-          </pre>
+          </ScrollPre>
         </li>
         <li>
           Copy the template:
-          <pre>
+          <ScrollPre label="Command">
             <code>{SELF_HOSTING_ENV_COPY}</code>
-          </pre>
+          </ScrollPre>
           In <code>.env.local</code>, fill in these lines and leave the rest of the template empty:
-          <pre>
+          <ScrollPre label="Lines for .env.local">
             <code>{SELF_HOSTING_ENV_LINES.join("\n")}</code>
-          </pre>
+          </ScrollPre>
         </li>
         <li>
           Start it, then open <code>{SELF_HOSTING_APP_URL}</code>, create an account and chat:
-          <pre>
+          <ScrollPre label="Command">
             <code>{SELF_HOSTING_START_COMMAND}</code>
-          </pre>
+          </ScrollPre>
         </li>
       </ol>
       <p>

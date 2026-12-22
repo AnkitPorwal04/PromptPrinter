@@ -5,6 +5,7 @@ import { Check, Copy, PenLine } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { fillPlaceholders, findPlaceholders, type PlaceholderFill } from "@/shared/lib/placeholders";
+import { ScrollPre } from "@/shared/ui/scroll-region";
 import { cn } from "@/shared/lib/utils";
 import { useCopyToClipboard } from "@/shared/lib/use-copy-to-clipboard";
 import { fmt } from "@/shared/i18n/format";
@@ -108,9 +109,9 @@ export function PlaceholderForm({
           {anythingTyped && (
             <div className="mt-4">
               <p className="text-[12px] font-medium uppercase tracking-[0.08em] text-tertiary">{t.chat.fill.preview}</p>
-              <pre className="mt-1.5 max-h-72 overflow-auto whitespace-pre-wrap rounded-lg border border-border bg-surface px-3 py-3 font-mono text-[12.5px] leading-relaxed text-foreground/85">
+              <ScrollPre label={t.chat.fill.preview} className="mt-1.5 max-h-72 overflow-auto whitespace-pre-wrap rounded-lg border border-border bg-surface px-3 py-3 font-mono text-[12.5px] leading-relaxed text-foreground/85">
                 {filled}
-              </pre>
+              </ScrollPre>
             </div>
           )}
 
