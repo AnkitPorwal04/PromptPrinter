@@ -18,7 +18,7 @@ function renderMenu() {
 }
 
 async function openMenu(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole("button", { name: "Kontomenü" }));
+  await user.click(screen.getByRole("button", { name: /Kontomenü$/ }));
 }
 
 describe("AccountMenu: Auslöser", () => {
@@ -27,7 +27,7 @@ describe("AccountMenu: Auslöser", () => {
   it("meldet nur auf/zu, kündigt kein Menü an", async () => {
     const user = userEvent.setup();
     renderMenu();
-    const trigger = screen.getByRole("button", { name: "Kontomenü" });
+    const trigger = screen.getByRole("button", { name: /Kontomenü$/ });
     expect(trigger).not.toHaveAttribute("aria-haspopup");
     expect(trigger).toHaveAttribute("aria-expanded", "false");
     await user.click(trigger);
@@ -129,7 +129,7 @@ describe("AccountMenu in English", () => {
         <AccountMenu collapsed={false} email="finn@example.com" isAdmin={false} />
       </I18nProvider>
     );
-    await user.click(screen.getByRole("button", { name: "Account menu" }));
+    await user.click(screen.getByRole("button", { name: /Account menu$/ }));
     expect(screen.getByRole("link", { name: /Settings/ })).toHaveTextContent("Ctrl+,");
 
     const language = screen.getByRole("button", { name: /Language/ });

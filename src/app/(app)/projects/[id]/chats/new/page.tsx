@@ -69,6 +69,8 @@ export default async function NewProjectChatPage({
   // project in the background. Only the back-link ties it to the workspace.
   return (
     <div className="mx-auto max-w-[900px]">
+      {/* The visible greeting is an h2 of the empty chat, as on /chats/new. */}
+      <h1 className="sr-only">{t.nav.newChat}</h1>
       <FadeIn>
         <Link
           href={`/projects/${id}`}

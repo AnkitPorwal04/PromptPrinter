@@ -94,4 +94,38 @@ describe("text contrast tokens (QA finding U-1)", () => {
       expect(dark, `${token} fehlt im Dark-Theme`).toContain(token);
     }
   });
+
+  // A filled button carries its label on the full colour. Both themes choose the label for their own fill: the lighter red of the
+  // dark theme needs a dark label, white reaches only 3.5:1 there.
+  it.each(["primary", "accent", "destructive"])("%s: the label is readable on its fill, also under the mouse", (name) => {
+    const css = readFileSync(join(SOURCE_ROOT, "app", "globals.css"), "utf8");
+    const themes = { light: css.slice(css.indexOf(":root {"), css.indexOf(".dark {")), dark: css.slice(css.indexOf(".dark {")) };
+    for (const [theme, block] of Object.entries(themes)) {
+      const fill = rgb(block, name);
+      const label = rgb(block, `${name}-foreground`);
+      const page = rgb(block, "background");
+      const hover = fill.map((c, i) => 0.9 * c + 0.1 * page[i]); // hover:bg-<name>/90
+      expect(contrast(fill, label), `${theme}, ${name}`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(hover, label), `${theme}, ${name} unter der Maus`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
 });
+
+/** The token `--name: H S% L%` of a theme block as sRGB, 0 to 1. */
+function rgb(block: string, name: string): number[] {
+  const found = block.match(new RegExp(`--${name}:\\s*([\\d.]+) ([\\d.]+)% ([\\d.]+)%`));
+  if (!found) throw new Error(`--${name} fehlt`);
+  const [h, s, l] = [Number(found[1]), Number(found[2]) / 100, Number(found[3]) / 100];
+  return [0, 8, 4].map((n) => {
+    const k = (n + h / 30) % 12;
+    return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+  });
+}
+
+function contrast(a: number[], b: number[]): number {
+  const [hi, lo] = [a, b]
+    .map((c) => c.map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)))
+    .map(([r, g, bl]) => 0.2126 * r + 0.7152 * g + 0.0722 * bl)
+    .sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}

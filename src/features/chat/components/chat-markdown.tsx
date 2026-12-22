@@ -32,11 +32,9 @@ export const MarkdownMessage = memo(function MarkdownMessage({ content, typed }:
           // h2→h3, h3→h4) compounded whatever depth the model happened to
           // pick: a reply opening straight with ### — a common model habit,
           // treating it as "the" section header — landed on h4, skipping
-          // both h2 and h3 in the surrounding page (a project chat already
-          // has h1 the project name and h2 the chat title before any reply
-          // content starts). One fixed level can't erase every skip in every
-          // context (a standalone chat has only its own h1 above the reply,
-          // so h3 alone still skips h2 there), but it removes the
+          // both h2 and h3 in the surrounding page. One fixed level can't
+          // erase every skip (a chat has only its title as h1 above the
+          // reply, so h3 alone still skips h2 there), but it removes the
           // compounding, and it's a straightforward mapping that doesn't need
           // the page context threaded down into a markdown renderer that
           // otherwise has none of it.

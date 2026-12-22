@@ -33,10 +33,13 @@ export type ListedPrompt = SavedPrompt & { projectId?: string | null };
 export function SavedPromptList({
   prompts,
   userId,
+  heading = "h3",
 }: {
   prompts: ListedPrompt[];
   /** Owner, for the explicit user_id next to RLS (defense in depth). */
   userId: string;
+  /** Level of the prompt titles, one below the heading the page puts above the list. */
+  heading?: "h2" | "h3";
 }) {
   const [items, setItems] = useState(prompts);
 
@@ -87,6 +90,7 @@ export function SavedPromptList({
           <SavedPromptCard
             prompt={p}
             userId={userId}
+            heading={heading}
             onDelete={() => removeAt(p.id)}
             onRename={(title) => renameTo(p.id, title)}
             onTextChange={(content) => changeText(p.id, content)}
@@ -97,15 +101,56 @@ export function SavedPromptList({
   );
 }
 
+// Heading wraps the button (the WAI accordion pattern), not the other way round: a heading inside a <button> is invalid HTML and
+// loses its role for screen readers.
+function PromptTitle({
+  as: As,
+  title,
+  open,
+  panelId,
+  onToggle,
+}: {
+  as: "h2" | "h3";
+  title: string;
+  open: boolean;
+  panelId: string;
+  onToggle: () => void;
+}) {
+  return (
+    <As>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        aria-controls={panelId}
+        className="flex w-full min-w-0 items-center gap-2.5 px-4 py-3 text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50"
+      >
+        <ChevronRight
+          className={cn(
+            "h-4 w-4 shrink-0 text-tertiary transition-transform duration-150",
+            open && "rotate-90"
+          )}
+          strokeWidth={2}
+        />
+        <span className="truncate text-[14px] font-medium text-foreground">
+          {title}
+        </span>
+      </button>
+    </As>
+  );
+}
+
 function SavedPromptCard({
   prompt,
   userId,
+  heading,
   onDelete,
   onRename,
   onTextChange,
 }: {
   prompt: ListedPrompt;
   userId: string;
+  heading: "h2" | "h3";
   /** Applies the removal immediately and returns the undo for a failed write. */
   onDelete: () => () => void;
   /** Applies the new title immediately and returns the undo for a failed write. */
@@ -202,29 +247,7 @@ function SavedPromptCard({
           onCancel={cancelRename}
         />
       ) : (
-        // Heading wraps the button (the WAI accordion pattern), not the other
-        // way round: a heading inside a <button> is invalid HTML and loses
-        // its role for screen readers.
-        <h3>
-          <button
-            type="button"
-            onClick={() => setOpen((v) => !v)}
-            aria-expanded={open}
-            aria-controls={panelId}
-            className="flex w-full min-w-0 items-center gap-2.5 px-4 py-3 text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50"
-          >
-            <ChevronRight
-              className={cn(
-                "h-4 w-4 shrink-0 text-tertiary transition-transform duration-150",
-                open && "rotate-90"
-              )}
-              strokeWidth={2}
-            />
-            <span className="truncate text-[14px] font-medium text-foreground">
-              {prompt.title}
-            </span>
-          </button>
-        </h3>
+        <PromptTitle as={heading} title={prompt.title} open={open} panelId={panelId} onToggle={() => setOpen((v) => !v)} />
       )}
 
       {open && (

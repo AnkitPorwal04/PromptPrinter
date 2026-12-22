@@ -87,9 +87,9 @@ export default async function ProjectChatPage({ params }: { params: Params }) {
             <ArrowLeft className="h-3.5 w-3.5" />
             {t.pages.workspace.backToOverview}
           </Link>
-          <h2 className="truncate text-[18px] font-semibold leading-[1.2] tracking-[-0.01em] text-foreground">
+          <h1 className="truncate text-[18px] font-semibold leading-[1.2] tracking-[-0.01em] text-foreground">
             {convo.title as string}
-          </h2>
+          </h1>
         </div>
       </FadeIn>
       <Chat

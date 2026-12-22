@@ -38,6 +38,30 @@ const MENU_ROW =
 
 type Submenu = "language" | "learn-more" | null;
 
+/** What stands on the button. Its purpose follows the visible name and is no aria-label: whoever operates by voice says what they read (WCAG 2.5.3). */
+function TriggerContent(props: { label: string; initial: string; isAdmin: boolean; collapsed: boolean }) {
+  const { label, initial, isAdmin, collapsed } = props;
+  const t = useT();
+  return (
+    <>
+      <div
+        aria-hidden
+        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-[12px] font-semibold text-accent-foreground"
+      >
+        {initial}
+      </div>
+      {!collapsed && (
+        <>
+          <span className="min-w-0 flex-1 truncate text-left text-[13px]">{label}</span>
+          {isAdmin && <AdminBadge />}
+          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+        </>
+      )}
+      <span className="sr-only">{t.shell.accountMenu}</span>
+    </>
+  );
+}
+
 export function AccountMenu({
   collapsed,
   email,
@@ -136,23 +160,13 @@ export function AccountMenu({
         ref={triggerRef}
         type="button"
         onClick={() => (open ? close() : setOpen(true))}
-        aria-label={t.shell.accountMenu}
         aria-expanded={open}
         className={cn(
           "flex items-center rounded-lg text-foreground/85 transition-colors hover:bg-surface-hover",
           collapsed ? "h-10 w-10 justify-center" : "w-full gap-2.5 px-2 py-2"
         )}
       >
-        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-[12px] font-semibold text-accent-foreground">
-          {initial}
-        </div>
-        {!collapsed && (
-          <>
-            <span className="min-w-0 flex-1 truncate text-left text-[13px]">{label}</span>
-            {isAdmin && <AdminBadge />}
-            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-          </>
-        )}
+        <TriggerContent label={label} initial={initial} isAdmin={isAdmin} collapsed={collapsed} />
       </button>
 
       {open && (

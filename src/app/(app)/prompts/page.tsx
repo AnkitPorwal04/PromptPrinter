@@ -105,7 +105,7 @@ export default async function SavedPromptsPage() {
       </FadeIn>
 
       <FadeIn delay={0.06}>
-        <SavedPromptList prompts={prompts} userId={user.id} />
+        <SavedPromptList prompts={prompts} userId={user.id} heading="h2" />
       </FadeIn>
     </div>
   );

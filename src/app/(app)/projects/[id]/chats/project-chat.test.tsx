@@ -102,7 +102,7 @@ describe("ProjectChatPage", () => {
   it("öffnet den eigenen Chat des Projekts", async () => {
     render(await open(CHAT));
 
-    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("Rezepte planen");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Rezepte planen");
     expect(screen.getByRole("link")).toHaveAttribute("href", `/projects/${PROJECT}`);
     expect(loadConversationMessages).toHaveBeenCalledWith(client, "user-1", CHAT);
     expect(loadVersionTarget).toHaveBeenCalledWith(client, "user-1", { conversationId: CHAT });
@@ -169,6 +169,7 @@ describe("NewProjectChatPage", () => {
   it("startet leer im Projekt und führt zurück zur Übersicht", async () => {
     render(await openNew());
 
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getByRole("link")).toHaveAttribute("href", `/projects/${PROJECT}`);
     expect(chat.mock.lastCall?.[0]).toMatchObject({ projectId: PROJECT, hasResults: false });
     expect(chat.mock.lastCall?.[0]).toMatchObject({ initialInput: undefined, fromPromptId: undefined });

@@ -225,7 +225,7 @@ describe("Sidebar account shortcuts", () => {
   it("shows each shortcut next to its entry in the account menu", async () => {
     const user = userEvent.setup();
     renderSidebar();
-    await user.click(screen.getByRole("button", { name: "Kontomenü" }));
+    await user.click(screen.getByRole("button", { name: /Kontomenü$/ }));
     const settings = screen.getByRole("link", { name: /Einstellungen/ });
     expect(settings).toHaveAttribute("aria-keyshortcuts", "Control+, Meta+,");
     expect(settings).toHaveTextContent("Strg+,");
@@ -235,7 +235,7 @@ describe("Sidebar account shortcuts", () => {
   it("offers neither billing nor plans in the account menu", async () => {
     const user = userEvent.setup();
     renderSidebar();
-    await user.click(screen.getByRole("button", { name: "Kontomenü" }));
+    await user.click(screen.getByRole("button", { name: /Kontomenü$/ }));
     expect(screen.queryByRole("link", { name: /Abrechnung|Tarife/ })).not.toBeInTheDocument();
   });
 });

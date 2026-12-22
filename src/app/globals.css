@@ -264,7 +264,7 @@
        only at genuine peak moments (later phase). Mirrors the .dark value. */
     --accent-warm: 14 84% 64%;
 
-    --destructive: 0 72% 51%;
+    --destructive: 0 72% 49%;
     --destructive-foreground: 0 0% 100%;
     --success: 142 71% 36%;
     --success-foreground: 0 0% 100%;
@@ -325,7 +325,7 @@
     --accent-warm: 12 88% 70%;
 
     --destructive: 0 84% 63%;
-    --destructive-foreground: 0 0% 100%;
+    --destructive-foreground: 216 22% 6%;
     --success: 142 64% 55%;
     --success-foreground: 216 22% 6%;
     --warning: 43 96% 56%;

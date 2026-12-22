@@ -67,9 +67,9 @@ export function LibraryCard({
       </div>
 
       {/* Name leads, this is a workspace you enter, not a record. */}
-      <h3 className="text-[16px] font-semibold tracking-tight text-foreground mb-2 line-clamp-1">
+      <h2 className="text-[16px] font-semibold tracking-tight text-foreground mb-2 line-clamp-1">
         {item.name}
-      </h3>
+      </h2>
 
       {/* Workspace-Meta + freshness, supporting metadata in the footer:
           what lives inside (chats, saved prompts). */}
