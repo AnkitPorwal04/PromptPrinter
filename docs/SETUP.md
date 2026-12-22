@@ -1099,6 +1099,7 @@ with `npx playwright show-report`.
 | File | Checks |
 |---|---|
 | `smoke.spec.ts` | the test server talks only to the local stack (no Supabase project, no Turnstile from `.env.local`), public pages answer, unknown ones are 404, the app is closed without sign-in |
+| `accessibility.spec.ts` | axe (WCAG A and AA) on one page of every kind, public and signed in, at 320 and 1280 pixels: no violation, one `h1`, one `main`, no sideways scrolling; the mobile menu and a wide command with the keyboard. axe finds only part of the problems, whether a text is understandable stays a matter for people |
 | `auth.spec.ts` | sign up, sign out, sign in through the forms, wrong password, a weak password is rejected by the server |
 | `password-reset.spec.ts` | password reset through the **real email** (local inbox, Mailpit): template from `supabase/templates/`, link through `/auth/callback` with `token_hash`, the new password works, the old one does not, the link is valid only once |
 | `chat.spec.ts` | send a question and get a reply, still there after a reload; regenerate a reply (old reply replaced, question once); a text attachment ends up in table AND storage, byte for byte; a free account sees the key hint before typing |

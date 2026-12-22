@@ -28,7 +28,8 @@ test.describe("Telefon", () => {
     await page.getByRole("button", { name: "Menü öffnen" }).click();
     const nav = page.getByRole("navigation", { name: "Chats" });
     await expect(nav).toBeVisible();
-    await page.getByRole("button", { name: "Menü schliessen" }).first().click();
+    // The button in the head, not the dimmed page behind: its centre lies under the open menu.
+    await page.getByRole("dialog").getByRole("button", { name: "Menü schliessen" }).last().click();
     await expect(nav).toBeHidden();
 
     // The chat is operable with touch: send a question, read the answer, the input stays reachable.

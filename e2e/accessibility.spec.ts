@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import type { Page } from "@playwright/test";
-import { test, expect } from "./support/fixtures";
+import { adminClient, test, expect } from "./support/fixtures";
 
 // Accessibility in the real browser: axe on one page of every kind, on the phone and at the desk, plus what axe cannot see, the
 // keyboard in the mobile menu. What axe cannot judge (is the text understandable, is the order sensible) stays a matter for people.
@@ -29,7 +29,8 @@ async function expectAccessible(page: Page, path: string) {
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto(path);
-    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByRole("main")).toHaveCount(1);
     expect(await violations(page), `${path} bei ${width} Pixel`).toEqual([]);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, `${path} scrollt bei ${width} Pixel seitwärts`).toBeLessThanOrEqual(0);
@@ -49,15 +50,37 @@ test.describe("Barrierefreiheit", () => {
     "/login",
     "/signup",
     "/diese-seite-gibt-es-nicht",
+    "/compare/diesen-vergleich-gibt-es-nicht",
   ]) {
     test(`${path} ohne Verstoss, schmal und breit`, async ({ page }) => {
       await expectAccessible(page, path);
     });
   }
 
-  test("die App-Seiten ohne Verstoss, schmal und breit", async ({ signedIn: { page } }) => {
-    test.setTimeout(120_000);
-    for (const path of ["/chats/new", "/projects", "/prompts", "/settings", "/usage"]) await expectAccessible(page, path);
+  test("die App-Seiten ohne Verstoss, schmal und breit", async ({ signedIn: { page, account } }) => {
+    test.setTimeout(180_000);
+    // With content: cards, lists and the project's rail only exist then.
+    const own = { user_id: account.id };
+    const project = await adminClient().from("projects").insert({ ...own, name: "Umzug", idea: "Ein Umzug" }).select("id").single();
+    expect(project.error).toBeNull();
+    const id = project.data!.id as string;
+    const saved = await adminClient()
+      .from("saved_prompts")
+      .insert({ ...own, project_id: id, outputs: { title: "Einladung", prompt: "Schreibe eine Einladung zu [Anlass]" } });
+    expect(saved.error).toBeNull();
+
+    for (const path of [
+      "/chats/new",
+      "/projects",
+      `/projects/${id}`,
+      `/projects/${id}/results`,
+      `/projects/${id}/chats/new`,
+      "/prompts",
+      "/settings",
+      "/usage",
+    ]) {
+      await expectAccessible(page, path);
+    }
   });
 
   test("Handy-Menü mit der Tastatur: Tab bleibt darin, Escape schliesst es", async ({ page }) => {
