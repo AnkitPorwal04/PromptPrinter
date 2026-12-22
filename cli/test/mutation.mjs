@@ -103,7 +103,7 @@ const mutations = [
   ["src/mcp.mjs", "MCP: ungültige id geht an den Server", 'if (typeof args.id !== "string" || !UUID.test(args.id))', 'if (typeof args.id !== "string")'],
   ["src/mcp.mjs", "MCP: Protokollversion nicht geprüft", "if (!MODERN_VERSIONS.includes(requested)) {", "if (false) {"],
   ["src/mcp.mjs", "MCP: Anfrage ohne Version bedient", 'if (legacyVersion || method === "ping") return "legacy";', 'return "legacy";'],
-  ["src/mcp.mjs", "MCP: abgebrochene Anfrage beantwortet", "if (controller.signal.aborted) return null; // abgebrochen", "// abgebrochen"],
+  ["src/mcp.mjs", "MCP: abgebrochene Anfrage beantwortet", "controller.signal);\n      if (controller.signal.aborted) return null;", "controller.signal);"],
   ["src/mcp.mjs", "MCP: Rückfrage ohne Verlauf", "conversations.set(conversation.id, conversation);", ""],
   ["src/mcp.mjs", "MCP: 401 als Rohtext", "if (err instanceof NotLoggedInError || (err instanceof ApiError && err.status === 401)) return t(\"mcpLogin\");", ""],
   ["src/cli.mjs", "MCP: Hinweis auf stdout", 'if (input.isTTY) errors.write(', 'output.write('],
