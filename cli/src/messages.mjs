@@ -26,6 +26,11 @@ const MESSAGES = {
   mcp            MCP-Server über stdio (für Claude Code, Claude Desktop, ...)
   --version      Version anzeigen
   --help         diese Hilfe`,
+    argUnknownCommand: 'Unbekannter Befehl: "{arg}".',
+    argUnknownOption: 'Unbekannte Option: "{arg}".',
+    argExtra: 'Überzähliges Argument: "{arg}".',
+    argMissingValue: 'Nach der Option "{arg}" fehlt der Wert.',
+    argHint: "promptprinter --help zeigt alle Befehle und Optionen.",
     disclosure: "Finn ist eine KI und kann Fehler machen. Prüf wichtige Angaben selbst.",
     tips: "/pp <Idee>  Prompt drucken   /help  Befehle   /exit  Ende",
     actions: "/copy kopieren   /save speichern   /an claude oder codex   /pp neuer Prompt",
@@ -163,6 +168,11 @@ const MESSAGES = {
   mcp            MCP server over stdio (for Claude Code, Claude Desktop, ...)
   --version      show the version
   --help         this help`,
+    argUnknownCommand: 'Unknown command: "{arg}".',
+    argUnknownOption: 'Unknown option: "{arg}".',
+    argExtra: 'Unexpected argument: "{arg}".',
+    argMissingValue: 'The option "{arg}" needs a value.',
+    argHint: "promptprinter --help shows all commands and options.",
     disclosure: "Finn is an AI and can make mistakes. Double-check important details.",
     tips: "/pp <idea>  print a prompt   /help  commands   /exit  quit",
     actions: "/copy copy   /save save   /an claude or codex   /pp new prompt",

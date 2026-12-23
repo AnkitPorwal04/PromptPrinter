@@ -8,6 +8,7 @@ import { PassThrough } from "node:stream";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { after, afterEach, beforeEach, describe, test } from "node:test";
+import { readArgs } from "../src/args.mjs";
 import { createConversation } from "../src/chat.mjs";
 import { ConfigError } from "../src/config.mjs";
 import { FINN_SYSTEM_PROMPT } from "../src/finn-prompt.mjs";
@@ -20,7 +21,6 @@ import {
   LocalModelError,
   LocalUnreachableError,
   localSettings,
-  parseLocalArgs,
   runLocalTurn,
 } from "../src/local.mjs";
 import { translator } from "../src/messages.mjs";
@@ -108,13 +108,20 @@ describe("Einstellungen", () => {
   });
 
   test("Argumente: --model und --base-url, mit Leerzeichen oder =; alles andere ist ein Fehler", () => {
-    assert.deepEqual(parseLocalArgs([]), {});
-    assert.deepEqual(parseLocalArgs(["--model", "qwen3", "--base-url=http://localhost:1/v1"]), { model: "qwen3", baseUrl: "http://localhost:1/v1" });
-    assert.equal(parseLocalArgs(["--api-key", "sk-1"]), null);
-    assert.equal(parseLocalArgs(["--model"]), null);
-    assert.equal(parseLocalArgs(["--model", "--base-url", "x"]), null);
-    assert.equal(parseLocalArgs(["--model="]), null);
-    assert.equal(parseLocalArgs(["login"]), null);
+    const local = (...args) => readArgs(["--local", ...args]);
+    const error = (key, arg) => ({ action: "error", key, arg });
+    assert.deepEqual(local(), { action: "local", flags: {} });
+    assert.deepEqual(local("--model", "qwen3", "--base-url=http://localhost:1/v1"), {
+      action: "local",
+      flags: { model: "qwen3", baseUrl: "http://localhost:1/v1" },
+    });
+    assert.deepEqual(local("--api-key", "sk-1"), error("argUnknownOption", "--api-key"));
+    assert.deepEqual(local("--api-key=sk-1"), error("argUnknownOption", "--api-key"));
+    assert.deepEqual(local("--model"), error("argMissingValue", "--model"));
+    assert.deepEqual(local("--model", "--base-url", "x"), error("argMissingValue", "--model"));
+    assert.deepEqual(local("--model="), error("argMissingValue", "--model"));
+    assert.deepEqual(local("login"), error("argExtra", "login"));
+    assert.deepEqual(readArgs(["fo\u001b[31mo"]), error("argUnknownCommand", "foo"));
   });
 
   test("Finns Regeln sind die des Haupt-Repos (Kopie, keine eigene Fassung)", () => {
@@ -405,10 +412,12 @@ describe("das echte Programm", () => {
     const remote = await run(["--local", "--base-url", "http://example.com/v1", "--model", "x"]);
     assert.equal(remote.code, 1);
     assert.match(remote.out, /https/);
-    const key = await run(["--local", "--api-key", "sk-geheim"]);
-    assert.equal(key.code, 2);
-    assert.match(key.out, /Aufruf:/);
-    assert.ok(!key.out.includes("sk-geheim"));
+    for (const args of [["--api-key", "sk-geheim"], ["--api-key=sk-geheim"]]) {
+      const key = await run(["--local", ...args]);
+      assert.equal(key.code, 2);
+      assert.match(key.out, /Unbekannte Option: "--api-key"/);
+      assert.ok(!key.out.includes("sk-geheim"));
+    }
   });
 
   test("der Key aus der Umgebung geht an den Endpunkt und steht nie in der Ausgabe", async () => {

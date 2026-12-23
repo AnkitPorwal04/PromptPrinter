@@ -39,11 +39,12 @@ function run(args, lines = [], extraEnv = {}) {
         ...extraEnv,
       },
     });
-    let out = "";
-    child.stdout.on("data", (d) => (out += d));
-    child.stderr.on("data", (d) => (out += d));
+    let stdout = "";
+    let stderr = "";
+    child.stdout.on("data", (d) => (stdout += d));
+    child.stderr.on("data", (d) => (stderr += d));
     child.on("error", reject);
-    child.on("close", (code) => resolve({ code, out }));
+    child.on("close", (code) => resolve({ code, stdout, stderr, out: stdout + stderr }));
     // --version reads nothing and is often gone before the input arrives.
     child.stdin.on("error", () => {});
     child.stdin.end(lines.length ? `${lines.join("\n")}\n` : "");
@@ -62,10 +63,74 @@ test("--version und --help antworten ohne Server und ohne Anmeldung", async () =
   assert.equal(stub.requests.length, 0);
 });
 
-test("ein unbekannter Befehl zeigt die Hilfe und endet mit 2", async () => {
-  const result = await run(["gibtsnicht"]);
-  assert.equal(result.code, 2);
-  assert.match(result.out, /Aufruf:/);
+test("--help und -h nach einem Befehl zeigen nur die Hilfe: keine Anfrage, die Sitzung bleibt", async () => {
+  await signIn();
+  const before = readFileSync(join(dir, "session.json"), "utf8");
+  for (const command of ["login", "logout", "whoami", "mcp", "--local"]) {
+    for (const flag of ["--help", "-h"]) {
+      const result = await run([command, flag]);
+      assert.equal(result.code, 0, `${command} ${flag}: ${result.out}`);
+      assert.match(result.stdout, /^Aufruf: promptprinter/, `${command} ${flag}`);
+      assert.equal(result.stderr, "", `${command} ${flag}`);
+    }
+  }
+  assert.equal(stub.requests.length, 0);
+  assert.equal(readFileSync(join(dir, "session.json"), "utf8"), before);
+});
+
+test("login --help startet auch ohne Sitzung keine Anmeldung", async () => {
+  const result = await run(["login", "--help"]);
+  assert.equal(result.code, 0);
+  assert.match(result.stdout, /^Aufruf:/);
+  assert.equal(stub.requests.length, 0);
+  assert.deepEqual(readdirSync(dir), []);
+});
+
+test("Hilfe und Version gehen auch mit einer ungültigen PROMPTPRINTER_URL", async () => {
+  const broken = { PROMPTPRINTER_URL: "foo" };
+  for (const args of [["--help"], ["-h"], ["help"], ["login", "--help"]]) {
+    const help = await run(args, [], broken);
+    assert.equal(help.code, 0, args.join(" "));
+    assert.match(help.stdout, /^Aufruf:/, args.join(" "));
+  }
+  for (const args of [["--version"], ["-v"], ["login", "--version"]]) {
+    const version = await run(args, [], broken);
+    assert.equal(version.code, 0, args.join(" "));
+    assert.match(version.stdout, /^\d+\.\d+\.\d+\n$/, args.join(" "));
+  }
+});
+
+test("Tippfehler: die Meldung nennt das Argument auf stderr, Ende mit 2, nichts wird ausgeführt", async () => {
+  await signIn();
+  const cases = [
+    [["foo"], 'Unbekannter Befehl: "foo".', 'Unknown command: "foo".'],
+    [["--bogus"], 'Unbekannte Option: "--bogus".', 'Unknown option: "--bogus".'],
+    [["whoami", "--bogus"], 'Unbekannte Option: "--bogus".', 'Unknown option: "--bogus".'],
+    [["logout", "jetzt"], 'Überzähliges Argument: "jetzt".', 'Unexpected argument: "jetzt".'],
+    [["login", "--force=1"], 'Unbekannte Option: "--force".', 'Unknown option: "--force".'],
+    [["mcp", "--bogus"], 'Unbekannte Option: "--bogus".', 'Unknown option: "--bogus".'],
+    [["help", "foo"], 'Überzähliges Argument: "foo".', 'Unexpected argument: "foo".'],
+    [["--local", "foo"], 'Überzähliges Argument: "foo".', 'Unexpected argument: "foo".'],
+    [["--local", "--model"], 'Nach der Option "--model" fehlt der Wert.', 'The option "--model" needs a value.'],
+  ];
+  for (const [args, de, en] of cases) {
+    for (const [lang, text] of [["de", de], ["en", en]]) {
+      const result = await run(args, [], { PROMPTPRINTER_LANG: lang });
+      assert.equal(result.code, 2, `${args.join(" ")}: ${result.out}`);
+      assert.equal(result.stderr.split("\n")[0], text);
+      assert.match(result.stderr, /promptprinter --help/);
+      assert.equal(result.stdout, "", args.join(" "));
+    }
+  }
+  assert.equal(stub.requests.length, 0);
+  assert.notEqual(await createSessionStore({ dir, server: stub.url }).load(), null);
+});
+
+test("mcp schreibt auch bei einer ungültigen Server-Adresse nichts auf stdout", async () => {
+  const result = await run(["mcp"], [], { PROMPTPRINTER_URL: "foo" });
+  assert.equal(result.code, 1);
+  assert.equal(result.stdout, "");
+  assert.match(result.stderr, /PROMPTPRINTER_URL is not a valid address/);
 });
 
 test("eine unsichere Server-Adresse wird abgelehnt, bevor etwas gesendet wird", async () => {

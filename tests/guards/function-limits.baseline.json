@@ -3,7 +3,7 @@
     "runTurn": {"complexity":[22]}
   },
   "cli/src/cli.mjs": {
-    "main": {"lines":[141],"complexity":[34]}
+    "main": {"lines":[138],"complexity":[29]}
   },
   "cli/src/local.mjs": {
     "localSettings": {"complexity":[19]},

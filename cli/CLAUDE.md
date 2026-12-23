@@ -30,6 +30,7 @@ Node 22 oder neuer, ESM, **keine Laufzeit-Abhängigkeiten**.
 | Datei | Aufgabe |
 |---|---|
 | `bin/promptprinter.mjs` | Einstieg, Versionsprüfung |
+| `src/args.mjs` | Befehlszeile lesen: Hilfe und Version zuerst, dann Befehl und Optionen, vor Adresse, Sitzung und Netz |
 | `src/cli.mjs` | Befehle von aussen, Start des Programms |
 | `src/repl.mjs` | Eingabezeile und Befehle im Programm |
 | `src/api.mjs` | je Route eine Methode, keine Umleitungen |

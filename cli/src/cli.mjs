@@ -1,10 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describeAccount, fetchAccount, signOut } from "./account.mjs";
 import { createApi } from "./api.mjs";
+import { readArgs } from "./args.mjs";
 import { banner } from "./banner.mjs";
 import { ConfigError, configDir, serverUrl } from "./config.mjs";
 import { describeError } from "./errors.mjs";
-import { chooseModel, createLocalModel, describeLocalError, localSettings, parseLocalArgs } from "./local.mjs";
+import { chooseModel, createLocalModel, describeLocalError, localSettings } from "./local.mjs";
 import { LOGIN_MESSAGES, runLogin } from "./login.mjs";
 import { createMcpServer, serveStdio } from "./mcp.mjs";
 import { detectLang, translator } from "./messages.mjs";
@@ -22,28 +23,33 @@ export async function main(
   const t = translator(detectLang(env));
   const say = (text) => output.write(`${text}\n`);
 
+  const args = readArgs(argv);
+  const command = args.action;
+  if (command === "help") {
+    say(t("usage"));
+    return 0;
+  }
+  if (command === "version") {
+    say(VERSION);
+    return 0;
+  }
+  if (command === "error") {
+    errors.write(`${t(args.key, { arg: args.arg })}\n${t("argHint")}\n`);
+    return 2;
+  }
   // Without an account no PromptPrinter server is needed, not even a valid PROMPTPRINTER_URL.
-  if (argv[0] === "--local") return runLocal(argv.slice(1), { env, input, output, t, say });
+  if (command === "local") return runLocal(args.flags, { env, input, output, t, say });
 
   let server;
   try {
     server = serverUrl(env);
   } catch (err) {
     if (err instanceof ConfigError) {
-      say(err.message);
+      // stderr: under `mcp` stdout belongs to the protocol.
+      errors.write(`${err.message}\n`);
       return 1;
     }
     throw err;
-  }
-
-  const [command, ...extra] = argv;
-  if (command === "--version" || command === "-v") {
-    say(VERSION);
-    return 0;
-  }
-  if (command === "--help" || command === "-h" || command === "help") {
-    say(t("usage"));
-    return 0;
   }
 
   const term = detectTerminal(output, env);
@@ -91,10 +97,6 @@ export async function main(
 
   // MCP: stdout belongs to the protocol. No banner, no login, messages to stderr only.
   if (command === "mcp") {
-    if (extra.length > 0) {
-      say(t("usage"));
-      return 2;
-    }
     const log = (text) => errors.write(`promptprinter mcp: ${text}
 `);
     if (input.isTTY) errors.write(`${t("mcpReady")}
@@ -124,11 +126,6 @@ export async function main(
       say(err instanceof NotLoggedInError ? t("notLoggedIn") : describeError(err, { t, server }));
       return 1;
     }
-  }
-
-  if (command !== undefined || extra.length > 0) {
-    say(t("usage"));
-    return 2;
   }
 
   say(banner(term, VERSION));
@@ -180,12 +177,7 @@ export async function main(
  * `promptprinter --local`: Finn without an account, straight to a model. No server, no session; nothing is stored except
  * what `/save` explicitly writes.
  */
-async function runLocal(args, { env, input, output, t, say }) {
-  const flags = parseLocalArgs(args);
-  if (!flags) {
-    say(t("usage"));
-    return 2;
-  }
+async function runLocal(flags, { env, input, output, t, say }) {
   let settings;
   try {
     settings = localSettings(flags, env);

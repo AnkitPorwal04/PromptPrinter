@@ -55,24 +55,6 @@ export function localSettings(flags = {}, env = process.env) {
 }
 
 /**
- * `--local [--model <name>] [--base-url <address>]`, also as `--model=<name>`. Anything else (including `--api-key`) is an
- * error: null, and the caller shows the help.
- */
-export function parseLocalArgs(args) {
-  const flags = {};
-  for (let i = 0; i < args.length; i++) {
-    const arg = args[i];
-    const eq = arg.indexOf("=");
-    const name = eq === -1 ? arg : arg.slice(0, eq);
-    if (name !== "--model" && name !== "--base-url") return null;
-    const value = eq === -1 ? args[++i] : arg.slice(eq + 1);
-    if (value === undefined || value.trim() === "" || value.startsWith("--")) return null;
-    flags[name === "--model" ? "model" : "baseUrl"] = value;
-  }
-  return flags;
-}
-
-/**
  * Access to the endpoint. `redirect: "error"`: the request carries a key and Finn's whole history, both only for the
  * address the user named. Only this endpoint gets the key, and only if there is one.
  */
