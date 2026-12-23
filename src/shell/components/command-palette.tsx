@@ -13,7 +13,9 @@ import { cn } from "@/shared/lib/utils";
 import { Dialog } from "@/shared/ui/dialog";
 import { primaryNav, secondaryNav } from "@/shell/lib/nav";
 import { formatShortcut, isMacPlatform, type Shortcut } from "@/shell/lib/shortcuts";
+import { useMarkedRow } from "@/shell/hooks/use-marked-row";
 import { usePaletteItems } from "@/shell/hooks/use-palette-items";
+import { rankMatches } from "@/shared/lib/fuzzy-match";
 import { useT } from "@/shared/i18n/provider";
 import { fmt } from "@/shared/i18n/format";
 
@@ -25,17 +27,20 @@ type Cmd = {
   perform: () => void;
   /** This page's global shortcut, if it has one (shell/lib/nav.ts). */
   shortcut?: Shortcut;
-  /** Found by the search on the server, so it arrived after the first hits. */
-  late?: boolean;
 };
+
+/** Keeps every group together under its one heading. The group with the best hit comes first. */
+function inGroups(commands: Cmd[]): Cmd[] {
+  const groups = new Map<string, Cmd[]>();
+  for (const command of commands) groups.set(command.group, [...(groups.get(command.group) ?? []), command]);
+  return [...groups.values()].flat();
+}
 
 export function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useT();
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
-  // The chosen row. `null` means: nothing chosen, the first hit applies.
-  const [activeId, setActiveId] = useState<string | null>(null);
   const rowRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const { projects, chats, searching, searchFailed } = usePaletteItems(open, query);
   // When closing without a destination (Escape, click outside, Ctrl+K) the dialog returns focus to the element that had it before.
@@ -50,14 +55,6 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     },
     [onClose, router]
   );
-
-  // Reset transient state each time the palette opens.
-  useEffect(() => {
-    if (!open) return;
-    navigatingRef.current = false;
-    setQuery("");
-    setActiveId(null);
-  }, [open]);
 
   // Derive the page commands from the same nav source the sidebar + mobile drawer
   // use, so the palette can never drift out of sync (labels, icons, presence).
@@ -92,7 +89,6 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       // A project chat lives at its workspace's own route, not /chats/[id].
       perform: () =>
         go(c.project_id ? `/projects/${c.project_id}/chats/${c.id}` : `/chats/${c.id}`),
-      late: c.late,
     }));
     const projectCommands: Cmd[] = projects.map((p) => ({
       id: `project-${p.id}`,
@@ -100,19 +96,19 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       group: t.palette.groupProjects,
       Icon: FolderKanban,
       perform: () => go(`/projects/${p.id}`),
-      late: p.late,
     }));
-    const all = [...navCommands, ...chatCommands, ...projectCommands];
-    const q = query.trim().toLowerCase();
-    if (!q) return all;
-    return all.filter((c) => c.label.toLowerCase().includes(q));
+    return inGroups(rankMatches([...navCommands, ...chatCommands, ...projectCommands], query, (c) => c.label));
   }, [navCommands, chats, projects, query, go, t]);
 
-  // The marking hangs on the entry, not on the row number: when the freshly read list arrives, it stays on the same target. Without
-  // a choice, or if the entry is no longer there, the first hit applies. A late hit above it doesn't take the marking over: Enter
-  // would otherwise open something else than a moment before.
-  const chosen = results.findIndex((c) => c.id === activeId);
-  const activeIndex = chosen !== -1 ? chosen : Math.max(results.findIndex((c) => !c.late), 0);
+  const { markedIndex: activeIndex, choose } = useMarkedRow(results, query);
+
+  // Reset transient state each time the palette opens.
+  useEffect(() => {
+    if (!open) return;
+    navigatingRef.current = false;
+    setQuery("");
+    choose(null);
+  }, [open, choose]);
 
   // The list scrolls after the marking, also after typing in a scrolled list. "nearest" does nothing as long as the row is fully visible, e.g. under the mouse pointer.
   useEffect(() => {
@@ -122,7 +118,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   // One step with the arrow keys, clamped at both ends. Without hits nothing is chosen.
   function move(step: 1 | -1) {
     const index = Math.min(Math.max(activeIndex + step, 0), results.length - 1);
-    setActiveId(results[index]?.id ?? null);
+    choose(results[index]?.id ?? null);
   }
 
   function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
@@ -157,7 +153,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
-            setActiveId(null);
+            choose(null);
           }}
           onKeyDown={onKeyDown}
           placeholder={t.palette.placeholder}
@@ -189,7 +185,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                   type="button"
                   data-active={active}
                   // Only a moved mouse chooses: if another row slides under the resting pointer while typing, the marking stays on the first hit.
-                  onMouseMove={() => setActiveId(c.id)}
+                  onMouseMove={() => choose(c.id)}
                   onClick={() => c.perform()}
                   className={cn(
                     "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[13.5px] transition-colors",

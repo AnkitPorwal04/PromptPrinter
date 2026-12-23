@@ -3,6 +3,7 @@
 import "client-only";
 
 import { useEffect, useMemo, useState } from "react";
+import { rankMatches } from "@/shared/lib/fuzzy-match";
 
 // Split out of library-browser.tsx: search, filter, and pagination are one
 // self-contained concern (derive `visible` from items + query + filter +
@@ -38,17 +39,16 @@ export function useLibraryFilter(items: LibraryItem[], favorites: Set<string>) {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
     const now = Date.now();
-    return items.filter((it) => {
+    const filtered = items.filter((it) => {
       if (filter === "favorites") {
         if (!favorites.has(it.id)) return false;
       } else if (filter === "recent") {
         if (now - new Date(it.updatedAt).getTime() > RECENT_MS) return false;
       }
-      if (q && !it.name.toLowerCase().includes(q)) return false;
       return true;
     });
+    return rankMatches(filtered, query, (it) => it.name);
   }, [items, query, filter, favorites]);
 
   // A changed search/filter invalidates whatever page you'd scrolled to,

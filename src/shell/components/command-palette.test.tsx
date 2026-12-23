@@ -226,7 +226,7 @@ describe("Befehlspalette: Markierung (#420)", () => {
 
   it("markiert wieder den ersten Treffer, wenn nach ↓ ohne Treffer die Suche korrigiert wird", async () => {
     const { user, field } = await openWithChats();
-    await user.type(field, "zetax");
+    await user.type(field, "zeta#");
     await user.keyboard("{ArrowDown}{Enter}");
     expect(push).not.toHaveBeenCalled();
 

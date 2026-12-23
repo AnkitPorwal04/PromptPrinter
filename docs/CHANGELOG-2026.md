@@ -11,6 +11,19 @@ verschobene Datei zeigt auf ihren neuen Ort (`src/server/llm.ts` → `src/server
 
 ---
 
+## 2026-12-24: Suche verzeiht Tippfehler und sortiert nach Güte (#552)
+
+- **Palette und Projektseite** suchen über dieselbe reine Funktion `shared/lib/fuzzy-match.ts`, ohne neues Paket. Rang: ganzes Wort,
+  Wortanfang, Wortteil, Buchstabenfolge ("plnd"), Tippfehler; bei Gleichstand bleibt die alte Reihenfolge. Gross und klein, Akzente und
+  ß/ss sind gleich, ein Umlaut gilt als "u" und als "ue". Bei mehreren Wörtern muss jedes treffen, das schwächste zählt.
+- **Tippfehler:** unter 5 Buchstaben keiner, bis 7 einer, ab 8 zwei; zwei vertauschte Nachbarn zählen als einer ("porject"). Satzzeichen
+  sind immer wörtlich gemeint. Die Buchstabenfolge darf nur an einem Wortanfang ins nächste Wort springen, sonst träfe fast jeder lange Titel.
+- **Palette:** Sortiert wird innerhalb der Gruppen, die Gruppe mit dem besten Treffer steht oben; so steht jede Überschrift nur einmal da.
+  Enter öffnet, was für dieses Suchwort zuerst dastand, auch wenn später ein besserer Treffer darüber erscheint
+  (`shell/hooks/use-marked-row.ts`, ersetzt das Kennzeichen `late`). Treffer vom Server bleiben, bis die Palette schliesst.
+- **Grenze:** Die Suche auf dem Server (`ilike`) kennt keine Tippfehler und kein "ue" für "ü". Einträge jenseits der neuesten 100 findet
+  nur ein genauer Textteil.
+
 ## 2026-12-24: Startfehler sprechen Englisch (#592)
 
 - **Meldungen:** `src/server/env.ts`, `check-env.mjs`, `rotate-byok-secret.mjs` und `reconcile-project-files-storage.mjs` erklären sich

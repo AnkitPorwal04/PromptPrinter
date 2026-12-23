@@ -48,15 +48,15 @@ async function readItems(needle = ""): Promise<{ [K in keyof Items]: Items[K] | 
 }
 
 /** `extra` behind `rows`, without what already stands there. */
-function append<T extends { id: string }>(rows: T[], extra: T[]): (T & { late?: boolean })[] {
+function append<T extends { id: string }>(rows: T[], extra: T[]): T[] {
   const known = new Set(rows.map((row) => row.id));
-  return [...rows, ...extra.filter((row) => !known.has(row.id)).map((row) => ({ ...row, late: true }))];
+  return [...rows, ...extra.filter((row) => !known.has(row.id))];
 }
 
 /**
  * Chats and projects for the command palette: the newest LIST_LOAD_LIMIT of each on opening, and while something is typed also
- * the older ones whose name contains it. The list pages point to this search for everything beyond their own limit. Rows from
- * the search are marked `late`, because they arrive after the first hits stand. The caller still filters by the text itself.
+ * the older ones whose name contains it. The list pages point to this search for everything beyond their own limit. The caller
+ * still filters by the text itself.
  */
 export function usePaletteItems(open: boolean, query: string) {
   const [newest, setNewest] = useState<Items>(NONE);
@@ -93,7 +93,12 @@ export function usePaletteItems(open: boolean, query: string) {
         .catch((error: unknown) => ({ projects: null, chats: null, error }))
         .then(({ projects, chats, error }) => {
           if (cancelled) return;
-          setFound({ projects: projects ?? [], chats: chats ?? [] });
+          // Earlier answers stay until the palette closes: the database knows no typos, so "promt" would otherwise take away the
+          // old chat that "prom" has just brought.
+          setFound((earlier) => ({
+            projects: append(projects ?? [], earlier.projects),
+            chats: append(chats ?? [], earlier.chats),
+          }));
           setAnswered({ needle, failed: Boolean(error) });
           if (error) captureError("palette.search_failed", error);
         });

@@ -117,3 +117,29 @@ describe("LibraryBrowser Suche", () => {
     for (const { name } of items) expect(screen.queryByText(name)).not.toBeInTheDocument();
   });
 });
+
+describe("LibraryBrowser search", () => {
+  const items = ["Pronpt", "Prompts", "Übersicht", "Prompt"].map((name, i) => ({ ...makeItems(4)[i], name }));
+  const names = () => screen.queryAllByText(/^(Pronpt|Prompts|Übersicht|Prompt)$/).map((element) => element.textContent);
+
+  it("forgives typos and puts the best match first", async () => {
+    const user = userEvent.setup();
+    render(<LibraryBrowser userId="u1" items={items} />);
+    expect(names()).toEqual(["Pronpt", "Prompts", "Übersicht", "Prompt"]);
+
+    const field = screen.getByRole("textbox");
+    await user.type(field, "prompt");
+    expect(names()).toEqual(["Prompt", "Prompts", "Pronpt"]);
+    await user.clear(field);
+    await user.type(field, "uebersihct");
+    expect(names()).toEqual(["Übersicht"]);
+  });
+
+  it("searches only within the chosen filter", async () => {
+    const user = userEvent.setup();
+    render(<LibraryBrowser userId="u1" items={items.map((item) => ({ ...item, isFavorite: item.name === "Prompts" }))} />);
+    await user.click(screen.getByRole("button", { name: "Favoriten" }));
+    await user.type(screen.getByRole("textbox"), "promt");
+    expect(names()).toEqual(["Prompts"]);
+  });
+});

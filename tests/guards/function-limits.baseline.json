@@ -230,7 +230,7 @@
     "AccountSubmenu": {"lines":[130]}
   },
   "src/shell/components/command-palette.tsx": {
-    "CommandPalette": {"lines":[185]}
+    "CommandPalette": {"lines":[178]}
   },
   "src/shell/components/mobile-nav.tsx": {
     "MobileNav": {"lines":[271]}

@@ -62,6 +62,10 @@ const type = (value: string) => fireEvent.change(screen.getByRole("textbox"), { 
 const row = (name: string) => screen.queryByRole("button", { name });
 /** The labels of all rows that are neither a page nor an action. */
 const hits = (labels: string[]) => labels.filter((label) => row(label));
+/** The labels of all rows, from top to bottom. */
+const shown = () => screen.getAllByRole("button").map((button) => button.textContent);
+const marked = () => document.querySelector('[data-active="true"]')?.textContent;
+const pressEnter = () => fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
 
 async function openPalette() {
   render(<CommandPalette open onClose={() => {}} />);
@@ -319,5 +323,93 @@ describe("CommandPalette: Ablauf der Suche", () => {
     await search("7, alt");
     fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
     expect(push).toHaveBeenCalledWith("/chats/c-100");
+  });
+});
+
+describe("CommandPalette: Tippfehler und Reihenfolge (#552)", () => {
+  it.each([
+    ["promt", "Prompt"],
+    ["uebersicht", "Übersicht"],
+    ["ubersicht", "Übersicht"],
+    ["cafe", "café"],
+  ])("%s findet %s", async (needle, title) => {
+    serve({ tables: { conversations: [chat(0, "Etwas anderes"), chat(1, title)] } });
+    await openPalette();
+    type(needle);
+    expect(row("Etwas anderes")).not.toBeInTheDocument();
+    fireEvent.click(row(title)!);
+    expect(push).toHaveBeenCalledWith("/chats/c-1");
+  });
+
+  it("stellt bessere Treffer nach oben, bei Gleichstand den neueren", async () => {
+    const titles = ["Rezxpt", "Backrezept", "Rezepte", "Rezept neu", "Rezept alt"];
+    serve({ tables: { conversations: titles.map((title, i) => chat(i, title)) } });
+    await openPalette();
+    type("rezept");
+    expect(shown()).toEqual(["Rezept neu", "Rezept alt", "Rezepte", "Backrezept", "Rezxpt"]);
+    expect(marked()).toBe("Rezept neu");
+  });
+
+  it("beginnt mit der Gruppe des besten Treffers und nennt jede Gruppe einmal", async () => {
+    serve({
+      tables: {
+        conversations: [chat(0, "Rezxpt"), chat(1, "Rezepte")],
+        projects: [project(0, "Rezept"), project(1, "Backrezept")],
+      },
+    });
+    await openPalette();
+    type("rezept");
+    expect(shown()).toEqual(["Rezept", "Backrezept", "Rezepte", "Rezxpt"]);
+    expect(screen.getAllByText(de.palette.groupProjects)).toHaveLength(1);
+    expect(screen.getAllByText(de.palette.groupChats)).toHaveLength(1);
+  });
+
+  it("behält den alten Treffer, wenn ein Tippfehler dazukommt", async () => {
+    serve({
+      tables: {
+        conversations: [...newerChats, chat(100, "Rezept aus dem Frühling")],
+        projects: [...newerProjects, project(100, "Rezeptsammlung")],
+      },
+    });
+    await openPalette();
+    await search("reze");
+    expect(shown()).toEqual(["Rezept aus dem Frühling", "Rezeptsammlung"]);
+    await search("rezpet");
+    expect(shown()).toEqual(["Rezept aus dem Frühling", "Rezeptsammlung"]);
+  });
+
+  it("ein besserer später Treffer steht oben, Enter öffnet weiter den ersten von vorhin", async () => {
+    serve({ tables: { conversations: [...newerChats.slice(1), chat(0, "Rezxpt"), chat(100, "Rezept")] } });
+    await openPalette();
+    type("rezept");
+    expect(marked()).toBe("Rezxpt");
+    await wait(SEARCH_DELAY_MS);
+    expect(shown()).toEqual(["Rezept", "Rezxpt"]);
+    expect(marked()).toBe("Rezxpt");
+    pressEnter();
+    expect(push).toHaveBeenCalledWith("/chats/c-0");
+  });
+
+  it("auch die Liste vom Öffnen verschiebt nicht, was Enter öffnet, wenn sie erst nach dem Tippen kommt", async () => {
+    let answer!: (value: unknown) => void;
+    getSession.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    serve({ tables: { conversations: [chat(0, "Einstell")] } });
+    await openPalette();
+    type("einstell");
+    expect(marked()).toContain(de.nav.settings);
+
+    await act(async () => answer(session));
+    await wait(0);
+    expect(shown()[0]).toBe("Einstell");
+    pressEnter();
+    expect(push).toHaveBeenCalledWith("/settings");
+  });
+
+  it("nach dem nächsten Zeichen gilt wieder der beste Treffer", async () => {
+    serve({ tables: { conversations: [...newerChats.slice(1), chat(0, "Rezxpt"), chat(100, "Rezept")] } });
+    await openPalette();
+    await search("rezep");
+    type("rezept");
+    expect(marked()).toBe("Rezept");
   });
 });
