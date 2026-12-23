@@ -137,7 +137,7 @@ async function analyzeCompleteOnce(opts: {
       ...request,
       endpoint: endpointChatUrl(),
       model: config.model,
-      label: "LLM-Endpunkt",
+      label: "LLM-endpoint",
       endpointCheck: "server",
       apiKey: endpointApiKey(),
     });

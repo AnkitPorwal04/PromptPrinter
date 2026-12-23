@@ -5,7 +5,7 @@
  *   2. In Vercel: PREVIOUS = old secret, API_KEY_ENCRYPTION_SECRET = new secret. Deploy. From now on the app opens both, but writes only under the new one.
  *   3. This script as a dry run (without --apply). It counts, writes nothing.
  *   4. Re-encrypt with --apply.
- *   5. Dry run once more: "offen: 0".
+ *   5. Dry run once more: "open: 0".
  *   6. Delete PREVIOUS in Vercel, deploy.
  * Without PREVIOUS the dry run is a pure check: every row must open under the current secret.
  * Why at all: getUserOverride() reports a key the secret doesn't open as "unreadable", and that account's chat is rejected. So a
@@ -94,7 +94,7 @@ async function api(deps, path, init = {}) {
   });
   if (!response.ok) {
     // The response text may contain rows: only the status goes into the message.
-    throw new Error(`Supabase antwortete ${response.status} auf ${init.method ?? "GET"} ${path.split("?")[0]}`);
+    throw new Error(`Supabase answered ${response.status} to ${init.method ?? "GET"} ${path.split("?")[0]}`);
   }
   return response;
 }
@@ -132,15 +132,15 @@ export async function run(options) {
     .filter(([, value]) => !value)
     .map(([name]) => name);
   if (missing.length > 0) {
-    logError(`rotate-byok-secret: fehlt: ${missing.join(", ")} (siehe Kopfkommentar).`);
+    logError(`rotate-byok-secret: missing: ${missing.join(", ")} (see the header comment).`);
     return 2;
   }
   if (current.length < MIN_SECRET_LENGTH) {
-    logError(`rotate-byok-secret: API_KEY_ENCRYPTION_SECRET ist kürzer als ${MIN_SECRET_LENGTH} Zeichen.`);
+    logError(`rotate-byok-secret: API_KEY_ENCRYPTION_SECRET is shorter than ${MIN_SECRET_LENGTH} characters.`);
     return 2;
   }
   if (previous === current) {
-    logError("rotate-byok-secret: altes und neues Secret sind gleich. Für eine reine Prüfung PREVIOUS weglassen.");
+    logError("rotate-byok-secret: the old and the new secret are the same. For a pure check leave out PREVIOUS.");
     return 2;
   }
 
@@ -160,12 +160,12 @@ export async function run(options) {
     else result.unreadable.push(row.id);
   }
 
-  log(`Zeilen gesamt:        ${rows.length}`);
-  log(`  fertig:             ${result.current}`);
-  log(`  offen:              ${result.open.length}  (nur unter dem alten Secret lesbar)`);
-  log(`  von keinem lesbar:  ${result.unreadable.length}`);
+  log(`rows in total:        ${rows.length}`);
+  log(`  done:               ${result.current}`);
+  log(`  open:               ${result.open.length}  (readable only under the old secret)`);
+  log(`  readable by none:   ${result.unreadable.length}`);
   if (result.unreadable.length > 0) {
-    log(`  Zeilen-IDs: ${result.unreadable.join(", ")} (Nutzer muss den Key neu eingeben)`);
+    log(`  row IDs: ${result.unreadable.join(", ")} (the user has to enter the key again)`);
   }
 
   let failed = 0;
@@ -176,7 +176,7 @@ export async function run(options) {
       // Read back before writing: a value the current secret doesn't open itself must never go into the database.
       if (decryptWith(current, fresh, row) !== row.plaintext) {
         failed += 1;
-        logError(`  Zeile ${row.id}: Rücklese-Probe fehlgeschlagen, nicht geschrieben.`);
+        logError(`  row ${row.id}: reading it back failed, not written.`);
         continue;
       }
       try {
@@ -192,25 +192,25 @@ export async function run(options) {
         );
         const updated = await response.json();
         if (updated.length === 1) written += 1;
-        else log(`  Zeile ${row.id}: inzwischen geändert, übersprungen (beim nächsten Lauf erneut).`);
+        else log(`  row ${row.id}: changed in the meantime, skipped (tried again on the next run).`);
       } catch (error) {
         failed += 1;
-        logError(`  Zeile ${row.id}: ${error instanceof Error ? error.message : error}`);
+        logError(`  row ${row.id}: ${error instanceof Error ? error.message : error}`);
       }
     }
-    log(`\numgeschlüsselt: ${written} · fehlgeschlagen: ${failed}`);
+    log(`\nre-encrypted: ${written} · failed: ${failed}`);
   } else if (!apply && result.open.length > 0) {
-    log("\nProbelauf, nichts geschrieben. Mit --apply umschlüsseln.");
+    log("\nDry run, nothing written. Re-encrypt with --apply.");
   }
 
   if (failed > 0) return 1;
   if (result.unreadable.length > 0) return 3;
   if (apply) {
-    log('\nJetzt ohne --apply erneut prüfen. Erst wenn dort "offen: 0" steht, ist das alte Secret entbehrlich.');
+    log('\nNow check again without --apply. Only when it says "open: 0" can the old secret go.');
     return 0;
   }
   if (result.open.length > 0) return 1;
-  log("\nFertig: das aktuelle Secret öffnet jede Zeile.");
+  log("\nDone: the current secret opens every row.");
   return 0;
 }
 

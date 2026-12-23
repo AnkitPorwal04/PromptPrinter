@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "@/shared/lib/zod";
 import { rateLimit, rateLimitKey } from "@/server/security/rate-limit";
+import { EndpointAddressError } from "@/server/security/url-safety";
 import { createClient } from "@/server/supabase/server";
 import { lacksSecondFactor } from "@/server/supabase/assurance";
 import { chatComplete, type LlmOverride } from "@/server/llm";
@@ -301,6 +302,12 @@ async function enforceKeyLimit(
   return rl.allowed ? null : rateLimitedProblem(m.tooManyRequests, rl);
 }
 
+/** An address our own check refuses is said in the user's language, everything else is the provider's own text. */
+function verifyFailureReason(err: unknown, m: Messages["api"]): string {
+  if (err instanceof EndpointAddressError) return m.endpointAddress[err.problem];
+  return err instanceof Error ? err.message : m.keyVerifyUnknown;
+}
+
 async function verifyKey(override: LlmOverride, m: Messages["api"]): Promise<Response | null> {
   // The key is checked at the real provider before it is ever stored. The one deliberate exception to the rule of never showing the
   // browser a provider's error text (the chat classifies it, classifyLlmFailure): here only the key's owner reads it, in the middle
@@ -315,7 +322,7 @@ async function verifyKey(override: LlmOverride, m: Messages["api"]): Promise<Res
   } catch (err) {
     return problem(
       400,
-      fmt(m.keyVerifyFailed, { reason: err instanceof Error ? err.message : m.keyVerifyUnknown })
+      fmt(m.keyVerifyFailed, { reason: verifyFailureReason(err, m) })
     );
   }
   return null;

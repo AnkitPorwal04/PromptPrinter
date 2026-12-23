@@ -46,7 +46,7 @@ describe("API_KEY_ENCRYPTION_SECRET beim Start", () => {
 
   it("bricht in Produktion ab, wenn er zu kurz ist, und nennt den Wert nicht", () => {
     const short = randomBytes(15).toString("hex"); // 30 Zeichen
-    expect(() => assertEnv(production(short))).toThrow(/kürzer als 32 Zeichen/);
+    expect(() => assertEnv(production(short))).toThrow(/shorter than 32 characters/);
     let message = "";
     try {
       assertEnv(production(short));
@@ -66,13 +66,13 @@ describe("API_KEY_ENCRYPTION_SECRET beim Start", () => {
     ["kurzes Muster wiederholt", "abcabc".repeat(8)],
   ])("bricht in Produktion ab bei einem Platzhalter: %s", (_label, value) => {
     expect(encryptionSecretProblem(value)).toBe("placeholder");
-    expect(() => assertEnv(production(value))).toThrow(/Platzhalter/);
+    expect(() => assertEnv(production(value))).toThrow(/a placeholder or not random/);
   });
 
   it("warnt ausserhalb der Produktion nur, und schweigt dort, wenn er fehlt (BYOK ist dann aus)", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     expect(() => assertEnv({ ...complete, NODE_ENV: "development", API_KEY_ENCRYPTION_SECRET: "kurz" })).not.toThrow();
-    expect(warn.mock.calls.flat().join(" ")).toMatch(/kürzer als 32 Zeichen/);
+    expect(warn.mock.calls.flat().join(" ")).toMatch(/shorter than 32 characters/);
     warn.mockRestore();
   });
 
@@ -193,7 +193,7 @@ describe("assertEnv", () => {
     expect(() =>
       assertEnv({ ...complete, NODE_ENV: "production", ZAI_API_KEY: "", GEMINI_API_KEY: "" })
     ).not.toThrow();
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining("Stub-Modus"));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("stub mode"));
     warn.mockRestore();
   });
 

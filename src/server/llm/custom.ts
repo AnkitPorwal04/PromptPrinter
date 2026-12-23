@@ -28,7 +28,7 @@ export type EndpointSource = "byok" | "server";
 /** The address belongs to a call here. Without `source` the strict check of a user address applies. */
 type EndpointTarget = { endpoint: string; source?: EndpointSource };
 
-const LABELS: Record<EndpointSource, string> = { byok: "Custom-Provider", server: "LLM-Endpunkt" };
+const LABELS: Record<EndpointSource, string> = { byok: "Custom-Provider", server: "LLM-endpoint" };
 
 /**
  * The check before EVERY request, not only when saving. A user address always goes through the full SSRF check (private,
@@ -112,7 +112,7 @@ export async function* customCompleteStream({
       body: { model, messages: toOpenAiMessages(system, messages), max_tokens: maxOutputTokens, stream: true },
       source,
     });
-    if (!res.body) throw new Error(`${LABELS[source]} hat keinen Antwort-Stream geliefert.`);
+    if (!res.body) throw new Error(`${LABELS[source]} returned no reply stream.`);
 
     const events = readOpenAiCompatibleSse(res.body, undefined, {
       label: LABELS[source],

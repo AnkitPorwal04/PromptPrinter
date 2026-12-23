@@ -12,10 +12,10 @@ If that returns an error → open Docker Desktop and wait until it has started.
 
 > ⚠️ **Since 2026-08, `docker-compose.yml` is the dev stack, no longer prod.**
 > The bare command `docker compose up --build` (without `-f`) used to silently build the strict production image,
-> which aborted at boot without Upstash and the encryption secret with `[env] ... erforderliche
-> Umgebungsvariable(n) fehlen` (German for "required environment variables missing") — a dev machine usually does
-> not carry these secrets. Now it is the other way round: the bare command starts dev, production strictly needs
-> `-f docker-compose.prod.yml`, so it cannot happen out of habit.
+> which aborted at boot without Upstash and the encryption secret with
+> `[env] ... required environment variable(s) missing` — a dev machine usually does not carry these secrets. Now it
+> is the other way round: the bare command starts dev, production strictly needs `-f docker-compose.prod.yml`, so it
+> cannot happen out of habit.
 
 ## Development, the replacement for `npm run dev` (with hot reload + Turbopack)
 

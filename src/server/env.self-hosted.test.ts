@@ -98,12 +98,12 @@ describe("der eigene Modell-Endpunkt beim Start", () => {
   it("warnt beim Start mit dem Grund, ohne abzubrechen", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     expect(() => assertEnv({ ...selfHosted, LLM_MODEL: "" })).not.toThrow();
-    expect(warn.mock.calls.flat().join("\n")).toMatch(/LLM_BASE_URL ist gesetzt, wird aber nicht genutzt: LLM_MODEL fehlt/);
+    expect(warn.mock.calls.flat().join("\n")).toMatch(/LLM_BASE_URL is set but not used: LLM_MODEL is missing/);
   });
 
   it("warnt nicht über den Stub-Modus, wenn der Endpunkt vollständig ist", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     assertEnv(selfHosted);
-    expect(warn.mock.calls.flat().join("\n")).not.toMatch(/Stub-Modus|LLM_BASE_URL ist gesetzt/);
+    expect(warn.mock.calls.flat().join("\n")).not.toMatch(/stub mode|LLM_BASE_URL is set/);
   });
 });

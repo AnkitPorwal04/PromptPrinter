@@ -178,7 +178,7 @@ export async function* readOpenAiCompatibleSse(
       } else {
         total += value.byteLength;
         if (total > maxBytes) {
-          throw new Error(`Antwort überschreitet das Limit von ${maxBytes} Bytes.`);
+          throw new Error(`The reply exceeds the limit of ${maxBytes} bytes.`);
         }
         buffer += decoder.decode(value, { stream: true });
         buffer = buffer.replace(/\r\n|\r(?!$)/g, "\n");
@@ -334,5 +334,5 @@ export function withProviderTimeout(signal?: AbortSignal): AbortSignal {
 /** The text of a response, at most `maxBytes`; above that it throws and cancels the rest (readCappedStream). */
 export async function readCappedText(res: Response, maxBytes: number): Promise<string> {
   if (!res.body) return res.text();
-  return readCappedStream(res.body, maxBytes, () => new Error(`Antwort überschreitet das Limit von ${maxBytes} Bytes.`));
+  return readCappedStream(res.body, maxBytes, () => new Error(`The reply exceeds the limit of ${maxBytes} bytes.`));
 }

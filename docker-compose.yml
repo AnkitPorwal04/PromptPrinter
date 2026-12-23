@@ -3,7 +3,7 @@
 #
 # ⚠️ The production stack is docker-compose.prod.yml, on purpose: a bare `docker compose up --build` must not silently build and
 # run that strict image, which requires secrets (Upstash, the BYOK encryption key) a dev machine has no reason to carry, and
-# refuses to boot without them ("[env] ... erforderliche Umgebungsvariable(n) fehlen ... Der Start wird abgebrochen"). Reaching
+# refuses to boot without them ("[env] ... required environment variable(s) missing ... The start is aborted"). Reaching
 # production requires spelling out `-f docker-compose.prod.yml`, which can't happen from muscle memory — production access is opt-in, dev is the default.
 #
 # Builds the Dockerfile's `dev` target (FROM deps AS dev — reuses the deps stage's own npm-ci'd node_modules, no `COPY . .` at

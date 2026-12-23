@@ -59,7 +59,7 @@ describe("readOpenAiCompatibleSse", () => {
   it("bricht die Quelle ab, wenn die Grössengrenze überschritten wird", async () => {
     const cancel = vi.fn();
     const source = streamOf(["x".repeat(20), "y".repeat(20)], cancel);
-    await expect(readOpenAiCompatibleSse(source, 10).next()).rejects.toThrow("Limit");
+    await expect(readOpenAiCompatibleSse(source, 10).next()).rejects.toThrow("exceeds the limit");
     expect(cancel).toHaveBeenCalledTimes(1);
   });
 });
@@ -70,7 +70,7 @@ describe("readCappedText (Antwort eines fremden Servers)", () => {
 
     const cancel = vi.fn();
     const response = new Response(streamOf(["12345", "6789", "noch mehr"], cancel));
-    await expect(readCappedText(response, 8)).rejects.toThrow("Antwort überschreitet das Limit von 8 Bytes.");
+    await expect(readCappedText(response, 8)).rejects.toThrow("The reply exceeds the limit of 8 bytes.");
     expect(cancel).toHaveBeenCalledTimes(1);
   });
 });

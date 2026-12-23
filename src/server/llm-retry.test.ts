@@ -82,7 +82,7 @@ describe("transientReason", () => {
   });
 
   it("wiederholt nichts, was nicht wie ein Anbieterfehler aussieht", () => {
-    expect(transientReason(new Error("Antwort überschreitet das Limit von 2000000 Bytes."))).toBeNull();
+    expect(transientReason(new Error("The reply exceeds the limit of 2000000 bytes."))).toBeNull();
     expect(transientReason(new Error("something odd happened"))).toBeNull();
     expect(transientReason(undefined)).toBeNull();
     expect(transientReason("503")).toBeNull();

@@ -80,7 +80,7 @@ describe.each(STRICT)("so streng wie vorher: %s", (_label, env) => {
     const { chatCompleteStream } = await fresh(env);
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
-    await expect(drain(chatCompleteStream(turn))).rejects.toThrow("Nur https://");
+    await expect(drain(chatCompleteStream(turn))).rejects.toThrow("Only https://");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -88,7 +88,7 @@ describe.each(STRICT)("so streng wie vorher: %s", (_label, env) => {
     const { chatCompleteStream } = await fresh(env);
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
-    await expect(drain(chatCompleteStream({ ...turn, override: byok }))).rejects.toThrow("nicht erlaubt");
+    await expect(drain(chatCompleteStream({ ...turn, override: byok }))).rejects.toThrow("not allowed");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
@@ -110,7 +110,7 @@ describe("Gegenprobe: SELF_HOSTED=1 auf einem eigenen Rechner lockert genau dies
     vi.stubGlobal("fetch", fetchMock);
     await drain(chatCompleteStream(turn));
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    await expect(drain(chatCompleteStream({ ...turn, override: byok }))).rejects.toThrow("nicht erlaubt");
+    await expect(drain(chatCompleteStream({ ...turn, override: byok }))).rejects.toThrow("not allowed");
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

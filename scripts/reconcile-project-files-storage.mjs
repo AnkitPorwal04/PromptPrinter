@@ -111,7 +111,7 @@ export async function readKnownPaths(supabase, table) {
   const { count, error } = await supabase.from(table).select("id", { count: "exact", head: true });
   if (error) throw error;
   if (count !== paths.length) {
-    throw new IncompleteListError(`${paths.length} Zeilen in ${table} gelesen, die Datenbank zählt ${count ?? "keine"}.`);
+    throw new IncompleteListError(`read ${paths.length} rows in ${table}, the database counts ${count ?? "none"}.`);
   }
   return new Set(paths);
 }
@@ -128,7 +128,7 @@ async function stillReferenced(supabase, table, paths) {
 }
 
 const describeObject = ({ path, changedAt }) =>
-  `  - ${path} (${changedAt === null ? "ohne Zeitstempel" : `geändert ${new Date(changedAt).toISOString()}`})`;
+  `  - ${path} (${changedAt === null ? "no timestamp" : `changed ${new Date(changedAt).toISOString()}`})`;
 
 const errorText = (err) => (err instanceof Error ? err.message : typeof err === "object" ? JSON.stringify(err) : String(err));
 
@@ -141,7 +141,7 @@ export async function run(options) {
   const { supabase, bucket, shouldDelete = false, now = Date.now(), log = console.log, logError = console.error } = options;
   const table = BUCKETS[bucket];
   if (!table) {
-    logError(`Unbekannter Bucket "${bucket}". Erlaubt: ${Object.keys(BUCKETS).join(", ")}.`);
+    logError(`Unknown bucket "${bucket}". Allowed: ${Object.keys(BUCKETS).join(", ")}.`);
     return 1;
   }
 
@@ -152,10 +152,10 @@ export async function run(options) {
     known = await readKnownPaths(supabase, table);
   } catch (err) {
     if (err instanceof IncompleteListError) {
-      logError(`Abgebrochen, nichts gelöscht: ${err.message} Später erneut starten.`);
+      logError(`Aborted, nothing deleted: ${err.message} Try again later.`);
       return 2;
     }
-    logError(`Lesen gescheitert, nichts gelöscht: ${errorText(err)}`);
+    logError(`Reading failed, nothing deleted: ${errorText(err)}`);
     return 1;
   }
 
@@ -163,26 +163,26 @@ export async function run(options) {
   const old = orphans.filter((object) => object.changedAt !== null && now - object.changedAt >= MIN_AGE_MS);
   const fresh = orphans.filter((object) => !old.includes(object));
 
-  log(`${objects.length} Objekte im Bucket "${bucket}", ${known.size} Zeilen in ${table}.`);
+  log(`${objects.length} objects in bucket "${bucket}", ${known.size} rows in ${table}.`);
   if (orphans.length === 0) {
-    log("Keine verwaisten Objekte gefunden.");
+    log("No orphaned objects found.");
     return 0;
   }
   if (old.length > 0) {
-    log(`${old.length} verwaiste(s) Objekt(e), älter als eine Stunde:`);
+    log(`${old.length} orphaned object(s), older than an hour:`);
     for (const object of old) log(describeObject(object));
   }
   if (fresh.length > 0) {
-    log(`${fresh.length} Objekt(e) ohne Zeile, aber jünger als eine Stunde oder ohne Zeitstempel (nie gelöscht):`);
+    log(`${fresh.length} object(s) without a row, but younger than an hour or without a timestamp (never deleted):`);
     for (const object of fresh) log(describeObject(object));
   }
 
   if (!shouldDelete) {
-    log("\nNur gelistet. --delete anhängen, um die älteren zu entfernen.");
+    log("\nOnly listed. Add --delete to remove the older ones.");
     return 0;
   }
   if (old.length === 0) {
-    log("\nNichts zu löschen.");
+    log("\nNothing to delete.");
     return 0;
   }
 
@@ -191,20 +191,20 @@ export async function run(options) {
   try {
     referenced = await stillReferenced(supabase, table, paths);
   } catch (err) {
-    logError(`Letzte Prüfung gescheitert, nichts gelöscht: ${errorText(err)}`);
+    logError(`The last check failed, nothing deleted: ${errorText(err)}`);
     return 1;
   }
   if (referenced.length > 0) {
     logError(
-      `Abgebrochen, nichts gelöscht: auf ${referenced.length} der Waisen zeigt doch eine Zeile, eine Liste war unvollständig. Später erneut starten.`
+      `Aborted, nothing deleted: a row does point to ${referenced.length} of the orphans, one list was incomplete. Try again later.`
     );
     return 2;
   }
 
   const { removed, failed } = await removeAllPaths((batch) => supabase.storage.from(bucket).remove(batch), paths);
-  log(`\n${removed} Objekt(e) gelöscht.`);
+  log(`\n${removed} object(s) deleted.`);
   if (failed > 0) {
-    logError(`${failed} Objekt(e) ließen sich nicht löschen, beim nächsten Lauf erneut.`);
+    logError(`${failed} object(s) could not be deleted, try again on the next run.`);
     return 1;
   }
   return 0;
@@ -233,12 +233,12 @@ function loadEnv() {
 async function main() {
   const bucket = process.argv.find((arg) => arg.startsWith("--bucket="))?.slice("--bucket=".length) ?? "project-files";
   if (!BUCKETS[bucket]) {
-    console.error(`Unbekannter Bucket "${bucket}". Erlaubt: ${Object.keys(BUCKETS).join(", ")}.`);
+    console.error(`Unknown bucket "${bucket}". Allowed: ${Object.keys(BUCKETS).join(", ")}.`);
     return 1;
   }
   const env = loadEnv();
   if (!env) {
-    console.error("Keine .env.local/.env mit NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY gefunden.");
+    console.error("No .env.local or .env with NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY found.");
     return 1;
   }
   const supabase = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY);

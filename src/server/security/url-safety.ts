@@ -3,6 +3,25 @@ import "server-only";
 import { promises as dns } from "node:dns";
 import { isIP } from "node:net";
 
+/** What is wrong with an endpoint address. Also the keys of `api.endpointAddress` in the dictionary. */
+export type EndpointAddressProblem = "invalid" | "https_only" | "http_or_https" | "not_allowed" | "unresolved";
+
+const PROBLEM_TEXT: Record<EndpointAddressProblem, string> = {
+  invalid: "Invalid URL.",
+  https_only: "Only https:// is supported.",
+  http_or_https: "Only http:// and https:// are supported.",
+  not_allowed: "This address is not allowed.",
+  unresolved: "The address could not be resolved.",
+};
+
+/** The message is for the log. A user reads `problem` in their own language (api/settings/api-key). */
+export class EndpointAddressError extends Error {
+  constructor(readonly problem: EndpointAddressProblem) {
+    super(PROBLEM_TEXT[problem]);
+    this.name = "EndpointAddressError";
+  }
+}
+
 /**
  * Blocks SSRF through addresses a user enters: the custom provider's baseUrl (BYOK). Checked before every request to it, in
  * server/llm/custom.ts (chat and the settings' test call) and in server/llm/analyze.ts (project memory). Any signed-in account may
@@ -18,10 +37,10 @@ export async function assertPublicHttpsUrl(rawUrl: string): Promise<void> {
   try {
     url = new URL(rawUrl);
   } catch {
-    throw new Error("Ungültige URL.");
+    throw new EndpointAddressError("invalid");
   }
   if (url.protocol !== "https:") {
-    throw new Error("Nur https:// wird unterstützt.");
+    throw new EndpointAddressError("https_only");
   }
 
   const hostname = url.hostname.toLowerCase();
@@ -31,13 +50,13 @@ export async function assertPublicHttpsUrl(rawUrl: string): Promise<void> {
     hostname.startsWith("[") && hostname.endsWith("]") ? hostname.slice(1, -1) : hostname;
 
   if (bareHost === "localhost" || bareHost.endsWith(".localhost")) {
-    throw new Error("Diese Adresse ist nicht erlaubt.");
+    throw new EndpointAddressError("not_allowed");
   }
 
   // A literal IP in the URL, check directly, no DNS round trip needed.
   if (isIP(bareHost)) {
     if (isPrivateOrReservedIp(bareHost)) {
-      throw new Error("Diese Adresse ist nicht erlaubt.");
+      throw new EndpointAddressError("not_allowed");
     }
     return;
   }
@@ -46,14 +65,14 @@ export async function assertPublicHttpsUrl(rawUrl: string): Promise<void> {
   try {
     records = await dns.lookup(bareHost, { all: true, verbatim: true });
   } catch {
-    throw new Error("Adresse konnte nicht aufgelöst werden.");
+    throw new EndpointAddressError("unresolved");
   }
   if (records.length === 0) {
-    throw new Error("Adresse konnte nicht aufgelöst werden.");
+    throw new EndpointAddressError("unresolved");
   }
   for (const { address } of records) {
     if (isPrivateOrReservedIp(address)) {
-      throw new Error("Diese Adresse ist nicht erlaubt.");
+      throw new EndpointAddressError("not_allowed");
     }
   }
 }
@@ -73,10 +92,10 @@ export async function assertServerEndpointUrl(rawUrl: string, selfHosted: boolea
   try {
     url = new URL(rawUrl);
   } catch {
-    throw new Error("Ungültige URL.");
+    throw new EndpointAddressError("invalid");
   }
   if (url.protocol !== "https:" && url.protocol !== "http:") {
-    throw new Error("Nur http:// und https:// werden unterstützt.");
+    throw new EndpointAddressError("http_or_https");
   }
 }
 
@@ -93,7 +112,7 @@ type Range = { network: number[]; prefix: number };
 function parseRange(cidr: string, toGroups: (address: string) => number[] | null): Range {
   const [address, prefix] = cidr.split("/");
   const network = toGroups(address);
-  if (!network) throw new Error(`Ungültiger Netzbereich: ${cidr}`);
+  if (!network) throw new Error(`Invalid network range: ${cidr}`);
   return { network, prefix: Number(prefix) };
 }
 

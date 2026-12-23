@@ -132,7 +132,7 @@ describe("Abgleich-Skript: nur sicher verwaiste Dateien", () => {
     expect(await s.start(true)).toBe(0);
 
     expect(s.removed()).toEqual(["user-1/proj-a/orphan.md"]);
-    expect(s.out[0]).toBe('3 Objekte im Bucket "project-files", 2 Zeilen in project_files.');
+    expect(s.out[0]).toBe('3 objects in bucket "project-files", 2 rows in project_files.');
   });
 
   it("liest jede Ebene über 100 Einträge hinaus", async () => {
@@ -145,7 +145,7 @@ describe("Abgleich-Skript: nur sicher verwaiste Dateien", () => {
     expect(await s.start(true)).toBe(0);
 
     expect(s.removed()).toEqual([orphan]);
-    expect(s.out[0]).toBe(`${live.length + 1} Objekte im Bucket "project-files", ${live.length} Zeilen in project_files.`);
+    expect(s.out[0]).toBe(`${live.length + 1} objects in bucket "project-files", ${live.length} rows in project_files.`);
     const sortBy = { column: "name", order: "asc" };
     expect(s.storage.list).toHaveBeenCalledWith("", { limit: LIST_PAGE_SIZE, offset: 100, sortBy });
     expect(s.storage.list).toHaveBeenCalledWith("user-119/proj", { limit: LIST_PAGE_SIZE, offset: 200, sortBy });
@@ -181,7 +181,7 @@ describe("Abgleich-Skript: nur sicher verwaiste Dateien", () => {
     expect(s.removed()).toEqual(["user-1/proj/old.md"]);
     const listed = s.out.join("\n");
     expect(listed).toContain("user-1/proj/fresh.md");
-    expect(listed).toContain("nie gelöscht");
+    expect(listed).toContain("never deleted");
   });
 
   it("bricht ab, wenn die Datenbank mehr Zeilen zählt, als gelesen wurden (Seitengrenze unter 1000)", async () => {
@@ -196,9 +196,9 @@ describe("Abgleich-Skript: nur sicher verwaiste Dateien", () => {
       expect(await s.start(shouldDelete)).toBe(2);
 
       expect(s.storage.remove).not.toHaveBeenCalled();
-      expect(s.err.join("\n")).toMatch(/Abgebrochen, nichts gelöscht: 500 Zeilen .* zählt 1200/);
+      expect(s.err.join("\n")).toMatch(/Aborted, nothing deleted: read 500 rows .* counts 1200/);
       // Even without --delete no list that outputs living files as orphans.
-      expect(s.out.join("\n")).not.toContain("verwaist");
+      expect(s.out.join("\n")).not.toContain("orphaned");
     }
   });
 
@@ -220,7 +220,7 @@ describe("Abgleich-Skript: nur sicher verwaiste Dateien", () => {
 
     expect(s.storage.remove).not.toHaveBeenCalled();
     expect(s.db.inFilter).toHaveBeenCalled();
-    expect(s.err.join("\n")).toContain("zeigt doch eine Zeile");
+    expect(s.err.join("\n")).toContain("a row does point to");
   });
 
   it("bricht bei einem Lesefehler ab, statt mit einer halben Liste weiterzumachen", async () => {
@@ -228,7 +228,7 @@ describe("Abgleich-Skript: nur sicher verwaiste Dateien", () => {
     for (const s of [scenario({ objects, rows: [], failList: true }), scenario({ objects, rows: [], table: { failRead: true } })]) {
       expect(await s.start(true)).toBe(1);
       expect(s.storage.remove).not.toHaveBeenCalled();
-      expect(s.err.join("\n")).toContain("Lesen gescheitert");
+      expect(s.err.join("\n")).toContain("Reading failed");
     }
   });
 
@@ -259,7 +259,7 @@ describe("Abgleich-Skript: nur sicher verwaiste Dateien", () => {
     s.storage.remove.mockResolvedValue({ data: null, error: new Error("boom") } as never);
 
     expect(await s.start(true)).toBe(1);
-    expect(s.err.join("\n")).toContain("1 Objekt(e) ließen sich nicht löschen");
+    expect(s.err.join("\n")).toContain("1 object(s) could not be deleted");
   });
 
   it("kennt nur die zwei Buckets mit Tabelle", async () => {

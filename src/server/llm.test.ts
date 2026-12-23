@@ -182,7 +182,7 @@ describe("chatComplete: custom BYOK override", () => {
           model: "some-model",
         },
       })
-    ).rejects.toThrow("nicht erlaubt");
+    ).rejects.toThrow("not allowed");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -201,7 +201,7 @@ describe("chatComplete: custom BYOK override", () => {
           model: "some-model",
         },
       })
-    ).rejects.toThrow("Nur https://");
+    ).rejects.toThrow("Only https://");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -283,7 +283,7 @@ describe("chatComplete: custom BYOK override", () => {
           model: "some-model",
         },
       })
-    ).rejects.toThrow("überschreitet das Limit");
+    ).rejects.toThrow("exceeds the limit");
   });
 });
 
@@ -415,7 +415,7 @@ describe("chatCompleteStream", () => {
           },
         })
       )
-    ).rejects.toThrow("nicht erlaubt");
+    ).rejects.toThrow("not allowed");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -477,7 +477,7 @@ describe("chatCompleteStream", () => {
           },
         })
       )
-    ).rejects.toThrow("überschreitet das Limit");
+    ).rejects.toThrow("exceeds the limit");
   });
 });
 

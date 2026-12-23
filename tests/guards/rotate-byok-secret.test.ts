@@ -176,8 +176,8 @@ describe("run", () => {
     const { opts, out } = options(db);
     expect(await run({ ...opts, apply: false })).toBe(1);
     expect(db.calls.every((c) => c.method === "GET")).toBe(true);
-    expect(out.join("\n")).toContain("offen:              2");
-    expect(out.join("\n")).toContain("Probelauf, nichts geschrieben");
+    expect(out.join("\n")).toContain("open:               2");
+    expect(out.join("\n")).toContain("Dry run, nothing written");
   });
 
   it("liest Nutzer und Anbieter mit, sonst könnte es nicht an die Zeile binden", async () => {
@@ -205,7 +205,7 @@ describe("run", () => {
     const db = fakeDatabase([rowOf("b", USER_B, encryptWith(NEW, "key-b", { user_id: USER_B, provider: "anthropic" }))]);
     const { opts, out } = options(db, { previous: undefined });
     expect(await run({ ...opts, apply: false })).toBe(0);
-    expect(out.join("\n")).toContain("Fertig");
+    expect(out.join("\n")).toContain("Done");
   });
 
   it("ein Wert ohne pp2-Präfix: Exit 3 mit Zeilen-ID, auch mit --apply wird nichts geschrieben", async () => {
@@ -213,7 +213,7 @@ describe("run", () => {
     const db = fakeDatabase([legacy]);
     const { opts, out } = options(db, { previous: "" });
     expect(await run({ ...opts, apply: true })).toBe(3);
-    expect(out.join("\n")).toContain("Zeilen-IDs: a");
+    expect(out.join("\n")).toContain("row IDs: a");
     expect(db.rows[0]).toEqual(legacy);
     expect(db.calls.every((c) => c.method === "GET")).toBe(true);
   });
@@ -227,7 +227,7 @@ describe("run", () => {
 
     const { opts, out } = options(db);
     expect(await run({ ...opts, apply: true })).toBe(3);
-    expect(out.join("\n")).toContain("von keinem lesbar:  2");
+    expect(out.join("\n")).toContain("readable by none:   2");
     expect(a.encrypted_key).toBe(swapped.a);
     expect(b.encrypted_key).toBe(swapped.b);
   });
@@ -237,8 +237,8 @@ describe("run", () => {
     await run({ ...options(db).opts, apply: true });
     const second = options(db);
     expect(await run({ ...second.opts, apply: false })).toBe(0);
-    expect(second.out.join("\n")).toContain("offen:              0");
-    expect(second.out.join("\n")).toContain("Fertig");
+    expect(second.out.join("\n")).toContain("open:               0");
+    expect(second.out.join("\n")).toContain("Done");
   });
 
   it("überschreibt keine Zeile, die der Nutzer zwischendurch neu gespeichert hat", async () => {
@@ -254,7 +254,7 @@ describe("run", () => {
     const { opts, out } = options(db);
     expect(await run({ ...opts, apply: true })).toBe(0);
     expect(db.rows.find((r) => r.id === "a")!.encrypted_key).toBe(userSaved);
-    expect(out.join("\n")).toContain("Zeile a: inzwischen geändert");
+    expect(out.join("\n")).toContain("row a: changed in the meantime");
   });
 
   it("meldet Exit 3 für Zeilen, die kein Secret öffnet, und löscht nichts", async () => {
@@ -264,7 +264,7 @@ describe("run", () => {
     expect(await run({ ...opts, apply: true })).toBe(3);
     expect(db.rows.find((r) => r.id === "x")).toEqual(lost);
     expect(db.calls.some((c) => c.method === "DELETE")).toBe(false);
-    expect(out.join("\n")).toContain("Zeilen-IDs: x");
+    expect(out.join("\n")).toContain("row IDs: x");
   });
 
   it("gibt nie ein Secret, einen Schlüssel oder einen Chiffretext aus", async () => {

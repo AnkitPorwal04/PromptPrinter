@@ -842,6 +842,13 @@ export const es: Messages = {
       "No se ha podido reconocer el proveedor. Usa la opción avanzada para otros proveedores (p. ej. Z.ai, DeepSeek, Groq).",
     keyVerifyFailed: "No se ha podido verificar la clave: {reason}",
     keyVerifyUnknown: "error desconocido",
+    endpointAddress: {
+      invalid: "La URL no es válida.",
+      https_only: "Solo se admite https://.",
+      http_or_https: "Solo se admiten http:// y https://.",
+      not_allowed: "Esta dirección no está permitida.",
+      unresolved: "No se ha podido resolver la dirección.",
+    },
     keySaveFailed: "No se ha podido guardar la clave. Inténtalo de nuevo, por favor.",
     keyUnknownProviderShort: "Proveedor desconocido.",
     keyNotFound: "No hay ninguna clave guardada para este proveedor.",

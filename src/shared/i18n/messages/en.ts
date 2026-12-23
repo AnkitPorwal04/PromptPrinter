@@ -840,6 +840,13 @@ export const en: Messages = {
       "Couldn't recognize the provider. Use the advanced option for other providers (e.g. Z.ai, DeepSeek, Groq).",
     keyVerifyFailed: "The key couldn't be verified: {reason}",
     keyVerifyUnknown: "unknown error",
+    endpointAddress: {
+      invalid: "The URL is invalid.",
+      https_only: "Only https:// is supported.",
+      http_or_https: "Only http:// and https:// are supported.",
+      not_allowed: "This address isn't allowed.",
+      unresolved: "The address couldn't be resolved.",
+    },
     keySaveFailed: "The key couldn't be saved. Please try again.",
     keyUnknownProviderShort: "Unknown provider.",
     keyNotFound: "No key is stored for this provider.",

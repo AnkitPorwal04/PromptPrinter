@@ -841,6 +841,13 @@ export const it: Messages = {
       "Non è stato possibile riconoscere il provider. Usa l'opzione avanzata per altri provider (es. Z.ai, DeepSeek, Groq).",
     keyVerifyFailed: "Non è stato possibile verificare la chiave: {reason}",
     keyVerifyUnknown: "errore sconosciuto",
+    endpointAddress: {
+      invalid: "L'URL non è valido.",
+      https_only: "È supportato solo https://.",
+      http_or_https: "Sono supportati solo http:// e https://.",
+      not_allowed: "Questo indirizzo non è consentito.",
+      unresolved: "Non è stato possibile risolvere l'indirizzo.",
+    },
     keySaveFailed: "Non è stato possibile salvare la chiave. Riprova, per favore.",
     keyUnknownProviderShort: "Provider sconosciuto.",
     keyNotFound: "Per questo provider non è salvata nessuna chiave.",

@@ -108,11 +108,11 @@ function main() {
   if (mode === "dev") {
     const vars = readEnvFile(".env.local");
     if (!vars) {
-      fail(".env.local fehlt. docker-compose.yml (der Dev-Stack) liest Runtime-Variablen von dort.");
+      fail(".env.local is missing. docker-compose.yml (the dev stack) reads the runtime variables from it.");
     } else {
       const gaps = missing(vars, DEV_RUNTIME_REQUIRED);
       if (gaps.length > 0) {
-        fail(`.env.local: ${gaps.length} Variable(n) fehlen oder sind leer:\n  - ${gaps.join("\n  - ")}`);
+        fail(`.env.local: ${gaps.length} variable(s) missing or empty:\n  - ${gaps.join("\n  - ")}`);
       }
     }
   } else {
@@ -120,7 +120,7 @@ function main() {
     // actually used for — see the module comment above.
     const runtimeVars = readEnvFile(".env");
     if (!runtimeVars) {
-      fail(".env fehlt. docker-compose.prod.yml liest die Container-Runtime-Variablen von dort (env_file).");
+      fail(".env is missing. docker-compose.prod.yml reads the container's runtime variables from it (env_file).");
     } else {
       const selfHosted = runtimeVars.SELF_HOSTED?.trim() === "1";
       const required = selfHosted
@@ -128,28 +128,28 @@ function main() {
         : PROD_RUNTIME_REQUIRED;
       const gaps = missing(runtimeVars, required);
       if (gaps.length > 0) {
-        fail(`.env: ${gaps.length} Runtime-Variable(n) fehlen oder sind leer:\n  - ${gaps.join("\n  - ")}`);
+        fail(`.env: ${gaps.length} runtime variable(s) missing or empty:\n  - ${gaps.join("\n  - ")}`);
       }
     }
 
     const buildVars = readEnvFile(".env.local");
     if (!buildVars) {
       fail(
-        ".env.local fehlt. Das Prod-Compose-Kommando braucht --env-file .env.local " +
-          "fuer die NEXT_PUBLIC_*-Build-Args, das ist eine ANDERE Datei als die Runtime-Variablen oben."
+        ".env.local is missing. The production Compose command needs --env-file .env.local " +
+          "for the NEXT_PUBLIC_* build args, which is a DIFFERENT file from the runtime variables above."
       );
     } else {
       const gaps = missing(buildVars, BUILD_ARGS_REQUIRED);
       if (gaps.length > 0) {
         fail(
-          `.env.local: ${gaps.length} Build-Variable(n) fuer die NEXT_PUBLIC_*-Args fehlen:\n  - ${gaps.join("\n  - ")}`
+          `.env.local: ${gaps.length} build variable(s) for the NEXT_PUBLIC_* args missing:\n  - ${gaps.join("\n  - ")}`
         );
       }
     }
   }
 
   if (process.exitCode !== 1) {
-    console.log(`✓ Env-Dateien fuer '${mode}' sehen vollstaendig aus.`);
+    console.log(`✓ The env files for '${mode}' look complete.`);
   }
 }
 

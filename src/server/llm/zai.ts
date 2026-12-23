@@ -51,7 +51,7 @@ export async function* zaiCompleteStream({
     // Error texts are JSON with error.message; if the form is missing, trimmed raw text goes on, so a proxy's HTML page does not
     // flood the message.
     if (!res.ok) await throwProviderError("Z.ai", res, { rawFallbackChars: 300 });
-    if (!res.body) throw new Error("Z.ai hat keinen Antwort-Stream geliefert.");
+    if (!res.body) throw new Error("Z.ai returned no reply stream.");
 
     const events = readOpenAiCompatibleSse(res.body, undefined, {
       reasoning: "drop",

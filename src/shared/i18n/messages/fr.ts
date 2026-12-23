@@ -845,6 +845,13 @@ export const fr: Messages = {
       "Impossible de reconnaître le fournisseur. Utilise l'option avancée pour les autres fournisseurs (p. ex. Z.ai, DeepSeek, Groq).",
     keyVerifyFailed: "La clé n'a pas pu être vérifiée : {reason}",
     keyVerifyUnknown: "erreur inconnue",
+    endpointAddress: {
+      invalid: "L'URL n'est pas valide.",
+      https_only: "Seul https:// est pris en charge.",
+      http_or_https: "Seuls http:// et https:// sont pris en charge.",
+      not_allowed: "Cette adresse n'est pas autorisée.",
+      unresolved: "L'adresse n'a pas pu être résolue.",
+    },
     keySaveFailed: "La clé n'a pas pu être enregistrée. Réessaie, s'il te plaît.",
     keyUnknownProviderShort: "Fournisseur inconnu.",
     keyNotFound: "Aucune clé n'est enregistrée pour ce fournisseur.",

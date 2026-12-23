@@ -12,37 +12,37 @@ afterEach(() => {
 
 describe("assertPublicHttpsUrl", () => {
   it("rejects a malformed URL", async () => {
-    await expect(assertPublicHttpsUrl("not a url")).rejects.toThrow("Ungültige URL");
+    await expect(assertPublicHttpsUrl("not a url")).rejects.toThrow("Invalid URL");
     expect(lookupMock).not.toHaveBeenCalled();
   });
 
   it("rejects non-https protocols", async () => {
     await expect(assertPublicHttpsUrl("http://example.com/v1")).rejects.toThrow(
-      "Nur https://"
+      "Only https://"
     );
-    await expect(assertPublicHttpsUrl("ftp://example.com/v1")).rejects.toThrow("Nur https://");
+    await expect(assertPublicHttpsUrl("ftp://example.com/v1")).rejects.toThrow("Only https://");
     expect(lookupMock).not.toHaveBeenCalled();
   });
 
   it("rejects localhost by name without a DNS lookup", async () => {
     await expect(assertPublicHttpsUrl("https://localhost/v1")).rejects.toThrow(
-      "nicht erlaubt"
+      "not allowed"
     );
     await expect(assertPublicHttpsUrl("https://api.localhost/v1")).rejects.toThrow(
-      "nicht erlaubt"
+      "not allowed"
     );
     expect(lookupMock).not.toHaveBeenCalled();
   });
 
   it("rejects a literal private IPv4 host without a DNS lookup", async () => {
-    await expect(assertPublicHttpsUrl("https://127.0.0.1/v1")).rejects.toThrow("nicht erlaubt");
-    await expect(assertPublicHttpsUrl("https://10.0.0.5/v1")).rejects.toThrow("nicht erlaubt");
+    await expect(assertPublicHttpsUrl("https://127.0.0.1/v1")).rejects.toThrow("not allowed");
+    await expect(assertPublicHttpsUrl("https://10.0.0.5/v1")).rejects.toThrow("not allowed");
     await expect(assertPublicHttpsUrl("https://192.168.1.1/v1")).rejects.toThrow(
-      "nicht erlaubt"
+      "not allowed"
     );
     // Cloud metadata endpoint, the classic SSRF target.
     await expect(assertPublicHttpsUrl("https://169.254.169.254/latest/meta-data")).rejects.toThrow(
-      "nicht erlaubt"
+      "not allowed"
     );
     expect(lookupMock).not.toHaveBeenCalled();
   });
@@ -53,12 +53,12 @@ describe("assertPublicHttpsUrl", () => {
   });
 
   it("rejects a literal private/reserved IPv6 host", async () => {
-    await expect(assertPublicHttpsUrl("https://[::1]/v1")).rejects.toThrow("nicht erlaubt");
-    await expect(assertPublicHttpsUrl("https://[fe80::1]/v1")).rejects.toThrow("nicht erlaubt");
-    await expect(assertPublicHttpsUrl("https://[fd00::1]/v1")).rejects.toThrow("nicht erlaubt");
+    await expect(assertPublicHttpsUrl("https://[::1]/v1")).rejects.toThrow("not allowed");
+    await expect(assertPublicHttpsUrl("https://[fe80::1]/v1")).rejects.toThrow("not allowed");
+    await expect(assertPublicHttpsUrl("https://[fd00::1]/v1")).rejects.toThrow("not allowed");
     // IPv4-mapped IPv6 pointing at loopback.
     await expect(assertPublicHttpsUrl("https://[::ffff:127.0.0.1]/v1")).rejects.toThrow(
-      "nicht erlaubt"
+      "not allowed"
     );
   });
 
@@ -78,14 +78,14 @@ describe("assertPublicHttpsUrl", () => {
     ["6to4, RFC1918", "2002:0a00:0001::1"],
     ["unspezifiziert, ausgeschrieben", "0:0:0:0:0:0:0:0"],
   ])("rejects IPv6 %s", async (_name, ip) => {
-    await expect(assertPublicHttpsUrl(`https://[${ip}]/v1`)).rejects.toThrow("nicht erlaubt");
+    await expect(assertPublicHttpsUrl(`https://[${ip}]/v1`)).rejects.toThrow("not allowed");
     lookupMock.mockResolvedValue([{ address: ip, family: 6 }]);
-    await expect(assertPublicHttpsUrl("https://name.example/v1")).rejects.toThrow("nicht erlaubt");
+    await expect(assertPublicHttpsUrl("https://name.example/v1")).rejects.toThrow("not allowed");
   });
 
   it("rejects a resolved link-local address with a zone id", async () => {
     lookupMock.mockResolvedValue([{ address: "fe80::1%eth0", family: 6 }]);
-    await expect(assertPublicHttpsUrl("https://name.example/v1")).rejects.toThrow("nicht erlaubt");
+    await expect(assertPublicHttpsUrl("https://name.example/v1")).rejects.toThrow("not allowed");
   });
 
   it.each([
@@ -100,7 +100,7 @@ describe("assertPublicHttpsUrl", () => {
   it("rejects a hostname that resolves to a private address", async () => {
     lookupMock.mockResolvedValue([{ address: "169.254.169.254", family: 4 }]);
     await expect(assertPublicHttpsUrl("https://sneaky.example/v1")).rejects.toThrow(
-      "nicht erlaubt"
+      "not allowed"
     );
   });
 
@@ -110,7 +110,7 @@ describe("assertPublicHttpsUrl", () => {
       { address: "127.0.0.1", family: 4 },
     ]);
     await expect(assertPublicHttpsUrl("https://mixed.example/v1")).rejects.toThrow(
-      "nicht erlaubt"
+      "not allowed"
     );
   });
 
@@ -123,14 +123,14 @@ describe("assertPublicHttpsUrl", () => {
   it("rejects when DNS resolution fails", async () => {
     lookupMock.mockRejectedValue(new Error("ENOTFOUND"));
     await expect(assertPublicHttpsUrl("https://nowhere.invalid/v1")).rejects.toThrow(
-      "nicht aufgelöst"
+      "could not be resolved"
     );
   });
 
   it("rejects when DNS resolution returns no records", async () => {
     lookupMock.mockResolvedValue([]);
     await expect(assertPublicHttpsUrl("https://empty.example/v1")).rejects.toThrow(
-      "nicht aufgelöst"
+      "could not be resolved"
     );
   });
 });
@@ -151,19 +151,19 @@ describe("assertServerEndpointUrl (LLM_BASE_URL des Betreibers)", () => {
   });
 
   it("verlangt auch im Einzelbetrieb eine http(s)-Adresse", async () => {
-    await expect(assertServerEndpointUrl("kein url", true)).rejects.toThrow("Ungültige URL");
-    await expect(assertServerEndpointUrl("file:///etc/passwd", true)).rejects.toThrow("Nur http:// und https://");
-    await expect(assertServerEndpointUrl("ftp://localhost/v1", true)).rejects.toThrow("Nur http:// und https://");
+    await expect(assertServerEndpointUrl("kein url", true)).rejects.toThrow("Invalid URL");
+    await expect(assertServerEndpointUrl("file:///etc/passwd", true)).rejects.toThrow("Only http:// and https://");
+    await expect(assertServerEndpointUrl("ftp://localhost/v1", true)).rejects.toThrow("Only http:// and https://");
   });
 
   it("ohne Einzelbetrieb gilt dieselbe Sperre wie für einen BYOK-Endpunkt", async () => {
     await expect(assertServerEndpointUrl("http://localhost:11434/v1/chat/completions", false)).rejects.toThrow(
-      "Nur https://"
+      "Only https://"
     );
-    await expect(assertServerEndpointUrl("https://localhost/v1", false)).rejects.toThrow("nicht erlaubt");
-    await expect(assertServerEndpointUrl("https://127.0.0.1/v1", false)).rejects.toThrow("nicht erlaubt");
+    await expect(assertServerEndpointUrl("https://localhost/v1", false)).rejects.toThrow("not allowed");
+    await expect(assertServerEndpointUrl("https://127.0.0.1/v1", false)).rejects.toThrow("not allowed");
     lookupMock.mockResolvedValue([{ address: "10.0.0.5", family: 4 }]);
-    await expect(assertServerEndpointUrl("https://intern.example/v1", false)).rejects.toThrow("nicht erlaubt");
+    await expect(assertServerEndpointUrl("https://intern.example/v1", false)).rejects.toThrow("not allowed");
     lookupMock.mockResolvedValue([{ address: "93.184.216.34", family: 4 }]);
     await expect(assertServerEndpointUrl("https://api.example.com/v1", false)).resolves.toBeUndefined();
   });
@@ -190,9 +190,9 @@ describe("assertPublicHttpsUrl: Grenzen der IPv4-Bereiche", () => {
 
   /** As an address in the URL (no DNS) and as the name service's answer. */
   async function refused(ip: string) {
-    await expect(assertPublicHttpsUrl(`https://${ip}/v1`), `URL ${ip}`).rejects.toThrow("nicht erlaubt");
+    await expect(assertPublicHttpsUrl(`https://${ip}/v1`), `URL ${ip}`).rejects.toThrow("not allowed");
     lookupMock.mockResolvedValue([{ address: ip, family: 4 }]);
-    await expect(assertPublicHttpsUrl("https://name.example/v1"), `DNS ${ip}`).rejects.toThrow("nicht erlaubt");
+    await expect(assertPublicHttpsUrl("https://name.example/v1"), `DNS ${ip}`).rejects.toThrow("not allowed");
   }
   async function allowed(ip: string) {
     await expect(assertPublicHttpsUrl(`https://${ip}/v1`), `URL ${ip}`).resolves.toBeUndefined();
@@ -208,7 +208,7 @@ describe("assertPublicHttpsUrl: Grenzen der IPv4-Bereiche", () => {
 
   it("sperrt eine Antwort des Namensdienstes, die keine Adresse ist", async () => {
     lookupMock.mockResolvedValue([{ address: "keine-adresse", family: 4 }]);
-    await expect(assertPublicHttpsUrl("https://name.example/v1")).rejects.toThrow("nicht erlaubt");
+    await expect(assertPublicHttpsUrl("https://name.example/v1")).rejects.toThrow("not allowed");
   });
 });
 
@@ -235,9 +235,9 @@ describe("assertPublicHttpsUrl: Grenzen der IPv6-Bereiche", () => {
 
   it.each(RANGES)("%s", async (_name, blocked, open) => {
     for (const ip of blocked) {
-      await expect(assertPublicHttpsUrl(`https://[${ip}]/v1`), `URL ${ip}`).rejects.toThrow("nicht erlaubt");
+      await expect(assertPublicHttpsUrl(`https://[${ip}]/v1`), `URL ${ip}`).rejects.toThrow("not allowed");
       lookupMock.mockResolvedValue([{ address: ip, family: 6 }]);
-      await expect(assertPublicHttpsUrl("https://name.example/v1"), `DNS ${ip}`).rejects.toThrow("nicht erlaubt");
+      await expect(assertPublicHttpsUrl("https://name.example/v1"), `DNS ${ip}`).rejects.toThrow("not allowed");
     }
     for (const ip of open) {
       await expect(assertPublicHttpsUrl(`https://[${ip}]/v1`), `URL ${ip}`).resolves.toBeUndefined();
@@ -251,7 +251,7 @@ describe("assertPublicHttpsUrl: Grenzen der IPv6-Bereiche", () => {
 describe("IPv6 addresses that carry an IPv4 address", () => {
   it.each(["::cb00:7101", "::ffff:cb00:7101", "64:ff9b::cb00:7101", "2002:cb00:7101::"])("reads all four octets of %s", async (ip) => {
     lookupMock.mockResolvedValue([{ address: ip, family: 6 }]);
-    await expect(assertPublicHttpsUrl("https://name.example/v1")).rejects.toThrow("nicht erlaubt");
+    await expect(assertPublicHttpsUrl("https://name.example/v1")).rejects.toThrow("not allowed");
   });
 
   it("accepts a public address whose abbreviation stands for a single group", async () => {

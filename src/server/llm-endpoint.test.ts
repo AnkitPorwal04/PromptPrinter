@@ -144,9 +144,9 @@ describe("Chat über den eigenen Endpunkt", () => {
     const fetchMock = vi.fn(async () => sse());
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(collect(chatCompleteStream(turn))).rejects.toThrow("Nur https://");
+    await expect(collect(chatCompleteStream(turn))).rejects.toThrow("Only https://");
     vi.stubEnv("LLM_BASE_URL", "https://127.0.0.1:11434/v1");
-    await expect(collect(chatCompleteStream(turn))).rejects.toThrow("nicht erlaubt");
+    await expect(collect(chatCompleteStream(turn))).rejects.toThrow("not allowed");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
@@ -165,7 +165,7 @@ describe("Endpunkte der Nutzer (BYOK) bleiben im Einzelbetrieb gesperrt", () => 
     const fetchMock = vi.fn(async () => sse());
     vi.stubGlobal("fetch", fetchMock);
     await expect(collect(chatCompleteStream({ ...turn, override: byok(baseUrl) }))).rejects.toThrow(
-      /Nur https:\/\/|nicht erlaubt/
+      /Only https:\/\/|not allowed/
     );
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -177,7 +177,7 @@ describe("Endpunkte der Nutzer (BYOK) bleiben im Einzelbetrieb gesperrt", () => 
     vi.stubGlobal("fetch", fetchMock);
     await expect(
       analyzeComplete({ system: "S", text: "T", override: byok("https://intern.example/v1/chat/completions") })
-    ).rejects.toThrow("nicht erlaubt");
+    ).rejects.toThrow("not allowed");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
@@ -232,7 +232,7 @@ describe("Projekt-Gedächtnis über den eigenen Endpunkt", () => {
     vi.stubEnv("SELF_HOSTED", "");
     const fetchMock = vi.fn(async () => json());
     vi.stubGlobal("fetch", fetchMock);
-    await expect(analyzeComplete({ system: "S", text: "T" })).rejects.toThrow("Nur https://");
+    await expect(analyzeComplete({ system: "S", text: "T" })).rejects.toThrow("Only https://");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

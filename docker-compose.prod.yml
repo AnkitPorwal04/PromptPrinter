@@ -3,7 +3,7 @@
 #
 # ⚠️ The bare, flag-less `docker compose up --build` a developer types out of habit resolves to docker-compose.yml — the DEV
 # stack (see that file's own header) — and not to this file. Otherwise that bare command would silently build and run THIS
-# strict, fail-closed production image and throw "[env] ... erforderliche Umgebungsvariable(n) fehlen" at boot, because dev
+# strict, fail-closed production image and throw "[env] ... required environment variable(s) missing" at boot, because dev
 # machines don't carry production secrets. Reaching this file requires spelling out `-f docker-compose.prod.yml`, which cannot
 # happen by muscle memory — production access is opt-in, not opt-out.
 #

@@ -856,6 +856,13 @@ export const de = {
       "Konnte den Anbieter nicht erkennen. Nutze die erweiterte Option für andere Anbieter (z. B. Z.ai, DeepSeek, Groq).",
     keyVerifyFailed: "Key konnte nicht bestätigt werden: {reason}",
     keyVerifyUnknown: "unbekannter Fehler",
+    endpointAddress: {
+      invalid: "Die URL ist ungültig.",
+      https_only: "Nur https:// wird unterstützt.",
+      http_or_https: "Nur http:// und https:// werden unterstützt.",
+      not_allowed: "Diese Adresse ist nicht erlaubt.",
+      unresolved: "Die Adresse konnte nicht aufgelöst werden.",
+    },
     keySaveFailed: "Key konnte nicht gespeichert werden. Bitte versuch es erneut.",
     keyUnknownProviderShort: "Unbekannter Provider.",
     keyNotFound: "Für diesen Anbieter ist kein Key hinterlegt.",

@@ -22,35 +22,35 @@ type EnvRequirement = {
 const REQUIRED_IN_PRODUCTION: EnvRequirement[] = [
   {
     name: "NEXT_PUBLIC_SUPABASE_URL",
-    why: "Ohne Supabase gibt es keine Anmeldung und keine Daten.",
+    why: "Without Supabase there is no sign-in and no data.",
   },
   {
     name: "NEXT_PUBLIC_SUPABASE_ANON_KEY",
-    why: "Ohne Supabase gibt es keine Anmeldung und keine Daten.",
+    why: "Without Supabase there is no sign-in and no data.",
   },
   {
     name: "SUPABASE_SERVICE_ROLE_KEY",
-    why: "Kontolöschung (/api/account) braucht Admin-Rechte.",
+    why: "Deleting an account (/api/account) needs admin rights.",
   },
   {
     name: "NEXT_PUBLIC_APP_URL",
     why:
-      "Bestätigungs- und Passwort-Reset-Mails verlinken sonst auf " +
-      "http://localhost:3000 (siehe siteUrl in shared/lib/site-url.ts).",
+      "Otherwise confirmation and password reset emails link to " +
+      "http://localhost:3000 (see siteUrl in shared/lib/site-url.ts).",
   },
   {
     name: "API_KEY_ENCRYPTION_SECRET",
-    why: "BYOK wirft beim Speichern eines eigenen Keys (server/security/crypto.ts).",
+    why: "Without it, users cannot save their own API keys (server/security/crypto.ts).",
   },
   {
     name: "UPSTASH_REDIS_REST_URL",
     why:
-      "rate-limit.ts scheitert in Produktion bewusst geschlossen: OHNE Upstash " +
-      "antworten ALLE API-Routen mit 429, die App ist funktional tot.",
+      "In production the rate limit fails closed on purpose: WITHOUT Upstash EVERY API route " +
+      "answers 429 and the app is unusable. An installation in one process can set SELF_HOSTED=1 instead.",
   },
   {
     name: "UPSTASH_REDIS_REST_TOKEN",
-    why: "Siehe UPSTASH_REDIS_REST_URL.",
+    why: "See UPSTASH_REDIS_REST_URL.",
   },
 ];
 
@@ -117,8 +117,8 @@ function conditionalRequirements(env: EnvLike): EnvRequirement[] {
     {
       name: "TURNSTILE_SECRET",
       why:
-        "NEXT_PUBLIC_TURNSTILE_SITE_KEY ist gesetzt, also sieht jeder Besucher die " +
-        "Mensch-Prüfung — ohne das Secret verifiziert sie niemand (siehe server/security/turnstile.ts).",
+        "NEXT_PUBLIC_TURNSTILE_SITE_KEY is set, so every visitor sees the human check, " +
+        "but without the secret nothing verifies it (see server/security/turnstile.ts).",
     },
   ];
 }
@@ -211,6 +211,8 @@ export function hasOpenEncryptionRotation(env: EnvLike = process.env): boolean {
   return previous !== env.API_KEY_ENCRYPTION_SECRET;
 }
 
+const DEVELOPMENT_NOTE = "(Only a warning in development, an error in production.)";
+
 /**
  * Checks the environment once at server startup (wired up in
  * src/instrumentation.ts).
@@ -226,8 +228,8 @@ export function assertEnv(env: EnvLike = process.env): void {
 
   if (hasSelfHostedOnVercel(env)) {
     throw new Error(
-      "[env] SELF_HOSTED=1 gilt nur für eine Installation in einem Prozess (npm start, Docker). Auf Vercel " +
-        "laufen viele Instanzen, ein Ratenlimit im Speicher begrenzt dort nichts. Die Variable entfernen."
+      "[env] SELF_HOSTED=1 is only for an installation in one process (npm start, Docker). Vercel runs " +
+        "many instances, where a rate limit in memory limits nothing. Remove the variable."
     );
   }
 
@@ -236,52 +238,49 @@ export function assertEnv(env: EnvLike = process.env): void {
     // testable without a key. It is a real problem in production though, where
     // it silently serves a placeholder answer instead of a real one.
     console.warn(
-      "[env] Kein Modell-Provider konfiguriert (ZAI_API_KEY / GEMINI_API_KEY / LLM_BASE_URL mit LLM_MODEL). " +
-        "Der Chat antwortet im Stub-Modus mit einer Demo-Antwort."
+      "[env] No model provider is configured (ZAI_API_KEY / GEMINI_API_KEY / LLM_BASE_URL with LLM_MODEL). " +
+        "The chat runs in stub mode and answers with a demo reply."
     );
   }
 
   const endpointProblem = modelEndpointProblem(env);
   if (endpointProblem) {
     console.warn(
-      "[env] LLM_BASE_URL ist gesetzt, wird aber nicht genutzt: " +
+      "[env] LLM_BASE_URL is set but not used: " +
         {
-          no_model: "LLM_MODEL fehlt (der Name des Modells auf diesem Server, etwa qwen3).",
-          shadowed: "ZAI_API_KEY oder GEMINI_API_KEY ist auch gesetzt und kommt zuerst. Für den eigenen Endpunkt beide leeren.",
+          no_model: "LLM_MODEL is missing (the name of the model on that server, such as qwen3).",
+          shadowed: "ZAI_API_KEY or GEMINI_API_KEY is set too and comes first. Leave both empty to use your own endpoint.",
           needs_self_hosted:
-            "die Adresse ist http. Das ist nur mit SELF_HOSTED=1 erlaubt (docs/SETUP.md, \"Self-hosting\").",
+            "the address is http, which is only allowed with SELF_HOSTED=1 (docs/SETUP.md, \"Self-hosting\").",
         }[endpointProblem]
     );
   }
 
   if (hasInsecureAppUrl(env)) {
     const detail =
-      "[env] NEXT_PUBLIC_APP_URL ist in Produktion nicht https " +
-      `(${env.NEXT_PUBLIC_APP_URL}). Folgen: Session-Cookies werden OHNE das ` +
-      "Secure-Flag gesetzt (server/supabase/cookie-options.ts), und Bestätigungs- " +
-      "sowie Passwort-Reset-Mails verlinken auf diese Adresse. Auf die öffentliche " +
-      "https-Adresse der Deployment setzen";
+      `[env] NEXT_PUBLIC_APP_URL is not https in production (${env.NEXT_PUBLIC_APP_URL}). As a result, session ` +
+      "cookies are set WITHOUT the Secure flag (server/supabase/cookie-options.ts), and confirmation and " +
+      "password reset emails link to this address. Set it to the public https address of the installation";
     if (env.ALLOW_INSECURE_APP_URL !== "1") {
-      throw new Error(`${detail}, oder für einen lokalen Versuch ALLOW_INSECURE_APP_URL=1 (docs/DOCKER.md).`);
+      throw new Error(`${detail}, or set ALLOW_INSECURE_APP_URL=1 to try it locally (docs/DOCKER.md).`);
     }
-    console.warn(`${detail}. Läuft nur wegen ALLOW_INSECURE_APP_URL=1.`);
+    console.warn(`${detail}. It only runs because of ALLOW_INSECURE_APP_URL=1.`);
   }
 
   if (hasNoTrustedClientIp(env)) {
     console.warn(
-      "[env] TRUSTED_PROXY_HOPS ist nicht gesetzt. Folge: Weiterleitungs-Köpfe zählen nicht, alle " +
-        "anonymen Anfragen (Anmeldung, Kontaktformular, Terminal-Anmeldung) teilen sich einen " +
-        "Ratenlimit-Zähler. Hinter einem Reverse Proxy die Zahl der Proxys eintragen (docs/DOCKER.md)."
+      "[env] TRUSTED_PROXY_HOPS is not set. As a result, forwarding headers are ignored and all anonymous " +
+        "requests (sign-in, contact form, terminal sign-in) share one rate limit counter. Behind a reverse " +
+        "proxy, enter the number of proxies (docs/DOCKER.md)."
     );
   }
 
   if (hasOpenEncryptionRotation(env)) {
     console.warn(
-      "[env] API_KEY_ENCRYPTION_SECRET_PREVIOUS ist gesetzt: eine Rotation des " +
-        "BYOK-Secrets ist offen. Die App liest damit noch Keys, die unter dem alten " +
-        "Secret liegen, und das alte Secret bleibt gültig, bis es entfernt ist. " +
-        "Mit scripts/rotate-byok-secret.mjs umschlüsseln, dann die Variable löschen " +
-        "(Ablauf im Kopfkommentar des Skripts)."
+      "[env] API_KEY_ENCRYPTION_SECRET_PREVIOUS is set: a rotation of the encryption secret is still open. " +
+        "The app can still read keys stored under the old secret, and the old secret stays valid until it is " +
+        "removed. Re-encrypt with scripts/rotate-byok-secret.mjs, then delete the variable " +
+        "(docs/SETUP.md, \"Rotating the BYOK secret\")."
     );
   }
 
@@ -289,27 +288,26 @@ export function assertEnv(env: EnvLike = process.env): void {
   const secretProblem = isBlank(secret) ? null : encryptionSecretProblem(secret!);
   if (secretProblem) {
     const detail =
-      "[env] API_KEY_ENCRYPTION_SECRET ist " +
+      "[env] API_KEY_ENCRYPTION_SECRET is " +
       (secretProblem === "too_short"
-        ? `kürzer als ${MIN_ENCRYPTION_SECRET_LENGTH} Zeichen`
-        : "ein Platzhalter oder kein Zufall") +
-      ". Einen neuen Wert erzeugen (.env.example); gibt es schon gespeicherte Keys, über die Rotation " +
+        ? `shorter than ${MIN_ENCRYPTION_SECRET_LENGTH} characters`
+        : "a placeholder or not random") +
+      ". Generate a new value (command in .env.example); if keys are already stored, go through the rotation " +
       "(docs/SETUP.md, \"Rotating the BYOK secret\").";
     if (isProduction) throw new Error(detail);
-    console.warn(`${detail} (In der Entwicklung nur ein Hinweis, in Produktion ein Fehler.)`);
+    console.warn(`${detail} ${DEVELOPMENT_NOTE}`);
   }
 
   if (missing.length === 0) return;
 
-  const detail =missing.map((m) => `  - ${m.name}: ${m.why}`).join("\n");
-  const summary = `${missing.length} erforderliche Umgebungsvariable(n) fehlen:\n${detail}`;
+  const detail = missing.map((m) => `  - ${m.name}: ${m.why}`).join("\n");
+  const summary = `${missing.length} required environment variable(s) missing:\n${detail}`;
 
   if (isProduction) {
     throw new Error(
-      `[env] ${summary}\nSiehe .env.example. Der Start wird abgebrochen, ` +
-        "weil die App damit nicht bedienbar wäre."
+      `[env] ${summary}\nSee .env.example. The start is aborted because the app would be unusable without them.`
     );
   }
 
-  console.warn(`[env] ${summary}\n(In der Entwicklung nur ein Hinweis, in Produktion ein Fehler.)`);
+  console.warn(`[env] ${summary}\n${DEVELOPMENT_NOTE}`);
 }

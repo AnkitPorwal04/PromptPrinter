@@ -109,12 +109,12 @@ test.describe("Umschlüsseln der BYOK-Keys", () => {
     const before = await rowsOf(first);
     const dry = runScript(newOne, oldSecret, false);
     expect(dry.code, dry.out).toBe(1);
-    expect(dry.out).toContain("offen:              3");
+    expect(dry.out).toContain("open:               3");
     expect(await rowsOf(first)).toEqual(before);
 
     const apply = runScript(newOne, oldSecret, true);
     expect(apply.code, apply.out).toBe(0);
-    expect(apply.out).toContain("umgeschlüsselt: 3");
+    expect(apply.out).toContain("re-encrypted: 3");
 
     const [firstAnthropic, firstOpenai] = await rowsOf(first);
     const [secondAnthropic] = await rowsOf(second);
@@ -126,7 +126,7 @@ test.describe("Umschlüsseln der BYOK-Keys", () => {
     // Without PREVIOUS a second run has nothing left to do.
     const again = runScript(newOne, "", false);
     expect(again.code, again.out).toBe(0);
-    expect(again.out).toContain("offen:              0");
+    expect(again.out).toContain("open:               0");
 
     // Swapped ciphertexts are opened by nothing afterwards, and the script doesn't write over them.
     const admin = adminClient();
