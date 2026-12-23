@@ -11,6 +11,19 @@ verschobene Datei zeigt auf ihren neuen Ort (`src/server/llm.ts` → `src/server
 
 ---
 
+## 2026-12-23: Ältere Einträge erreichbar, Argumente der Terminal-App (#590, #587)
+
+- **#590, ältere Einträge:** Die Listen verwiesen für Älteres auf die Befehlspalette, die aber nur dieselben neuesten 100 filterte. Sie
+  sucht jetzt beim Tippen zusätzlich auf dem Server nach Chat-Titeln und Projektnamen (`shell/hooks/use-palette-items.ts`: entprellt,
+  mit Obergrenze, ausdrücklicher `user_id`; der Suchtext geht über `shared/lib/like-pattern.ts` und kann den Filter nicht verändern).
+  Gespeicherte Prompts und die Chats eines Projekts haben "Mehr laden" (`shared/lib/use-load-more.ts`, `shared/ui/load-more.tsx`).
+  Keine Migration. Die neuen Texte auf Französisch, Italienisch und Spanisch hat niemand mit dieser Muttersprache geprüft.
+- **#587, Terminal-App:** `login --help` startete eine Anmeldung, `logout --help` meldete ab, weil nur das erste Argument geprüft
+  wurde. `cli/src/args.mjs` liest jetzt die ganze Zeile, bevor Server-Adresse, Sitzung oder Netz an der Reihe sind; Hilfe gewinnt
+  immer. Bedienfehler nennen das Argument auf stderr und enden mit 2, von einer Option nur den Namen, nie den Wert hinter `=` (er kann
+  ein Key sein). Eine ungültige `PROMPTPRINTER_URL` steht auf stderr, damit `mcp` stdout frei hält.
+  **Auf npm erst mit der nächsten Fassung.**
+
 ## 2026-12-22: Systematisches Testen der ganzen Anwendung (Branch `test/systematic-tests`)
 
 Kasums Auftrag: alles testen, mit den Verfahren aus Modul 450. Konzept, Testfälle, Mängel, Mutationsergebnis und was **nicht**
