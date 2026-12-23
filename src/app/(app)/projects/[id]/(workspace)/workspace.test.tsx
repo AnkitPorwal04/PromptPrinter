@@ -394,14 +394,14 @@ describe("Ergebnisse", () => {
   it.each([
     [200, false],
     [201, true],
-  ])("nennt bei %i Prompts die Zahl nur, wenn sie stimmt (gekappt: %s)", async (total, capped) => {
+  ])("nennt bei %i Prompts die ganze Zahl und sagt der Liste, ob welche fehlen: %s", async (total, capped) => {
     withTables({ tables: { saved_prompts: Array.from({ length: total }, (_, i) => saved(i)) } });
 
     await open();
 
     expect(prompts()).toHaveLength(200);
-    const text = capped ? fmt(de.pages.results.newest, { count: 200 }) : plural(de.pages.results.count, 200, "de");
-    expect(screen.getByText(text)).toBeInTheDocument();
+    expect(screen.getByText(plural(de.pages.results.count, total, "de"))).toBeInTheDocument();
+    expect(savedList.mock.lastCall?.[0]).toMatchObject({ older: { hasMore: capped, rowsRead: 200, projectId: PROJECT } });
   });
 
   it.each(["saved_prompts", "conversations"])("wirft bei einem Lesefehler (%s)", async (table) => {

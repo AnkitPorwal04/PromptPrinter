@@ -1,0 +1,323 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { createClient as createRealClient } from "@supabase/supabase-js";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { tablesClient, type Row, type TablesClientOptions } from "@tests/support/supabase-tables";
+import { LIST_LOAD_LIMIT } from "@/shared/lib/chat-limits";
+import { fmt } from "@/shared/i18n/format";
+import { de } from "@/shared/i18n/messages/de";
+import { en } from "@/shared/i18n/messages/en";
+import { es } from "@/shared/i18n/messages/es";
+import { fr } from "@/shared/i18n/messages/fr";
+import { it as italian } from "@/shared/i18n/messages/it";
+import { SEARCH_DELAY_MS } from "@/shell/hooks/use-palette-items";
+import { CommandPalette } from "./command-palette";
+
+// The list pages show the newest LIST_LOAD_LIMIT entries and send people to this search for the rest.
+
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+
+const captureError = vi.fn();
+vi.mock("@/shared/lib/observability", () => ({ captureError: (...args: unknown[]) => captureError(...args) }));
+
+let from: (table: string) => unknown;
+const getSession = vi.fn<() => Promise<unknown>>();
+vi.mock("@/shared/supabase/client", () => ({
+  createClient: () => ({ auth: { getSession }, from: (table: string) => from(table) }),
+}));
+
+const USER = "user-1";
+const session = { data: { session: { user: { id: USER } } } };
+
+/** Higher numbers are older. */
+const at = (age: number) => new Date(Date.UTC(2026, 10, 30) - age * 3_600_000).toISOString();
+const chat = (age: number, title: string, more: Row = {}): Row => ({
+  id: `c-${age}`,
+  title,
+  project_id: null,
+  user_id: USER,
+  updated_at: at(age),
+  ...more,
+});
+const project = (age: number, name: string, more: Row = {}): Row => ({
+  id: `p-${age}`,
+  name,
+  user_id: USER,
+  updated_at: at(age),
+  ...more,
+});
+/** As many newer entries as the palette reads on opening, so everything older is missing there. */
+const NEWER = Array.from({ length: LIST_LOAD_LIMIT }, (_, i) => i);
+const newerChats = NEWER.map((i) => chat(i, `Neuer Chat ${i}`));
+const newerProjects = NEWER.map((i) => project(i, `Neues Projekt ${i}`));
+
+function serve(options: TablesClientOptions) {
+  const client = tablesClient(options);
+  from = client.from;
+  return client;
+}
+
+const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+const type = (value: string) => fireEvent.change(screen.getByRole("textbox"), { target: { value } });
+const row = (name: string) => screen.queryByRole("button", { name });
+/** The labels of all rows that are neither a page nor an action. */
+const hits = (labels: string[]) => labels.filter((label) => row(label));
+
+async function openPalette() {
+  render(<CommandPalette open onClose={() => {}} />);
+  await wait(0);
+}
+
+async function search(value: string) {
+  type(value);
+  await wait(SEARCH_DELAY_MS);
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  push.mockClear();
+  captureError.mockClear();
+  getSession.mockReset().mockResolvedValue(session);
+  serve({});
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("CommandPalette: Einträge jenseits der neuesten 100", () => {
+  it("findet den ältesten von 101 Chats über den Titel und öffnet ihn", async () => {
+    serve({ tables: { conversations: [...newerChats, chat(100, "Rezept für Birchermüesli")] } });
+    await openPalette();
+    expect(row("Neuer Chat 99")).toBeInTheDocument();
+    expect(row("Rezept für Birchermüesli")).not.toBeInTheDocument();
+
+    await search("birchermü");
+
+    fireEvent.click(row("Rezept für Birchermüesli")!);
+    expect(push).toHaveBeenCalledWith("/chats/c-100");
+  });
+
+  it("findet das älteste von 101 Projekten über den Namen und öffnet es", async () => {
+    serve({ tables: { projects: [...newerProjects, project(100, "Vereinsfest")] } });
+    await openPalette();
+    expect(row("Neues Projekt 99")).toBeInTheDocument();
+    expect(row("Vereinsfest")).not.toBeInTheDocument();
+
+    await search("  VEREINS ");
+
+    fireEvent.click(row("Vereinsfest")!);
+    expect(push).toHaveBeenCalledWith("/projects/p-100");
+  });
+
+  it("öffnet einen alten Projekt-Chat unter seinem Projekt", async () => {
+    serve({ tables: { conversations: [...newerChats, chat(100, "Einladung", { project_id: "p-7" })] } });
+    await openPalette();
+    await search("einladung");
+    fireEvent.click(row("Einladung")!);
+    expect(push).toHaveBeenCalledWith("/projects/p-7/chats/c-100");
+  });
+
+  it("jede Abfrage grenzt auf das eigene Konto ein, fremde Einträge erscheinen nicht", async () => {
+    const client = serve({
+      tables: {
+        conversations: [...newerChats, chat(100, "Geheim eigen"), chat(101, "Geheim fremd", { user_id: "user-2" })],
+        projects: [...newerProjects, project(100, "Geheimplan"), project(101, "Geheimplan fremd", { user_id: "user-2" })],
+      },
+    });
+    await openPalette();
+    await search("geheim");
+
+    expect(hits(["Geheim eigen", "Geheimplan", "Geheim fremd", "Geheimplan fremd"])).toEqual(["Geheim eigen", "Geheimplan"]);
+    expect(client.reads.map((read) => read.table)).toEqual(["projects", "conversations", "projects", "conversations"]);
+    for (const read of client.reads) {
+      expect(read.filters).toContainEqual(["eq", "user_id", USER]);
+      expect(read.limit).toBe(LIST_LOAD_LIMIT);
+    }
+  });
+
+  it("fragt ohne Sitzung nichts ab", async () => {
+    getSession.mockResolvedValue({ data: { session: null } });
+    const client = serve({ tables: { conversations: newerChats } });
+    await openPalette();
+    await search("nirgends");
+    expect(client.reads).toHaveLength(0);
+    expect(screen.getByRole("status")).toHaveTextContent(de.palette.searchFailed);
+  });
+});
+
+describe("CommandPalette: der Hinweis unter den Listen", () => {
+  // The oldest entry of each list whose note may point to the search.
+  const lists = {
+    chats: { tables: { conversations: [...newerChats, chat(100, "Ganz alter Eintrag")] } },
+    projects: { tables: { projects: [...newerProjects, project(100, "Ganz alter Eintrag")] } },
+  };
+  const messages = { de, en, es, fr, it: italian };
+  const notes = Object.entries(messages).flatMap(([locale, { pages }]) =>
+    Object.entries(pages).flatMap(([page, texts]) =>
+      "truncated" in texts && typeof texts.truncated === "string" && texts.truncated.includes("⌘K") ? [[locale, page]] : []
+    )
+  );
+
+  it("steht in allen fünf Sprachen bei denselben Listen", () => {
+    expect(notes).toEqual(Object.keys(messages).flatMap((locale) => [[locale, "chats"], [locale, "projects"]]));
+  });
+
+  it.each(notes)("%s, %s: verspricht die Suche nur, weil sie den ältesten Eintrag findet", async (_locale, page) => {
+    serve(lists[page as keyof typeof lists]);
+    await openPalette();
+    expect(row("Ganz alter Eintrag")).not.toBeInTheDocument();
+    await search("ganz alter");
+    expect(row("Ganz alter Eintrag")).toBeInTheDocument();
+  });
+});
+
+describe("CommandPalette: der Suchtext bleibt ein Wert", () => {
+  // Each title next to one that only a wildcard or a cut-off filter would find.
+  const titles = ["Rabatt 50% heute", "Rabatt 50 heute", "a_b", "axb", "eins, zwei", "eins", "Plan (alt)", "Plan alt", "x*y", "xzy", "c\\d", "cd"];
+  const needles: [string, string, string][] = [
+    ["50%", "%50\\%%", "Rabatt 50% heute"],
+    ["a_b", "%a\\_b%", "a_b"],
+    ["eins, zwei", "%eins, zwei%", "eins, zwei"],
+    ["(alt)", "%(alt)%", "Plan (alt)"],
+    ["x*y", "%x_y%", "x*y"],
+    ["c\\d", "%c\\\\d%", "c\\d"],
+  ];
+
+  it.each(needles)("%s: findet nur den wörtlichen Titel", async (needle, pattern, title) => {
+    const client = serve({
+      tables: { conversations: [...newerChats, ...titles.map((text, i) => chat(LIST_LOAD_LIMIT + i, text))] },
+    });
+    await openPalette();
+    await search(needle);
+
+    expect(hits(titles)).toEqual([title]);
+    expect(client.reads.slice(2).map((read) => read.filters)).toEqual([
+      [["eq", "user_id", USER], ["ilike", "name", pattern]],
+      [["eq", "user_id", USER], ["ilike", "title", pattern]],
+    ]);
+  });
+
+  // The real client library builds the address here: this is what the database receives.
+  it.each([...needles, ["a,user_id.neq.x)", "%a,user\\_id.neq.x)%", ""]])(
+    "%s: ändert an der Anfrage nur den Wert des Musters",
+    async (needle, pattern) => {
+      const requests: URL[] = [];
+      const real = createRealClient("https://example.supabase.co", "anon", {
+        global: {
+          fetch: async (input) => {
+            requests.push(new URL(String(input)));
+            return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
+          },
+        },
+      });
+      from = (table) => real.from(table);
+      await openPalette();
+      await search(needle);
+
+      const searches = requests.slice(2).map((url) => Object.fromEntries(url.searchParams));
+      const limit = String(needle.includes("*") ? 500 : LIST_LOAD_LIMIT);
+      const rest = { user_id: `eq.${USER}`, order: "updated_at.desc", limit };
+      expect(requests.slice(2).map((url) => [...url.searchParams].length)).toEqual([5, 5]);
+      expect(searches).toEqual([
+        { select: "id,name", name: `ilike.${pattern}`, ...rest },
+        { select: "id,title,project_id", title: `ilike.${pattern}`, ...rest },
+      ]);
+    }
+  );
+
+  it("liest bei einem Stern mehr Zeilen, weil die Datenbank ihn als beliebiges Zeichen nimmt", async () => {
+    const similar = Array.from({ length: LIST_LOAD_LIMIT + 20 }, (_, i) => chat(LIST_LOAD_LIMIT + i, `x${i % 10}y ${i}`));
+    serve({ tables: { conversations: [...newerChats, ...similar, chat(900, "x*y ganz hinten")] } });
+    await openPalette();
+    await search("x*y");
+    expect(row("x*y ganz hinten")).toBeInTheDocument();
+    expect(row("x0y 0")).not.toBeInTheDocument();
+  });
+
+  it("nimmt aus einem eingefügten Text, was die Datenbank ablehnt, und kürzt ihn", async () => {
+    const client = serve({});
+    await openPalette();
+    await search(`a\u0000b${"c".repeat(300)}`);
+    const pattern = String(client.reads[3].filters[1][2]);
+    expect(pattern).not.toContain("\u0000");
+    expect(pattern.length).toBeLessThanOrEqual(202);
+  });
+});
+
+describe("CommandPalette: Ablauf der Suche", () => {
+  it("fragt erst nach einer Pause, und nur nach dem letzten Stand", async () => {
+    const client = serve({});
+    await openPalette();
+    for (const value of ["p", "pl", "pla"]) {
+      type(value);
+      await wait(SEARCH_DELAY_MS - 1);
+    }
+    expect(client.reads).toHaveLength(2);
+    expect(screen.getByRole("status")).toHaveTextContent(de.palette.searching);
+
+    await wait(1);
+    expect(client.reads).toHaveLength(4);
+    expect(client.reads[3].filters[1]).toEqual(["ilike", "title", "%pla%"]);
+    expect(screen.getByRole("status")).toHaveTextContent(fmt(de.palette.noResults, { query: "pla" }));
+  });
+
+  it("sagt bei einem Fehler nicht «keine Treffer», und behält die Treffer, die da sind", async () => {
+    serve({ tables: { conversations: newerChats } });
+    await openPalette();
+    serve({ errors: { conversations: "timeout" } });
+
+    await search("nirgends");
+    expect(screen.getByRole("status")).toHaveTextContent(de.palette.searchFailed);
+    expect(captureError).toHaveBeenCalledWith("palette.search_failed", { message: "timeout" });
+
+    await search("Neuer Chat 42");
+    expect(row("Neuer Chat 42")).toBeInTheDocument();
+  });
+
+  it("zeigt die Projekte, wenn nur die Chats nicht zu lesen sind", async () => {
+    serve({ tables: { projects: [...newerProjects, project(100, "Vereinsfest")] }, errors: { conversations: "timeout" } });
+    await openPalette();
+    await search("vereinsfest");
+    expect(row("Vereinsfest")).toBeInTheDocument();
+  });
+
+  it("eine veraltete Antwort überschreibt die neuere nicht", async () => {
+    serve({ tables: { conversations: [...newerChats, chat(100, "Birne"), chat(101, "Birchermüesli")] } });
+    await openPalette();
+    let answerFirst!: (value: unknown) => void;
+    getSession.mockReturnValueOnce(new Promise((resolve) => (answerFirst = resolve)));
+    await search("birn");
+    await search("birc");
+    expect(row("Birchermüesli")).toBeInTheDocument();
+
+    await act(async () => answerFirst(session));
+    await wait(0);
+    expect(row("Birchermüesli")).toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("ein später Treffer darüber verschiebt nicht, was Enter öffnet", async () => {
+    serve({
+      tables: { conversations: [...newerChats, chat(100, "Umzug alt")], projects: [project(0, "Umzug neu")] },
+    });
+    await openPalette();
+    type("umzug");
+    expect(row("Umzug neu")).toHaveAttribute("data-active", "true");
+
+    await wait(SEARCH_DELAY_MS);
+    expect(row("Umzug alt")).toHaveAttribute("data-active", "false");
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
+    expect(push).toHaveBeenCalledWith("/projects/p-0");
+  });
+
+  it("nimmt den späten Treffer, wenn es der einzige ist, und zeigt jeden nur einmal", async () => {
+    serve({ tables: { conversations: [...newerChats, chat(100, "Neuer Chat 7, alt")] } });
+    await openPalette();
+    await search("neuer chat 7");
+    expect(screen.getAllByRole("button", { name: "Neuer Chat 7" })).toHaveLength(1);
+    await search("7, alt");
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
+    expect(push).toHaveBeenCalledWith("/chats/c-100");
+  });
+});

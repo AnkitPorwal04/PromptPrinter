@@ -24,3 +24,28 @@ describe("tablesClient: Spalten", () => {
     expect(result.data).toStrictEqual({ title: "Chat" });
   });
 });
+
+describe("tablesClient: ilike", () => {
+  it.each([
+    ["%plan%", "Mein PLAN heute", true],
+    ["plan", "Mein Plan", false],
+    ["%50\\%%", "50% Rabatt", true],
+    ["%50\\%%", "500 Rabatt", false],
+    ["%a_b%", "axb", true],
+    ["%a_b%", "ab", false],
+    ["%a\\_b%", "a_b", true],
+    ["%a\\_b%", "axb", false],
+    ["%c\\\\d%", "c\\d", true],
+    ["%c\\\\d%", "cd", false],
+    // PostgREST turns every star into `%`, an escaped one into a literal percent sign.
+    ["a*c", "abbbc", true],
+    ["%a\\*c%", "a%c", true],
+    ["%a\\*c%", "a*c", false],
+    ["%(a).[b]+?^$|{c}%", "x(a).[b]+?^$|{c}y", true],
+    ["%a.c%", "abc", false],
+    ["%a%c%", "a\nc", true],
+  ])("%j auf %j: %s", async (pattern, title, found) => {
+    const { data } = await tablesClient({ tables: { t: [{ title }] } }).from("t").select("title").ilike("title", pattern);
+    expect(data).toHaveLength(found ? 1 : 0);
+  });
+});

@@ -61,19 +61,21 @@ export function ChatList({
 
 type RowMode = "view" | "rename" | "confirm-delete";
 
+type ChatRowProps = {
+  chat: ChatListItem;
+  userId: string;
+  basePath: string;
+  onRenamed?: (id: string, title: string) => void;
+  onDeleted?: (id: string) => void;
+};
+
 function ChatRow({
   chat,
   userId,
   basePath,
   onRenamed,
   onDeleted,
-}: {
-  chat: ChatListItem;
-  userId: string;
-  basePath: string;
-  onRenamed?: (id: string, title: string) => void;
-  onDeleted?: (id: string) => void;
-}) {
+}: ChatRowProps) {
   const t = useT();
   const locale = useLocale();
   const router = useRouter();
