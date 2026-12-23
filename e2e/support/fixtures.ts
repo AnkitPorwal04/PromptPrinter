@@ -81,7 +81,9 @@ type Fixtures = {
 
 export const test = base.extend<Fixtures>({
   account: async ({}, use, testInfo) => {
-    const account = await createAccount(testInfo.title.replace(/\W+/g, "-").slice(0, 20).toLowerCase());
+    // The account button is named after the email address, and getByRole finds partial names: no word of the test title may stand
+    // in the address, or a search for the button "Senden" finds the account button too.
+    const account = await createAccount(testInfo.testId.slice(-12));
     await use(account);
     await removeAccount(account.id);
   },

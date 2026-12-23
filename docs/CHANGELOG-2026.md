@@ -26,6 +26,9 @@ geprüft wurde, stehen im [Testbericht](audits/TEST-REPORT-2026-12-22.md).
 - **Mutationstests:** 1133 von 1232 in 22 Modulen erkannt, die Überlebenden sind im Bericht beurteilt.
 - **Terminal-App (#589):** Die Mutationsliste hängt an keinem Kommentar mehr, die Kontext-Tests haben eine eigene Uhr.
 - **Offen:** Adressen mit kaputter Kodierung geben 500 aus Next.js selbst, bevor eigener Code läuft.
+- **Nachtrag 2026-12-23:** Zwei Browser-Tests waren nach dem Merge rot (`chat.spec.ts`, `mfa.spec.ts`), das Produkt nicht. Der
+  Kontoknopf heisst seit dieser Runde wie sichtbar, also nach der E-Mail, und die Test-E-Mail enthielt Wörter aus dem Testtitel
+  ("e2e-frage-senden…"): Die Suche nach "Senden" fand auch ihn. Die Adresse trägt jetzt nur noch die Kennung des Tests.
 
 ---
 
