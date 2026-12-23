@@ -15,7 +15,7 @@ function ilike(text: string, pattern: string): boolean {
   const source = pattern
     .replaceAll("*", "%")
     .replace(/\\([^])|[%_]|[.*+?^${}()|[\]\\]/g, (token: string, literal?: string) => {
-      if (literal !== undefined) return literal.replace(/[.*+?^${}()|[\]\\]/, "\\$&");
+      if (literal !== undefined) return literal.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       return token === "%" ? "[^]*" : token === "_" ? "[^]" : `\\${token}`;
     });
   return new RegExp(`^${source}$`, "iu").test(text);
