@@ -1,0 +1,4 @@
+// German in a text: umlauts, eszett, or a word that is German and not English. Words that are valid in both languages (the article
+// "die", "an", "so", "in", "man", "was", "war") stay out of the list.
+export const GERMAN_WORD =
+  /[äöüÄÖÜß]|\b(?:der|das|den|dem|und|oder|nicht|wird|werden|ist|sind|für|mit|ein|eine|einen|einer|kein|keine|wenn|bei|auf|aus|nur|auch|dass|nach|von|zum|zur|sich|dann|aber|noch|statt|damit|weil|jede[rsmn]?|dieser|diese[sn]?|hier|darf|muss|kann|gibt|ohne|über|unter|zwischen|gegen|durch|bleibt|steht|liegt|gilt|Seite|Datei|Nutzer|Konto|Zeile|Fehler|sonst|jetzt|wegen|beim|vom|gewollt|lässt|gehört|braucht|zählt|heisst|müssen|sollen|haben|hält|läuft|kommt|wurde|worden|zwei|drei|erst|danach|davor|dazu|dafür|deshalb|daher|sondern|sowie|ausser|eigene[rsmn]?|Wert|Werte|Dateien|Zeilen|Antwort|Anfrage|fuer|ueber|koennen|muessen|waere|wuerde|zurueck|pruefen|gehoert|spaeter|laeuft|moeglich)\b/;

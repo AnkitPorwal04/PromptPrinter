@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { EndpointAddressError } from "@/server/security/url-safety";
 import { DELETE, PATCH, POST } from "./route";
 
 // The expected texts are the German ones: every request carries the cookie pp-locale=de, without it the API answers in English.
@@ -381,6 +382,30 @@ describe("POST /api/settings/api-key", () => {
 
     expect(res.status).toBe(400);
     expect(body.detail).toContain("invalid_api_key");
+  });
+
+  // Our own address check is not the provider talking: its message is for the log, the user reads the reason in the app's language.
+  it.each([
+    ["de", "Key konnte nicht bestätigt werden: Diese Adresse ist nicht erlaubt."],
+    ["en", "The key couldn't be verified: This address isn't allowed."],
+  ])("names a refused endpoint address in the app's language (%s)", async (locale, detail) => {
+    const refused = new EndpointAddressError("not_allowed");
+    chatComplete.mockRejectedValueOnce(refused);
+    const req = post({
+      provider: "custom",
+      apiKey: "k",
+      label: "Local",
+      baseUrl: "https://intern.example/v1",
+      model: "m",
+    });
+    req.headers.set("cookie", `pp-locale=${locale}`);
+    const res = await POST(req);
+    const body = (await res.json()) as { detail: string };
+
+    expect(res.status).toBe(400);
+    expect(body.detail).toBe(detail);
+    expect(body.detail).not.toContain(refused.message);
+    expect(upsert).not.toHaveBeenCalled();
   });
 });
 

@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
+import { GERMAN_WORD } from "./german-words";
 
 // Comments are English, say what holds and why, and carry no history; the history stands in the changelog (CLAUDE.md). Two
 // checks. (1) German in a comment is never allowed: a quoted German string is stripped first, everything else fails. (2) History
@@ -23,10 +24,6 @@ const HISTORY_MARKER = /\b20\d\d-\d\d-\d\d\b|\b\d{1,2}\.\d{1,2}\.20\d\d\b|\b[A-Z
 // ("the page no longer exists"): then write the sentence so that it manages without the word.
 const NARRATION_MARKER = /(?<!\b(?:is|are|be|being)\s)\b[Uu]sed to\b|\b[Nn]o longer\b|\b[Ff]ormerly\b|\b[Bb]ack then\b/g;
 
-// German in a comment: umlauts, eszett, or a word that is German and not English. Words that are valid in both languages
-// (the article "die", "an", "so", "in", "man", "was", "war") stay out of the list.
-const GERMAN_WORD =
-  /[äöüÄÖÜß]|\b(?:der|das|den|dem|und|oder|nicht|wird|werden|ist|sind|für|mit|ein|eine|einen|einer|kein|keine|wenn|bei|auf|aus|nur|auch|dass|nach|von|zum|zur|sich|dann|aber|noch|statt|damit|weil|jede[rsmn]?|dieser|diese[sn]?|hier|darf|muss|kann|gibt|ohne|über|unter|zwischen|gegen|durch|bleibt|steht|liegt|gilt|Seite|Datei|Nutzer|Konto|Zeile|Fehler|sonst|jetzt|wegen|beim|vom|gewollt|lässt|gehört|braucht|zählt|heisst|müssen|sollen|haben|hält|läuft|kommt|wurde|worden|zwei|drei|erst|danach|davor|dazu|dafür|deshalb|daher|sondern|sowie|ausser|eigene[rsmn]?|Wert|Werte|Dateien|Zeilen|Antwort|Anfrage|fuer|ueber|koennen|muessen|waere|wuerde|zurueck|pruefen|gehoert|spaeter|laeuft|moeglich)\b/;
 // Quoted text is an example or a literal ("Bestätigen Sie …"), not the comment's own language.
 const QUOTED = /"[^"]*"|`[^`]*`|'[^']*'|„[^“]*“/g;
 

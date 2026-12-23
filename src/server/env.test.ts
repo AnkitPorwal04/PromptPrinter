@@ -188,15 +188,29 @@ describe("assertEnv", () => {
     warn.mockRestore();
   });
 
-  it("warns about stub mode without failing, since it is a deliberate feature", () => {
+  it("warns about a missing model provider without failing", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     expect(() =>
       assertEnv({ ...complete, NODE_ENV: "production", ZAI_API_KEY: "", GEMINI_API_KEY: "" })
     ).not.toThrow();
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining("stub mode"));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("No model provider is configured"));
     warn.mockRestore();
   });
 
+});
+
+describe("the warning without a model provider", () => {
+  it.each([
+    ["development", "answers with a demo reply", "their own API key"],
+    ["production", "accounts that have stored their own API key", "demo reply"],
+  ])("says what the chat really does (%s)", (mode, said, notSaid) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    assertEnv({ ...complete, ZAI_API_KEY: "", NODE_ENV: mode });
+    const text = warn.mock.calls.flat().join(" ");
+    warn.mockRestore();
+    expect(text).toContain(said);
+    expect(text).not.toContain(notSaid);
+  });
 });
 
 describe("hasNoTrustedClientIp", () => {

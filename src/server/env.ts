@@ -211,6 +211,12 @@ export function hasOpenEncryptionRotation(env: EnvLike = process.env): boolean {
   return previous !== env.API_KEY_ENCRYPTION_SECRET;
 }
 
+function chatWithoutProvider(isProduction: boolean): string {
+  return isProduction
+    ? "The chat only answers accounts that have stored their own API key."
+    : "The chat runs in stub mode and answers with a demo reply.";
+}
+
 const DEVELOPMENT_NOTE = "(Only a warning in development, an error in production.)";
 
 /**
@@ -234,12 +240,11 @@ export function assertEnv(env: EnvLike = process.env): void {
   }
 
   if (hasNoModelProvider(env)) {
-    // Not fatal: stub mode is a deliberate feature so the whole flow stays
-    // testable without a key. It is a real problem in production though, where
-    // it silently serves a placeholder answer instead of a real one.
+    // Not fatal: outside production, stub mode keeps the whole flow testable without a key. In production there is no stub
+    // (server/model-call.ts answers 503), but accounts with a key of their own can still chat.
     console.warn(
       "[env] No model provider is configured (ZAI_API_KEY / GEMINI_API_KEY / LLM_BASE_URL with LLM_MODEL). " +
-        "The chat runs in stub mode and answers with a demo reply."
+        chatWithoutProvider(isProduction)
     );
   }
 

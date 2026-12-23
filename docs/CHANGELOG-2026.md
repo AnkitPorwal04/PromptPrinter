@@ -11,6 +11,18 @@ verschobene Datei zeigt auf ihren neuen Ort (`src/server/llm.ts` → `src/server
 
 ---
 
+## 2026-12-24: Startfehler sprechen Englisch (#592)
+
+- **Meldungen:** `src/server/env.ts`, `check-env.mjs`, `rotate-byok-secret.mjs` und `reconcile-project-files-storage.mjs` erklären sich
+  englisch, mit demselben Inhalt (was fehlt, was folgt, was zu tun ist). Eine war in Produktion falsch: Ohne Modell-Anbieter versprach
+  sie eine Demo-Antwort, dort antwortet der Chat aber mit 503 und läuft nur mit eigenem Key.
+- **Abgelehnte Endpunkt-Adresse:** Der Text aus `url-safety.ts` stand beim Speichern eines Keys auf Deutsch in jeder Sprache der App.
+  `EndpointAddressError` trägt jetzt eine Kennung, der Satz kommt aus dem Wörterbuch (`api.endpointAddress`; fr, it und es hat
+  niemand mit dieser Muttersprache geprüft).
+- **Doku und Schranke:** `docs/SETUP.md`, "Start problems", nennt Meldung, Ursache und Behebung.
+  `tests/guards/operator-messages-english.test.ts` lässt kein Deutsch in die Texte der vier Dateien und prüft, dass die Tabelle die
+  Meldungen zitiert, wie sie erscheinen. Die Werkzeuge der CI (`audit-gate.mjs`, `audit-issue.mjs`, `coverage-summary.mjs`) bleiben deutsch.
+
 ## 2026-12-23: Ältere Einträge erreichbar, Argumente der Terminal-App (#590, #587)
 
 - **#590, ältere Einträge:** Die Listen verwiesen für Älteres auf die Befehlspalette, die aber nur dieselben neuesten 100 filterte. Sie

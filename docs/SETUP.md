@@ -193,6 +193,40 @@ Supabase project (one address for both).
 On Linux, Ollama listens only on `127.0.0.1`, so a container cannot reach it through `host-gateway`. Docker
 Desktop forwards there; on Linux, Ollama needs `OLLAMA_HOST=0.0.0.0` (and a firewall in front).
 
+### Start problems
+
+The server checks its settings once at the start ([`src/server/env.ts`](../src/server/env.ts)); its messages begin with
+`[env]`. The table lists the part of the message to look for.
+
+In production, these stop the start:
+
+| Message | Cause | Fix |
+|---|---|---|
+| `required environment variable(s) missing` | A mandatory value is not set or empty. The message lists each one with the reason. In development it is only a warning. | Fill in the listed variables, see [Environment](#3-environment). |
+| `UPSTASH_REDIS_REST_URL` in that list | Without Upstash, production expects `SELF_HOSTED=1`. | Set `SELF_HOSTED=1` for an installation in one process, otherwise set up Upstash. |
+| `TURNSTILE_SECRET` in that list | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is set without its secret. | Set both, or leave both empty. |
+| `NEXT_PUBLIC_APP_URL is not https in production` | The address of the app starts with `http://`. | Enter the public https address. To try it on your own computer, set `ALLOW_INSECURE_APP_URL=1`; the message then stays as a warning. |
+| `API_KEY_ENCRYPTION_SECRET is` followed by `shorter than` or `a placeholder or not random` | The secret is too weak to encrypt stored keys. In development it is only a warning. | Generate one with the command under [Environment](#3-environment). If keys are already stored, go through the [rotation](#rotating-the-byok-secret). |
+| `SELF_HOSTED=1 is only for an installation in one process` | The switch is set on Vercel. Development stops too. | Remove the variable there. |
+
+These are warnings, the app starts:
+
+| Message | Cause | Fix |
+|---|---|---|
+| `No model provider is configured` | There is neither a provider key nor `LLM_BASE_URL` with `LLM_MODEL`. | Set `LLM_BASE_URL` and `LLM_MODEL`, see [Model](#1-model). Until then, development answers with a demo reply, and production only answers accounts with their own API key. |
+| `LLM_BASE_URL is set but not used` | The message ends with the reason: `LLM_MODEL is missing`, another provider key `comes first`, or `the address is http` without `SELF_HOSTED=1`. | Set `LLM_MODEL`, empty `ZAI_API_KEY` and `GEMINI_API_KEY`, or set `SELF_HOSTED=1`. |
+| `TRUSTED_PROXY_HOPS is not set` | The app does not know how many proxies stand in front of it, so all anonymous requests share one rate limit. | Behind a reverse proxy, enter the number of proxies ([DOCKER.md](DOCKER.md), "Running behind a reverse proxy"). Without a proxy, ignore it. |
+| `API_KEY_ENCRYPTION_SECRET_PREVIOUS is set` | A rotation of the secret is not finished. | Finish the [rotation](#rotating-the-byok-secret), then delete the variable. |
+
+`npm run docker:dev` and `npm run docker:prod` check the env files before they build
+([`scripts/check-env.mjs`](../scripts/check-env.mjs)):
+
+| Message | Cause | Fix |
+|---|---|---|
+| `.env is missing` | The production container reads its values from `.env`. | Create it, see [With Docker](#with-docker). |
+| `.env.local is missing` | The dev container reads its values from `.env.local`, the production build its `NEXT_PUBLIC_*` values. | Create it, see [Environment](#3-environment). |
+| `variable(s) missing or empty` or `build variable(s) for the NEXT_PUBLIC_* args missing` | The named file lacks the listed values. | Fill them in, in exactly that file. |
+
 <a id="aktualisieren"></a>
 
 ### Updating
@@ -318,8 +352,8 @@ production instead of falling back to a limiter that limits nothing across sever
 looks like a rate limit, not like missing configuration — hence the abort at startup instead of a silent
 malfunction.
 
-Without `ZAI_API_KEY`/`GEMINI_API_KEY` the app starts but warns: the chat then runs in stub mode and returns a
-demo reply instead of a real one.
+Without `ZAI_API_KEY`/`GEMINI_API_KEY` the app starts but warns: in production the chat then only answers accounts with
+their own API key, in development it runs in stub mode and returns a demo reply.
 
 Optional but useful for search: `GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION` (proof of ownership for
 Search Console and Bing, see `.env.example`). In production both stay empty: `promptprinter.app` is a domain

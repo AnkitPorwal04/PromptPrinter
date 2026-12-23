@@ -104,6 +104,6 @@ describe("der eigene Modell-Endpunkt beim Start", () => {
   it("warnt nicht über den Stub-Modus, wenn der Endpunkt vollständig ist", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     assertEnv(selfHosted);
-    expect(warn.mock.calls.flat().join("\n")).not.toMatch(/stub mode|LLM_BASE_URL is set/);
+    expect(warn.mock.calls.flat().join("\n")).not.toMatch(/No model provider|LLM_BASE_URL is set/);
   });
 });
