@@ -105,9 +105,8 @@ export default async function ChatsPage() {
       ) : (
         <FadeIn>
           <ChatList chats={chats} userId={user.id} />
-          {/* Say it rather than silently showing a truncated list. There is no
-              "load more" here yet — a real follow-up, same open point the
-              saved-prompt cap carries. */}
+          {/* Say it rather than silently showing a truncated list. The palette searches the older ones on the server
+              (use-palette-items.ts). */}
           {hasMore && (
             <p className="mt-4 text-center text-[12.5px] text-tertiary">
               {fmt(t.pages.chats.truncated, { count: LIST_LOAD_LIMIT })}

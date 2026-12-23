@@ -11,11 +11,9 @@ import {
 } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { Dialog } from "@/shared/ui/dialog";
-import { createClient } from "@/shared/supabase/client";
-import { captureError } from "@/shared/lib/observability";
 import { primaryNav, secondaryNav } from "@/shell/lib/nav";
 import { formatShortcut, isMacPlatform, type Shortcut } from "@/shell/lib/shortcuts";
-import { LIST_LOAD_LIMIT } from "@/shared/lib/chat-limits";
+import { usePaletteItems } from "@/shell/hooks/use-palette-items";
 import { useT } from "@/shared/i18n/provider";
 import { fmt } from "@/shared/i18n/format";
 
@@ -27,6 +25,8 @@ type Cmd = {
   perform: () => void;
   /** This page's global shortcut, if it has one (shell/lib/nav.ts). */
   shortcut?: Shortcut;
+  /** Found by the search on the server, so it arrived after the first hits. */
+  late?: boolean;
 };
 
 export function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -37,10 +37,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   // The chosen row. `null` means: nothing chosen, the first hit applies.
   const [activeId, setActiveId] = useState<string | null>(null);
   const rowRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const [projects, setProjects] = useState<{ id: string; name: string }[]>([]);
-  const [chats, setChats] = useState<{ id: string; title: string; project_id: string | null }[]>(
-    []
-  );
+  const { projects, chats, searching, searchFailed } = usePaletteItems(open, query);
   // When closing without a destination (Escape, click outside, Ctrl+K) the dialog returns focus to the element that had it before.
   // Not when switching to a page: there the new page takes the focus.
   const navigatingRef = useRef(false);
@@ -60,41 +57,6 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     navigatingRef.current = false;
     setQuery("");
     setActiveId(null);
-  }, [open]);
-
-  // Read chats and projects anew on every open: the palette stays mounted across page changes, a once-loaded state knows nothing of
-  // what was created, renamed or deleted afterwards. The previous list stays until the new one is there, after a read error beyond
-  // that too; the page commands need none. LIST_LOAD_LIMIT is shared by the palette and the list pages: those point to ⌘K for older entries.
-  useEffect(() => {
-    if (!open) return;
-    let cancelled = false;
-    (async () => {
-      const supabase = createClient();
-      const [
-        { data: projectRows, error: projectsError },
-        { data: chatRows, error: chatsError },
-      ] = await Promise.all([
-        supabase
-          .from("projects")
-          .select("id, name")
-          .order("updated_at", { ascending: false })
-          .limit(LIST_LOAD_LIMIT),
-        supabase
-          .from("conversations")
-          .select("id, title, project_id")
-          .order("updated_at", { ascending: false })
-          .limit(LIST_LOAD_LIMIT),
-      ]);
-      if (cancelled) return;
-      // On an error `data` is null.
-      if (projectRows) setProjects(projectRows);
-      if (chatRows) setChats(chatRows);
-      const failure = projectsError ?? chatsError;
-      if (failure) captureError("palette.load_failed", failure);
-    })();
-    return () => {
-      cancelled = true;
-    };
   }, [open]);
 
   // Derive the page commands from the same nav source the sidebar + mobile drawer
@@ -130,6 +92,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       // A project chat lives at its workspace's own route, not /chats/[id].
       perform: () =>
         go(c.project_id ? `/projects/${c.project_id}/chats/${c.id}` : `/chats/${c.id}`),
+      late: c.late,
     }));
     const projectCommands: Cmd[] = projects.map((p) => ({
       id: `project-${p.id}`,
@@ -137,6 +100,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       group: t.palette.groupProjects,
       Icon: FolderKanban,
       perform: () => go(`/projects/${p.id}`),
+      late: p.late,
     }));
     const all = [...navCommands, ...chatCommands, ...projectCommands];
     const q = query.trim().toLowerCase();
@@ -145,11 +109,10 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   }, [navCommands, chats, projects, query, go, t]);
 
   // The marking hangs on the entry, not on the row number: when the freshly read list arrives, it stays on the same target. Without
-  // a choice, or if the entry is no longer there, the first hit applies.
-  const activeIndex = Math.max(
-    results.findIndex((c) => c.id === activeId),
-    0
-  );
+  // a choice, or if the entry is no longer there, the first hit applies. A late hit above it doesn't take the marking over: Enter
+  // would otherwise open something else than a moment before.
+  const chosen = results.findIndex((c) => c.id === activeId);
+  const activeIndex = chosen !== -1 ? chosen : Math.max(results.findIndex((c) => !c.late), 0);
 
   // The list scrolls after the marking, also after typing in a scrolled list. "nearest" does nothing as long as the row is fully visible, e.g. under the mouse pointer.
   useEffect(() => {
@@ -205,8 +168,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
 
       <div className="max-h-[340px] overflow-y-auto p-1.5">
         {results.length === 0 ? (
-          <div className="px-3 py-8 text-center text-[13px] text-muted-foreground">
-            {fmt(t.palette.noResults, { query })}
+          <div role="status" className="px-3 py-8 text-center text-[13px] text-muted-foreground">
+            {searching ? t.palette.searching : fmt(searchFailed ? t.palette.searchFailed : t.palette.noResults, { query })}
           </div>
         ) : (
           results.map((c, i) => {

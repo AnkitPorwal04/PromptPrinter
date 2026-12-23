@@ -1,6 +1,6 @@
 /**
  * A Supabase client over fixed rows, without RLS, with the part of the query language the pages and server modules read: `select`
- * (also `{ count: "exact", head: true }`), `eq`, `is`, `gte`, `order`, `limit`, `range`, `maybeSingle`, `rpc` and the `await` on
+ * (also `{ count: "exact", head: true }`), `eq`, `is`, `gte`, `ilike`, `order`, `limit`, `range`, `maybeSingle`, `rpc` and the `await` on
  * the chain. It filters, sorts, caps and counts like PostgREST, so `count` counts all matching rows regardless of `limit` and
  * `range`, and a row carries only the columns `select` names: a forgotten column is missing in the test too. Because no policy
  * takes part, a test shows whether a query narrows to the account itself. `errors` lets a table or function answer with an error,
@@ -8,10 +8,24 @@
  * Whoever needs only simple row queries takes supabase-rows.ts.
  */
 export type Row = Record<string, unknown>;
-export type Filter = [operator: "eq" | "is" | "gte", column: string, value: unknown];
+export type Filter = [operator: "eq" | "is" | "gte" | "ilike", column: string, value: unknown];
 
-const matches = (row: Row, [operator, column, value]: Filter) =>
-  operator === "gte" ? String(row[column]) >= String(value) : row[column] === value;
+/** LIKE without case, the way PostgREST passes it on: a star becomes `%`, a backslash takes the next character literally. */
+function ilike(text: string, pattern: string): boolean {
+  const source = pattern
+    .replaceAll("*", "%")
+    .replace(/\\([^])|[%_]|[.*+?^${}()|[\]\\]/g, (token: string, literal?: string) => {
+      if (literal !== undefined) return literal.replace(/[.*+?^${}()|[\]\\]/, "\\$&");
+      return token === "%" ? "[^]*" : token === "_" ? "[^]" : `\\${token}`;
+    });
+  return new RegExp(`^${source}$`, "iu").test(text);
+}
+
+const matches = (row: Row, [operator, column, value]: Filter) => {
+  if (operator === "gte") return String(row[column]) >= String(value);
+  if (operator === "ilike") return ilike(String(row[column]), String(value));
+  return row[column] === value;
+};
 
 /** The names under which the columns of a `select` list stand in the answer (`messages(count)` is `messages`, `alias:column` is `alias`), or null for "all". */
 function selected(columns: string): string[] | null {
@@ -102,6 +116,10 @@ export function tablesClient({ tables = {}, rpc = {}, errors = {} }: TablesClien
       },
       gte: (column: string, value: unknown) => {
         read.filters.push(["gte", column, value]);
+        return chain;
+      },
+      ilike: (column: string, pattern: string) => {
+        read.filters.push(["ilike", column, pattern]);
         return chain;
       },
       order: (column: string, options?: { ascending?: boolean }) => {

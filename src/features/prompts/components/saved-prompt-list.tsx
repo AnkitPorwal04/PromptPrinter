@@ -22,6 +22,8 @@ import { PromptHistory } from "@/features/prompts/components/prompt-history";
 import { PromptRenameField } from "@/features/prompts/components/prompt-rename-field";
 import { ScrollPre } from "@/shared/ui/scroll-region";
 import { useShareStatus } from "@/features/prompts/hooks/use-share-status";
+import { useOlderPrompts, type OlderPrompts } from "@/features/prompts/hooks/use-older-prompts";
+import { LoadMore } from "@/shared/ui/load-more";
 
 /** A saved prompt in the list, with the project in which a new chat takes it as a starting point. */
 export type ListedPrompt = SavedPrompt & { projectId?: string | null };
@@ -33,15 +35,26 @@ export type ListedPrompt = SavedPrompt & { projectId?: string | null };
 export function SavedPromptList({
   prompts,
   userId,
+  older = { hasMore: false, rowsRead: prompts.length },
   heading = "h3",
 }: {
   prompts: ListedPrompt[];
   /** Owner, for the explicit user_id next to RLS (defense in depth). */
   userId: string;
+  /** For a capped list: what is missing. Without it the list counts as whole. */
+  older?: OlderPrompts;
   /** Level of the prompt titles, one below the heading the page puts above the list. */
   heading?: "h2" | "h3";
 }) {
+  const t = useT();
   const [items, setItems] = useState(prompts);
+  const more = useOlderPrompts({
+    older,
+    shown: items.length,
+    userId,
+    onPrompts: (next) =>
+      setItems((list) => [...list, ...next.filter((p) => !list.some((shown) => shown.id === p.id))]),
+  });
 
   // Delete and rename act at once and hand back their undo; a deleted prompt returns to its place.
   const removeAt = (id: string) => {
@@ -84,20 +97,23 @@ export function SavedPromptList({
   };
 
   return (
-    <ul className="space-y-2">
-      {items.map((p) => (
-        <li key={p.id}>
-          <SavedPromptCard
-            prompt={p}
-            userId={userId}
-            heading={heading}
-            onDelete={() => removeAt(p.id)}
-            onRename={(title) => renameTo(p.id, title)}
-            onTextChange={(content) => changeText(p.id, content)}
-          />
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className="space-y-2">
+        {items.map((p) => (
+          <li key={p.id}>
+            <SavedPromptCard
+              prompt={p}
+              userId={userId}
+              heading={heading}
+              onDelete={() => removeAt(p.id)}
+              onRename={(title) => renameTo(p.id, title)}
+              onTextChange={(content) => changeText(p.id, content)}
+            />
+          </li>
+        ))}
+      </ul>
+      <LoadMore more={more} note={fmt(t.pages.results.newest, { count: items.length })} />
+    </>
   );
 }
 

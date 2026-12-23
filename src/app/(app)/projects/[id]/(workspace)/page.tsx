@@ -2,13 +2,13 @@ import Link from "next/link";
 import { MessageSquare, Send } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { AnimatedMascot } from "@/shared/brand/animated-mascot";
-import { ChatList, type ChatListItem } from "@/features/chat/components/chat-list";
+import { ProjectChatList } from "@/features/chat/components/project-chat-list";
+import { toChatListItem, type ChatListRow } from "@/features/chat/lib/chat-list-item";
 import { FadeIn } from "@/shared/motion/fade-in";
 import { getProject } from "@/server/project";
 import { createClient } from "@/server/supabase/server";
 import { LIST_LOAD_LIMIT, splitAtLimit } from "@/shared/lib/chat-limits";
 import { getT } from "@/server/i18n";
-import { fmt } from "@/shared/i18n/format";
 import { orThrow } from "@/server/supabase/query";
 
 export const dynamic = "force-dynamic";
@@ -18,13 +18,6 @@ export async function generateMetadata() {
 }
 
 type Params = Promise<{ id: string }>;
-
-type ConversationQueryRow = {
-  id: string;
-  title: string;
-  updated_at: string;
-  messages: { count: number }[] | null;
-};
 
 // Workspace overview (REDESIGN.md, phase 3): the main column belongs to this project's chats, composer on top, histories below.
 // The old snapshot page (tabs + refine appendix) has been absorbed into the subroutes: results live under ./results, every chat
@@ -47,8 +40,7 @@ export default async function ProjectOverviewPage({ params }: { params: Params }
   // path of every workspace visit for information the next query returns
   // anyway.
   //
-  // Capped + over-fetched by one (see LIST_LOAD_LIMIT); the select was
-  // unbounded before, same class of problem as /chats.
+  // Capped + over-fetched by one (see LIST_LOAD_LIMIT); ProjectChatList loads the older ones on request, in the same order.
   const { data: raw } = orThrow(
     await supabase
     .from("conversations")
@@ -56,12 +48,13 @@ export default async function ProjectOverviewPage({ params }: { params: Params }
     .eq("project_id", id)
     .eq("user_id", userId)
     .order("updated_at", { ascending: false })
+    .order("id")
     .range(0, LIST_LOAD_LIMIT),
     "conversations"
   );
 
   const { items: rows, hasMore } = splitAtLimit(
-    (raw as ConversationQueryRow[] | null) ?? []
+    (raw as ChatListRow[] | null) ?? []
   );
 
   // A workspace with no chats yet must stay put and let the user decide —
@@ -94,13 +87,6 @@ export default async function ProjectOverviewPage({ params }: { params: Params }
     );
   }
 
-  const chats: ChatListItem[] = rows.map((c) => ({
-    id: c.id,
-    title: c.title,
-    updatedAt: c.updated_at,
-    messageCount: c.messages?.[0]?.count ?? 0,
-  }));
-
   return (
     <div>
       <FadeIn>
@@ -115,16 +101,11 @@ export default async function ProjectOverviewPage({ params }: { params: Params }
         </Link>
       </FadeIn>
 
-      {/* chats is never empty here, the branch above already returned its
+      {/* rows is never empty here, the branch above already returned its
           own empty state for that case. */}
       <div className="mt-4">
         <FadeIn>
-          <ChatList chats={chats} userId={userId} basePath={`/projects/${id}/chats`} />
-          {hasMore && (
-            <p className="mt-4 text-center text-[12.5px] text-tertiary">
-              {fmt(t.pages.workspace.truncated, { count: LIST_LOAD_LIMIT })}
-            </p>
-          )}
+          <ProjectChatList chats={rows.map(toChatListItem)} hasMore={hasMore} userId={userId} projectId={id} />
         </FadeIn>
       </div>
     </div>

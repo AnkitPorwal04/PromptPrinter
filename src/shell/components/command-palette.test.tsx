@@ -15,11 +15,18 @@ type Rows = { data: unknown[] | null; error: { message: string } | null };
 // The answer per table. Without `serve` both lists are empty.
 const load = vi.fn<(table: string) => Promise<Rows>>();
 
-vi.mock("@/shared/supabase/client", () => ({
-  createClient: () => ({
-    from: (table: string) => ({ select: () => ({ order: () => ({ limit: () => load(table) }) }) }),
-  }),
-}));
+// The search on the server finds nothing here, command-palette.search.test.tsx covers it.
+vi.mock("@/shared/supabase/client", () => {
+  const list = (answer: () => Promise<Rows>) => ({ order: () => ({ limit: answer }) });
+  return {
+    createClient: () => ({
+      auth: { getSession: async () => ({ data: { session: { user: { id: "user-1" } } } }) },
+      from: (table: string) => ({
+        select: () => ({ eq: () => ({ ...list(() => load(table)), ilike: () => list(async () => rows([])) }) }),
+      }),
+    }),
+  };
+});
 
 const captureError = vi.fn();
 

@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { tablesClient, type Row } from "@tests/support/supabase-tables";
 import { SAVED_PROMPTS_LOAD_LIMIT } from "@/shared/lib/chat-limits";
-import { fmt, plural } from "@/shared/i18n/format";
+import { plural } from "@/shared/i18n/format";
 import { de } from "@/shared/i18n/messages/de";
 import SavedPromptsPage from "./page";
 
@@ -78,15 +78,14 @@ describe("SavedPromptsPage", () => {
   it.each([
     [SAVED_PROMPTS_LOAD_LIMIT, false],
     [SAVED_PROMPTS_LOAD_LIMIT + 1, true],
-  ])("nennt bei %i Prompts die Zahl nur, wenn sie stimmt (gekappt: %s)", async (total, capped) => {
+  ])("nennt bei %i Prompts die ganze Zahl und sagt der Liste, ob welche fehlen: %s", async (total, capped) => {
     client = tablesClient({ tables: { saved_prompts: Array.from({ length: total }, (_, i) => saved(i)) } });
 
     render(await SavedPromptsPage());
 
     expect(prompts()).toHaveLength(SAVED_PROMPTS_LOAD_LIMIT);
-    const newest = fmt(de.pages.results.newest, { count: SAVED_PROMPTS_LOAD_LIMIT });
-    const exact = plural(de.pages.results.count, SAVED_PROMPTS_LOAD_LIMIT, "de");
-    expect(screen.getByText(capped ? newest : exact)).toBeInTheDocument();
+    expect(screen.getByText(plural(de.pages.results.count, total, "de"))).toBeInTheDocument();
+    expect(list.mock.lastCall?.[0]).toMatchObject({ older: { hasMore: capped, rowsRead: SAVED_PROMPTS_LOAD_LIMIT } });
     expect(client.reads[0].range).toEqual([0, SAVED_PROMPTS_LOAD_LIMIT]);
   });
 

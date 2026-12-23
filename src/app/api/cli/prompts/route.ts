@@ -10,12 +10,11 @@ import { CLI_PROBLEMS } from "@/server/cli-login/messages";
 import { checkCliSession } from "@/server/cli-login/sessions";
 import {
   SAVED_PROMPT_COLUMNS,
-  likePattern,
-  needsSieve,
   parseListLimit,
   parseQuery,
   toListItems,
 } from "@/server/cli-login/saved-prompts";
+import { likePattern, needsSieve } from "@/shared/lib/like-pattern";
 import { captureError } from "@/shared/lib/observability";
 
 const SIEVE_ROWS = 200;
@@ -26,7 +25,7 @@ export const runtime = "nodejs";
 // (list_saved_prompts). Only read, only by bearer, as api/cli/me. Read through the user's RLS session and additionally expressly by `user_id`.
 // `limit`: default 20, a number outside 1 to 50 is clamped, no number is 400 `invalid`.
 // `q`: at most 200 characters (longer 400 `invalid`), searches case-insensitively in title and prompt text. One query of its own
-// per column with `ilike`, the search text never stands in an `.or(...)` (saved-prompts.ts, likePattern).
+// per column with `ilike`, the search text never stands in an `.or(...)` (shared/lib/like-pattern.ts).
 const RATE_LIMIT = { limit: 120, windowMs: 10 * 60 * 1000 };
 
 export async function GET(req: Request) {

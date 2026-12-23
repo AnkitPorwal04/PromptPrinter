@@ -27,6 +27,9 @@ export const de = {
     networkError: "Netzwerkfehler, bitte versuch es erneut.",
     tooManyRequests: "Zu viele Anfragen, bitte warte kurz und versuch es erneut.",
     loading: "Lädt…",
+    loadMore: "Mehr laden",
+    loadMoreFailed: "Das Nachladen hat nicht geklappt. Versuch es noch einmal.",
+    allLoaded: "Das sind alle.",
     closeNotification: "Benachrichtigung schliessen",
   },
 
@@ -76,6 +79,8 @@ export const de = {
     input: "Suchen",
     placeholder: "Wonach suchst du?",
     noResults: "Keine Treffer für „{query}“",
+    searching: "Suche läuft…",
+    searchFailed: "Die Suche hat nicht geklappt. Versuch es gleich noch einmal.",
     groupPages: "Seiten",
     groupActions: "Aktionen",
     groupChats: "Chats",

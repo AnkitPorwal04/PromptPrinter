@@ -24,6 +24,9 @@ export const fr: Messages = {
     networkError: "Erreur réseau, réessaie.",
     tooManyRequests: "Trop de requêtes, attends un instant et réessaie.",
     loading: "Chargement…",
+    loadMore: "Afficher plus",
+    loadMoreFailed: "Le chargement n'a pas fonctionné. Réessaie.",
+    allLoaded: "C'est tout.",
     closeNotification: "Fermer la notification",
   },
 
@@ -73,6 +76,8 @@ export const fr: Messages = {
     input: "Rechercher",
     placeholder: "Que cherches-tu ?",
     noResults: "Aucun résultat pour « {query} »",
+    searching: "Recherche en cours…",
+    searchFailed: "La recherche n'a pas fonctionné. Réessaie dans un instant.",
     groupPages: "Pages",
     groupActions: "Actions",
     groupChats: "Conversations",

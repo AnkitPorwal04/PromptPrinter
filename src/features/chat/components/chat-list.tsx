@@ -35,6 +35,8 @@ export function ChatList({
   chats,
   userId,
   basePath = "/chats",
+  onRenamed,
+  onDeleted,
 }: {
   chats: ChatListItem[];
   /**
@@ -44,11 +46,14 @@ export function ChatList({
   userId: string;
   /** Where a row links to, "/chats" (global) or "/projects/[id]/chats". */
   basePath?: string;
+  /** For a list that holds rows of its own beside the server's. */
+  onRenamed?: (id: string, title: string) => void;
+  onDeleted?: (id: string) => void;
 }) {
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-surface">
       {chats.map((c) => (
-        <ChatRow key={c.id} chat={c} userId={userId} basePath={basePath} />
+        <ChatRow key={c.id} chat={c} userId={userId} basePath={basePath} onRenamed={onRenamed} onDeleted={onDeleted} />
       ))}
     </div>
   );
@@ -60,10 +65,14 @@ function ChatRow({
   chat,
   userId,
   basePath,
+  onRenamed,
+  onDeleted,
 }: {
   chat: ChatListItem;
   userId: string;
   basePath: string;
+  onRenamed?: (id: string, title: string) => void;
+  onDeleted?: (id: string) => void;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -101,6 +110,7 @@ function ChatRow({
       return;
     }
     setMode("view");
+    onRenamed?.(chat.id, next);
     router.refresh();
   }
 
@@ -133,6 +143,7 @@ function ChatRow({
       description: fmt(t.chat.deletedBody, { title: chat.title }),
       variant: "success",
     });
+    onDeleted?.(chat.id);
     router.refresh();
   }
 

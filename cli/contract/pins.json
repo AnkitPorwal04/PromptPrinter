@@ -9,9 +9,9 @@
   "src/app/api/cli/refresh/route.ts": "e181f03b1642c51754ed50baa8191cc3ebd61741e5a78850c57b30b93728684e",
   "src/app/api/cli/logout/route.ts": "990252bb92cace8603ef0179623037f61f0ab34ad34a8b5b540bbc596c21b005",
   "src/app/api/cli/me/route.ts": "33eb520c9c4ae3d10bfc713771284f0fcdfb96505ab26a0bde4f4327f52ae2c3",
-  "src/app/api/cli/prompts/route.ts": "1287fc76963e6641346501c9f3aa7aab68e7f7fe0ff5876f1379cb4e28f37c24",
+  "src/app/api/cli/prompts/route.ts": "0c9e8323b2fc481493891ef24197a89e1c7c6f22a077c8d97e530274153d4567",
   "src/app/api/cli/prompts/[id]/route.ts": "6633e3c5ef3d8f3f7556ee54cb0bb8b45642e8fd8951c9ce5214ab26afa17176",
-  "src/server/cli-login/saved-prompts.ts": "e003de6d6d9d62cc9a690b1e1955db24742706089cbcac74509ed6810f1e86ca",
+  "src/server/cli-login/saved-prompts.ts": "84fa60a562764b4389d22ff9c272b4fbfa1d67db2e868ab0b3b7267276c407f1",
   "src/server/cli-login/messages.ts": "a8ed704811156fd0b9457f2bff57c1866a83de353909714baa3d3c3eb773c366",
   "src/shared/lib/uuid.ts": "b29f41fe7f240107e435856b8e5f3afcc468eb4a60012613ebfc3e958d157edc",
   "src/server/system-prompt.ts": "d3b3cf3431bf75bddbfe895b6b5ee4e9b0d74d5a07b6fd7e6e1ee0017b3a4996"

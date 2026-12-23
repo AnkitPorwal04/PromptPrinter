@@ -24,6 +24,9 @@ export const es: Messages = {
     networkError: "Error de red, inténtalo de nuevo.",
     tooManyRequests: "Demasiadas solicitudes, espera un momento e inténtalo de nuevo.",
     loading: "Cargando…",
+    loadMore: "Cargar más",
+    loadMoreFailed: "No se ha podido cargar más. Inténtalo de nuevo.",
+    allLoaded: "Eso es todo.",
     closeNotification: "Cerrar notificación",
   },
 
@@ -72,6 +75,8 @@ export const es: Messages = {
     input: "Buscar",
     placeholder: "¿Qué estás buscando?",
     noResults: "No hay resultados para «{query}»",
+    searching: "Buscando…",
+    searchFailed: "La búsqueda no ha funcionado. Inténtalo de nuevo en un momento.",
     groupPages: "Páginas",
     groupActions: "Acciones",
     groupChats: "Chats",

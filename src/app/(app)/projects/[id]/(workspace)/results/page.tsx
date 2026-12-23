@@ -7,18 +7,10 @@ import { SavedPromptList } from "@/features/prompts/components/saved-prompt-list
 import { getProject } from "@/server/project";
 import { createClient } from "@/server/supabase/server";
 import { mapSavedPromptRows } from "@/shared/lib/saved-prompts";
-import { splitAtLimit } from "@/shared/lib/chat-limits";
+import { SAVED_PROMPTS_LOAD_LIMIT, splitAtLimit } from "@/shared/lib/chat-limits";
 import { getLocale, getT } from "@/server/i18n";
-import { fmt, plural } from "@/shared/i18n/format";
+import { plural } from "@/shared/i18n/format";
 import { orThrow } from "@/server/supabase/query";
-
-// QA finding P-1: this query used to load every saved prompt a project ever
-// had, full `outputs` JSONB included, unbounded — the single most expensive
-// query the finding flagged (200 saved prompts × ~4 KB = 800 KB over the
-// wire, on every visit, for a list that mostly just shows title + date).
-// Capped to the newest N; no "load more" UI exists yet for a project past
-// this, that's a real follow-up, not built here.
-const RESULTS_LOAD_LIMIT = 200;
 
 export const dynamic = "force-dynamic";
 
@@ -40,30 +32,30 @@ export default async function ProjectResultsPage({ params }: { params: Params })
   const { userId } = await getProject(id);
 
   const supabase = await createClient();
-  // M-17: over-fetched by one (.range, not .limit) so
-  // splitAtLimit below can tell "exactly at the cap" from "there are more" —
-  // this used to silently drop anything past RESULTS_LOAD_LIMIT and show the
-  // truncated count as if it were the project's true total.
+  // Capped, because every row carries its full text (200 prompts are about 800 KB), and over-fetched by one (.range, not
+  // .limit) so splitAtLimit below can tell "exactly at the cap" from "there are more"; the list loads the rest on request.
+  // The count names the project's true total above a capped list.
   const [rowsRawResult, chatCountResult] = await Promise.all([
     supabase
       .from("saved_prompts")
-      .select("id, created_at, outputs")
+      .select("id, created_at, outputs", { count: "exact" })
       .eq("project_id", id)
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
-      .range(0, RESULTS_LOAD_LIMIT),
+      .order("id")
+      .range(0, SAVED_PROMPTS_LOAD_LIMIT),
     supabase
       .from("conversations")
       .select("id", { count: "exact", head: true })
       .eq("project_id", id)
       .eq("user_id", userId),
   ]);
-  const { data: rowsRaw } = orThrow(rowsRawResult, "saved_prompts");
+  const { data: rowsRaw, count } = orThrow(rowsRawResult, "saved_prompts");
   const { count: chatCount } = orThrow(chatCountResult, "conversations");
 
   const { items: rows, hasMore } = splitAtLimit(
     rowsRaw ?? [],
-    RESULTS_LOAD_LIMIT
+    SAVED_PROMPTS_LOAD_LIMIT
   );
   const [t, locale] = await Promise.all([getT(), getLocale()]);
   const prompts = mapSavedPromptRows(rows, t.prompts.fallbackTitle).map((p) => ({ ...p, projectId: id }));
@@ -78,7 +70,7 @@ export default async function ProjectResultsPage({ params }: { params: Params })
     </Link>
   );
 
-  if (prompts.length === 0) {
+  if (prompts.length === 0 && !hasMore) {
     // Nothing saved yet. The chat is where prompts are created and saved, so
     // point there without claiming this page produces anything itself.
     const hasChats = (chatCount ?? 0) > 0;
@@ -112,17 +104,14 @@ export default async function ProjectResultsPage({ params }: { params: Params })
           <h2 className="text-[18px] font-semibold leading-[1.2] tracking-[-0.01em] text-foreground">
             {t.pages.results.title}
           </h2>
-          {/* Shown as the "newest N" when the cap applies, not as an exact total. */}
           <p className="mt-1 text-[12.5px] text-muted-foreground">
-            {hasMore
-              ? fmt(t.pages.results.newest, { count: RESULTS_LOAD_LIMIT })
-              : plural(t.pages.results.count, prompts.length, locale)}
+            {plural(t.pages.results.count, hasMore ? (count ?? prompts.length) : prompts.length, locale)}
           </p>
         </div>
       </FadeIn>
 
       <FadeIn>
-        <SavedPromptList prompts={prompts} userId={userId} />
+        <SavedPromptList prompts={prompts} userId={userId} older={{ hasMore, rowsRead: rows.length, projectId: id }} />
       </FadeIn>
     </div>
   );

@@ -24,6 +24,9 @@ export const en: Messages = {
     networkError: "Network error, please try again.",
     tooManyRequests: "Too many requests, please wait a moment and try again.",
     loading: "Loading…",
+    loadMore: "Load more",
+    loadMoreFailed: "Loading more didn't work. Try again.",
+    allLoaded: "That's all of them.",
     closeNotification: "Close notification",
   },
 
@@ -72,6 +75,8 @@ export const en: Messages = {
     input: "Search",
     placeholder: "What are you looking for?",
     noResults: "No results for “{query}”",
+    searching: "Searching…",
+    searchFailed: "The search didn't work. Try again in a moment.",
     groupPages: "Pages",
     groupActions: "Actions",
     groupChats: "Chats",
