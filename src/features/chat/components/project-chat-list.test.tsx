@@ -181,6 +181,8 @@ describe("ProjectChatList", () => {
 
     fireEvent.click(label(de.chat.deleteLabel, "Neuer Name"));
     fireEvent.click(screen.getByRole("button", { name: de.common.delete }));
-    await waitFor(() => expect(shown()).toEqual(ids(100)));
+    // A row asking for confirmation has no link either, so the text is what counts.
+    await waitFor(() => expect(screen.queryByText(/Neuer Name/)).not.toBeInTheDocument());
+    expect(shown()).toEqual(ids(100));
   });
 });
