@@ -135,7 +135,7 @@ test.describe("Umschlüsseln der BYOK-Keys", () => {
     expect(openBound(newOne, secondAnthropic.encrypted_key, firstAnthropic)).toBeNull();
     const swapped = runScript(newOne, "", true);
     expect(swapped.code, swapped.out).toBe(3);
-    expect(swapped.out).toContain("von keinem lesbar:  2");
+    expect(swapped.out).toContain("readable by none:   2");
     const [stillSwapped] = await rowsOf(first);
     expect(stillSwapped.encrypted_key).toBe(secondAnthropic.encrypted_key);
   });
@@ -147,7 +147,7 @@ test.describe("Umschlüsseln der BYOK-Keys", () => {
 
     const apply = runScript(secret, "", true);
     expect(apply.code, apply.out).toBe(3);
-    expect(apply.out).toContain(`Zeilen-IDs: ${before.id}`);
+    expect(apply.out).toContain(`row IDs: ${before.id}`);
     expect(await rowsOf(first)).toEqual([before]);
   });
 
