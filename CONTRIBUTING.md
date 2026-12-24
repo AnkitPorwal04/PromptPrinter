@@ -18,11 +18,11 @@ Everyone taking part is expected to follow the [Code of Conduct](CODE_OF_CONDUCT
 ## Language
 
 The documentation for users and contributors is in English: the README, this file, [docs/SETUP.md](docs/SETUP.md),
-[docs/DOCKER.md](docs/DOCKER.md) and the terminal app's [README](cli/README.md). Most code comments, the design notes
-and the changelog in `docs/` are in German, because that is how the project grew.
+[docs/DOCKER.md](docs/DOCKER.md) and the terminal app's [README](cli/README.md). Code comments are English too,
+and a guard ([`tests/guards/comment-history.test.ts`](tests/guards/comment-history.test.ts)) fails the build on a
+German one. Still in German are the design notes and the changelog in `docs/`, because that is how the project grew.
 
-Issues, pull requests and reviews can be in English or German. If you don't write German, write new comments in
-English and say so in the pull request.
+Issues, pull requests and reviews can be in English or German. Write new comments in English.
 
 ## Set up
 
@@ -93,8 +93,8 @@ the root folder, in the same pull request. The skill in `skill/` is no longer de
 
 - A test lives next to its code: `name.ts` and `name.test.ts`. Component tests are `name.test.tsx` and run in jsdom.
 - Rules for the whole repository are tests too, in [`tests/guards/`](tests/guards/): layer boundaries, route lists,
-  the cookie list, text contrast, file and function size, database grants and more. A failing guard says what to do,
-  usually in German.
+  the cookie list, text contrast, file and function size, database grants and more. A failing guard says what to do;
+  the test names and many of the failure messages are still in German.
 - A new safeguard counts only once breaking it makes a test fail. Try it, then restore the code.
 
 ## Rules that are easy to miss
