@@ -19,6 +19,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/features/projects/components/new-project", () => ({
+  NewProjectDialog: () => null,
   NewProjectButton: () => <div data-testid="new-project-button" />,
 }));
 

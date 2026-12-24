@@ -83,7 +83,7 @@ export const DOCS_GROUPS: DocGroup[] = [
         title: "Saving prompts",
         summary:
           "One click puts a good prompt in Saved prompts: find it again, fill it in, develop it in versions, export it.",
-        updated: "2026-11-30",
+        updated: "2026-12-25",
       },
     ],
   },
@@ -129,7 +129,7 @@ export const DOCS_GROUPS: DocGroup[] = [
         title: "Keyboard shortcuts",
         summary:
           "The handful of keyboard shortcuts that get you through chats, projects and search without a mouse.",
-        updated: "2026-11-30",
+        updated: "2026-12-25",
       },
     ],
   },

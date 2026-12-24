@@ -37,7 +37,9 @@ export default function Page() {
       <p>
         In the account menu under <strong>Saved prompts</strong>, newest first.
         The list only shows the titles; one click expands a prompt. There you
-        can copy it, rename it, change its text or delete it.
+        can copy it, rename it, change its text or delete it. On a computer
+        the command palette (Ctrl/⌘ + K) finds a saved prompt by its title and
+        opens it right there.
       </p>
       <p>
         You don&apos;t have to give it a title when saving: the title comes from

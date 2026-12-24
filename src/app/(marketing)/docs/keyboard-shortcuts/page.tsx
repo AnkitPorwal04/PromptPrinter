@@ -83,6 +83,11 @@ export default function Page() {
         time; instead you bring up search with a single keystroke, type a few
         letters and you&apos;re where you wanted to go.
       </p>
+      <p>
+        It finds pages, chats, projects and saved prompts by their title. It
+        can also do a few things straight away: start a new chat or project,
+        switch between light and dark, change the language and open this help.
+      </p>
 
       <h2>Are there keyboard shortcuts on a phone?</h2>
       <p>

@@ -25,6 +25,21 @@ describe("tablesClient: Spalten", () => {
   });
 });
 
+describe("tablesClient: Text aus einer JSON-Spalte", () => {
+  const prompts = () =>
+    tablesClient({ tables: { t: [{ id: "1", outputs: { title: "Brief", prompt: "Lang" } }, { id: "2", outputs: {} }] } }).from("t");
+
+  it("liefert nur den gewählten Schlüssel unter seinem Namen, null wenn er fehlt", async () => {
+    const { data } = await prompts().select("id, title:outputs->>title");
+    expect(data).toStrictEqual([{ id: "1", title: "Brief" }, { id: "2", title: null }]);
+  });
+
+  it("filtert danach, eine Zeile ohne den Schlüssel passt nie", async () => {
+    const { data } = await prompts().select("id").ilike("outputs->>title", "%");
+    expect(data).toStrictEqual([{ id: "1" }]);
+  });
+});
+
 describe("tablesClient: ilike", () => {
   it.each([
     ["%plan%", "Mein PLAN heute", true],

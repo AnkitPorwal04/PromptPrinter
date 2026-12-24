@@ -11,6 +11,20 @@ verschobene Datei zeigt auf ihren neuen Ort (`src/server/llm.ts` → `src/server
 
 ---
 
+## 2026-12-25: Befehlspalette findet gespeicherte Prompts und kann mehr (#551, #550)
+
+- **#551, gespeicherte Prompts:** eigene Gruppe in der Palette, gesucht wird im Titel. Gelesen werden nur `id` und `outputs->>title`,
+  nie der Text, mit ausdrücklicher `user_id`: beim Öffnen die neuesten 200, beim Tippen auch ältere. Der Projektname am Treffer
+  (im Issue freigestellt) fehlt bewusst, die Zeile bleibt so schlicht wie bei den Chats.
+- **Link auf einen Prompt:** `/prompts?open=<id>` (`shared/lib/open-prompt.ts`) klappt die Karte auf, holt sie ins Bild und setzt den
+  Fokus auf ihren Titel. Liegt der Prompt jenseits der ersten 200, liest die Seite ihn einzeln nach; eine fremde oder gelöschte Kennung
+  zeigt einfach die Liste. Danach verschwindet die Kennung aus der Adresse, sonst täte dieselbe Wahl ein zweites Mal nichts.
+- **#550, Aktionen:** neues Projekt (derselbe Dialog wie der Knopf, samt Meldung der Projekt-Grenze), helles oder dunkles
+  Erscheinungsbild (angeboten wird das andere), je ein Eintrag pro Sprache, Hilfe. Alle in `shell/hooks/use-palette-actions.ts`. Die Hilfe
+  öffnet einen eigenen Tab wie im Kontomenü, damit ungesendeter Text im Chat bleibt. **Abmelden fehlt mit Absicht:** Enter träfe es zu
+  leicht. Die Übersicht der Tastenkürzel kommt mit #553.
+- Die neuen Texte auf Französisch, Italienisch und Spanisch hat niemand mit dieser Muttersprache geprüft.
+
 ## 2026-12-24: Suche verzeiht Tippfehler und sortiert nach Güte (#552)
 
 - **Palette und Projektseite** suchen über dieselbe reine Funktion `shared/lib/fuzzy-match.ts`, ohne neues Paket. Rang: ganzes Wort,

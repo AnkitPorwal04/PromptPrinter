@@ -60,7 +60,7 @@ const PAGES: [string, () => Promise<unknown>][] = [
   ["/projects/[id]/results", () => ProjectResultsPage({ params })],
   ["/projects/[id]/chats/[cid]", () => ProjectChatPage({ params })],
   ["/projects/[id]/chats/new", () => NewProjectChatPage({ params, searchParams })],
-  ["/prompts", () => SavedPromptsPage()],
+  ["/prompts", () => SavedPromptsPage({ searchParams })],
   ["/settings", () => SettingsPage()],
   ["/usage", () => UsagePage()],
 ];

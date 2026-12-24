@@ -5,15 +5,20 @@ import "client-only";
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/shared/supabase/client";
 import { captureError } from "@/shared/lib/observability";
-import { LIST_LOAD_LIMIT } from "@/shared/lib/chat-limits";
+import { LIST_LOAD_LIMIT, SAVED_PROMPTS_LOAD_LIMIT } from "@/shared/lib/chat-limits";
 import { likePattern, needsSieve } from "@/shared/lib/like-pattern";
 import { storableText } from "@/shared/lib/storable-text";
 
 type PaletteProject = { id: string; name: string };
 type PaletteChat = { id: string; title: string; project_id: string | null };
-type Items = { projects: PaletteProject[]; chats: PaletteChat[] };
+/** Without a title if the row carries none. */
+type PalettePrompt = { id: string; title: string | null };
+type Items = { projects: PaletteProject[]; chats: PaletteChat[]; prompts: PalettePrompt[] };
+/** `null` stands for a list that could not be read. */
+type Answer = { [K in keyof Items]: Items[K] | null } & { error: unknown };
 
-const NONE: Items = { projects: [], chats: [] };
+const NONE: Items = { projects: [], chats: [], prompts: [] };
+const unread = (error: unknown): Answer => ({ projects: null, chats: null, prompts: null, error });
 
 /** Pause after the last keystroke before the database is asked. */
 export const SEARCH_DELAY_MS = 200;
@@ -23,28 +28,31 @@ const MAX_SEARCH_CHARS = 200;
 const SIEVE_ROWS = 500;
 
 /**
- * The account's newest projects and chats, or those whose name contains `needle`. One query per table and column, the search
- * text only ever as the value of `ilike`. `null` stands for a list that could not be read.
+ * The account's newest projects, chats and saved prompts, or those whose name contains `needle`. One query per table and column,
+ * the search text only ever as the value of `ilike`. Of a prompt only the title is read, never the text.
  */
-async function readItems(needle = ""): Promise<{ [K in keyof Items]: Items[K] | null } & { error: unknown }> {
+async function readItems(needle = ""): Promise<Answer> {
   const supabase = createClient();
   // The session in the browser is enough here: RLS decides what is readable, `user_id` only narrows it once more.
   const { data } = await supabase.auth.getSession();
   const userId = data.session?.user.id;
-  if (!userId) return { projects: null, chats: null, error: new Error("no session") };
+  if (!userId) return unread(new Error("no session"));
 
-  const limit = needsSieve(needle) ? SIEVE_ROWS : LIST_LOAD_LIMIT;
+  const limitOr = (limit: number) => (needsSieve(needle) ? SIEVE_ROWS : limit);
   let projects = supabase.from("projects").select("id, name").eq("user_id", userId);
   let chats = supabase.from("conversations").select("id, title, project_id").eq("user_id", userId);
+  let prompts = supabase.from("saved_prompts").select("id, title:outputs->>title").eq("user_id", userId);
   if (needle) {
     projects = projects.ilike("name", likePattern(needle));
     chats = chats.ilike("title", likePattern(needle));
+    prompts = prompts.ilike("outputs->>title", likePattern(needle));
   }
-  const [p, c] = await Promise.all([
-    projects.order("updated_at", { ascending: false }).limit(limit),
-    chats.order("updated_at", { ascending: false }).limit(limit),
+  const [p, c, s] = await Promise.all([
+    projects.order("updated_at", { ascending: false }).limit(limitOr(LIST_LOAD_LIMIT)),
+    chats.order("updated_at", { ascending: false }).limit(limitOr(LIST_LOAD_LIMIT)),
+    prompts.order("created_at", { ascending: false }).limit(limitOr(SAVED_PROMPTS_LOAD_LIMIT)),
   ]);
-  return { projects: p.data, chats: c.data, error: p.error ?? c.error };
+  return { projects: p.data, chats: c.data, prompts: s.data, error: p.error ?? c.error ?? s.error };
 }
 
 /** `extra` behind `rows`, without what already stands there. */
@@ -54,8 +62,8 @@ function append<T extends { id: string }>(rows: T[], extra: T[]): T[] {
 }
 
 /**
- * Chats and projects for the command palette: the newest LIST_LOAD_LIMIT of each on opening, and while something is typed also
- * the older ones whose name contains it. The list pages point to this search for everything beyond their own limit. The caller
+ * Chats, projects and saved prompts for the command palette: the newest of each on opening, as many as their list page shows, and
+ * while something is typed also the older ones whose name contains it. The list pages point to this search for everything beyond their own limit. The caller
  * still filters by the text itself.
  */
 export function usePaletteItems(open: boolean, query: string) {
@@ -74,10 +82,14 @@ export function usePaletteItems(open: boolean, query: string) {
     setFound(NONE);
     setAnswered(null);
     void readItems()
-      .catch((error: unknown) => ({ projects: null, chats: null, error }))
-      .then(({ projects, chats, error }) => {
+      .catch(unread)
+      .then(({ projects, chats, prompts, error }) => {
         if (cancelled) return;
-        setNewest((previous) => ({ projects: projects ?? previous.projects, chats: chats ?? previous.chats }));
+        setNewest((previous) => ({
+          projects: projects ?? previous.projects,
+          chats: chats ?? previous.chats,
+          prompts: prompts ?? previous.prompts,
+        }));
         if (error) captureError("palette.load_failed", error);
       });
     return () => {
@@ -90,14 +102,15 @@ export function usePaletteItems(open: boolean, query: string) {
     let cancelled = false;
     const timer = setTimeout(() => {
       void readItems(needle)
-        .catch((error: unknown) => ({ projects: null, chats: null, error }))
-        .then(({ projects, chats, error }) => {
+        .catch(unread)
+        .then(({ projects, chats, prompts, error }) => {
           if (cancelled) return;
           // Earlier answers stay until the palette closes: the database knows no typos, so "promt" would otherwise take away the
           // old chat that "prom" has just brought.
           setFound((earlier) => ({
             projects: append(projects ?? [], earlier.projects),
             chats: append(chats ?? [], earlier.chats),
+            prompts: append(prompts ?? [], earlier.prompts),
           }));
           setAnswered({ needle, failed: Boolean(error) });
           if (error) captureError("palette.search_failed", error);
@@ -111,7 +124,11 @@ export function usePaletteItems(open: boolean, query: string) {
 
   const items = useMemo(() => {
     const extra = needle ? found : NONE;
-    return { projects: append(newest.projects, extra.projects), chats: append(newest.chats, extra.chats) };
+    return {
+      projects: append(newest.projects, extra.projects),
+      chats: append(newest.chats, extra.chats),
+      prompts: append(newest.prompts, extra.prompts),
+    };
   }, [newest, found, needle]);
 
   const answer = answered?.needle === needle ? answered : null;

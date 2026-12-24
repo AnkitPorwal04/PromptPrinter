@@ -28,9 +28,32 @@ export function NewProjectButton({
   className?: string;
 }) {
   const t = useT();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      {variant === "bar" ? (
+        <button type="button" onClick={() => setOpen(true)} className={className}>
+          <FolderPlus className="h-4 w-4" />
+          {t.projects.newProject}
+        </button>
+      ) : (
+        <Button onClick={() => setOpen(true)}>
+          <FolderPlus className="h-4 w-4" />
+          {t.projects.newProject}
+        </Button>
+      )}
+
+      <NewProjectDialog open={open} onClose={() => setOpen(false)} />
+    </>
+  );
+}
+
+/** Asks for the name, creates the project and leads into it. The caller holds `open`: a button here, the command palette in the shell. */
+export function NewProjectDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const t = useT();
   const router = useRouter();
   const { toast } = useToast();
-  const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,7 +61,7 @@ export function NewProjectButton({
 
   function close() {
     if (creating) return;
-    setOpen(false);
+    onClose();
     setError(null);
   }
 
@@ -62,7 +85,7 @@ export function NewProjectButton({
         description: fmt(t.projects.createdBody, { name: name.trim() }),
         variant: "success",
       });
-      setOpen(false);
+      onClose();
       setName("");
       router.push(`/projects/${projectId}`);
       router.refresh();
@@ -74,70 +97,56 @@ export function NewProjectButton({
   }
 
   return (
-    <>
-      {variant === "bar" ? (
-        <button type="button" onClick={() => setOpen(true)} className={className}>
-          <FolderPlus className="h-4 w-4" />
+    <Dialog open={open} onClose={close} label={t.projects.newProjectDialog} initialFocusRef={inputRef}>
+      <div className="border-b border-border p-5">
+        <h2 className="text-[15px] font-semibold text-foreground">
           {t.projects.newProject}
-        </button>
-      ) : (
-        <Button onClick={() => setOpen(true)}>
-          <FolderPlus className="h-4 w-4" />
-          {t.projects.newProject}
+        </h2>
+        <p className="mt-1 text-[13px] text-secondary">{t.projects.newProjectHint}</p>
+      </div>
+
+      <div className="p-5">
+        {error && (
+          <div
+            role="alert"
+            className="mb-4 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-[13px] text-destructive"
+          >
+            {error}
+          </div>
+        )}
+        <Label htmlFor="new-project-name">{t.projects.nameLabel}</Label>
+        <Input
+          id="new-project-name"
+          ref={inputRef}
+          value={name}
+          maxLength={80}
+          placeholder={t.projects.namePlaceholder}
+          onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => {
+            if (isConfirmKey(e)) {
+              e.preventDefault();
+              void create();
+            }
+          }}
+          className="mt-1.5"
+        />
+      </div>
+
+      <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-4">
+        <Button variant="ghost" onClick={close} disabled={creating}>
+          {t.common.cancel}
         </Button>
-      )}
-
-      <Dialog open={open} onClose={close} label={t.projects.newProjectDialog} initialFocusRef={inputRef}>
-        <div className="border-b border-border p-5">
-          <h2 className="text-[15px] font-semibold text-foreground">
-            {t.projects.newProject}
-          </h2>
-          <p className="mt-1 text-[13px] text-secondary">{t.projects.newProjectHint}</p>
-        </div>
-
-        <div className="p-5">
-          {error && (
-            <div
-              role="alert"
-              className="mb-4 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-[13px] text-destructive"
-            >
-              {error}
-            </div>
+        <Button variant="accent" onClick={() => void create()} disabled={!valid || creating}>
+          {creating ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              {t.projects.creating}
+            </>
+          ) : (
+            t.projects.create
           )}
-          <Label htmlFor="new-project-name">{t.projects.nameLabel}</Label>
-          <Input
-            id="new-project-name"
-            ref={inputRef}
-            value={name}
-            maxLength={80}
-            placeholder={t.projects.namePlaceholder}
-            onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => {
-              if (isConfirmKey(e)) {
-                e.preventDefault();
-                void create();
-              }
-            }}
-            className="mt-1.5"
-          />
-        </div>
-
-        <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-4">
-          <Button variant="ghost" onClick={close} disabled={creating}>
-            {t.common.cancel}
-          </Button>
-          <Button variant="accent" onClick={() => void create()} disabled={!valid || creating}>
-            {creating ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                {t.projects.creating}
-              </>
-            ) : (
-              t.projects.create
-            )}
-          </Button>
-        </div>
-      </Dialog>
-    </>
+        </Button>
+      </div>
+    </Dialog>
   );
 }

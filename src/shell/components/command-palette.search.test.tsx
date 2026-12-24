@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { createClient as createRealClient } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { tablesClient, type Row, type TablesClientOptions } from "@tests/support/supabase-tables";
-import { LIST_LOAD_LIMIT } from "@/shared/lib/chat-limits";
+import { LIST_LOAD_LIMIT, SAVED_PROMPTS_LOAD_LIMIT } from "@/shared/lib/chat-limits";
 import { fmt } from "@/shared/i18n/format";
 import { de } from "@/shared/i18n/messages/de";
 import { en } from "@/shared/i18n/messages/en";
@@ -15,6 +15,7 @@ import { CommandPalette } from "./command-palette";
 // The list pages show the newest LIST_LOAD_LIMIT entries and send people to this search for the rest.
 
 const push = vi.fn();
+vi.mock("@/shared/ui/toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 const captureError = vi.fn();
@@ -44,6 +45,13 @@ const project = (age: number, name: string, more: Row = {}): Row => ({
   name,
   user_id: USER,
   updated_at: at(age),
+  ...more,
+});
+const prompt = (age: number, title: string | null, more: Row = {}): Row => ({
+  id: `s-${age}`,
+  outputs: { prompt: `Geheimer Text ${age}`, ...(title === null ? {} : { title }) },
+  user_id: USER,
+  created_at: at(age),
   ...more,
 });
 /** As many newer entries as the palette reads on opening, so everything older is missing there. */
@@ -127,16 +135,19 @@ describe("CommandPalette: Einträge jenseits der neuesten 100", () => {
       tables: {
         conversations: [...newerChats, chat(100, "Geheim eigen"), chat(101, "Geheim fremd", { user_id: "user-2" })],
         projects: [...newerProjects, project(100, "Geheimplan"), project(101, "Geheimplan fremd", { user_id: "user-2" })],
+        saved_prompts: [prompt(0, "Geheimrezept"), prompt(1, "Geheimrezept fremd", { user_id: "user-2" })],
       },
     });
     await openPalette();
     await search("geheim");
 
-    expect(hits(["Geheim eigen", "Geheimplan", "Geheim fremd", "Geheimplan fremd"])).toEqual(["Geheim eigen", "Geheimplan"]);
-    expect(client.reads.map((read) => read.table)).toEqual(["projects", "conversations", "projects", "conversations"]);
+    const own = ["Geheim eigen", "Geheimplan", "Geheimrezept"];
+    expect(hits([...own, "Geheim fremd", "Geheimplan fremd", "Geheimrezept fremd"])).toEqual(own);
+    const tables = ["projects", "conversations", "saved_prompts"];
+    expect(client.reads.map((read) => read.table)).toEqual([...tables, ...tables]);
     for (const read of client.reads) {
       expect(read.filters).toContainEqual(["eq", "user_id", USER]);
-      expect(read.limit).toBe(LIST_LOAD_LIMIT);
+      expect(read.limit).toBe(read.table === "saved_prompts" ? SAVED_PROMPTS_LOAD_LIMIT : LIST_LOAD_LIMIT);
     }
   });
 
@@ -147,6 +158,50 @@ describe("CommandPalette: Einträge jenseits der neuesten 100", () => {
     await search("nirgends");
     expect(client.reads).toHaveLength(0);
     expect(screen.getByRole("status")).toHaveTextContent(de.palette.searchFailed);
+  });
+});
+
+describe("CommandPalette: gespeicherte Prompts (#551)", () => {
+  it("findet einen Prompt über einen Teil des Titels unter eigener Überschrift und öffnet genau ihn", async () => {
+    serve({ tables: { saved_prompts: [prompt(0, "Mahnung an den Vermieter"), prompt(1, "Rede zum Jubiläum")] } });
+    await openPalette();
+    type("vermieter");
+    expect(screen.getByText(de.palette.groupPrompts)).toBeInTheDocument();
+    expect(shown()).toEqual(["Mahnung an den Vermieter"]);
+    pressEnter();
+    expect(push).toHaveBeenCalledWith("/prompts?open=s-0");
+  });
+
+  it("findet auch einen, der älter ist als die beim Öffnen gelesenen", async () => {
+    const newer = Array.from({ length: SAVED_PROMPTS_LOAD_LIMIT }, (_, i) => prompt(i, `Neuer Prompt ${i}`));
+    serve({ tables: { saved_prompts: [...newer, prompt(900, "Rede zum Jubiläum")] } });
+    await openPalette();
+    expect(row("Rede zum Jubiläum")).not.toBeInTheDocument();
+    await search("jubiläum");
+    fireEvent.click(row("Rede zum Jubiläum")!);
+    expect(push).toHaveBeenCalledWith("/prompts?open=s-900");
+  });
+
+  it("lädt nur Kennung und Titel, nie den Text, und sucht auch nicht darin", async () => {
+    const client = serve({ tables: { saved_prompts: [prompt(0, "Mahnung")] } });
+    await openPalette();
+    await search("geheimer text");
+    const reads = client.reads.filter((read) => read.table === "saved_prompts");
+    expect(reads.map((read) => read.columns)).toEqual(Array(2).fill("id, title:outputs->>title"));
+    expect(row("Mahnung")).not.toBeInTheDocument();
+  });
+
+  it("nennt einen Prompt ohne Titel wie seine Seite", async () => {
+    serve({ tables: { saved_prompts: [prompt(0, null)] } });
+    await openPalette();
+    expect(row(de.prompts.fallbackTitle)).toBeInTheDocument();
+  });
+
+  it("zeigt Chats und Projekte, wenn nur die Prompts nicht zu lesen sind", async () => {
+    serve({ tables: { conversations: [chat(0, "Reiseplan")] }, errors: { saved_prompts: "timeout" } });
+    await openPalette();
+    expect(row("Reiseplan")).toBeInTheDocument();
+    expect(captureError).toHaveBeenCalledWith("palette.load_failed", { message: "timeout" });
   });
 });
 
@@ -196,9 +251,10 @@ describe("CommandPalette: der Suchtext bleibt ein Wert", () => {
     await search(needle);
 
     expect(hits(titles)).toEqual([title]);
-    expect(client.reads.slice(2).map((read) => read.filters)).toEqual([
+    expect(client.reads.slice(3).map((read) => read.filters)).toEqual([
       [["eq", "user_id", USER], ["ilike", "name", pattern]],
       [["eq", "user_id", USER], ["ilike", "title", pattern]],
+      [["eq", "user_id", USER], ["ilike", "outputs->>title", pattern]],
     ]);
   });
 
@@ -219,13 +275,21 @@ describe("CommandPalette: der Suchtext bleibt ein Wert", () => {
       await openPalette();
       await search(needle);
 
-      const searches = requests.slice(2).map((url) => Object.fromEntries(url.searchParams));
-      const limit = String(needle.includes("*") ? 500 : LIST_LOAD_LIMIT);
-      const rest = { user_id: `eq.${USER}`, order: "updated_at.desc", limit };
-      expect(requests.slice(2).map((url) => [...url.searchParams].length)).toEqual([5, 5]);
+      const searches = requests.slice(3).map((url) => Object.fromEntries(url.searchParams));
+      const limit = (usual: number) => String(needle.includes("*") ? 500 : usual);
+      const own = { user_id: `eq.${USER}` };
+      const rest = { ...own, order: "updated_at.desc", limit: limit(LIST_LOAD_LIMIT) };
+      expect(requests.slice(3).map((url) => [...url.searchParams].length)).toEqual([5, 5, 5]);
       expect(searches).toEqual([
         { select: "id,name", name: `ilike.${pattern}`, ...rest },
         { select: "id,title,project_id", title: `ilike.${pattern}`, ...rest },
+        {
+          select: "id,title:outputs->>title",
+          "outputs->>title": `ilike.${pattern}`,
+          ...own,
+          order: "created_at.desc",
+          limit: limit(SAVED_PROMPTS_LOAD_LIMIT),
+        },
       ]);
     }
   );
@@ -243,7 +307,7 @@ describe("CommandPalette: der Suchtext bleibt ein Wert", () => {
     const client = serve({});
     await openPalette();
     await search(`a\u0000b${"c".repeat(300)}`);
-    const pattern = String(client.reads[3].filters[1][2]);
+    const pattern = String(client.reads[4].filters[1][2]);
     expect(pattern).not.toContain("\u0000");
     expect(pattern.length).toBeLessThanOrEqual(202);
   });
@@ -257,12 +321,12 @@ describe("CommandPalette: Ablauf der Suche", () => {
       type(value);
       await wait(SEARCH_DELAY_MS - 1);
     }
-    expect(client.reads).toHaveLength(2);
+    expect(client.reads).toHaveLength(3);
     expect(screen.getByRole("status")).toHaveTextContent(de.palette.searching);
 
     await wait(1);
-    expect(client.reads).toHaveLength(4);
-    expect(client.reads[3].filters[1]).toEqual(["ilike", "title", "%pla%"]);
+    expect(client.reads).toHaveLength(6);
+    expect(client.reads[4].filters[1]).toEqual(["ilike", "title", "%pla%"]);
     expect(screen.getByRole("status")).toHaveTextContent(fmt(de.palette.noResults, { query: "pla" }));
   });
 

@@ -24,6 +24,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
 vi.mock("@/features/projects/components/new-project", () => ({
+  NewProjectDialog: () => null,
   NewProjectButton: ({ variant }: { variant?: string }) => <div data-testid="new-project-button" data-variant={variant} />,
 }));
 vi.mock("@/shell/components/account-menu", () => ({

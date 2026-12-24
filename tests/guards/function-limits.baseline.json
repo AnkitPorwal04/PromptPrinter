@@ -53,7 +53,7 @@
     "Page": {"lines":[181]}
   },
   "src/app/(marketing)/docs/saved-prompts/page.tsx": {
-    "Page": {"lines":[128]}
+    "Page": {"lines":[130]}
   },
   "src/app/(marketing)/docs/self-hosting/page.tsx": {
     "Page": {"lines":[112]}
@@ -161,9 +161,6 @@
   "src/features/marketing/components/navbar.tsx": {
     "Navbar": {"lines":[111]}
   },
-  "src/features/projects/components/new-project.tsx": {
-    "NewProjectButton": {"lines":[114]}
-  },
   "src/features/projects/components/project-brain.tsx": {
     "ProjectBrainCard": {"lines":[215],"complexity":[30]}
   },
@@ -187,7 +184,7 @@
     "PromptTextEditor": {"lines":[115]}
   },
   "src/features/prompts/components/saved-prompt-list.tsx": {
-    "SavedPromptCard": {"lines":[213]}
+    "SavedPromptCard": {"lines":[210]}
   },
   "src/features/prompts/components/share-prompt.tsx": {
     "SharePrompt": {"lines":[129]}
@@ -230,7 +227,7 @@
     "AccountSubmenu": {"lines":[130]}
   },
   "src/shell/components/command-palette.tsx": {
-    "CommandPalette": {"lines":[178]}
+    "CommandPalette": {"lines":[145]}
   },
   "src/shell/components/mobile-nav.tsx": {
     "MobileNav": {"lines":[271]}

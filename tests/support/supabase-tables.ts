@@ -21,22 +21,39 @@ function ilike(text: string, pattern: string): boolean {
   return new RegExp(`^${source}$`, "iu").test(text);
 }
 
-const matches = (row: Row, [operator, column, value]: Filter) => {
-  if (operator === "gte") return String(row[column]) >= String(value);
-  if (operator === "ilike") return ilike(String(row[column]), String(value));
-  return row[column] === value;
-};
-
-/** The names under which the columns of a `select` list stand in the answer (`messages(count)` is `messages`, `alias:column` is `alias`), or null for "all". */
-function selected(columns: string): string[] | null {
-  // Commas in parentheses belong to the nested selection.
-  const parts = columns.split(/,(?![^(]*\))/).map((part) => part.split(/[(:!]/)[0].trim());
-  return parts.includes("*") ? null : parts.filter(Boolean);
+/** A column, or a text in a JSON column (`outputs->>title`), null if it is missing there. */
+function valueOf(row: Row, column: string): unknown {
+  const [name, key] = column.split("->>");
+  return key === undefined ? row[name] : ((row[name] as Row | null)?.[key] ?? null);
 }
 
-function project(row: Row, columns: string[] | null): Row {
+const matches = (row: Row, [operator, column, value]: Filter) => {
+  const actual = valueOf(row, column);
+  if (operator === "gte") return String(actual) >= String(value);
+  if (operator === "ilike") return actual !== null && ilike(String(actual), String(value));
+  return actual === value;
+};
+
+type Column = { name: string; jsonPath?: string };
+
+/**
+ * The names under which the columns of a `select` list stand in the answer (`messages(count)` is `messages`, `alias:column` is
+ * `alias`), or null for "all". A row carries an alias under its own name already, only a JSON path (`alias:column->>key`) is read.
+ */
+function selected(columns: string): Column[] | null {
+  // Commas in parentheses belong to the nested selection.
+  const parts = columns.split(/,(?![^(]*\))/).map((part) => {
+    const name = part.split(/[(:!]/)[0].trim();
+    return part.includes("->>") ? { name, jsonPath: part.slice(part.indexOf(":") + 1).trim() } : { name };
+  });
+  return parts.some(({ name }) => name === "*") ? null : parts.filter(({ name }) => name);
+}
+
+function project(row: Row, columns: Column[] | null): Row {
   if (!columns) return row;
-  return Object.fromEntries(columns.filter((column) => column in row).map((column) => [column, row[column]]));
+  return Object.fromEntries(
+    columns.filter(({ name, jsonPath }) => jsonPath || name in row).map(({ name, jsonPath }) => [name, valueOf(row, jsonPath ?? name)])
+  );
 }
 
 export type Read = {

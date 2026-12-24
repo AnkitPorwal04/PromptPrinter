@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, type Ref } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronRight, Copy, Check, Trash2, FileDown, Pencil, SquarePen } from "lucide-react";
 import { createClient } from "@/shared/supabase/client";
@@ -23,11 +23,16 @@ import { PromptRenameField } from "@/features/prompts/components/prompt-rename-f
 import { ScrollPre } from "@/shared/ui/scroll-region";
 import { exportPromptPdf } from "@/features/prompts/lib/export-prompt-pdf";
 import { useShareStatus } from "@/features/prompts/hooks/use-share-status";
+import { useAskedCard } from "@/features/prompts/hooks/use-asked-card";
 import { useOlderPrompts, type OlderPrompts } from "@/features/prompts/hooks/use-older-prompts";
 import { LoadMore } from "@/shared/ui/load-more";
 
 /** A saved prompt in the list, with the project in which a new chat takes it as a starting point. */
 export type ListedPrompt = SavedPrompt & { projectId?: string | null };
+
+/** The database's order. Equal times keep their place. */
+const newestFirst = (list: ListedPrompt[]) =>
+  [...list].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
 
 // The list of saved prompts, newest first. Collapsed only the title stands (from the first line when saving, renamable), unfolded
 // the text with copy, rename, edit text, PDF and delete, below that reuse, history and sharing. Writing goes through the browser
@@ -38,6 +43,7 @@ export function SavedPromptList({
   userId,
   older = { hasMore: false, rowsRead: prompts.length },
   heading = "h3",
+  asked,
 }: {
   prompts: ListedPrompt[];
   /** Owner, for the explicit user_id next to RLS (defense in depth). */
@@ -46,15 +52,25 @@ export function SavedPromptList({
   older?: OlderPrompts;
   /** Level of the prompt titles, one below the heading the page puts above the list. */
   heading?: "h2" | "h3";
+  /** The prompt to unfold and scroll to, and what to do once that has happened. */
+  asked?: { id: string; onOpened: () => void };
 }) {
   const t = useT();
   const [items, setItems] = useState(prompts);
+  // The page delivers an asked-for prompt along with its newest ones. If the list already stands, it is added here. It lies outside
+  // the pages read so far and must not move the place where the next one begins.
+  const [added, setAdded] = useState(0);
+  const missing = asked && !items.some((p) => p.id === asked.id) && prompts.find((p) => p.id === asked.id);
+  if (missing) {
+    setItems(newestFirst([...items, missing]));
+    setAdded(added + 1);
+  }
   const more = useOlderPrompts({
     older,
-    shown: items.length,
+    shown: items.length - added,
     userId,
     onPrompts: (next) =>
-      setItems((list) => [...list, ...next.filter((p) => !list.some((shown) => shown.id === p.id))]),
+      setItems((list) => newestFirst([...list, ...next.filter((p) => !list.some((shown) => shown.id === p.id))])),
   });
 
   // Delete and rename act at once and hand back their undo; a deleted prompt returns to its place.
@@ -109,6 +125,7 @@ export function SavedPromptList({
               onDelete={() => removeAt(p.id)}
               onRename={(title) => renameTo(p.id, title)}
               onTextChange={(content) => changeText(p.id, content)}
+              onOpened={asked?.id === p.id ? asked.onOpened : undefined}
             />
           </li>
         ))}
@@ -126,21 +143,24 @@ function PromptTitle({
   open,
   panelId,
   onToggle,
+  ref,
 }: {
   as: "h2" | "h3";
   title: string;
   open: boolean;
   panelId: string;
   onToggle: () => void;
+  ref: Ref<HTMLButtonElement>;
 }) {
   return (
     <As>
       <button
+        ref={ref}
         type="button"
         onClick={onToggle}
         aria-expanded={open}
         aria-controls={panelId}
-        className="flex w-full min-w-0 items-center gap-2.5 px-4 py-3 text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50"
+        className="flex w-full min-w-0 scroll-mt-20 items-center gap-2.5 px-4 py-3 text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50"
       >
         <ChevronRight
           className={cn(
@@ -164,6 +184,7 @@ function SavedPromptCard({
   onDelete,
   onRename,
   onTextChange,
+  onOpened,
 }: {
   prompt: ListedPrompt;
   userId: string;
@@ -174,6 +195,8 @@ function SavedPromptCard({
   onRename: (title: string) => () => void;
   /** Sets a new text (edited or restored) once it is written. */
   onTextChange: (content: string) => void;
+  /** Set while the address asks for this card (use-asked-card.ts). */
+  onOpened?: () => void;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -181,7 +204,7 @@ function SavedPromptCard({
   const { toast } = useToast();
   const { copied, copy } = useCopyToClipboard();
   const panelId = useId();
-  const [open, setOpen] = useState(false);
+  const { open, setOpen, titleRef } = useAskedCard(onOpened);
   const [renaming, setRenaming] = useState(false);
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(prompt.title);
@@ -191,8 +214,6 @@ function SavedPromptCard({
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   // Whether the prompt is shared: loaded once per unfolding, the same state for sharing, renaming, editing and history.
   const { share, setShare, reload: reloadShare } = useShareStatus(prompt.id, open);
-
-  const exportPdf = () => exportPromptPdf(prompt, t, toast);
 
   function cancelRename() {
     setTitle(prompt.title);
@@ -212,11 +233,7 @@ function SavedPromptCard({
       undo();
       setTitle(next);
       setRenaming(true);
-      toast({
-        title: t.prompts.renameFailed,
-        description: t.prompts.tryAgain,
-        variant: "error",
-      });
+      toast({ title: t.prompts.renameFailed, description: t.prompts.tryAgain, variant: "error" });
       return;
     }
     if (written.prompt !== prompt.content) onTextChange(written.prompt);
@@ -261,7 +278,7 @@ function SavedPromptCard({
           onCancel={cancelRename}
         />
       ) : (
-        <PromptTitle as={heading} title={prompt.title} open={open} panelId={panelId} onToggle={() => setOpen((v) => !v)} />
+        <PromptTitle ref={titleRef} as={heading} title={prompt.title} open={open} panelId={panelId} onToggle={() => setOpen((v) => !v)} />
       )}
 
       {open && (
@@ -328,7 +345,7 @@ function SavedPromptCard({
               </button>
               <button
                 type="button"
-                onClick={() => void exportPdf()}
+                onClick={() => void exportPromptPdf(prompt, t, toast)}
                 aria-label={t.prompts.exportPdf}
                 title={t.prompts.exportPdf}
                 className="inline-flex items-center justify-center rounded-md p-1.5 text-tertiary transition-colors hover:bg-surface-hover hover:text-foreground"

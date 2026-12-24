@@ -4,10 +4,12 @@ import { MessageSquare } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { AnimatedMascot } from "@/shared/brand/animated-mascot";
 import { FadeIn } from "@/shared/motion/fade-in";
-import { SavedPromptList } from "@/features/prompts/components/saved-prompt-list";
+import { SavedPromptLibrary } from "@/features/prompts/components/saved-prompt-library";
 import { createClient } from "@/server/supabase/server";
 import { getSessionUser } from "@/server/session";
 import { mapSavedPromptRows } from "@/shared/lib/saved-prompts";
+import { OPEN_PROMPT_PARAM } from "@/shared/lib/open-prompt";
+import { isSavedPromptId } from "@/shared/lib/start-from-prompt";
 import { SAVED_PROMPTS_LOAD_LIMIT, splitAtLimit } from "@/shared/lib/chat-limits";
 import { getLocale, getT } from "@/server/i18n";
 import { plural } from "@/shared/i18n/format";
@@ -27,7 +29,14 @@ export async function generateMetadata() {
 // underlying rows (saved_prompts); this is the unscoped one. Naming happens
 // here or on that page (saved-prompt-list.tsx's inline rename), never at
 // save time in the chat itself, saving stays a single zero-friction click.
-export default async function SavedPromptsPage() {
+//
+// `?open=<id>` unfolds one prompt (shared/lib/open-prompt.ts, from the command palette). If it is older than the rows of the first
+// page, it is read on its own; an id that is foreign, deleted or nonsense just shows the list.
+export default async function SavedPromptsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [OPEN_PROMPT_PARAM]?: string | string[] }>;
+}) {
   const user = await getSessionUser();
   if (!user) redirect("/login");
   const supabase = await createClient();
@@ -49,10 +58,23 @@ export default async function SavedPromptsPage() {
     rowsRaw ?? [],
     SAVED_PROMPTS_LOAD_LIMIT
   );
+  const asked = (await searchParams)[OPEN_PROMPT_PARAM];
+  const isOlder = hasMore && isSavedPromptId(asked) && !rows.some((row) => row.id === asked);
+  const olderResult = isOlder
+    ? await supabase
+        .from("saved_prompts")
+        .select("id, created_at, outputs, project_id")
+        .eq("user_id", user.id)
+        .eq("id", asked)
+        .maybeSingle()
+    : null;
+  const older = olderResult && orThrow(olderResult, "saved_prompts").data;
+  const listed = older ? [...rows, older] : rows;
+
   const [t, locale] = await Promise.all([getT(), getLocale()]);
   // The project per prompt: "Use as starting point" opens the new chat where the prompt was saved.
-  const projectOf = new Map(rows.map((row) => [row.id, row.project_id]));
-  const prompts = mapSavedPromptRows(rows, t.prompts.fallbackTitle).map((p) => ({
+  const projectOf = new Map(listed.map((row) => [row.id, row.project_id]));
+  const prompts = mapSavedPromptRows(listed, t.prompts.fallbackTitle).map((p) => ({
     ...p,
     projectId: projectOf.get(p.id) ?? null,
   }));
@@ -101,7 +123,7 @@ export default async function SavedPromptsPage() {
       </FadeIn>
 
       <FadeIn delay={0.06}>
-        <SavedPromptList prompts={prompts} userId={user.id} older={{ hasMore, rowsRead: rows.length }} heading="h2" />
+        <SavedPromptLibrary prompts={prompts} userId={user.id} older={{ hasMore, rowsRead: rows.length }} heading="h2" />
       </FadeIn>
     </div>
   );

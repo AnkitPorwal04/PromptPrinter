@@ -17,7 +17,7 @@ Zielmodell des Workspace-Umbaus bleibt [REDESIGN.md](docs/REDESIGN.md).
 - **Nav:** Chats | Projekte (Pillen-Umschalter in der Sidebar, einklappbar, Cookie
   `pp-sidebar`, Strg/⌘+B). Das Konto sitzt unten in der Sidebar (Einstellungen,
   Nutzung, Gespeicherte Prompts, Sprache, Hilfe). ⌘K ist die
-  Befehlspalette, ohne sichtbaren Button. Login landet auf `/chats/new`.
+  Befehlspalette, ohne sichtbaren Button (findet auch gespeicherte Prompts, `/prompts?open=<id>`; Aktionen: `shell/hooks/use-palette-actions.ts`). Login landet auf `/chats/new`.
 - **Ein Chat (Finn):** eine gebündelte Rückfrage, nur zu dem, was für die Aufgabe zählt
   (Text: Leser, Ton, Länge; Software: Screens, Daten, Login), dann ein fertiger Prompt im Codeblock,
   der in jeder KI läuft. Systemprompt: `src/server/system-prompt.ts` (mit Test; die Regeln nutzt auch der

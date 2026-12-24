@@ -1156,7 +1156,7 @@ with `npx playwright show-report`.
 | `saved-prompt-reuse.spec.ts` | reusing saved prompts: fill in placeholders on `/prompts` and on a shared link, "Use as starting point" in the global and the project chat (only into the input field, someone else's ID gives an empty chat), every export word for word against `shared/lib/prompt-export.ts`, `.prompt.md` as a download; sending happens only on your own click, exactly once |
 | `project-brain.spec.ts` | project memory with an own key: unknown repo, analyse repo and file, state after reload, delete (GitHub and OpenAI as stand-ins) |
 | `contact.spec.ts` | contact form: check in the browser, email to the operator, confirmation for a report, refusal by Resend |
-| `command-palette.spec.ts` | command palette: Ctrl+K, find and open chats and projects, Escape, not under a dialog |
+| `command-palette.spec.ts` | command palette: Ctrl+K, find and open chats, projects and a saved prompt, start a new project, Escape, not under a dialog |
 | `guide.spec.ts` | prompting guide: the chapter head is never under the website header including the water edge (loading, click in the sidebar, "Next", anchors, on the phone also not under the "Contents" bar), the bar collapses and stays collapsed on switching |
 
 ### What is deliberately NOT checked

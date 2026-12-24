@@ -6,6 +6,7 @@ import { CommandPalette } from "./command-palette";
 
 const push = vi.fn();
 
+vi.mock("@/shared/ui/toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push }),
 }));
@@ -39,7 +40,7 @@ const chat = (id: string, title: string) => ({ id, title, project_id: null });
 type Chat = ReturnType<typeof chat>;
 
 function serve(chats: Chat[], projects: { id: string; name: string }[] = []) {
-  load.mockImplementation(async (table) => rows(table === "conversations" ? chats : projects));
+  load.mockImplementation(async (table) => rows({ conversations: chats, projects }[table] ?? []));
 }
 
 /** Holds the chat list back until the test delivers it. */
@@ -295,9 +296,9 @@ describe("Befehlspalette: Listen (#420)", () => {
     return opened;
   }
 
-  it("liest Chats und Projekte bei jedem Öffnen neu", async () => {
+  it("liest Chats, Projekte und Prompts bei jedem Öffnen neu", async () => {
     const { user } = await openWithOldChat();
-    expect(load).toHaveBeenCalledTimes(2);
+    expect(load).toHaveBeenCalledTimes(3);
 
     serve([chat("c2", "Frisch angelegt")], [{ id: "p1", name: "Neues Projekt Alpha" }]);
     await reopen(user);
@@ -305,7 +306,7 @@ describe("Befehlspalette: Listen (#420)", () => {
     expect(await screen.findByRole("button", { name: "Frisch angelegt" })).toBeInTheDocument();
     expect(row("Neues Projekt Alpha")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Alter Chat" })).not.toBeInTheDocument();
-    expect(load).toHaveBeenCalledTimes(4);
+    expect(load).toHaveBeenCalledTimes(6);
   });
 
   it("lässt die vorige Liste stehen, bis die neue da ist", async () => {
@@ -323,7 +324,9 @@ describe("Befehlspalette: Listen (#420)", () => {
     const { user } = await openWithOldChat();
     const failure = { message: "offline" };
     load.mockImplementation(async (table) =>
-      table === "conversations" ? { data: null, error: failure } : rows([{ id: "p1", name: "Projekt Alpha" }])
+      table === "conversations"
+        ? { data: null, error: failure }
+        : rows(table === "projects" ? [{ id: "p1", name: "Projekt Alpha" }] : [])
     );
     await reopen(user);
 
