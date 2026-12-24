@@ -187,7 +187,7 @@
     "PromptTextEditor": {"lines":[115]}
   },
   "src/features/prompts/components/saved-prompt-list.tsx": {
-    "SavedPromptCard": {"lines":[216]}
+    "SavedPromptCard": {"lines":[213]}
   },
   "src/features/prompts/components/share-prompt.tsx": {
     "SharePrompt": {"lines":[129]}

@@ -12,7 +12,6 @@ import type { SavedPrompt } from "@/shared/lib/saved-prompts";
 import { writeSavedPrompt } from "@/shared/lib/saved-prompt-write";
 import type { PlaceholderFill } from "@/shared/lib/placeholders";
 import { useLocale, useT } from "@/shared/i18n/provider";
-import type { Messages } from "@/shared/i18n/messages/de";
 import { fmt } from "@/shared/i18n/format";
 import { LOCALE_TAGS } from "@/shared/i18n/locales";
 import { PlaceholderForm } from "@/shared/ui/placeholder-form";
@@ -22,6 +21,7 @@ import { PromptTextEditor } from "@/features/prompts/components/prompt-text-edit
 import { PromptHistory } from "@/features/prompts/components/prompt-history";
 import { PromptRenameField } from "@/features/prompts/components/prompt-rename-field";
 import { ScrollPre } from "@/shared/ui/scroll-region";
+import { exportPromptPdf } from "@/features/prompts/lib/export-prompt-pdf";
 import { useShareStatus } from "@/features/prompts/hooks/use-share-status";
 import { useOlderPrompts, type OlderPrompts } from "@/features/prompts/hooks/use-older-prompts";
 import { LoadMore } from "@/shared/ui/load-more";
@@ -155,22 +155,6 @@ function PromptTitle({
       </button>
     </As>
   );
-}
-
-// Saves the PDF, then says when it couldn't show every character (pdf-export.ts).
-async function exportPromptPdf(
-  prompt: SavedPrompt,
-  t: Messages,
-  toast: ReturnType<typeof useToast>["toast"]
-) {
-  const { downloadMarkdownAsPdf } = await import("@/features/prompts/lib/pdf-export");
-  const notice = await downloadMarkdownAsPdf(`${prompt.title}.pdf`, prompt.title, prompt.content);
-  if (!notice) return;
-  toast({
-    title: t.prompts.pdfIncomplete,
-    description: notice === "fontUnavailable" ? t.prompts.pdfFontUnavailable : t.prompts.pdfMissingCharacters,
-    variant: "error",
-  });
 }
 
 function SavedPromptCard({
