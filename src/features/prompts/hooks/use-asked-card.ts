@@ -22,7 +22,10 @@ export function useAskedCard(onOpened?: () => void) {
     setOpen(true);
     titleRef.current?.scrollIntoView({ block: "start" });
     titleRef.current?.focus({ preventScroll: true });
-    latest.current?.();
+    // Only a moment later: on the first load Next takes over the browser history after this effect, and would miss a change of the
+    // address made here.
+    const timer = window.setTimeout(() => latest.current?.(), 0);
+    return () => window.clearTimeout(timer);
   }, [asked]);
 
   return { open, setOpen, titleRef };

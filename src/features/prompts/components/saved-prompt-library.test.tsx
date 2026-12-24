@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { tablesClient, type Row } from "@tests/support/supabase-tables";
@@ -32,17 +33,31 @@ const opened = () => screen.queryAllByRole("button", { expanded: true }).map((bu
 const shown = () => [...document.querySelectorAll("li h3")].map((heading) => heading.textContent);
 
 type Props = Partial<Parameters<typeof SavedPromptLibrary>[0]>;
-const ui = (props: Props) => <SavedPromptLibrary prompts={[prompt(0), prompt(1), prompt(2)]} userId="user-1" {...props} />;
+
+// Next hears of a changed address only once its router, which stands above the page, has run its own effect.
+let routerListens = false;
+function Router({ children }: { children: React.ReactNode }) {
+  useEffect(() => {
+    routerListens = true;
+  }, []);
+  return children;
+}
+const ui = (props: Props) => (
+  <Router>
+    <SavedPromptLibrary prompts={[prompt(0), prompt(1), prompt(2)]} userId="user-1" {...props} />
+  </Router>
+);
+const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 5)));
 
 /** The page like Next: the address changes, then the tree renders anew. */
 async function visit(to: string, props: Props = {}, view?: ReturnType<typeof render>) {
   address = to;
   const result = view ?? render(ui(props));
   if (view) view.rerender(ui(props));
-  await act(async () => {});
+  await settle();
   // The list takes the id out of the address, Next renders again for that.
   result.rerender(ui(props));
-  await act(async () => {});
+  await settle();
   return result;
 }
 
@@ -50,10 +65,11 @@ const scrolled = vi.spyOn(Element.prototype, "scrollIntoView");
 
 beforeEach(() => {
   client = tablesClient();
+  routerListens = false;
   scrolled.mockClear();
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 200 })));
   vi.spyOn(window.history, "replaceState").mockImplementation((_state, _title, url) => {
-    address = String(url);
+    if (routerListens) address = String(url);
   });
 });
 
