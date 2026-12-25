@@ -66,6 +66,7 @@ export const PUBLIC_EXACT = [
   "/",
   "/robots.txt",
   "/sitemap.xml",
+  "/manifest.webmanifest",
   "/opengraph-image",
   // llms.txt (app/llms.txt/route.ts): without this, an anonymous request —
   // which is every AI crawler and every browser that never logged in — got

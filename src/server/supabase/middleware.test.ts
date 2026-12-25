@@ -193,6 +193,13 @@ describe("updateSession", () => {
     });
   });
 
+  it("serves the manifest without a signed-in session or a session lookup", async () => {
+    const res = await updateSession(request("/manifest.webmanifest"), new Headers());
+    expect(locationOf(res)).toBeNull();
+    expect(rewriteOf(res)).toBeNull();
+    expect(getUser).not.toHaveBeenCalled();
+  });
+
   describe("signed in", () => {
     beforeEach(() => {
       getUser.mockResolvedValue({ data: { user: { id: "user-1" } } });

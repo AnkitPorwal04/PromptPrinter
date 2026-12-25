@@ -4,6 +4,7 @@ import { MotionShell } from "@/shared/providers/motion-shell";
 import { SiteSpeedInsights } from "@/shared/providers/site-speed-insights";
 import { FreshDocumentForThirdParties } from "@/shared/providers/fresh-document-for-third-parties";
 import { SITE_DESCRIPTION } from "@/shared/lib/site-description";
+import { LIGHT_THEME_COLOR, DARK_THEME_COLOR } from "@/shared/lib/theme-colors";
 import { siteUrl } from "@/shared/lib/site-url";
 import { siteVerification } from "@/shared/lib/site-verification";
 import "./globals.css";
@@ -71,8 +72,8 @@ export const viewport: Viewport = {
   // chat-composer.tsx via features/chat/hooks/use-visual-viewport-inset.ts instead.
   interactiveWidget: "resizes-content",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0c0e12" },
+    { media: "(prefers-color-scheme: light)", color: LIGHT_THEME_COLOR },
+    { media: "(prefers-color-scheme: dark)", color: DARK_THEME_COLOR },
   ],
 };
 
